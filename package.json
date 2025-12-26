@@ -1,0 +1,53 @@
+{
+  "name": "endzone-simulator",
+  "version": "1.0.0",
+  "description": "A comprehensive football manager simulation game for NFL fans",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@endzone/frontend",
+    "dev:backend": "npm run dev --workspace=@endzone/backend",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev\"",
+    "build": "npm run build --workspaces --if-present",
+    "build:frontend": "npm run build --workspace=@endzone/frontend",
+    "build:backend": "npm run build --workspace=@endzone/backend",
+    "build:shared": "npm run build --workspace=@endzone/shared",
+    "start": "npm run start --workspace=@endzone/frontend",
+    "start:backend": "npm run start --workspace=@endzone/backend",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.1",
+    "@typescript-eslint/eslint-plugin": "^6.17.0",
+    "@typescript-eslint/parser": "^6.17.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/endzone-simulator/endzone-simulator.git"
+  },
+  "keywords": [
+    "football",
+    "nfl",
+    "simulation",
+    "manager",
+    "game",
+    "electron",
+    "nextjs"
+  ],
+  "author": "",
+  "license": "MIT"
+}
