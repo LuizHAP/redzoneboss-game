@@ -11,17 +11,12 @@ import {
   screen,
 } from 'electron';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { spawn, ChildProcess } from 'child_process';
 
-// ES Module equivalent of __dirname
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 // Environment configuration
 const isDev = process.env.NODE_ENV === 'development';
-const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:3000';
+const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:5173';
 
 // Window state management
 interface WindowState {

@@ -10,21 +10,34 @@
     "start": "node dist/index.js",
     "lint": "eslint src --ext .ts",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist node_modules"
+    "clean": "rm -rf dist node_modules",
+    "db:migrate": "tsx src/db/migrations/migrate.ts run",
+    "db:migrate:status": "tsx src/db/migrations/migrate.ts status",
+    "db:migrate:rollback": "tsx src/db/migrations/migrate.ts rollback",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx src/db/seeds/run-seed.ts seed",
+    "db:seed:fresh": "tsx src/db/seeds/run-seed.ts fresh",
+    "db:seed:verify": "tsx src/db/seeds/run-seed.ts verify",
+    "db:seed:clear": "tsx src/db/seeds/run-seed.ts clear"
   },
   "dependencies": {
     "@endzone/shared": "*",
+    "better-sqlite3": "^11.6.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.36.4",
     "express": "^4.18.2",
     "helmet": "^7.1.0",
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/morgan": "^1.9.9",
     "@types/node": "^20.10.6",
+    "drizzle-kit": "^0.28.1",
     "eslint": "^8.56.0",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"

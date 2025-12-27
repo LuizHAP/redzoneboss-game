@@ -28,7 +28,11 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "clean": "npm run clean --workspaces --if-present && rm -rf node_modules",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:migrate": "npm run db:migrate --workspace=@endzone/backend",
+    "db:seed": "npm run db:seed --workspace=@endzone/backend",
+    "db:seed:fresh": "npm run db:seed:fresh --workspace=@endzone/backend",
+    "db:seed:verify": "npm run db:seed:verify --workspace=@endzone/backend"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.1",

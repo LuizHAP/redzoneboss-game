@@ -1,0 +1,10 @@
+// Database Schema Index
+// This file exports all database tables and types for use throughout the application
+
+export * from './stadiums';
+export * from './teams';
+export * from './players';
+export * from './playerStats';
+export * from './seasons';
+export * from './games';
+export * from './users';

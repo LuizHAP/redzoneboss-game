@@ -1,0 +1,32 @@
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+import { teams } from './teams';
+
+export const positions = [
+  'QB', 'RB', 'FB', 'WR', 'TE',
+  'LT', 'LG', 'C', 'RG', 'RT',
+  'DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB',
+  'CB', 'FS', 'SS',
+  'K', 'P', 'LS'
+] as const;
+
+export const players = sqliteTable('players', {
+  id: text('id').primaryKey(),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
+  position: text('position', { enum: positions }).notNull(),
+  teamId: text('team_id').references(() => teams.id),
+  number: integer('number').notNull(),
+  age: integer('age').notNull(),
+  height: integer('height').notNull(), // in inches
+  weight: integer('weight').notNull(), // in pounds
+  college: text('college').notNull(),
+  experience: integer('experience').notNull().default(0), // years in league
+  overallRating: integer('overall_rating').notNull(),
+  salary: real('salary').notNull(), // in dollars
+  contractYears: integer('contract_years').notNull(),
+  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
+  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
+});
+
+export type Player = typeof players.$inferSelect;
+export type NewPlayer = typeof players.$inferInsert;
