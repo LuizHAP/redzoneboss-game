@@ -1,7 +1,19 @@
 export const APP_NAME = 'Endzone Simulator';
 export const APP_VERSION = '1.0.0';
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+// API URL - works in both Vite (browser) and Node environments
+// Note: In Vite environments, VITE_API_URL is replaced at build time
+// In Node environments, use process.env.API_URL
+const getApiUrl = (): string => {
+  // Check for Node environment variable first
+  if (typeof process !== 'undefined' && process.env?.API_URL) {
+    return process.env.API_URL;
+  }
+  // Default fallback - Vite will replace this via define in vite.config.ts if needed
+  return 'http://localhost:3001/api';
+};
+
+export const API_BASE_URL = getApiUrl();
 
 export const GAME_CONFIG = {
   QUARTERS: 4,

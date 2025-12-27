@@ -1,30 +1,27 @@
 import { Router } from 'express';
-import { APP_NAME, APP_VERSION } from '@endzone/shared';
+import { HealthController } from '../controllers';
 
 export const healthRouter = Router();
 
-healthRouter.get('/', (_req, res) => {
-  res.json({
-    status: 'healthy',
-    app: APP_NAME,
-    version: APP_VERSION,
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-  });
-});
+/**
+ * @route   GET /api/health
+ * @desc    Get basic health status
+ * @access  Public
+ */
+healthRouter.get('/', HealthController.getHealth);
 
-healthRouter.get('/ready', (_req, res) => {
-  // Add readiness checks here (database connection, etc.)
-  res.json({
-    ready: true,
-    checks: {
-      server: 'ok',
-    },
-  });
-});
+/**
+ * @route   GET /api/health/ready
+ * @desc    Readiness check for Kubernetes/container orchestration
+ * @access  Public
+ */
+healthRouter.get('/ready', HealthController.getReadiness);
 
-healthRouter.get('/live', (_req, res) => {
-  res.json({
-    live: true,
-  });
-});
+/**
+ * @route   GET /api/health/live
+ * @desc    Liveness check for Kubernetes/container orchestration
+ * @access  Public
+ */
+healthRouter.get('/live', HealthController.getLiveness);
+
+export default healthRouter;
