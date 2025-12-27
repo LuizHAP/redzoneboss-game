@@ -1,0 +1,217 @@
+/**
+ * Signup Page Route
+ *
+ * Provides user registration via email and password.
+ */
+
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useState, useCallback, type FormEvent } from 'react';
+import { useAuth } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+export const Route = createFileRoute('/signup')({
+  component: SignupPage,
+});
+
+function SignupPage() {
+  const navigate = useNavigate();
+  const { signUp, isLoading, error, clearError, isConfigured, user } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Redirect if already authenticated
+  if (user) {
+    navigate({ to: '/' });
+    return null;
+  }
+
+  const handleSubmit = useCallback(
+    async (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setLocalError(null);
+      setSuccessMessage(null);
+      clearError();
+
+      // Validate inputs
+      if (!email.trim()) {
+        setLocalError('Email is required');
+        return;
+      }
+      if (!password) {
+        setLocalError('Password is required');
+        return;
+      }
+      if (password.length < 6) {
+        setLocalError('Password must be at least 6 characters');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setLocalError('Passwords do not match');
+        return;
+      }
+
+      const { error: signUpError } = await signUp(email, password);
+
+      if (!signUpError) {
+        setSuccessMessage(
+          'Account created successfully! Please check your email to verify your account.'
+        );
+        // Clear form
+        setEmail('');
+        setPassword('');
+        setConfirmPassword('');
+      }
+    },
+    [email, password, confirmPassword, signUp, clearError]
+  );
+
+  if (!isConfigured) {
+    return (
+      <div className="main-container">
+        <Card className="w-full max-w-md bg-card/80 backdrop-blur">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl text-primary">Authentication Unavailable</CardTitle>
+            <CardDescription>
+              Supabase is not configured. Please set up your environment variables.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Link to="/" className="nav-link">
+              Return Home
+            </Link>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="main-container">
+      <Card className="w-full max-w-md bg-card/80 backdrop-blur">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl text-primary">Create Account</CardTitle>
+          <CardDescription>
+            Join Endzone Simulator and start your franchise
+          </CardDescription>
+        </CardHeader>
+        <form onSubmit={handleSubmit}>
+          <CardContent className="space-y-4">
+            {(error || localError) && (
+              <div className="error" role="alert">
+                {localError || error?.message}
+              </div>
+            )}
+            {successMessage && (
+              <div
+                className="p-4 rounded-md bg-accent/10 border border-accent/30 text-accent"
+                role="status"
+              >
+                {successMessage}
+              </div>
+            )}
+            <div className="space-y-2">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-muted-foreground"
+              >
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                disabled={isLoading}
+                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                data-testid="signup-email"
+              />
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-muted-foreground"
+              >
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                autoComplete="new-password"
+                disabled={isLoading}
+                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                data-testid="signup-password"
+              />
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-muted-foreground"
+              >
+                Confirm Password
+              </label>
+              <input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your password"
+                autoComplete="new-password"
+                disabled={isLoading}
+                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                data-testid="signup-confirm-password"
+              />
+            </div>
+          </CardContent>
+          <CardFooter className="flex flex-col gap-4">
+            <Button
+              type="submit"
+              variant="gradient"
+              className="w-full"
+              disabled={isLoading}
+              data-testid="signup-submit"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="spinner h-4 w-4" />
+                  Creating account...
+                </span>
+              ) : (
+                'Create Account'
+              )}
+            </Button>
+            <p className="text-sm text-muted-foreground text-center">
+              Already have an account?{' '}
+              <Link
+                to="/login"
+                className="text-primary hover:underline"
+                data-testid="login-link"
+              >
+                Sign in
+              </Link>
+            </p>
+            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+              Back to Home
+            </Link>
+          </CardFooter>
+        </form>
+      </Card>
+    </div>
+  );
+}

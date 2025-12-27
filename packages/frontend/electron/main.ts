@@ -12,11 +12,16 @@ import {
 } from 'electron';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+// ES module equivalent of __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { spawn, ChildProcess } from 'child_process';
 
 // Environment configuration
 const isDev = process.env.NODE_ENV === 'development';
-const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:5173';
+const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:3000';
 
 // Window state management
 interface WindowState {
@@ -298,6 +303,7 @@ function createMenu(): void {
 async function startViteDevServer(): Promise<void> {
   return new Promise((resolve, reject) => {
     const frontendPath = path.join(__dirname, '..');
+    let resolved = false;
 
     viteServerProcess = spawn('npm', ['run', 'dev'], {
       cwd: frontendPath,
@@ -311,9 +317,11 @@ async function startViteDevServer(): Promise<void> {
       const output = data.toString();
       console.log('[Vite]', output);
 
-      // Check if server is ready (Vite shows "ready in" when started)
-      if (output.includes('ready in') || output.includes('Local:')) {
-        resolve();
+      // Check if server is ready (Vite shows these messages when started)
+      if (!resolved && (output.includes('ready in') || output.includes('Local:') || output.includes('localhost:3000'))) {
+        resolved = true;
+        // Give a small buffer for the server to fully initialize
+        setTimeout(() => resolve(), 500);
       }
     });
 
@@ -323,7 +331,10 @@ async function startViteDevServer(): Promise<void> {
 
     viteServerProcess.on('error', (error) => {
       console.error('Failed to start Vite server:', error);
-      reject(error);
+      if (!resolved) {
+        resolved = true;
+        reject(error);
+      }
     });
 
     viteServerProcess.on('exit', (code) => {
@@ -333,10 +344,13 @@ async function startViteDevServer(): Promise<void> {
       viteServerProcess = null;
     });
 
-    // Timeout after 30 seconds
+    // Timeout after 60 seconds
     setTimeout(() => {
-      reject(new Error('Vite server startup timeout'));
-    }, 30000);
+      if (!resolved) {
+        resolved = true;
+        reject(new Error('Vite server startup timeout'));
+      }
+    }, 60000);
   });
 }
 
@@ -351,18 +365,59 @@ function stopViteDevServer(): void {
 }
 
 /**
+ * Wait for the dev server to be ready by polling the URL
+ */
+async function waitForDevServer(url: string, maxAttempts: number = 60, interval: number = 1000): Promise<void> {
+  const http = await import('http');
+  const { URL } = await import('url');
+  const parsedUrl = new URL(url);
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: parsedUrl.hostname,
+            port: parsedUrl.port || 80,
+            path: parsedUrl.pathname,
+            method: 'GET',
+            timeout: 2000,
+          },
+          (res) => {
+            // Any response (even 404) means server is up
+            res.resume(); // Consume response data to free up memory
+            resolve();
+          }
+        );
+        req.on('error', (error) => {
+          reject(error);
+        });
+        req.on('timeout', () => {
+          req.destroy();
+          reject(new Error('Request timeout'));
+        });
+        req.end();
+      });
+      console.log(`Dev server is ready after ${attempt} attempt(s)`);
+      return;
+    } catch {
+      if (attempt < maxAttempts) {
+        console.log(`Waiting for dev server... (attempt ${attempt}/${maxAttempts})`);
+        await new Promise((resolve) => setTimeout(resolve, interval));
+      }
+    }
+  }
+  throw new Error(`Dev server not ready after ${maxAttempts} attempts`);
+}
+
+/**
  * Load the application URL
  */
 async function loadAppUrl(window: BrowserWindow): Promise<void> {
   if (isDev) {
-    try {
-      await window.loadURL(DEV_SERVER_URL);
-    } catch (error) {
-      console.error('Failed to load dev URL, retrying...', error);
-      // Retry after a short delay
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      await window.loadURL(DEV_SERVER_URL);
-    }
+    // Wait for the dev server to be ready before loading
+    await waitForDevServer(DEV_SERVER_URL);
+    await window.loadURL(DEV_SERVER_URL);
   } else {
     // In production, load the built static files
     const indexPath = path.join(__dirname, '../dist/index.html');
@@ -462,7 +517,10 @@ async function initializeApp(): Promise<void> {
 }
 
 // App lifecycle events
-app.whenReady().then(initializeApp);
+app.whenReady().then(initializeApp).catch((error) => {
+  console.error('Failed to initialize app:', error);
+  app.quit();
+});
 
 app.on('window-all-closed', () => {
   stopViteDevServer();
@@ -473,7 +531,9 @@ app.on('window-all-closed', () => {
 
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) {
-    initializeApp();
+    initializeApp().catch((error) => {
+      console.error('Failed to re-initialize app on activate:', error);
+    });
   }
 });
 

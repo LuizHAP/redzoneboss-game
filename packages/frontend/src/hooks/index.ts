@@ -7,3 +7,6 @@ export {
   useIpc,
   useMenuEvents,
 } from './useElectron';
+
+// Re-export auth hook for convenience
+export { useAuth } from '@/lib/auth';

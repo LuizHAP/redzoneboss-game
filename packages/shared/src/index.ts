@@ -5,6 +5,7 @@ export * from './constants/app';
 export * from './types/team';
 export * from './types/player';
 export * from './types/game';
+export * from './types/supabase';
 
 // Validation Schemas
 export * from './schemas';
