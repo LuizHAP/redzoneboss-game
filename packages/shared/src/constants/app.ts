@@ -28,3 +28,23 @@ export const ROSTER_LIMITS = {
   PRACTICE_SQUAD: 16,
   INJURED_RESERVE: 999,
 } as const;
+
+// NFL Salary Cap (2024 season, in dollars)
+export const SALARY_CAP = {
+  TEAM_CAP: 255400000, // $255.4 million
+  MINIMUM_SPEND: 214650000, // 89% of cap floor
+  ROOKIE_MINIMUM: 795000, // Minimum rookie salary
+  VETERAN_MINIMUM: 1125000, // Minimum veteran salary
+} as const;
+
+// Player status options
+export const PLAYER_STATUS = {
+  ACTIVE: 'active',
+  INACTIVE: 'inactive',
+  INJURED_RESERVE: 'injured_reserve',
+  PRACTICE_SQUAD: 'practice_squad',
+  FREE_AGENT: 'free_agent',
+  SUSPENDED: 'suspended',
+} as const;
+
+export type PlayerStatusType = typeof PLAYER_STATUS[keyof typeof PLAYER_STATUS];

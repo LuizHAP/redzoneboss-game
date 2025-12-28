@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { UserTeamController } from '../controllers';
+import { UserTeamController, UserProfileController } from '../controllers';
 
 export const usersRouter = Router();
 
@@ -16,6 +16,34 @@ usersRouter.post('/', UserTeamController.createUser);
  * @access  Public
  */
 usersRouter.get('/:userId', UserTeamController.getUserById);
+
+/**
+ * @route   GET /api/users/:userId/profile
+ * @desc    Get user profile with settings and favorite team
+ * @access  Public
+ */
+usersRouter.get('/:userId/profile', UserProfileController.getProfile);
+
+/**
+ * @route   PUT /api/users/:userId/profile
+ * @desc    Update user profile (username, email, displayName, avatarUrl)
+ * @access  Public
+ */
+usersRouter.put('/:userId/profile', UserProfileController.updateProfile);
+
+/**
+ * @route   GET /api/users/:userId/settings
+ * @desc    Get user settings (theme, sound, notifications, etc.)
+ * @access  Public
+ */
+usersRouter.get('/:userId/settings', UserProfileController.getSettings);
+
+/**
+ * @route   PUT /api/users/:userId/settings
+ * @desc    Update user settings
+ * @access  Public
+ */
+usersRouter.put('/:userId/settings', UserProfileController.updateSettings);
 
 /**
  * @route   GET /api/users/:userId/team

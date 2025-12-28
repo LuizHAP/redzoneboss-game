@@ -28,6 +28,6 @@
       "@endzone/shared": ["../shared/src"]
     }
   },
-  "include": ["src", "vite.config.ts"],
-  "exclude": ["node_modules", "dist", "electron"]
+  "include": ["src", "vite.config.ts", "src/vitest.d.ts"],
+  "exclude": ["node_modules", "dist", "electron", "vitest.config.ts"]
 }

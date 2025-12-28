@@ -9,6 +9,15 @@ export const positions = [
   'K', 'P', 'LS'
 ] as const;
 
+export const playerStatuses = [
+  'active',
+  'inactive',
+  'injured_reserve',
+  'practice_squad',
+  'free_agent',
+  'suspended'
+] as const;
+
 export const players = sqliteTable('players', {
   id: text('id').primaryKey(),
   firstName: text('first_name').notNull(),
@@ -24,6 +33,9 @@ export const players = sqliteTable('players', {
   overallRating: integer('overall_rating').notNull(),
   salary: real('salary').notNull(), // in dollars
   contractYears: integer('contract_years').notNull(),
+  status: text('status', { enum: playerStatuses }).notNull().default('active'),
+  isStarter: integer('is_starter', { mode: 'boolean' }).notNull().default(false),
+  depthChartPosition: integer('depth_chart_position').default(1),
   createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
   updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
 });

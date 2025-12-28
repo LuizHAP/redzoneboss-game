@@ -6,16 +6,21 @@
 
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState, useCallback, type FormEvent } from 'react';
+import { Loader2, CheckCircle } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+  Input,
+  Label,
+  Alert,
+  AlertDescription,
+} from '@/components/ui';
 
 export const Route = createFileRoute('/signup')({
   component: SignupPage,
@@ -80,7 +85,7 @@ function SignupPage() {
   if (!isConfigured) {
     return (
       <div className="main-container">
-        <Card className="w-full max-w-md bg-card/80 backdrop-blur">
+        <Card className="w-full max-w-md glass">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl text-primary">Authentication Unavailable</CardTitle>
             <CardDescription>
@@ -88,8 +93,8 @@ function SignupPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="justify-center">
-            <Link to="/" className="nav-link">
-              Return Home
+            <Link to="/">
+              <Button variant="gradient">Return Home</Button>
             </Link>
           </CardFooter>
         </Card>
@@ -99,7 +104,7 @@ function SignupPage() {
 
   return (
     <div className="main-container">
-      <Card className="w-full max-w-md bg-card/80 backdrop-blur">
+      <Card className="w-full max-w-md glass">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl text-primary">Create Account</CardTitle>
           <CardDescription>
@@ -109,26 +114,25 @@ function SignupPage() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             {(error || localError) && (
-              <div className="error" role="alert">
-                {localError || error?.message}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {localError || error?.message}
+                </AlertDescription>
+              </Alert>
             )}
             {successMessage && (
-              <div
-                className="p-4 rounded-md bg-accent/10 border border-accent/30 text-accent"
-                role="status"
-              >
-                {successMessage}
-              </div>
+              <Alert variant="success">
+                <CheckCircle className="h-4 w-4" />
+                <AlertDescription>
+                  {successMessage}
+                </AlertDescription>
+              </Alert>
             )}
             <div className="space-y-2">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-muted-foreground"
-              >
+              <Label htmlFor="email" className="text-muted-foreground">
                 Email
-              </label>
-              <input
+              </Label>
+              <Input
                 id="email"
                 type="email"
                 value={email}
@@ -136,18 +140,14 @@ function SignupPage() {
                 placeholder="you@example.com"
                 autoComplete="email"
                 disabled={isLoading}
-                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 data-testid="signup-email"
               />
             </div>
             <div className="space-y-2">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-muted-foreground"
-              >
+              <Label htmlFor="password" className="text-muted-foreground">
                 Password
-              </label>
-              <input
+              </Label>
+              <Input
                 id="password"
                 type="password"
                 value={password}
@@ -155,18 +155,14 @@ function SignupPage() {
                 placeholder="At least 6 characters"
                 autoComplete="new-password"
                 disabled={isLoading}
-                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 data-testid="signup-password"
               />
             </div>
             <div className="space-y-2">
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-muted-foreground"
-              >
+              <Label htmlFor="confirmPassword" className="text-muted-foreground">
                 Confirm Password
-              </label>
-              <input
+              </Label>
+              <Input
                 id="confirmPassword"
                 type="password"
                 value={confirmPassword}
@@ -174,7 +170,6 @@ function SignupPage() {
                 placeholder="Confirm your password"
                 autoComplete="new-password"
                 disabled={isLoading}
-                className="w-full px-3 py-2 bg-input border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 data-testid="signup-confirm-password"
               />
             </div>
@@ -188,10 +183,10 @@ function SignupPage() {
               data-testid="signup-submit"
             >
               {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="spinner h-4 w-4" />
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Creating account...
-                </span>
+                </>
               ) : (
                 'Create Account'
               )}
@@ -200,13 +195,13 @@ function SignupPage() {
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="text-primary hover:underline"
+                className="text-primary hover:underline font-medium"
                 data-testid="login-link"
               >
                 Sign in
               </Link>
             </p>
-            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               Back to Home
             </Link>
           </CardFooter>

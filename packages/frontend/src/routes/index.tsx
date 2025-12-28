@@ -1,11 +1,35 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
 import { APP_NAME, APP_VERSION } from '@endzone/shared';
 import { useAuth } from '@/lib/auth';
-import { Button } from '@/components/ui/button';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 
 export const Route = createFileRoute('/')({
   component: HomePage,
 });
+
+const features = [
+  {
+    icon: Users,
+    title: 'Franchise Management',
+    description: 'Select and manage any NFL franchise',
+  },
+  {
+    icon: User,
+    title: 'Roster Control',
+    description: 'Manage your team with real NFL player data',
+  },
+  {
+    icon: Play,
+    title: 'Live Simulation',
+    description: 'Experience play-by-play game simulations',
+  },
+  {
+    icon: Trophy,
+    title: 'Season Mode',
+    description: 'Guide your team through a complete season',
+  },
+];
 
 function HomePage() {
   const { user, signOut, isLoading, isConfigured } = useAuth();
@@ -17,39 +41,53 @@ function HomePage() {
   return (
     <main className="main-container">
       {/* Auth Status Bar */}
-      {isConfigured && (
-        <div className="fixed top-4 right-4 flex items-center gap-4" data-testid="auth-status">
-          {user ? (
-            <>
-              <span className="text-sm text-muted-foreground" data-testid="user-email">
-                {user.email}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSignOut}
-                disabled={isLoading}
-                data-testid="logout-button"
-              >
-                {isLoading ? 'Signing out...' : 'Sign Out'}
+      <div
+        className="fixed top-2 right-2 sm:top-4 sm:right-4 flex items-center gap-2 sm:gap-4 z-10"
+        data-testid="auth-status"
+      >
+        <Link to="/profile">
+          <Button variant="ghost" size="sm" data-testid="profile-button" className="text-xs sm:text-sm">
+            Profile
+          </Button>
+        </Link>
+        {isConfigured && user ? (
+          <>
+            <span className="hidden sm:inline text-sm text-muted-foreground truncate max-w-[150px]" data-testid="user-email">
+              {user.email}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              disabled={isLoading}
+              data-testid="logout-button"
+              className="text-xs sm:text-sm"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  <span className="hidden sm:inline">Signing out...</span>
+                </>
+              ) : (
+                'Sign Out'
+              )}
+            </Button>
+          </>
+        ) : isConfigured ? (
+          <>
+            <Link to="/login">
+              <Button variant="ghost" size="sm" data-testid="login-button" className="text-xs sm:text-sm">
+                Sign In
               </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/login">
-                <Button variant="ghost" size="sm" data-testid="login-button">
-                  Sign In
-                </Button>
-              </Link>
-              <Link to="/signup">
-                <Button variant="outline" size="sm" data-testid="signup-button">
-                  Sign Up
-                </Button>
-              </Link>
-            </>
-          )}
-        </div>
-      )}
+            </Link>
+            <Link to="/signup">
+              <Button variant="outline" size="sm" data-testid="signup-button" className="text-xs sm:text-sm">
+                Sign Up
+              </Button>
+            </Link>
+          </>
+        ) : null}
+      </div>
 
       <div className="hero">
         <h1 className="title">{APP_NAME}</h1>
@@ -58,30 +96,33 @@ function HomePage() {
           A comprehensive football manager simulation game for NFL fans. Take
           control of any NFL franchise and lead your team to Super Bowl victory!
         </p>
+
         <div className="features">
-          <div className="feature-card">
-            <h3>Franchise Management</h3>
-            <p>Select and manage any NFL franchise</p>
-          </div>
-          <div className="feature-card">
-            <h3>Roster Control</h3>
-            <p>Manage your team with real NFL player data</p>
-          </div>
-          <div className="feature-card">
-            <h3>Live Simulation</h3>
-            <p>Experience play-by-play game simulations</p>
-          </div>
-          <div className="feature-card">
-            <h3>Season Mode</h3>
-            <p>Guide your team through a complete season</p>
-          </div>
+          {features.map(({ icon: Icon, title, description }) => (
+            <Card key={title} className="feature-card">
+              <CardHeader className="pb-2">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-base sm:text-lg text-primary">{title}</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <p className="text-sm text-muted-foreground">{description}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
+
         <nav className="nav">
-          <Link to="/franchise" className="nav-link">
-            Start Franchise
+          <Link to="/franchise">
+            <Button variant="gradient" size="lg" className="w-full sm:w-auto">
+              Start Franchise
+            </Button>
           </Link>
-          <Link to="/about" className="nav-link">
-            About
+          <Link to="/about">
+            <Button variant="outline" size="lg" className="w-full sm:w-auto">
+              About
+            </Button>
           </Link>
         </nav>
       </div>
