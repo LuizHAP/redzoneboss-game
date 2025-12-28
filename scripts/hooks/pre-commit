@@ -1,0 +1,59 @@
+#!/bin/bash
+#
+# Pre-commit hook for Endzone Simulator
+# This hook validates schema consistency before commits
+#
+# Installation:
+#   cp scripts/hooks/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# Or run: npm run hooks:install
+
+set -e
+
+echo "Running pre-commit checks..."
+
+# Check if any schema files were modified
+SCHEMA_FILES=$(git diff --cached --name-only | grep -E 'packages/backend/src/db/schema/' || true)
+MIGRATION_FILES=$(git diff --cached --name-only | grep -E 'packages/backend/src/db/migrations/.*\.sql$' || true)
+
+if [ -n "$SCHEMA_FILES" ]; then
+    echo "Schema files modified:"
+    echo "$SCHEMA_FILES"
+    echo ""
+
+    # Check if corresponding migration files are also staged
+    if [ -z "$MIGRATION_FILES" ]; then
+        echo "WARNING: Schema files were modified but no migration files were staged."
+        echo ""
+        echo "Did you forget to generate a migration?"
+        echo "  Run: npm run db:generate"
+        echo "  Then stage the new migration file"
+        echo ""
+        echo "If this is intentional (e.g., adding types only), you can skip this check with:"
+        echo "  git commit --no-verify"
+        echo ""
+        # This is a warning, not an error - don't block the commit
+        # Developers may have valid reasons to commit schema changes without migrations
+        # (e.g., type-only changes, refactoring that doesn't affect DB)
+    else
+        echo "Migration files also staged - good!"
+        echo "$MIGRATION_FILES"
+    fi
+fi
+
+# Run TypeScript check on backend if any TypeScript files changed
+TS_FILES=$(git diff --cached --name-only | grep -E '\.tsx?$' || true)
+
+if [ -n "$TS_FILES" ]; then
+    echo ""
+    echo "Running TypeScript check..."
+    npm run typecheck --workspace=@endzone/backend --if-present 2>/dev/null || {
+        echo "TypeScript check failed. Fix errors before committing."
+        exit 1
+    }
+    echo "TypeScript check passed"
+fi
+
+echo ""
+echo "Pre-commit checks completed successfully!"
