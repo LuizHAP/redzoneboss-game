@@ -8,7 +8,7 @@
 /**
  * Environment configuration schema
  */
-interface EnvConfig {
+export interface EnvConfig {
   /** API base URL for backend communication */
   apiUrl: string;
   /** Current environment mode */

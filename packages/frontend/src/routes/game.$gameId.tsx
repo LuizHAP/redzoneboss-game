@@ -1,0 +1,164 @@
+/**
+ * Live Game Route
+ *
+ * Displays the live game broadcast UI for a specific game.
+ */
+
+import * as React from 'react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Loader2, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui';
+import { LiveGameBroadcast } from '@/components/live-game-ui';
+import { useFranchise } from '@/lib/franchise';
+import { env } from '@/lib/env';
+import type { TeamInfo } from '@/lib/gamePlay';
+
+// Note: Route types will be properly generated when dev server runs
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const Route = createFileRoute('/game/$gameId' as any)({
+  component: GamePage,
+});
+
+function GamePage() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const params = (Route as any).useParams();
+  const gameId = params?.gameId ?? 'demo';
+  const navigate = useNavigate();
+  const { isLoading: isFranchiseLoading } = useFranchise();
+  const [homeTeam, setHomeTeam] = React.useState<TeamInfo | null>(null);
+  const [awayTeam, setAwayTeam] = React.useState<TeamInfo | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Fetch game and team data
+  React.useEffect(() => {
+    const useMockData = () => {
+      // Create mock teams for demonstration
+      const mockHomeTeam: TeamInfo = {
+        id: 'home-team',
+        name: 'Eagles',
+        city: 'Philadelphia',
+        abbreviation: 'PHI',
+        primaryColor: '#004C54',
+        secondaryColor: '#A5ACAF',
+      };
+
+      const mockAwayTeam: TeamInfo = {
+        id: 'away-team',
+        name: 'Cowboys',
+        city: 'Dallas',
+        abbreviation: 'DAL',
+        primaryColor: '#003594',
+        secondaryColor: '#869397',
+      };
+
+      setHomeTeam(mockHomeTeam);
+      setAwayTeam(mockAwayTeam);
+    };
+
+    const fetchGameData = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const apiUrl = env.apiUrl.endsWith('/') ? env.apiUrl.slice(0, -1) : env.apiUrl;
+
+        // Try to fetch game data
+        const gameResponse = await fetch(`${apiUrl}/games/${gameId}`);
+
+        if (gameResponse.ok) {
+          const gameData = await gameResponse.json();
+          if (gameData.success && gameData.data) {
+            // Fetch team data
+            const [homeTeamRes, awayTeamRes] = await Promise.all([
+              fetch(`${apiUrl}/franchises/${gameData.data.homeTeamId}`),
+              fetch(`${apiUrl}/franchises/${gameData.data.awayTeamId}`),
+            ]);
+
+            if (homeTeamRes.ok) {
+              const homeData = await homeTeamRes.json();
+              if (homeData.success) {
+                setHomeTeam({
+                  id: homeData.data.id,
+                  name: homeData.data.name,
+                  city: homeData.data.city,
+                  abbreviation: homeData.data.abbreviation,
+                  primaryColor: homeData.data.primaryColor,
+                  secondaryColor: homeData.data.secondaryColor,
+                  logoUrl: homeData.data.logoUrl,
+                });
+              }
+            }
+
+            if (awayTeamRes.ok) {
+              const awayData = await awayTeamRes.json();
+              if (awayData.success) {
+                setAwayTeam({
+                  id: awayData.data.id,
+                  name: awayData.data.name,
+                  city: awayData.data.city,
+                  abbreviation: awayData.data.abbreviation,
+                  primaryColor: awayData.data.primaryColor,
+                  secondaryColor: awayData.data.secondaryColor,
+                  logoUrl: awayData.data.logoUrl,
+                });
+              }
+            }
+          }
+        } else {
+          // If game fetch fails, use mock data for demonstration
+          console.log('Using mock data for game demonstration');
+          useMockData();
+        }
+      } catch (err) {
+        console.log('Error fetching game data, using mock data:', err);
+        useMockData();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchGameData();
+  }, [gameId]);
+
+  // Loading state
+  if (isLoading || isFranchiseLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-black via-zinc-900 to-black">
+        <div className="text-center">
+          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading game...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !homeTeam || !awayTeam) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-black via-zinc-900 to-black">
+        <div className="text-center max-w-md p-6">
+          <div className="error mb-4">
+            <h2 className="text-lg font-bold mb-2">Error Loading Game</h2>
+            <p>{error || 'Failed to load team data'}</p>
+          </div>
+          <Button variant="outline" onClick={() => navigate({ to: '/schedule' })}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Schedule
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <LiveGameBroadcast
+      gameId={gameId}
+      homeTeam={homeTeam}
+      awayTeam={awayTeam}
+      backUrl="/schedule"
+    />
+  );
+}
+
+export default GamePage;

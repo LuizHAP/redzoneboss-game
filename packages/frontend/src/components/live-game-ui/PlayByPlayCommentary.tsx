@@ -1,0 +1,208 @@
+/**
+ * Play-By-Play Commentary Component
+ *
+ * Renders a scrollable list of play events with
+ * color-coded results and detailed descriptions.
+ */
+
+import * as React from 'react';
+import { ScrollText, AlertTriangle, Trophy, Flag, Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import type { SimulationEvent, SimulationEventType } from '@endzone/shared';
+
+interface PlayByPlayCommentaryProps {
+  /** List of simulation events */
+  plays: SimulationEvent[];
+  /** Maximum number of plays to show */
+  maxPlays?: number;
+  /** Optional className */
+  className?: string;
+}
+
+export function PlayByPlayCommentary({
+  plays,
+  maxPlays = 50,
+  className,
+}: PlayByPlayCommentaryProps) {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when new plays are added
+  React.useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [plays.length]);
+
+  const recentPlays = plays.slice(-maxPlays).reverse();
+
+  return (
+    <Card className={cn('h-full flex flex-col', className)} data-testid="play-by-play">
+      <CardHeader className="pb-2 border-b border-white/10">
+        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+          <ScrollText className="h-5 w-5 text-primary" />
+          Play-by-Play
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex-1 overflow-hidden p-0">
+        <div
+          ref={scrollRef}
+          className="h-full overflow-y-auto p-4 space-y-2"
+        >
+          {recentPlays.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              <ScrollText className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p>No plays yet</p>
+              <p className="text-xs">Start the game to see play-by-play updates</p>
+            </div>
+          ) : (
+            recentPlays.map((play, index) => (
+              <PlayEvent key={`${play.timestamp}-${index}`} event={play} />
+            ))
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface PlayEventProps {
+  event: SimulationEvent;
+}
+
+function PlayEvent({ event }: PlayEventProps) {
+  const { eventType, quarter, time, description, details } = event;
+
+  const getEventStyle = (type: SimulationEventType) => {
+    switch (type) {
+      case 'scoring':
+        return {
+          icon: Trophy,
+          bg: 'bg-green-500/20',
+          border: 'border-green-500/50',
+          iconColor: 'text-green-500',
+        };
+      case 'turnover':
+        return {
+          icon: AlertTriangle,
+          bg: 'bg-red-500/20',
+          border: 'border-red-500/50',
+          iconColor: 'text-red-500',
+        };
+      case 'penalty':
+        return {
+          icon: Flag,
+          bg: 'bg-yellow-500/20',
+          border: 'border-yellow-500/50',
+          iconColor: 'text-yellow-500',
+        };
+      case 'quarter_start':
+      case 'quarter_end':
+      case 'halftime':
+      case 'two_minute_warning':
+        return {
+          icon: Clock,
+          bg: 'bg-blue-500/20',
+          border: 'border-blue-500/50',
+          iconColor: 'text-blue-500',
+        };
+      default:
+        return {
+          icon: ScrollText,
+          bg: 'bg-white/5',
+          border: 'border-white/10',
+          iconColor: 'text-muted-foreground',
+        };
+    }
+  };
+
+  const style = getEventStyle(eventType);
+  const Icon = style.icon;
+
+  // Determine yards gained styling
+  const yardsGained = (details?.yardsGained as number) ?? 0;
+  const yardsClass =
+    yardsGained > 10
+      ? 'text-green-400'
+      : yardsGained > 0
+      ? 'text-green-300'
+      : yardsGained < 0
+      ? 'text-red-400'
+      : 'text-muted-foreground';
+
+  // Check for special plays
+  const isFirstDown = description.includes('FIRST DOWN');
+  const isTouchdown = description.includes('TOUCHDOWN');
+  const isTurnover = eventType === 'turnover' || description.toLowerCase().includes('interception') || description.toLowerCase().includes('fumble');
+
+  return (
+    <div
+      className={cn(
+        'rounded-lg p-3 border transition-all',
+        style.bg,
+        style.border,
+        isTouchdown && 'ring-2 ring-green-500 ring-offset-2 ring-offset-black',
+        isTurnover && 'ring-2 ring-red-500 ring-offset-2 ring-offset-black'
+      )}
+    >
+      <div className="flex items-start gap-3">
+        {/* Icon */}
+        <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
+          <Icon className="h-4 w-4" />
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          {/* Time & Quarter */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <span className="font-medium text-primary">Q{quarter}</span>
+            <span>{time}</span>
+            {(details?.down as number) && (
+              <span className="text-white/70">
+                {details.down as number}
+                {getOrdinalSuffix(details.down as number)} & {details.distance as number}
+              </span>
+            )}
+          </div>
+
+          {/* Description */}
+          <p className="text-sm text-white break-words">
+            {description}
+          </p>
+
+          {/* Stats Pills */}
+          <div className="flex flex-wrap gap-1 mt-2">
+            {yardsGained !== 0 && (
+              <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
+                {yardsGained > 0 ? '+' : ''}{yardsGained} yds
+              </span>
+            )}
+            {isFirstDown && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400">
+                1st Down
+              </span>
+            )}
+            {isTouchdown && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
+                TD!
+              </span>
+            )}
+            {isTurnover && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-400">
+                Turnover
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getOrdinalSuffix(n: number): string {
+  const suffixes = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0];
+}
+
+export default PlayByPlayCommentary;
