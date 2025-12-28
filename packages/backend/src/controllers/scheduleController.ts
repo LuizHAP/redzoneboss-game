@@ -1,0 +1,1321 @@
+import { Request, Response, NextFunction } from 'express';
+import { eq, and, desc, sql, or } from 'drizzle-orm';
+import { getDatabase, initDatabase } from '../db/connection';
+import { games, teams, seasons, teamStats, stadiums } from '../db/schema';
+import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { v4 as uuidv4 } from 'uuid';
+
+/**
+ * Schedule Controller
+ * Handles season schedule generation, playoff bracket, and game management
+ */
+export class ScheduleController {
+  /**
+   * Generate a 16-game regular season schedule for all teams
+   * @route POST /api/schedule/generate
+   */
+  static generateSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId, startDate } = req.body;
+
+      if (!seasonId) {
+        throw BadRequestError('Season ID is required');
+      }
+
+      // Check if season exists
+      const seasonResult = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, seasonId))
+        .limit(1);
+
+      if (seasonResult.length === 0) {
+        throw NotFoundError(`Season with ID '${seasonId}' not found`);
+      }
+
+      // Check if schedule already exists for this season
+      const existingGames = await db
+        .select()
+        .from(games)
+        .where(eq(games.seasonId, seasonId))
+        .limit(1);
+
+      if (existingGames.length > 0) {
+        throw BadRequestError('Schedule already exists for this season. Delete existing games first.');
+      }
+
+      // Get all teams grouped by division and conference
+      const allTeams = await db.select().from(teams);
+
+      if (allTeams.length !== 32) {
+        throw BadRequestError('Expected 32 teams to generate schedule');
+      }
+
+      // Group teams by conference and division
+      const teamsByDivision: Record<string, Record<string, typeof allTeams>> = {
+        AFC: { North: [], South: [], East: [], West: [] },
+        NFC: { North: [], South: [], East: [], West: [] },
+      };
+
+      allTeams.forEach((team) => {
+        teamsByDivision[team.conference][team.division].push(team);
+      });
+
+      // Generate 16 games per team following NFL-style scheduling
+      const generatedGames: Array<{
+        id: string;
+        homeTeamId: string;
+        awayTeamId: string;
+        stadiumId: string;
+        seasonId: string;
+        scheduledDate: string;
+        week: number;
+        status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
+        homeScore: number;
+        awayScore: number;
+        quarter: number;
+        timeRemaining: string;
+        createdAt: string;
+        updatedAt: string;
+      }> = [];
+
+      const matchups: Set<string> = new Set();
+      const teamGamesCount: Record<string, number> = {};
+      const teamHomeGames: Record<string, number> = {};
+      const teamWeekSchedule: Record<string, Set<number>> = {};
+
+      // Initialize counters
+      allTeams.forEach((team) => {
+        teamGamesCount[team.id] = 0;
+        teamHomeGames[team.id] = 0;
+        teamWeekSchedule[team.id] = new Set();
+      });
+
+      // Helper to create a game
+      const createGame = (homeTeam: typeof allTeams[0], awayTeam: typeof allTeams[0], week: number) => {
+        const matchupKey = [homeTeam.id, awayTeam.id].sort().join('-');
+        if (matchups.has(matchupKey)) return false;
+        if (teamGamesCount[homeTeam.id] >= 16 || teamGamesCount[awayTeam.id] >= 16) return false;
+        if (teamWeekSchedule[homeTeam.id].has(week) || teamWeekSchedule[awayTeam.id].has(week)) return false;
+
+        matchups.add(matchupKey);
+        teamGamesCount[homeTeam.id]++;
+        teamGamesCount[awayTeam.id]++;
+        teamHomeGames[homeTeam.id]++;
+        teamWeekSchedule[homeTeam.id].add(week);
+        teamWeekSchedule[awayTeam.id].add(week);
+
+        const baseDate = startDate ? new Date(startDate) : new Date();
+        const gameDate = new Date(baseDate);
+        gameDate.setDate(gameDate.getDate() + (week - 1) * 7);
+
+        const now = new Date().toISOString();
+
+        generatedGames.push({
+          id: uuidv4(),
+          homeTeamId: homeTeam.id,
+          awayTeamId: awayTeam.id,
+          stadiumId: homeTeam.stadiumId,
+          seasonId,
+          scheduledDate: gameDate.toISOString(),
+          week,
+          status: 'scheduled',
+          homeScore: 0,
+          awayScore: 0,
+          quarter: 0,
+          timeRemaining: '15:00',
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        return true;
+      };
+
+      // Schedule games week by week
+
+      // 1. Division games (6 games per team - play each division rival twice)
+      for (const conference of ['AFC', 'NFC']) {
+        for (const division of ['North', 'South', 'East', 'West']) {
+          const divisionTeams = teamsByDivision[conference][division];
+          // Each team plays every other team in division twice (home and away)
+          for (let i = 0; i < divisionTeams.length; i++) {
+            for (let j = i + 1; j < divisionTeams.length; j++) {
+              // Find available weeks
+              for (let week = 1; week <= 17; week++) {
+                if (createGame(divisionTeams[i], divisionTeams[j], week)) {
+                  break;
+                }
+              }
+              for (let week = 1; week <= 17; week++) {
+                if (createGame(divisionTeams[j], divisionTeams[i], week)) {
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 2. Conference games (4 games - play one other division in conference)
+      const divisionPairings = [
+        ['North', 'South'],
+        ['East', 'West'],
+      ];
+
+      for (const conference of ['AFC', 'NFC']) {
+        for (const [div1, div2] of divisionPairings) {
+          const division1Teams = teamsByDivision[conference][div1];
+          const division2Teams = teamsByDivision[conference][div2];
+
+          for (let i = 0; i < 4; i++) {
+            const team1 = division1Teams[i];
+            const team2 = division2Teams[i];
+
+            for (let week = 1; week <= 17; week++) {
+              if (createGame(team1, team2, week)) break;
+            }
+          }
+        }
+      }
+
+      // 3. Inter-conference games (4 games - play one NFC division)
+      const interConferencePairings = [
+        { afc: 'North', nfc: 'North' },
+        { afc: 'South', nfc: 'South' },
+        { afc: 'East', nfc: 'East' },
+        { afc: 'West', nfc: 'West' },
+      ];
+
+      for (const { afc, nfc } of interConferencePairings) {
+        const afcTeams = teamsByDivision['AFC'][afc];
+        const nfcTeams = teamsByDivision['NFC'][nfc];
+
+        for (let i = 0; i < 4; i++) {
+          for (let week = 1; week <= 17; week++) {
+            if (createGame(afcTeams[i], nfcTeams[i], week)) break;
+          }
+        }
+      }
+
+      // 4. Fill remaining games with intra-conference matchups
+      for (const conference of ['AFC', 'NFC']) {
+        const conferenceTeams = [
+          ...teamsByDivision[conference]['North'],
+          ...teamsByDivision[conference]['South'],
+          ...teamsByDivision[conference]['East'],
+          ...teamsByDivision[conference]['West'],
+        ];
+
+        for (let i = 0; i < conferenceTeams.length; i++) {
+          for (let j = i + 1; j < conferenceTeams.length; j++) {
+            const team1 = conferenceTeams[i];
+            const team2 = conferenceTeams[j];
+
+            // Skip if already played
+            const matchupKey = [team1.id, team2.id].sort().join('-');
+            if (matchups.has(matchupKey)) continue;
+
+            // Balance home games
+            const homeTeam = teamHomeGames[team1.id] <= teamHomeGames[team2.id] ? team1 : team2;
+            const awayTeam = homeTeam === team1 ? team2 : team1;
+
+            for (let week = 1; week <= 17; week++) {
+              if (createGame(homeTeam, awayTeam, week)) break;
+            }
+          }
+        }
+      }
+
+      // Insert all games
+      if (generatedGames.length > 0) {
+        await db.insert(games).values(generatedGames);
+      }
+
+      // Initialize team stats for the season
+      const teamStatsToInsert = allTeams.map((team) => ({
+        teamId: team.id,
+        seasonId,
+        wins: 0,
+        losses: 0,
+        ties: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        divisionRank: null,
+        conferenceRank: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }));
+
+      // Check if team stats already exist
+      const existingStats = await db
+        .select()
+        .from(teamStats)
+        .where(eq(teamStats.seasonId, seasonId))
+        .limit(1);
+
+      if (existingStats.length === 0) {
+        await db.insert(teamStats).values(teamStatsToInsert);
+      }
+
+      // Update season status to regular
+      await db
+        .update(seasons)
+        .set({ status: 'regular', currentWeek: 1, updatedAt: new Date().toISOString() })
+        .where(eq(seasons.id, seasonId));
+
+      res.json({
+        success: true,
+        data: {
+          gamesGenerated: generatedGames.length,
+          teamsScheduled: allTeams.length,
+          weeks: 17,
+          message: 'Schedule generated successfully',
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get schedule for a specific week
+   * @route GET /api/schedule/week/:week
+   */
+  static getWeekSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { week } = req.params;
+      const { seasonId } = req.query;
+
+      const weekNumber = parseInt(week, 10);
+      if (isNaN(weekNumber) || weekNumber < 1) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      // Build conditions
+      let conditions = [eq(games.week, weekNumber)];
+
+      if (seasonId) {
+        conditions.push(eq(games.seasonId, seasonId as string));
+      } else {
+        // Get current season
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          conditions.push(eq(games.seasonId, currentSeason[0].id));
+        }
+      }
+
+      // Get games for the week
+      const weekGames = await db
+        .select({
+          id: games.id,
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+          stadiumId: games.stadiumId,
+          seasonId: games.seasonId,
+          scheduledDate: games.scheduledDate,
+          week: games.week,
+          status: games.status,
+          homeScore: games.homeScore,
+          awayScore: games.awayScore,
+          quarter: games.quarter,
+          timeRemaining: games.timeRemaining,
+        })
+        .from(games)
+        .where(and(...conditions))
+        .orderBy(games.scheduledDate);
+
+      // Enhance with team details
+      const enhancedGames = await Promise.all(
+        weekGames.map(async (game) => {
+          const [homeTeam, awayTeam, stadium] = await Promise.all([
+            db
+              .select({
+                id: teams.id,
+                name: teams.name,
+                city: teams.city,
+                abbreviation: teams.abbreviation,
+                conference: teams.conference,
+                division: teams.division,
+                primaryColor: teams.primaryColor,
+                secondaryColor: teams.secondaryColor,
+                logoUrl: teams.logoUrl,
+              })
+              .from(teams)
+              .where(eq(teams.id, game.homeTeamId))
+              .limit(1),
+            db
+              .select({
+                id: teams.id,
+                name: teams.name,
+                city: teams.city,
+                abbreviation: teams.abbreviation,
+                conference: teams.conference,
+                division: teams.division,
+                primaryColor: teams.primaryColor,
+                secondaryColor: teams.secondaryColor,
+                logoUrl: teams.logoUrl,
+              })
+              .from(teams)
+              .where(eq(teams.id, game.awayTeamId))
+              .limit(1),
+            db
+              .select({
+                id: stadiums.id,
+                name: stadiums.name,
+                city: stadiums.city,
+              })
+              .from(stadiums)
+              .where(eq(stadiums.id, game.stadiumId))
+              .limit(1),
+          ]);
+
+          return {
+            ...game,
+            homeTeam: homeTeam[0] || null,
+            awayTeam: awayTeam[0] || null,
+            stadium: stadium[0] || null,
+          };
+        })
+      );
+
+      res.json({
+        success: true,
+        data: {
+          week: weekNumber,
+          games: enhancedGames,
+          count: enhancedGames.length,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get team schedule for the season
+   * @route GET /api/schedule/team/:teamId
+   */
+  static getTeamSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { teamId } = req.params;
+      const { seasonId } = req.query;
+
+      // Verify team exists
+      const team = await db
+        .select()
+        .from(teams)
+        .where(eq(teams.id, teamId))
+        .limit(1);
+
+      if (team.length === 0) {
+        throw NotFoundError(`Team with ID '${teamId}' not found`);
+      }
+
+      // Build season condition
+      let seasonCondition;
+      if (seasonId) {
+        seasonCondition = eq(games.seasonId, seasonId as string);
+      } else {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          seasonCondition = eq(games.seasonId, currentSeason[0].id);
+        }
+      }
+
+      // Get all games for the team
+      const teamGames = await db
+        .select()
+        .from(games)
+        .where(
+          and(
+            or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId)),
+            seasonCondition || sql`1=1`
+          )
+        )
+        .orderBy(games.week);
+
+      // Enhance with opponent details
+      const enhancedGames = await Promise.all(
+        teamGames.map(async (game) => {
+          const isHome = game.homeTeamId === teamId;
+          const opponentId = isHome ? game.awayTeamId : game.homeTeamId;
+
+          const [opponent, stadium] = await Promise.all([
+            db
+              .select({
+                id: teams.id,
+                name: teams.name,
+                city: teams.city,
+                abbreviation: teams.abbreviation,
+                conference: teams.conference,
+                division: teams.division,
+                primaryColor: teams.primaryColor,
+                secondaryColor: teams.secondaryColor,
+                logoUrl: teams.logoUrl,
+              })
+              .from(teams)
+              .where(eq(teams.id, opponentId))
+              .limit(1),
+            db
+              .select({
+                id: stadiums.id,
+                name: stadiums.name,
+                city: stadiums.city,
+              })
+              .from(stadiums)
+              .where(eq(stadiums.id, game.stadiumId))
+              .limit(1),
+          ]);
+
+          // Determine result
+          let result: 'win' | 'loss' | 'tie' | null = null;
+          if (game.status === 'completed') {
+            const teamScore = isHome ? game.homeScore : game.awayScore;
+            const opponentScore = isHome ? game.awayScore : game.homeScore;
+            if (teamScore > opponentScore) result = 'win';
+            else if (teamScore < opponentScore) result = 'loss';
+            else result = 'tie';
+          }
+
+          return {
+            ...game,
+            isHome,
+            opponent: opponent[0] || null,
+            stadium: stadium[0] || null,
+            teamScore: isHome ? game.homeScore : game.awayScore,
+            opponentScore: isHome ? game.awayScore : game.homeScore,
+            result,
+          };
+        })
+      );
+
+      // Calculate record
+      const record = {
+        wins: enhancedGames.filter((g) => g.result === 'win').length,
+        losses: enhancedGames.filter((g) => g.result === 'loss').length,
+        ties: enhancedGames.filter((g) => g.result === 'tie').length,
+      };
+
+      res.json({
+        success: true,
+        data: {
+          team: team[0],
+          games: enhancedGames,
+          record,
+          totalGames: enhancedGames.length,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get playoff seeding/standings
+   * @route GET /api/schedule/playoffs/seeding
+   */
+  static getPlayoffSeeding = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.query;
+
+      // Get current or specified season
+      let targetSeasonId = seasonId as string | undefined;
+
+      if (!targetSeasonId) {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      if (!targetSeasonId) {
+        throw NotFoundError('No season found');
+      }
+
+      // Get all teams with stats
+      const standingsData = await db
+        .select({
+          teamId: teams.id,
+          teamName: teams.name,
+          teamCity: teams.city,
+          abbreviation: teams.abbreviation,
+          conference: teams.conference,
+          division: teams.division,
+          primaryColor: teams.primaryColor,
+          secondaryColor: teams.secondaryColor,
+          logoUrl: teams.logoUrl,
+          wins: teamStats.wins,
+          losses: teamStats.losses,
+          ties: teamStats.ties,
+          pointsFor: teamStats.pointsFor,
+          pointsAgainst: teamStats.pointsAgainst,
+        })
+        .from(teams)
+        .leftJoin(
+          teamStats,
+          and(
+            eq(teams.id, teamStats.teamId),
+            eq(teamStats.seasonId, targetSeasonId)
+          )
+        )
+        .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
+
+      // Group by conference
+      const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
+      const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
+
+      // Sort by wins and point differential
+      const sortByRecord = (a: typeof standingsData[0], b: typeof standingsData[0]) => {
+        const aWins = a.wins || 0;
+        const bWins = b.wins || 0;
+        if (bWins !== aWins) return bWins - aWins;
+
+        const aPointDiff = (a.pointsFor || 0) - (a.pointsAgainst || 0);
+        const bPointDiff = (b.pointsFor || 0) - (b.pointsAgainst || 0);
+        return bPointDiff - aPointDiff;
+      };
+
+      afcTeams.sort(sortByRecord);
+      nfcTeams.sort(sortByRecord);
+
+      // Get division winners (4 per conference) and wild cards (3 per conference)
+      const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
+        const divisions = ['North', 'South', 'East', 'West'];
+        return divisions.map((division) => {
+          const divisionTeams = conferenceTeams
+            .filter((t) => t.division === division)
+            .sort(sortByRecord);
+          return divisionTeams[0];
+        }).sort(sortByRecord);
+      };
+
+      const getWildCards = (conferenceTeams: typeof standingsData, divisionWinners: typeof standingsData) => {
+        const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
+        return conferenceTeams
+          .filter((t) => !winnerIds.has(t.teamId))
+          .sort(sortByRecord)
+          .slice(0, 3);
+      };
+
+      const afcDivisionWinners = getDivisionWinners(afcTeams);
+      const nfcDivisionWinners = getDivisionWinners(nfcTeams);
+      const afcWildCards = getWildCards(afcTeams, afcDivisionWinners);
+      const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
+
+      // Create seeding (1-7 for each conference)
+      const createSeeding = (divisionWinners: typeof standingsData, wildCards: typeof standingsData) => {
+        return [
+          ...divisionWinners.map((team, index) => ({ ...team, seed: index + 1, type: 'division_winner' })),
+          ...wildCards.map((team, index) => ({ ...team, seed: 5 + index, type: 'wild_card' })),
+        ].sort((a, b) => a.seed - b.seed);
+      };
+
+      res.json({
+        success: true,
+        data: {
+          seasonId: targetSeasonId,
+          afc: {
+            seeding: createSeeding(afcDivisionWinners, afcWildCards),
+            divisionWinners: afcDivisionWinners,
+            wildCards: afcWildCards,
+          },
+          nfc: {
+            seeding: createSeeding(nfcDivisionWinners, nfcWildCards),
+            divisionWinners: nfcDivisionWinners,
+            wildCards: nfcWildCards,
+          },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Generate playoff bracket based on current standings
+   * @route POST /api/schedule/playoffs/generate
+   */
+  static generatePlayoffBracket = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.body;
+
+      if (!seasonId) {
+        throw BadRequestError('Season ID is required');
+      }
+
+      // Get season
+      const seasonResult = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, seasonId))
+        .limit(1);
+
+      if (seasonResult.length === 0) {
+        throw NotFoundError(`Season with ID '${seasonId}' not found`);
+      }
+
+      // Check if season should be in playoffs
+      const season = seasonResult[0];
+      if (season.status !== 'regular' && season.status !== 'playoffs') {
+        throw BadRequestError('Season must be in regular or playoffs status to generate bracket');
+      }
+
+      // Get playoff seeding
+      const standingsData = await db
+        .select({
+          teamId: teams.id,
+          teamName: teams.name,
+          abbreviation: teams.abbreviation,
+          conference: teams.conference,
+          division: teams.division,
+          stadiumId: teams.stadiumId,
+          wins: teamStats.wins,
+          losses: teamStats.losses,
+          pointsFor: teamStats.pointsFor,
+          pointsAgainst: teamStats.pointsAgainst,
+        })
+        .from(teams)
+        .leftJoin(
+          teamStats,
+          and(
+            eq(teams.id, teamStats.teamId),
+            eq(teamStats.seasonId, seasonId)
+          )
+        )
+        .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
+
+      const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
+      const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
+
+      const sortByRecord = (a: typeof standingsData[0], b: typeof standingsData[0]) => {
+        const aWins = a.wins || 0;
+        const bWins = b.wins || 0;
+        if (bWins !== aWins) return bWins - aWins;
+        const aPointDiff = (a.pointsFor || 0) - (a.pointsAgainst || 0);
+        const bPointDiff = (b.pointsFor || 0) - (b.pointsAgainst || 0);
+        return bPointDiff - aPointDiff;
+      };
+
+      const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
+        const divisions = ['North', 'South', 'East', 'West'];
+        return divisions.map((division) => {
+          const divisionTeams = conferenceTeams
+            .filter((t) => t.division === division)
+            .sort(sortByRecord);
+          return divisionTeams[0];
+        }).sort(sortByRecord);
+      };
+
+      const getWildCards = (conferenceTeams: typeof standingsData, divisionWinners: typeof standingsData) => {
+        const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
+        return conferenceTeams
+          .filter((t) => !winnerIds.has(t.teamId))
+          .sort(sortByRecord)
+          .slice(0, 3);
+      };
+
+      const afcDivisionWinners = getDivisionWinners(afcTeams);
+      const nfcDivisionWinners = getDivisionWinners(nfcTeams);
+      const afcWildCards = getWildCards(afcTeams, afcDivisionWinners);
+      const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
+
+      const afcSeeding = [...afcDivisionWinners, ...afcWildCards];
+      const nfcSeeding = [...nfcDivisionWinners, ...nfcWildCards];
+
+      // Generate Wild Card Round games (Week 18)
+      // #1 seed has bye
+      // #2 vs #7, #3 vs #6, #4 vs #5
+      const playoffGames: Array<{
+        id: string;
+        homeTeamId: string;
+        awayTeamId: string;
+        stadiumId: string;
+        seasonId: string;
+        scheduledDate: string;
+        week: number;
+        status: 'scheduled';
+        homeScore: number;
+        awayScore: number;
+        quarter: number;
+        timeRemaining: string;
+        createdAt: string;
+        updatedAt: string;
+      }> = [];
+
+      const now = new Date().toISOString();
+      const baseDate = new Date();
+      baseDate.setDate(baseDate.getDate() + 7); // Start playoffs next week
+
+      // Wild Card Round (Week 18) - 6 games
+      const wildCardMatchups = [
+        { home: 1, away: 6 }, // #2 vs #7
+        { home: 2, away: 5 }, // #3 vs #6
+        { home: 3, away: 4 }, // #4 vs #5
+      ];
+
+      for (const conference of [{ seeding: afcSeeding, name: 'AFC' }, { seeding: nfcSeeding, name: 'NFC' }]) {
+        for (const matchup of wildCardMatchups) {
+          const homeTeam = conference.seeding[matchup.home];
+          const awayTeam = conference.seeding[matchup.away];
+
+          if (homeTeam && awayTeam) {
+            playoffGames.push({
+              id: uuidv4(),
+              homeTeamId: homeTeam.teamId,
+              awayTeamId: awayTeam.teamId,
+              stadiumId: homeTeam.stadiumId,
+              seasonId,
+              scheduledDate: baseDate.toISOString(),
+              week: 18,
+              status: 'scheduled',
+              homeScore: 0,
+              awayScore: 0,
+              quarter: 0,
+              timeRemaining: '15:00',
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+        }
+      }
+
+      // Insert playoff games
+      if (playoffGames.length > 0) {
+        await db.insert(games).values(playoffGames);
+      }
+
+      // Update season to playoffs status
+      await db
+        .update(seasons)
+        .set({ status: 'playoffs', currentWeek: 18, updatedAt: now })
+        .where(eq(seasons.id, seasonId));
+
+      res.json({
+        success: true,
+        data: {
+          playoffGamesGenerated: playoffGames.length,
+          afcSeeding: afcSeeding.map((t, i) => ({ seed: i + 1, team: t.teamName, abbreviation: t.abbreviation })),
+          nfcSeeding: nfcSeeding.map((t, i) => ({ seed: i + 1, team: t.teamName, abbreviation: t.abbreviation })),
+          message: 'Playoff bracket generated successfully. Wild Card Round games scheduled.',
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get playoff bracket
+   * @route GET /api/schedule/playoffs/bracket
+   */
+  static getPlayoffBracket = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.query;
+
+      let targetSeasonId = seasonId as string | undefined;
+
+      if (!targetSeasonId) {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      if (!targetSeasonId) {
+        throw NotFoundError('No season found');
+      }
+
+      // Get playoff games (week >= 18)
+      const playoffGames = await db
+        .select()
+        .from(games)
+        .where(
+          and(
+            eq(games.seasonId, targetSeasonId),
+            sql`${games.week} >= 18`
+          )
+        )
+        .orderBy(games.week, games.scheduledDate);
+
+      // Enhance with team details
+      const enhancedGames = await Promise.all(
+        playoffGames.map(async (game) => {
+          const [homeTeam, awayTeam] = await Promise.all([
+            db
+              .select({
+                id: teams.id,
+                name: teams.name,
+                city: teams.city,
+                abbreviation: teams.abbreviation,
+                conference: teams.conference,
+                primaryColor: teams.primaryColor,
+                secondaryColor: teams.secondaryColor,
+              })
+              .from(teams)
+              .where(eq(teams.id, game.homeTeamId))
+              .limit(1),
+            db
+              .select({
+                id: teams.id,
+                name: teams.name,
+                city: teams.city,
+                abbreviation: teams.abbreviation,
+                conference: teams.conference,
+                primaryColor: teams.primaryColor,
+                secondaryColor: teams.secondaryColor,
+              })
+              .from(teams)
+              .where(eq(teams.id, game.awayTeamId))
+              .limit(1),
+          ]);
+
+          return {
+            ...game,
+            homeTeam: homeTeam[0] || null,
+            awayTeam: awayTeam[0] || null,
+            round: getRoundName(game.week),
+          };
+        })
+      );
+
+      // Group by round
+      const bracket = {
+        wildCard: enhancedGames.filter((g) => g.week === 18),
+        divisional: enhancedGames.filter((g) => g.week === 19),
+        conference: enhancedGames.filter((g) => g.week === 20),
+        superBowl: enhancedGames.filter((g) => g.week === 21),
+      };
+
+      res.json({
+        success: true,
+        data: {
+          seasonId: targetSeasonId,
+          bracket,
+          totalGames: enhancedGames.length,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Create or get current season
+   * @route POST /api/schedule/season
+   */
+  static createSeason = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { year, name } = req.body;
+      const seasonYear = year || new Date().getFullYear();
+      const seasonName = name || `${seasonYear} NFL Season`;
+
+      // Check if season already exists
+      const existingSeason = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.year, seasonYear))
+        .limit(1);
+
+      if (existingSeason.length > 0) {
+        res.json({
+          success: true,
+          data: {
+            season: existingSeason[0],
+            created: false,
+          },
+        });
+        return;
+      }
+
+      // Create new season
+      const seasonId = uuidv4();
+      const now = new Date().toISOString();
+
+      await db.insert(seasons).values({
+        id: seasonId,
+        year: seasonYear,
+        name: seasonName,
+        status: 'upcoming',
+        currentWeek: 0,
+        totalWeeks: 18,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const newSeason = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, seasonId))
+        .limit(1);
+
+      res.json({
+        success: true,
+        data: {
+          season: newSeason[0],
+          created: true,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get current season
+   * @route GET /api/schedule/season/current
+   */
+  static getCurrentSeason = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const currentSeason = await db
+        .select()
+        .from(seasons)
+        .orderBy(desc(seasons.year))
+        .limit(1);
+
+      if (currentSeason.length === 0) {
+        res.json({
+          success: true,
+          data: {
+            season: null,
+            message: 'No season found. Create a new season first.',
+          },
+        });
+        return;
+      }
+
+      // Get team stats for current season
+      const seasonTeamStats = await db
+        .select()
+        .from(teamStats)
+        .where(eq(teamStats.seasonId, currentSeason[0].id));
+
+      res.json({
+        success: true,
+        data: {
+          season: currentSeason[0],
+          teamStats: seasonTeamStats,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Simulate game result
+   * @route POST /api/schedule/game/:gameId/simulate
+   */
+  static simulateGame = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { gameId } = req.params;
+
+      // Get the game
+      const gameResult = await db
+        .select()
+        .from(games)
+        .where(eq(games.id, gameId))
+        .limit(1);
+
+      if (gameResult.length === 0) {
+        throw NotFoundError(`Game with ID '${gameId}' not found`);
+      }
+
+      const game = gameResult[0];
+
+      if (game.status === 'completed') {
+        throw BadRequestError('Game has already been completed');
+      }
+
+      // Simulate scores (simple random simulation)
+      const homeScore = Math.floor(Math.random() * 35) + 7;
+      const awayScore = Math.floor(Math.random() * 35) + 7;
+
+      const now = new Date().toISOString();
+
+      // Update game
+      await db
+        .update(games)
+        .set({
+          homeScore,
+          awayScore,
+          status: 'completed',
+          quarter: 4,
+          timeRemaining: '00:00',
+          updatedAt: now,
+        })
+        .where(eq(games.id, gameId));
+
+      // Update team stats
+      const homeWon = homeScore > awayScore;
+      const awayWon = awayScore > homeScore;
+      const tie = homeScore === awayScore;
+
+      // Update home team stats
+      await db
+        .update(teamStats)
+        .set({
+          wins: sql`${teamStats.wins} + ${homeWon ? 1 : 0}`,
+          losses: sql`${teamStats.losses} + ${awayWon ? 1 : 0}`,
+          ties: sql`${teamStats.ties} + ${tie ? 1 : 0}`,
+          pointsFor: sql`${teamStats.pointsFor} + ${homeScore}`,
+          pointsAgainst: sql`${teamStats.pointsAgainst} + ${awayScore}`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(teamStats.teamId, game.homeTeamId),
+            eq(teamStats.seasonId, game.seasonId)
+          )
+        );
+
+      // Update away team stats
+      await db
+        .update(teamStats)
+        .set({
+          wins: sql`${teamStats.wins} + ${awayWon ? 1 : 0}`,
+          losses: sql`${teamStats.losses} + ${homeWon ? 1 : 0}`,
+          ties: sql`${teamStats.ties} + ${tie ? 1 : 0}`,
+          pointsFor: sql`${teamStats.pointsFor} + ${awayScore}`,
+          pointsAgainst: sql`${teamStats.pointsAgainst} + ${homeScore}`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(teamStats.teamId, game.awayTeamId),
+            eq(teamStats.seasonId, game.seasonId)
+          )
+        );
+
+      // Get updated game
+      const updatedGame = await db
+        .select()
+        .from(games)
+        .where(eq(games.id, gameId))
+        .limit(1);
+
+      res.json({
+        success: true,
+        data: {
+          game: updatedGame[0],
+          result: {
+            homeScore,
+            awayScore,
+            winner: tie ? 'tie' : homeWon ? 'home' : 'away',
+          },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Advance season to next week
+   * @route POST /api/schedule/advance-week
+   */
+  static advanceWeek = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.body;
+
+      let targetSeasonId = seasonId;
+
+      if (!targetSeasonId) {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      if (!targetSeasonId) {
+        throw NotFoundError('No season found');
+      }
+
+      // Get season
+      const seasonResult = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, targetSeasonId))
+        .limit(1);
+
+      if (seasonResult.length === 0) {
+        throw NotFoundError('Season not found');
+      }
+
+      const season = seasonResult[0];
+      const nextWeek = (season.currentWeek || 0) + 1;
+
+      // Update season week
+      await db
+        .update(seasons)
+        .set({
+          currentWeek: nextWeek,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(seasons.id, targetSeasonId));
+
+      res.json({
+        success: true,
+        data: {
+          previousWeek: season.currentWeek,
+          currentWeek: nextWeek,
+          seasonId: targetSeasonId,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+// Helper function to get round name
+function getRoundName(week: number): string {
+  switch (week) {
+    case 18:
+      return 'Wild Card';
+    case 19:
+      return 'Divisional';
+    case 20:
+      return 'Conference Championship';
+    case 21:
+      return 'Super Bowl';
+    default:
+      return `Week ${week}`;
+  }
+}
+
+export default ScheduleController;

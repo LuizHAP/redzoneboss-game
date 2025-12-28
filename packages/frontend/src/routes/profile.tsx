@@ -7,7 +7,7 @@
 
 import * as React from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Loader2, CheckCircle, X } from 'lucide-react';
+import { Loader2, CheckCircle, X, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared';
 import { useAuth } from '@/lib/auth';
 import {
@@ -71,7 +71,7 @@ type DifficultyLevel = 'rookie' | 'pro' | 'all_pro' | 'all_madden';
 type GameSpeed = 'slow' | 'normal' | 'fast';
 
 function ProfilePage() {
-  const { user: authUser, isLoading: authLoading } = useAuth();
+  const { user: authUser, isLoading: authLoading, isConfigured } = useAuth();
 
   // Profile data state
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -101,30 +101,36 @@ function ProfilePage() {
     gameSpeed: 'normal' as GameSpeed,
   });
 
-  // Demo user ID for testing without Supabase authentication
-  const demoUserId = 'demo-user-001';
-
   // Track if we've already tried to create/sync the user
   const [hasAttemptedSync, setHasAttemptedSync] = React.useState(false);
 
-  // Get the appropriate user ID based on authentication state
+  // Get the current user ID - require authentication
   const getCurrentUserId = React.useCallback(() => {
-    // If authenticated with Supabase, use the Supabase user ID
     if (authUser?.id) {
       return authUser.id;
     }
-    // Fall back to demo user for testing without Supabase
-    return demoUserId;
+    return null;
   }, [authUser]);
 
-  // Fetch user profile on mount
+  // Redirect unauthenticated users to login
+  const isAuthenticated = isConfigured && authUser;
+  const shouldRedirect = !authLoading && isConfigured && !authUser;
+
+  // Fetch user profile on mount - only for authenticated users
   React.useEffect(() => {
     const fetchProfile = async () => {
+      const userId = getCurrentUserId();
+
+      // Don't fetch if user is not authenticated
+      if (!userId) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
         setError(null);
 
-        const userId = getCurrentUserId();
         console.log('[Profile] Fetching profile for user:', userId);
 
         // First, try to fetch the profile directly
@@ -174,35 +180,27 @@ function ProfilePage() {
       }
     };
 
-    if (!authLoading) {
+    if (!authLoading && isAuthenticated) {
       fetchProfile();
+    } else if (!authLoading) {
+      setIsLoading(false);
     }
-  }, [authUser, authLoading, getCurrentUserId, hasAttemptedSync]);
+  }, [authUser, authLoading, getCurrentUserId, hasAttemptedSync, isAuthenticated]);
 
   /**
    * Sync or create user in the backend
-   * This handles both Supabase-authenticated users and demo users
+   * Only handles authenticated Supabase users
    */
   const syncOrCreateUser = async (userId: string): Promise<{ success: boolean; error?: string }> => {
     try {
       console.log('[Profile] Attempting to sync/create user:', userId);
 
-      // Determine if this is a Supabase UUID or a demo user ID
-      const isSupabaseUser = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
-
-      const userPayload = isSupabaseUser
-        ? {
-            id: userId,
-            username: authUser?.email?.split('@')[0] || `user_${userId.substring(0, 8)}`,
-            email: authUser?.email || null,
-            displayName: authUser?.user_metadata?.full_name || null,
-          }
-        : {
-            id: userId,
-            username: 'demo_user',
-            email: 'demo@endzone.com',
-            displayName: 'Demo User',
-          };
+      const userPayload = {
+        id: userId,
+        username: authUser?.email?.split('@')[0] || `user_${userId.substring(0, 8)}`,
+        email: authUser?.email || null,
+        displayName: authUser?.user_metadata?.full_name || null,
+      };
 
       const response = await fetch(`${API_BASE_URL}/users`, {
         method: 'POST',
@@ -386,6 +384,46 @@ function ProfilePage() {
           <div className="loading">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Render unauthenticated state - redirect to login
+  if (shouldRedirect) {
+    return (
+      <div className="page" data-testid="profile-page">
+        <header className="page-header">
+          <h1 className="page-title">User Profile</h1>
+        </header>
+        <main className="page-content">
+          <Card className="max-w-md mx-auto">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <ShieldAlert className="h-12 w-12 text-muted-foreground" />
+              </div>
+              <CardTitle>Authentication Required</CardTitle>
+              <CardDescription>
+                You must be signed in to view your profile.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 items-center">
+              <Link to="/login" search={{ returnUrl: '/profile' }}>
+                <Button variant="gradient">Sign In</Button>
+              </Link>
+              <p className="text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <Link to="/signup" className="text-primary hover:underline font-medium">
+                  Sign up
+                </Link>
+              </p>
+              <Link to="/">
+                <Button variant="ghost" size="sm">
+                  Back to Home
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
         </main>
       </div>
     );
@@ -618,7 +656,7 @@ function ProfilePage() {
                   <p className="text-muted-foreground mb-4">
                     No favorite team selected
                   </p>
-                  <Link to="/franchise">
+                  <Link to="/franchise" search={{}}>
                     <Button variant="outline" data-testid="select-team-button">
                       Select a Team
                     </Button>
@@ -628,7 +666,7 @@ function ProfilePage() {
             </CardContent>
             {profile?.favoriteTeam && (
               <CardFooter>
-                <Link to="/franchise">
+                <Link to="/franchise" search={{ change: true }}>
                   <Button variant="outline" size="sm">
                     Change Team
                   </Button>

@@ -58,6 +58,8 @@ export interface AuthState {
   isConfigured: boolean;
   /** Last authentication error */
   error: AuthError | null;
+  /** Whether the session has expired */
+  sessionExpired: boolean;
 }
 
 /**
@@ -74,6 +76,8 @@ export interface AuthContextValue extends AuthState {
   refreshSession: () => Promise<{ error: AuthError | null }>;
   /** Clear any authentication errors */
   clearError: () => void;
+  /** Clear session expired flag */
+  clearSessionExpired: () => void;
 }
 
 /**
@@ -85,11 +89,13 @@ const defaultAuthContext: AuthContextValue = {
   isLoading: true,
   isConfigured: false,
   error: null,
+  sessionExpired: false,
   signUp: async () => ({ error: null }),
   signIn: async () => ({ error: null }),
   signOut: async () => ({ error: null }),
   refreshSession: async () => ({ error: null }),
   clearError: () => {},
+  clearSessionExpired: () => {},
 };
 
 /**
@@ -116,6 +122,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isLoading: true,
     isConfigured: isSupabaseConfigured(),
     error: null,
+    sessionExpired: false,
   });
 
   // Track synced user IDs to avoid duplicate sync calls
@@ -153,6 +160,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('[Auth] Auth state changed:', event);
+
       // Sync user to backend on sign in
       if (event === 'SIGNED_IN' && session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
         syncedUserIds.current.add(session.user.id);
@@ -164,11 +173,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         syncedUserIds.current.clear();
       }
 
+      // Handle session expiration - when token refresh fails
+      const isSessionExpired = event === 'TOKEN_REFRESHED' && !session;
+
       setState((prev) => ({
         ...prev,
         session,
         user: session?.user ?? null,
         isLoading: false,
+        sessionExpired: isSessionExpired || (prev.user && !session?.user ? true : prev.sessionExpired),
       }));
     });
 
@@ -218,7 +231,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { error };
       }
 
-      setState((prev) => ({ ...prev, isLoading: true, error: null }));
+      setState((prev) => ({ ...prev, isLoading: true, error: null, sessionExpired: false }));
 
       const supabase = getSupabaseClient();
       const { error } = await supabase.auth.signInWithPassword({
@@ -231,7 +244,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { error };
       }
 
-      setState((prev) => ({ ...prev, isLoading: false }));
+      setState((prev) => ({ ...prev, isLoading: false, sessionExpired: false }));
       return { error: null };
     },
     [state.isConfigured]
@@ -290,6 +303,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setState((prev) => ({ ...prev, error: null }));
   }, []);
 
+  /**
+   * Clear session expired flag
+   */
+  const clearSessionExpired = useCallback(() => {
+    setState((prev) => ({ ...prev, sessionExpired: false }));
+  }, []);
+
   const value: AuthContextValue = {
     ...state,
     signUp,
@@ -297,6 +317,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     signOut,
     refreshSession,
     clearError,
+    clearSessionExpired,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { Loader2 } from 'lucide-react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Loader2, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared';
 import {
   TeamCard,
@@ -10,10 +10,21 @@ import {
   type Conference,
   type Division,
 } from '@/components/franchise';
-import { Button, Alert, AlertDescription } from '@/components/ui';
+import { Button, Alert, AlertDescription, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui';
+import { useFranchise } from '@/lib/franchise';
+import { useAuth } from '@/lib/auth';
+
+export interface FranchiseSearch {
+  change?: boolean;
+}
 
 export const Route = createFileRoute('/franchise')({
   component: FranchisePage,
+  validateSearch: (search: Record<string, unknown>): FranchiseSearch => {
+    return {
+      change: search.change === 'true' || search.change === true ? true : undefined,
+    };
+  },
 });
 
 interface Team {
@@ -39,6 +50,30 @@ interface Player {
 }
 
 function FranchisePage() {
+  const navigate = useNavigate();
+  const { change } = Route.useSearch();
+  const { user, isLoading: authLoading, isConfigured } = useAuth();
+  const { selectFranchise, hasSelectedFranchise, selectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
+
+  // Track if user wants to change their franchise
+  const [isChangingFranchise, setIsChangingFranchise] = React.useState(change);
+
+  // Update isChangingFranchise when URL param changes
+  React.useEffect(() => {
+    if (change) {
+      setIsChangingFranchise(true);
+    }
+  }, [change]);
+
+  // Redirect to dashboard if franchise already selected and not changing
+  React.useEffect(() => {
+    if (!isFranchiseLoading && hasSelectedFranchise && !isChangingFranchise && isAuthenticated) {
+      navigate({ to: '/dashboard' });
+    }
+  }, [isFranchiseLoading, hasSelectedFranchise, isChangingFranchise, isAuthenticated, navigate]);
+
+  // Determine if user needs to login
+  const requiresAuth = isConfigured && !authLoading && !user;
 
   // State for teams data
   const [teams, setTeams] = React.useState<Team[]>([]);
@@ -182,19 +217,25 @@ function FranchisePage() {
   };
 
   // Handle franchise selection
-  const handleSelectFranchise = (teamId: string) => {
-    // For now, just log and close the modal
-    // In a full implementation, this would save the selection and navigate
-    console.log('Selected franchise:', teamId);
-    setIsModalOpen(false);
-
-    // Navigate to a game or dashboard page with the selected franchise
-    // navigate({ to: '/game', search: { franchiseId: teamId } });
-
-    // For demo, show an alert
+  const handleSelectFranchise = async (teamId: string) => {
     const team = teams.find((t) => t.id === teamId);
     if (team) {
-      alert(`You selected the ${team.city} ${team.name}! (Navigation would happen here in the full app)`);
+      // Save the selected franchise to context (persists to database)
+      await selectFranchise({
+        id: team.id,
+        name: team.name,
+        city: team.city,
+        abbreviation: team.abbreviation,
+        conference: team.conference,
+        division: team.division,
+        primaryColor: team.primaryColor,
+        secondaryColor: team.secondaryColor,
+        logoUrl: team.logoUrl,
+      });
+
+      // Close modal and navigate to dashboard
+      setIsModalOpen(false);
+      navigate({ to: '/dashboard' });
     }
   };
 
@@ -205,7 +246,7 @@ function FranchisePage() {
   };
 
   // Render loading state
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <div className="page">
         <header className="page-header">
@@ -215,6 +256,46 @@ function FranchisePage() {
           <div className="loading">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Render authentication required state
+  if (requiresAuth) {
+    return (
+      <div className="page" data-testid="franchise-page">
+        <header className="page-header">
+          <h1 className="page-title">Select Your Franchise</h1>
+        </header>
+        <main className="page-content">
+          <Card className="max-w-md mx-auto">
+            <CardHeader className="text-center">
+              <div className="flex justify-center mb-4">
+                <ShieldAlert className="h-12 w-12 text-muted-foreground" />
+              </div>
+              <CardTitle>Sign In Required</CardTitle>
+              <CardDescription>
+                You must be signed in to select and manage a franchise. Your franchise selection will be saved to your account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 items-center">
+              <Link to="/login" search={{ returnUrl: '/franchise' }}>
+                <Button variant="gradient">Sign In</Button>
+              </Link>
+              <p className="text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <Link to="/signup" className="text-primary hover:underline font-medium">
+                  Sign up
+                </Link>
+              </p>
+              <Link to="/">
+                <Button variant="ghost" size="sm">
+                  Back to Home
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
         </main>
       </div>
     );
@@ -254,15 +335,36 @@ function FranchisePage() {
     <div className="page" data-testid="franchise-page">
       <header className="page-header">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="page-title">Select Your Franchise</h1>
-          <Link to="/">
-            <Button variant="outline" size="sm">
-              Back to Home
-            </Button>
-          </Link>
+          <h1 className="page-title">
+            {isChangingFranchise ? 'Change Your Franchise' : 'Select Your Franchise'}
+          </h1>
+          <div className="flex gap-2">
+            {isChangingFranchise && (
+              <Link to="/dashboard">
+                <Button variant="ghost" size="sm">
+                  Cancel
+                </Button>
+              </Link>
+            )}
+            <Link to="/">
+              <Button variant="outline" size="sm">
+                Back to Home
+              </Button>
+            </Link>
+          </div>
         </div>
         <p className="text-sm sm:text-base text-muted-foreground mt-2">
-          Choose your NFL team and begin your journey to the Super Bowl.
+          {isChangingFranchise && selectedFranchise ? (
+            <>
+              Currently managing the{' '}
+              <span style={{ color: selectedFranchise.primaryColor, fontWeight: 600 }}>
+                {selectedFranchise.city} {selectedFranchise.name}
+              </span>
+              . Select a new team below.
+            </>
+          ) : (
+            'Choose your NFL team and begin your journey to the Super Bowl.'
+          )}
         </p>
       </header>
 

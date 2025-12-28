@@ -1,0 +1,31 @@
+import { Router } from 'express';
+import { ScheduleController } from '../controllers/scheduleController';
+
+const router = Router();
+
+/**
+ * Schedule Routes
+ * Handles season schedule, playoffs, and game management
+ */
+
+// Season management
+router.post('/season', ScheduleController.createSeason);
+router.get('/season/current', ScheduleController.getCurrentSeason);
+
+// Schedule generation
+router.post('/generate', ScheduleController.generateSchedule);
+
+// Schedule viewing
+router.get('/week/:week', ScheduleController.getWeekSchedule);
+router.get('/team/:teamId', ScheduleController.getTeamSchedule);
+
+// Game management
+router.post('/game/:gameId/simulate', ScheduleController.simulateGame);
+router.post('/advance-week', ScheduleController.advanceWeek);
+
+// Playoffs
+router.get('/playoffs/seeding', ScheduleController.getPlayoffSeeding);
+router.post('/playoffs/generate', ScheduleController.generatePlayoffBracket);
+router.get('/playoffs/bracket', ScheduleController.getPlayoffBracket);
+
+export { router as scheduleRouter };

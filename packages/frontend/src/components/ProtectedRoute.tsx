@@ -67,7 +67,7 @@ export function ProtectedRoute({
     return (
       <Navigate
         to={redirectTo}
-        search={{ returnUrl }}
+        search={{ returnUrl } as Record<string, string>}
         replace
       />
     );

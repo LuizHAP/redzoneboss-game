@@ -35,3 +35,4 @@ export {
   DialogDescription,
 } from './dialog';
 export { Alert, AlertTitle, AlertDescription } from './alert';
+export { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';

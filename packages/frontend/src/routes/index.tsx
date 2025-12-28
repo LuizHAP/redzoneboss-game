@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
 import { APP_NAME, APP_VERSION } from '@endzone/shared';
 import { useAuth } from '@/lib/auth';
+import { useFranchise } from '@/lib/franchise';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 
 export const Route = createFileRoute('/')({
@@ -33,10 +34,14 @@ const features = [
 
 function HomePage() {
   const { user, signOut, isLoading, isConfigured } = useAuth();
+  const { selectedFranchise, hasSelectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
 
   const handleSignOut = async () => {
     await signOut();
   };
+
+  // Only show franchise data when user is authenticated
+  const showFranchiseData = isAuthenticated && !isFranchiseLoading && hasSelectedFranchise && selectedFranchise;
 
   return (
     <main className="main-container">
@@ -114,11 +119,38 @@ function HomePage() {
         </div>
 
         <nav className="nav">
-          <Link to="/franchise">
-            <Button variant="gradient" size="lg" className="w-full sm:w-auto">
-              Start Franchise
-            </Button>
-          </Link>
+          {showFranchiseData ? (
+            <>
+              <Link to="/dashboard">
+                <Button variant="gradient" size="lg" className="w-full sm:w-auto">
+                  Continue as {selectedFranchise.city} {selectedFranchise.name}
+                </Button>
+              </Link>
+              <Link to="/franchise" search={{ change: true }}>
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Change Franchise
+                </Button>
+              </Link>
+            </>
+          ) : isAuthenticated ? (
+            <Link to="/franchise" search={{}}>
+              <Button variant="gradient" size="lg" className="w-full sm:w-auto">
+                Start Franchise
+              </Button>
+            </Link>
+          ) : isConfigured ? (
+            <Link to="/login">
+              <Button variant="gradient" size="lg" className="w-full sm:w-auto">
+                Sign In to Start
+              </Button>
+            </Link>
+          ) : (
+            <Link to="/franchise" search={{}}>
+              <Button variant="gradient" size="lg" className="w-full sm:w-auto">
+                Start Franchise
+              </Button>
+            </Link>
+          )}
           <Link to="/about">
             <Button variant="outline" size="lg" className="w-full sm:w-auto">
               About

@@ -22,21 +22,40 @@ import {
   AlertDescription,
 } from '@/components/ui';
 
+interface LoginSearch {
+  returnUrl?: string;
+}
+
 export const Route = createFileRoute('/login')({
   component: LoginPage,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => {
+    return {
+      returnUrl: typeof search.returnUrl === 'string' ? search.returnUrl : undefined,
+    };
+  },
 });
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { returnUrl } = Route.useSearch();
   const { signIn, isLoading, error, clearError, isConfigured, user } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
+  // Determine the redirect URL after successful login
+  const getRedirectUrl = useCallback(() => {
+    // Only allow internal redirects (starting with /)
+    if (returnUrl && returnUrl.startsWith('/')) {
+      return returnUrl;
+    }
+    return '/';
+  }, [returnUrl]);
+
   // Redirect if already authenticated
   if (user) {
-    navigate({ to: '/' });
+    navigate({ to: getRedirectUrl() });
     return null;
   }
 
@@ -59,10 +78,10 @@ function LoginPage() {
       const { error: signInError } = await signIn(email, password);
 
       if (!signInError) {
-        navigate({ to: '/' });
+        navigate({ to: getRedirectUrl() });
       }
     },
-    [email, password, signIn, navigate, clearError]
+    [email, password, signIn, navigate, clearError, getRedirectUrl]
   );
 
   if (!isConfigured) {

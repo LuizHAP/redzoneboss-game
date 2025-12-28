@@ -5,6 +5,9 @@ import { franchisesRouter } from './franchises';
 import { stadiumsRouter } from './stadiums';
 import { usersRouter } from './users';
 import { rostersRouter } from './rosters';
+import { gameSettingsRouter } from './gameSettings';
+import { standingsRouter } from './standings';
+import { scheduleRouter } from './schedule';
 
 const router = Router();
 
@@ -15,6 +18,10 @@ router.use('/franchises', franchisesRouter);
 router.use('/stadiums', stadiumsRouter);
 router.use('/users', usersRouter);
 router.use('/rosters', rostersRouter);
+router.use('/game-settings', gameSettingsRouter);
+router.use('/standings', standingsRouter);
+router.use('/schedule', scheduleRouter);
+router.use('/seasons', scheduleRouter); // Alias for dashboard compatibility
 
 // Add more routes here as the application grows:
 // router.use('/players', playersRouter);

@@ -8,6 +8,9 @@ import { routeTree } from './routeTree.gen';
 // Import auth provider
 import { AuthProvider } from './lib/auth';
 
+// Import franchise provider
+import { FranchiseProvider } from './lib/franchise';
+
 // Import global styles
 import './styles/globals.css';
 
@@ -28,7 +31,9 @@ if (!rootElement.innerHTML) {
   root.render(
     <StrictMode>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <FranchiseProvider>
+          <RouterProvider router={router} />
+        </FranchiseProvider>
       </AuthProvider>
     </StrictMode>
   );

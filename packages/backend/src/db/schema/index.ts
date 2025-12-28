@@ -8,3 +8,4 @@ export * from './playerStats';
 export * from './seasons';
 export * from './games';
 export * from './users';
+export * from './gameSettings';
