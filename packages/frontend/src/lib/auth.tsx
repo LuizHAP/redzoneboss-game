@@ -11,10 +11,38 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { User, Session, AuthError } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
+import { env } from './env';
+
+/**
+ * Sync user to backend after Supabase authentication
+ * This creates a local user record in SQLite that references the Supabase user
+ */
+async function syncUserToBackend(userId: string): Promise<boolean> {
+  try {
+    const apiUrl = env.apiUrl.endsWith('/') ? env.apiUrl.slice(0, -1) : env.apiUrl;
+    const response = await fetch(`${apiUrl}/users/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supabaseUserId: userId }),
+    });
+
+    if (!response.ok) {
+      console.warn('[Auth] Failed to sync user to backend:', await response.json());
+      return false;
+    }
+
+    console.log('[Auth] User synced to backend successfully');
+    return true;
+  } catch (error) {
+    console.warn('[Auth] Error syncing user to backend:', error);
+    return false;
+  }
+}
 
 /**
  * Authentication state interface
@@ -90,6 +118,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     error: null,
   });
 
+  // Track synced user IDs to avoid duplicate sync calls
+  const syncedUserIds = useRef<Set<string>>(new Set());
+
   /**
    * Initialize authentication state from stored session
    */
@@ -102,7 +133,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const supabase = getSupabaseClient();
 
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
+    supabase.auth.getSession().then(async ({ data: { session }, error }) => {
+      // Sync user to backend if we have a session
+      if (session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
+        syncedUserIds.current.add(session.user.id);
+        await syncUserToBackend(session.user.id);
+      }
+
       setState((prev) => ({
         ...prev,
         session,
@@ -115,7 +152,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Listen for auth state changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // Sync user to backend on sign in
+      if (event === 'SIGNED_IN' && session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
+        syncedUserIds.current.add(session.user.id);
+        await syncUserToBackend(session.user.id);
+      }
+
+      // Clear synced user on sign out
+      if (event === 'SIGNED_OUT') {
+        syncedUserIds.current.clear();
+      }
+
       setState((prev) => ({
         ...prev,
         session,

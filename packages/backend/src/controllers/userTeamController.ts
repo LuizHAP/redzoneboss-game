@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { getDatabase, initDatabase } from '../db/connection';
 import { users, teams, stadiums } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { ensureLocalUser, isUsernameAvailable } from '../services/userSyncService';
 
 /**
  * Generate a unique ID using crypto
@@ -306,8 +307,12 @@ export class UserTeamController {
   };
 
   /**
-   * Create a new user (helper endpoint for testing)
+   * Create a new user or return existing user
    * @route POST /api/users
+   *
+   * This endpoint is designed to handle demo/test user creation gracefully.
+   * If a user with the same username already exists, it returns the existing user
+   * instead of throwing an error, preventing repeated 400 errors.
    */
   static createUser = async (
     req: Request,
@@ -322,7 +327,7 @@ export class UserTeamController {
         throw new Error('Database not initialized');
       }
 
-      const { username, email, displayName, favoriteTeamId } = req.body;
+      const { username, email, displayName, favoriteTeamId, id: providedId } = req.body;
 
       if (!username) {
         throw BadRequestError('username is required');
@@ -330,13 +335,67 @@ export class UserTeamController {
 
       // Check if username already exists
       const existingUser = await db
-        .select({ id: users.id })
+        .select()
         .from(users)
         .where(eq(users.username, username))
         .limit(1);
 
       if (existingUser.length > 0) {
-        throw BadRequestError(`Username '${username}' already exists`);
+        // Instead of throwing an error, return the existing user
+        // This prevents repeated 400 errors for demo user creation attempts
+        res.status(200).json({
+          success: true,
+          data: {
+            message: 'User already exists',
+            user: existingUser[0],
+            existed: true,
+          },
+        });
+        return;
+      }
+
+      // If a specific user ID is provided (for Supabase sync), check if it exists
+      if (providedId) {
+        const existingById = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, providedId))
+          .limit(1);
+
+        if (existingById.length > 0) {
+          // Update the existing user if username is different
+          if (existingById[0].username !== username) {
+            const available = await isUsernameAvailable(username, providedId);
+            if (available) {
+              const now = new Date().toISOString();
+              await db
+                .update(users)
+                .set({
+                  username,
+                  email: email || existingById[0].email,
+                  displayName: displayName || existingById[0].displayName,
+                  updatedAt: now,
+                })
+                .where(eq(users.id, providedId));
+            }
+          }
+
+          const updatedUser = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, providedId))
+            .limit(1);
+
+          res.status(200).json({
+            success: true,
+            data: {
+              message: 'User already exists',
+              user: updatedUser[0],
+              existed: true,
+            },
+          });
+          return;
+        }
       }
 
       // If teamId provided, verify it exists
@@ -352,7 +411,8 @@ export class UserTeamController {
         }
       }
 
-      const userId = `user-${generateId()}`;
+      // Use provided ID or generate a new one
+      const userId = providedId || `user-${generateId()}`;
       const now = new Date().toISOString();
 
       await db.insert(users).values({
@@ -376,6 +436,7 @@ export class UserTeamController {
         data: {
           message: 'User created successfully',
           user: newUser[0],
+          existed: false,
         },
       });
     } catch (error) {
@@ -386,6 +447,8 @@ export class UserTeamController {
   /**
    * Get user by ID
    * @route GET /api/users/:userId
+   *
+   * This endpoint automatically syncs with Supabase if the user doesn't exist locally.
    */
   static getUserById = async (
     req: Request,
@@ -402,19 +465,17 @@ export class UserTeamController {
 
       const { userId } = req.params;
 
-      const user = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
+      // Try to ensure the user exists locally (syncing from Supabase if needed)
+      const syncResult = await ensureLocalUser(userId);
 
-      if (user.length === 0) {
-        throw NotFoundError(`User with ID '${userId}' not found`);
+      if (!syncResult.success || !syncResult.user) {
+        throw NotFoundError(`User with ID '${userId}' not found. ${syncResult.error || 'Please ensure the user is authenticated.'}`);
       }
 
       res.json({
         success: true,
-        data: user[0],
+        data: syncResult.user,
+        synced: syncResult.created,
       });
     } catch (error) {
       next(error);

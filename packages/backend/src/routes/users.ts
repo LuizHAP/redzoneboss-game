@@ -1,7 +1,61 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { UserTeamController, UserProfileController } from '../controllers';
+import { syncUserFromSupabase, ensureUserSettings } from '../services/userSyncService';
 
 export const usersRouter = Router();
+
+/**
+ * @route   POST /api/users/sync
+ * @desc    Sync a Supabase authenticated user to local database
+ * @access  Public
+ */
+usersRouter.post('/sync', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { supabaseUserId } = req.body;
+
+    if (!supabaseUserId) {
+      res.status(400).json({
+        success: false,
+        error: { message: 'supabaseUserId is required', statusCode: 400 },
+      });
+      return;
+    }
+
+    // Validate UUID format
+    const isValidUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(supabaseUserId);
+    if (!isValidUUID) {
+      res.status(400).json({
+        success: false,
+        error: { message: 'Invalid Supabase user ID format', statusCode: 400 },
+      });
+      return;
+    }
+
+    const syncResult = await syncUserFromSupabase(supabaseUserId);
+
+    if (!syncResult.success) {
+      res.status(500).json({
+        success: false,
+        error: { message: syncResult.error || 'Failed to sync user', statusCode: 500 },
+      });
+      return;
+    }
+
+    // Also ensure user settings exist
+    await ensureUserSettings(supabaseUserId);
+
+    res.status(syncResult.created ? 201 : 200).json({
+      success: true,
+      data: {
+        message: syncResult.created ? 'User synced successfully' : 'User already synced',
+        user: syncResult.user,
+        created: syncResult.created,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /**
  * @route   POST /api/users

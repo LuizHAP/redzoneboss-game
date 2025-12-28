@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { getDatabase, initDatabase } from '../db/connection';
 import { users, userSettings, teams, stadiums } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { ensureLocalUser, ensureUserSettings, isUsernameAvailable } from '../services/userSyncService';
 
 /**
  * Generate a unique ID using crypto
@@ -36,7 +37,17 @@ export class UserProfileController {
 
       const { userId } = req.params;
 
-      // Get user data
+      // Try to ensure the user exists locally (syncing from Supabase if needed)
+      const syncResult = await ensureLocalUser(userId);
+
+      if (!syncResult.success || !syncResult.user) {
+        throw NotFoundError(`User with ID '${userId}' not found. ${syncResult.error || 'Please ensure the user is authenticated.'}`);
+      }
+
+      // Ensure user settings exist
+      await ensureUserSettings(userId);
+
+      // Get fresh user data
       const user = await db
         .select()
         .from(users)
@@ -147,13 +158,8 @@ export class UserProfileController {
 
       // If username is being changed, check if it's already taken
       if (username) {
-        const usernameExists = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.username, username))
-          .limit(1);
-
-        if (usernameExists.length > 0 && usernameExists[0].id !== userId) {
+        const available = await isUsernameAvailable(username, userId);
+        if (!available) {
           throw BadRequestError(`Username '${username}' is already taken`);
         }
       }

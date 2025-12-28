@@ -101,8 +101,21 @@ function ProfilePage() {
     gameSpeed: 'normal' as GameSpeed,
   });
 
-  // Demo user ID for testing without Supabase
+  // Demo user ID for testing without Supabase authentication
   const demoUserId = 'demo-user-001';
+
+  // Track if we've already tried to create/sync the user
+  const [hasAttemptedSync, setHasAttemptedSync] = React.useState(false);
+
+  // Get the appropriate user ID based on authentication state
+  const getCurrentUserId = React.useCallback(() => {
+    // If authenticated with Supabase, use the Supabase user ID
+    if (authUser?.id) {
+      return authUser.id;
+    }
+    // Fall back to demo user for testing without Supabase
+    return demoUserId;
+  }, [authUser]);
 
   // Fetch user profile on mount
   React.useEffect(() => {
@@ -111,36 +124,50 @@ function ProfilePage() {
         setIsLoading(true);
         setError(null);
 
-        // Use the authenticated user's ID if available, otherwise use demo user
-        const userId = authUser?.id || demoUserId;
+        const userId = getCurrentUserId();
+        console.log('[Profile] Fetching profile for user:', userId);
 
+        // First, try to fetch the profile directly
+        // The backend will automatically sync with Supabase if needed
         const response = await fetch(`${API_BASE_URL}/users/${userId}/profile`);
 
         if (!response.ok) {
-          if (response.status === 404) {
-            // User doesn't exist, create a demo user
-            await createDemoUser();
-            // Retry fetching the profile
-            const retryResponse = await fetch(`${API_BASE_URL}/users/${userId}/profile`);
-            if (retryResponse.ok) {
-              const data = await retryResponse.json();
-              if (data.success) {
-                setProfile(data.data);
-                initFormData(data.data);
+          const errorData = await response.json();
+          console.log('[Profile] Initial fetch failed:', response.status, errorData);
+
+          if (response.status === 404 && !hasAttemptedSync) {
+            // Profile not found, try to create/sync the user
+            setHasAttemptedSync(true);
+            const syncResult = await syncOrCreateUser(userId);
+
+            if (syncResult.success) {
+              // Retry fetching the profile
+              const retryResponse = await fetch(`${API_BASE_URL}/users/${userId}/profile`);
+              if (retryResponse.ok) {
+                const data = await retryResponse.json();
+                if (data.success) {
+                  setProfile(data.data);
+                  initFormData(data.data);
+                  console.log('[Profile] Successfully loaded profile after sync');
+                  return;
+                }
               }
             }
+
+            throw new Error(errorData.error?.message || 'Failed to fetch or create profile');
           } else {
-            throw new Error('Failed to fetch profile');
+            throw new Error(errorData.error?.message || 'Failed to fetch profile');
           }
         } else {
           const data = await response.json();
           if (data.success) {
             setProfile(data.data);
             initFormData(data.data);
+            console.log('[Profile] Successfully loaded profile');
           }
         }
       } catch (err) {
-        console.error('Error fetching profile:', err);
+        console.error('[Profile] Error fetching profile:', err);
         setError(err instanceof Error ? err.message : 'An error occurred');
       } finally {
         setIsLoading(false);
@@ -150,28 +177,50 @@ function ProfilePage() {
     if (!authLoading) {
       fetchProfile();
     }
-  }, [authUser, authLoading]);
+  }, [authUser, authLoading, getCurrentUserId, hasAttemptedSync]);
 
-  // Create demo user for testing
-  const createDemoUser = async () => {
+  /**
+   * Sync or create user in the backend
+   * This handles both Supabase-authenticated users and demo users
+   */
+  const syncOrCreateUser = async (userId: string): Promise<{ success: boolean; error?: string }> => {
     try {
+      console.log('[Profile] Attempting to sync/create user:', userId);
+
+      // Determine if this is a Supabase UUID or a demo user ID
+      const isSupabaseUser = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+
+      const userPayload = isSupabaseUser
+        ? {
+            id: userId,
+            username: authUser?.email?.split('@')[0] || `user_${userId.substring(0, 8)}`,
+            email: authUser?.email || null,
+            displayName: authUser?.user_metadata?.full_name || null,
+          }
+        : {
+            id: userId,
+            username: 'demo_user',
+            email: 'demo@endzone.com',
+            displayName: 'Demo User',
+          };
+
       const response = await fetch(`${API_BASE_URL}/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: 'demo_user',
-          email: 'demo@endzone.com',
-          displayName: 'Demo User',
-        }),
+        body: JSON.stringify(userPayload),
       });
 
-      if (!response.ok) {
-        // User might already exist with different ID, try with the created user ID
-        const data = await response.json();
-        console.log('Create user response:', data);
+      const data = await response.json();
+      console.log('[Profile] Sync/create user response:', data);
+
+      if (response.ok || data.success) {
+        return { success: true };
       }
+
+      return { success: false, error: data.error?.message || 'Failed to sync user' };
     } catch (err) {
-      console.error('Error creating demo user:', err);
+      console.error('[Profile] Error syncing/creating user:', err);
+      return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
     }
   };
 
