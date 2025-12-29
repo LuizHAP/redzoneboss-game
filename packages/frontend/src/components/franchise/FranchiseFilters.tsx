@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, Input, Label } from '@/components/ui';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type Conference = 'AFC' | 'NFC' | 'all';
 type Division = 'North' | 'South' | 'East' | 'West' | 'all';

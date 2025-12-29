@@ -9,7 +9,7 @@ import * as React from 'react';
 import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2 } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/button';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
 import { FieldVisualization } from './FieldVisualization';
 import { ScoreDisplay } from './ScoreDisplay';

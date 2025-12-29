@@ -1,5 +1,5 @@
 import { MapPin, Building2, Users, Award } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Stadium {
   id: string;

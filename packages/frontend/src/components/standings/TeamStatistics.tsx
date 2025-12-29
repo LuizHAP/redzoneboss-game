@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { BarChart3, Target, Zap, Shield, AlertTriangle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface TeamInfo {
   id: string;

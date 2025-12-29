@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Medal, TrendingUp, TrendingDown, ChevronUp, ChevronDown } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface RankedTeam {
   teamId: string;

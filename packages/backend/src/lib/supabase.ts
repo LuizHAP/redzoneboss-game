@@ -3,6 +3,8 @@
  *
  * This module provides Supabase clients for server-side operations
  * with connection pooling support for better performance.
+ *
+ * This module uses a functional approach with state managed via closures.
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -64,8 +66,153 @@ export function isSupabaseConfigured(): boolean {
 let anonClient: SupabaseClient | null = null;
 let adminClient: SupabaseClient | null = null;
 
+// ============================================
+// Functional Connection Pool API
+// ============================================
+
+/**
+ * Connection pool instance interface returned by createConnectionPool
+ */
+export interface ConnectionPoolInstance {
+  /** Acquire a client from the pool */
+  acquire: () => SupabaseClient;
+  /** Release a client back to the pool */
+  release: (client: SupabaseClient) => void;
+  /** Execute a function with a pooled client */
+  withClient: <T>(fn: (client: SupabaseClient) => Promise<T>) => Promise<T>;
+  /** Get pool statistics */
+  getStats: () => { total: number; inUse: number; available: number };
+  /** Close all connections in the pool */
+  close: () => Promise<void>;
+}
+
+/**
+ * Creates a new connection pool instance using functional pattern
+ *
+ * @param supabaseConfig - Supabase configuration
+ * @param poolConfig - Pool configuration options
+ * @returns ConnectionPoolInstance with pool management methods
+ */
+export function createConnectionPool(
+  supabaseConfig: SupabaseConfig,
+  poolConfig: Partial<PoolConfig> = {}
+): ConnectionPoolInstance {
+  // Internal state managed via closure
+  const config = { ...DEFAULT_POOL_CONFIG, ...poolConfig };
+  const pool: SupabaseClient[] = [];
+  const inUse: Set<SupabaseClient> = new Set();
+
+  /**
+   * Create a new Supabase client instance
+   */
+  function createNewClient(): SupabaseClient {
+    return createClient(supabaseConfig.url, supabaseConfig.anonKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+      global: {
+        headers: {
+          'x-app-version': '1.0.0',
+          'x-client-type': 'backend',
+        },
+      },
+    });
+  }
+
+  /**
+   * Initialize the pool with minimum connections
+   */
+  function initializePool(): void {
+    for (let i = 0; i < config.minConnections; i++) {
+      pool.push(createNewClient());
+    }
+  }
+
+  // Initialize on creation
+  initializePool();
+
+  /**
+   * Acquire a client from the pool
+   */
+  function acquire(): SupabaseClient {
+    // First, try to get an available client from the pool
+    const available = pool.find((client) => !inUse.has(client));
+
+    if (available) {
+      inUse.add(available);
+      return available;
+    }
+
+    // If no available clients and pool not at max, create a new one
+    if (pool.length < config.maxConnections) {
+      const newClient = createNewClient();
+      pool.push(newClient);
+      inUse.add(newClient);
+      return newClient;
+    }
+
+    // Pool exhausted, return a new temporary client
+    console.warn('Connection pool exhausted, creating temporary client');
+    return createNewClient();
+  }
+
+  /**
+   * Release a client back to the pool
+   */
+  function release(client: SupabaseClient): void {
+    inUse.delete(client);
+  }
+
+  /**
+   * Execute a function with a pooled client
+   */
+  async function withClient<T>(fn: (client: SupabaseClient) => Promise<T>): Promise<T> {
+    const client = acquire();
+    try {
+      return await fn(client);
+    } finally {
+      release(client);
+    }
+  }
+
+  /**
+   * Get pool statistics
+   */
+  function getStats(): { total: number; inUse: number; available: number } {
+    return {
+      total: pool.length,
+      inUse: inUse.size,
+      available: pool.length - inUse.size,
+    };
+  }
+
+  /**
+   * Close all connections in the pool
+   */
+  async function close(): Promise<void> {
+    pool.length = 0;
+    inUse.clear();
+  }
+
+  return {
+    acquire,
+    release,
+    withClient,
+    getStats,
+    close,
+  };
+}
+
+// ============================================
+// Backward Compatibility - Class wrapper
+// ============================================
+
 /**
  * Connection pool for managing multiple client instances
+ *
+ * @deprecated Use createConnectionPool() factory function instead
  */
 class SupabaseConnectionPool {
   private pool: SupabaseClient[] = [];

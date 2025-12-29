@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Loader2, Calendar, AlertCircle, Trophy, Play } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Card, CardContent, CardHeader, CardTitle, Button, Alert, AlertDescription } from '@/components/ui';
 import { GameCard } from './GameCard';
 import { WeekSelector } from './WeekSelector';

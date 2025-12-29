@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
-import { APP_NAME, APP_VERSION } from '@endzone/shared';
+import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 import { useAuth } from '@/lib/auth';
 import { useFranchise } from '@/lib/franchise';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';

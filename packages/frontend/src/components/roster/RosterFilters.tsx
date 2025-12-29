@@ -1,14 +1,8 @@
 import type React from 'react';
 import { Search, Filter, SortAsc, SortDesc, X } from 'lucide-react';
-import {
-  Input,
-  Button,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Position groups for filtering
 export const POSITION_GROUPS = {

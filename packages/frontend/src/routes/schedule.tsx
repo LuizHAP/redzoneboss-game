@@ -2,8 +2,10 @@ import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, LogOut, Calendar, Trophy } from 'lucide-react';
 import { useFranchise } from '@/lib/franchise';
-import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
-import { ScheduleView, PlayoffBracket } from '@/components/schedule';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { ScheduleView } from '@/components/schedule/ScheduleView';
+import { PlayoffBracket } from '@/components/schedule/PlayoffBracket';
 
 export const Route = createFileRoute('/schedule')({
   component: SchedulePage,

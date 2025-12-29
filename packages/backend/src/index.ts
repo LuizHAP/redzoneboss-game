@@ -4,7 +4,8 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { APP_NAME, APP_VERSION } from '@endzone/shared';
 import routes from './routes';
-import { requestLogger, errorHandler, notFoundHandler } from './middleware';
+import { requestLogger } from './middleware/logger';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 // Load environment variables
 dotenv.config();

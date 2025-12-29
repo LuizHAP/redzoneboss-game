@@ -10,7 +10,7 @@ import { BarChart3, TrendingUp, Target, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 import type { TeamInfo } from '@/lib/gamePlay';
-import type { TeamSimulationStats } from '@endzone/shared';
+import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 
 interface PlayerStatsPanelProps {
   /** Home team info */

@@ -8,19 +8,18 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState, useCallback, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
-  Alert,
-  AlertDescription,
-} from '@/components/ui';
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface LoginSearch {
   returnUrl?: string;

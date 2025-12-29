@@ -32,6 +32,10 @@ import { Team, Player, ROSTER_LIMITS } from '@endzone/shared';
 7. [Import/Export Patterns](#importexport-patterns)
 8. [Adding New Files](#adding-new-files)
 9. [Examples](#examples)
+10. [Co-located Files Pattern](#co-located-files-pattern)
+11. [SOLID Principles in File Architecture](#solid-principles-in-file-architecture)
+12. [Validation Rules](#validation-rules)
+13. [Quick Reference](#quick-reference)
 
 ---
 
@@ -557,6 +561,188 @@ Each module folder can contain multiple related files:
 | `index.types.ts` | TypeScript interfaces and types |
 | `index.test.tsx` / `index.test.ts` | Unit tests |
 | `index.stories.tsx` | Storybook stories (if using Storybook) |
+
+---
+
+## SOLID Principles in File Architecture
+
+This project follows SOLID principles to ensure maintainable, scalable, and testable code. While barrel exports (`index.ts`) provide convenient access to modules, **each individual file must have a single, clear responsibility**.
+
+### Single Responsibility Principle (SRP)
+
+Each file should have **one reason to change**. This means:
+
+#### ✅ Good: One Component Per File
+
+```typescript
+// PlayerCard.tsx - Only handles PlayerCard component
+export interface PlayerCardProps {
+  player: Player;
+  onClick?: () => void;
+  compact?: boolean;
+}
+
+export function PlayerCard({ player, onClick, compact }: PlayerCardProps) {
+  // Component implementation
+}
+```
+
+#### ❌ Bad: Multiple Components in One File
+
+```typescript
+// Bad: Multiple components with different responsibilities
+export function PlayerCard() { /* ... */ }
+export function PlayerList() { /* ... */ }
+export function PlayerStats() { /* ... */ }
+```
+
+### File Responsibility Guidelines
+
+| File Type | Single Responsibility |
+|-----------|----------------------|
+| Component file (`.tsx`) | One React component with its directly related types |
+| Hook file (`.ts`) | One custom hook with its helper functions |
+| Utility file (`.ts`) | One utility function or a set of tightly related functions |
+| Type file (`.types.ts`) | Types for a single module/domain |
+| Service file (`.ts`) | One service class/function set for a specific domain |
+| Test file (`.test.ts`) | Tests for a single module |
+
+### Barrel Exports vs Individual Files
+
+**Barrel exports (`index.ts`)** aggregate exports for clean imports, but they are NOT the primary unit of responsibility:
+
+```
+playerCard/
+├── index.tsx          # Re-exports from PlayerCard.tsx (aggregation only)
+├── PlayerCard.tsx     # SINGLE RESPONSIBILITY: PlayerCard component
+├── PlayerCard.types.ts # SINGLE RESPONSIBILITY: PlayerCard types (optional)
+└── PlayerCard.test.tsx # SINGLE RESPONSIBILITY: PlayerCard tests
+```
+
+The `index.tsx` file should ONLY re-export, never contain implementation:
+
+```typescript
+// index.tsx - ONLY re-exports
+export { PlayerCard, type PlayerCardProps } from './PlayerCard';
+```
+
+### Open/Closed Principle (OCP)
+
+Components should be **open for extension but closed for modification**:
+
+```typescript
+// ✅ Good: Extensible through props
+interface ButtonProps {
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
+  children: React.ReactNode;
+}
+
+export function Button({ variant = 'primary', size = 'md', children }: ButtonProps) {
+  return <button className={cn(buttonVariants({ variant, size }))}>{children}</button>;
+}
+```
+
+### Interface Segregation Principle (ISP)
+
+Keep interfaces small and focused:
+
+```typescript
+// ✅ Good: Specific, focused interfaces
+interface PlayerCardProps {
+  player: Player;
+  onClick?: () => void;
+}
+
+interface PlayerDetailsModalProps {
+  player: Player;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+// ❌ Bad: Large, unfocused interface
+interface PlayerComponentProps {
+  player: Player;
+  onClick?: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
+  onEdit?: () => void;
+  // ... many more optional props
+}
+```
+
+### Dependency Inversion Principle (DIP)
+
+Depend on abstractions (props, context) rather than concrete implementations:
+
+```typescript
+// ✅ Good: Depends on abstraction via context
+function PlayerCard({ player }: PlayerCardProps) {
+  const { selectedFranchise } = useFranchise(); // Abstraction via hook
+  // ...
+}
+
+// ❌ Bad: Direct dependency on concrete implementation
+import { franchiseState } from './globalState'; // Concrete dependency
+function PlayerCard() {
+  const franchise = franchiseState.get();
+  // ...
+}
+```
+
+### Applying SOLID to Different File Types
+
+#### Components
+
+```
+components/roster/
+├── index.ts                    # Barrel export (aggregation)
+├── PlayerCard.tsx              # SRP: Player card display
+├── PlayerDetailsModal.tsx      # SRP: Player details modal
+├── RosterFilters.tsx           # SRP: Roster filtering UI
+└── RosterFilters.types.ts      # SRP: Filter-related types
+```
+
+#### Hooks
+
+```
+hooks/
+├── index.ts                    # Barrel export
+├── useElectron.ts              # SRP: Electron API interactions
+├── useGameState.ts             # SRP: Game state management
+└── useLocalStorage.ts          # SRP: Local storage persistence
+```
+
+#### Services
+
+```
+services/
+├── index.ts                    # Barrel export
+├── authService.ts              # SRP: Authentication operations
+├── gameService.ts              # SRP: Game-related operations
+└── playerService.ts            # SRP: Player-related operations
+```
+
+### When to Split Files
+
+Split a file when:
+
+1. **It has multiple classes/components** - Each should be in its own file
+2. **It's longer than ~200-300 lines** - Consider extracting related logic
+3. **It handles multiple unrelated concerns** - Separate by responsibility
+4. **Testing becomes complex** - Smaller files are easier to test
+5. **Multiple developers frequently modify it** - Reduces merge conflicts
+
+### SOLID Checklist for New Files
+
+Before creating a new file, ask:
+
+- [ ] Does this file have a single, clear responsibility?
+- [ ] Is the file name descriptive of its responsibility?
+- [ ] Are the exported interfaces small and focused?
+- [ ] Does it depend on abstractions rather than concrete implementations?
+- [ ] Can other developers extend it without modifying the core logic?
+- [ ] Is it easy to test in isolation?
 
 ---
 
