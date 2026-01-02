@@ -307,7 +307,12 @@ export class StandingsController {
         baseConditions.push(eq(players.teamId, teamId as string));
       }
       if (position) {
-        baseConditions.push(eq(players.position, position as string));
+        // Cast position to valid position type
+        const validPositions = ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS'] as const;
+        type Position = typeof validPositions[number];
+        if (validPositions.includes(position as Position)) {
+          baseConditions.push(eq(players.position, position as Position));
+        }
       }
 
       // Get current season

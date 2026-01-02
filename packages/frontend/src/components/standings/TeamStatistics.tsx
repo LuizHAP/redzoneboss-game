@@ -1,5 +1,4 @@
-import * as React from 'react';
-import { BarChart3, Target, Zap, Shield, AlertTriangle } from 'lucide-react';
+import { BarChart3, Target, Zap, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui';
 
 interface TeamInfo {

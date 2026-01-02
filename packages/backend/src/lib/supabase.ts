@@ -3,6 +3,8 @@
  *
  * This module provides Supabase clients for server-side operations
  * with connection pooling support for better performance.
+ *
+ * Uses a functional approach with factory functions.
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -23,6 +25,22 @@ interface PoolConfig {
   maxConnections: number;
   minConnections: number;
   idleTimeoutMs: number;
+}
+
+/**
+ * Connection pool instance interface
+ */
+export interface ConnectionPoolInstance {
+  /** Acquire a client from the pool */
+  acquire: () => SupabaseClient;
+  /** Release a client back to the pool */
+  release: (client: SupabaseClient) => void;
+  /** Execute a function with a pooled client */
+  withClient: <T>(fn: (client: SupabaseClient) => Promise<T>) => Promise<T>;
+  /** Get pool statistics */
+  getStats: () => { total: number; inUse: number; available: number };
+  /** Close all connections in the pool */
+  close: () => Promise<void>;
 }
 
 /**
@@ -64,35 +82,31 @@ export function isSupabaseConfigured(): boolean {
 let anonClient: SupabaseClient | null = null;
 let adminClient: SupabaseClient | null = null;
 
+// ============================================
+// Functional API - Connection Pool Factory
+// ============================================
+
 /**
- * Connection pool for managing multiple client instances
+ * Creates a new connection pool instance using functional pattern
+ *
+ * @param supabaseConfig - Supabase configuration
+ * @param poolConfig - Optional pool configuration
+ * @returns ConnectionPoolInstance with all pool management methods
  */
-class SupabaseConnectionPool {
-  private pool: SupabaseClient[] = [];
-  private inUse: Set<SupabaseClient> = new Set();
-  private config: PoolConfig;
-  private supabaseConfig: SupabaseConfig;
-
-  constructor(supabaseConfig: SupabaseConfig, poolConfig: Partial<PoolConfig> = {}) {
-    this.supabaseConfig = supabaseConfig;
-    this.config = { ...DEFAULT_POOL_CONFIG, ...poolConfig };
-    this.initializePool();
-  }
-
-  /**
-   * Initialize the connection pool with minimum connections
-   */
-  private initializePool(): void {
-    for (let i = 0; i < this.config.minConnections; i++) {
-      this.pool.push(this.createClient());
-    }
-  }
+export function createConnectionPool(
+  supabaseConfig: SupabaseConfig,
+  poolConfig: Partial<PoolConfig> = {}
+): ConnectionPoolInstance {
+  // Internal state managed via closure
+  let pool: SupabaseClient[] = [];
+  const inUse = new Set<SupabaseClient>();
+  const config: PoolConfig = { ...DEFAULT_POOL_CONFIG, ...poolConfig };
 
   /**
    * Create a new Supabase client instance
    */
-  private createClient(): SupabaseClient {
-    return createClient(this.supabaseConfig.url, this.supabaseConfig.anonKey, {
+  function createClientInstance(): SupabaseClient {
+    return createClient(supabaseConfig.url, supabaseConfig.anonKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
@@ -108,66 +122,138 @@ class SupabaseConnectionPool {
   }
 
   /**
+   * Initialize the connection pool with minimum connections
+   */
+  function initializePool(): void {
+    for (let i = 0; i < config.minConnections; i++) {
+      pool.push(createClientInstance());
+    }
+  }
+
+  /**
    * Acquire a client from the pool
    */
-  acquire(): SupabaseClient {
+  function acquire(): SupabaseClient {
     // First, try to get an available client from the pool
-    const available = this.pool.find((client) => !this.inUse.has(client));
+    const available = pool.find((client) => !inUse.has(client));
 
     if (available) {
-      this.inUse.add(available);
+      inUse.add(available);
       return available;
     }
 
     // If no available clients and pool not at max, create a new one
-    if (this.pool.length < this.config.maxConnections) {
-      const newClient = this.createClient();
-      this.pool.push(newClient);
-      this.inUse.add(newClient);
+    if (pool.length < config.maxConnections) {
+      const newClient = createClientInstance();
+      pool.push(newClient);
+      inUse.add(newClient);
       return newClient;
     }
 
     // Pool exhausted, return a new temporary client
     console.warn('Connection pool exhausted, creating temporary client');
-    return this.createClient();
+    return createClientInstance();
   }
 
   /**
    * Release a client back to the pool
    */
-  release(client: SupabaseClient): void {
-    this.inUse.delete(client);
+  function release(client: SupabaseClient): void {
+    inUse.delete(client);
   }
 
   /**
    * Execute a function with a pooled client
    */
-  async withClient<T>(fn: (client: SupabaseClient) => Promise<T>): Promise<T> {
-    const client = this.acquire();
+  async function withClient<T>(fn: (client: SupabaseClient) => Promise<T>): Promise<T> {
+    const client = acquire();
     try {
       return await fn(client);
     } finally {
-      this.release(client);
+      release(client);
     }
   }
 
   /**
    * Get pool statistics
    */
-  getStats(): { total: number; inUse: number; available: number } {
+  function getStats(): { total: number; inUse: number; available: number } {
     return {
-      total: this.pool.length,
-      inUse: this.inUse.size,
-      available: this.pool.length - this.inUse.size,
+      total: pool.length,
+      inUse: inUse.size,
+      available: pool.length - inUse.size,
     };
   }
 
   /**
    * Close all connections in the pool
    */
+  async function close(): Promise<void> {
+    pool = [];
+    inUse.clear();
+  }
+
+  // Initialize the pool
+  initializePool();
+
+  return {
+    acquire,
+    release,
+    withClient,
+    getStats,
+    close,
+  };
+}
+
+// ============================================
+// Backward Compatibility - Class wrapper
+// ============================================
+
+/**
+ * Connection pool for managing multiple client instances
+ *
+ * @deprecated Use createConnectionPool() factory function instead
+ */
+class SupabaseConnectionPool {
+  private instance: ConnectionPoolInstance;
+
+  constructor(supabaseConfig: SupabaseConfig, poolConfig: Partial<PoolConfig> = {}) {
+    this.instance = createConnectionPool(supabaseConfig, poolConfig);
+  }
+
+  /**
+   * Acquire a client from the pool
+   */
+  acquire(): SupabaseClient {
+    return this.instance.acquire();
+  }
+
+  /**
+   * Release a client back to the pool
+   */
+  release(client: SupabaseClient): void {
+    this.instance.release(client);
+  }
+
+  /**
+   * Execute a function with a pooled client
+   */
+  async withClient<T>(fn: (client: SupabaseClient) => Promise<T>): Promise<T> {
+    return this.instance.withClient(fn);
+  }
+
+  /**
+   * Get pool statistics
+   */
+  getStats(): { total: number; inUse: number; available: number } {
+    return this.instance.getStats();
+  }
+
+  /**
+   * Close all connections in the pool
+   */
   async close(): Promise<void> {
-    this.pool = [];
-    this.inUse.clear();
+    return this.instance.close();
   }
 }
 

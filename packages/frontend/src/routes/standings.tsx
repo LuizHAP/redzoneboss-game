@@ -1,0 +1,506 @@
+import * as React from 'react';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { Loader2, Home, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
+import { API_BASE_URL } from '@endzone/shared';
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
+import {
+  DivisionStandings,
+  LeagueRankings,
+  TeamStatistics,
+  PlayerPerformance,
+  GameRecords,
+  TeamComparison,
+} from '@/components/standings';
+
+export const Route = createFileRoute('/standings')({
+  component: StandingsPage,
+});
+
+interface TeamStanding {
+  teamId: string;
+  teamName: string;
+  teamCity: string;
+  abbreviation: string;
+  conference: string;
+  division: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+  wins: number | null;
+  losses: number | null;
+  ties: number | null;
+  pointsFor: number | null;
+  pointsAgainst: number | null;
+  divisionRank: number | null;
+  conferenceRank: number | null;
+}
+
+interface RankedTeam extends TeamStanding {
+  rank: number;
+  winPercentage: string;
+  pointDifferential: number;
+}
+
+interface PlayerStats {
+  playerId: string;
+  firstName: string;
+  lastName: string;
+  position: string;
+  number: number;
+  teamId: string | null;
+  overallRating: number;
+  age: number;
+  experience: number;
+  teamName: string | null;
+  teamCity: string | null;
+  teamAbbreviation: string | null;
+  teamPrimaryColor: string | null;
+  gamesPlayed: number | null;
+  passingYards: number | null;
+  passingTouchdowns: number | null;
+  interceptions: number | null;
+  completions: number | null;
+  attempts: number | null;
+  rushingYards: number | null;
+  rushingTouchdowns: number | null;
+  carries: number | null;
+  receivingYards: number | null;
+  receivingTouchdowns: number | null;
+  receptions: number | null;
+  targets: number | null;
+  tackles: number | null;
+  sacks: number | null;
+  forcedFumbles: number | null;
+  defensiveInterceptions: number | null;
+  fieldGoalsMade: number | null;
+  fieldGoalsAttempted: number | null;
+}
+
+interface TeamInfo {
+  id: string;
+  name: string;
+  city: string;
+  abbreviation: string;
+  conference: string;
+  division: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+}
+
+interface Game {
+  gameId: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeScore: number;
+  awayScore: number;
+  week: number;
+  scheduledDate: string;
+  status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
+  quarter: number;
+  timeRemaining: string | null;
+  seasonId: string;
+  homeTeam: TeamInfo | null;
+  awayTeam: TeamInfo | null;
+}
+
+interface TeamStats {
+  wins: number;
+  losses: number;
+  ties: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  divisionRank: number | null;
+  conferenceRank: number | null;
+}
+
+interface HeadToHeadGame {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeScore: number;
+  awayScore: number;
+  scheduledDate: string;
+  status: string;
+}
+
+function StandingsPage() {
+  const [activeTab, setActiveTab] = React.useState('standings');
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  // Standings data
+  const [standings, setStandings] = React.useState<Record<string, Record<string, TeamStanding[]>>>({});
+  const [rankings, setRankings] = React.useState<RankedTeam[]>([]);
+  const [conferenceFilter, setConferenceFilter] = React.useState<'AFC' | 'NFC' | null>(null);
+
+  // Player stats
+  const [players, setPlayers] = React.useState<PlayerStats[]>([]);
+  const [isLoadingPlayers, setIsLoadingPlayers] = React.useState(false);
+
+  // Game records
+  const [games, setGames] = React.useState<Game[]>([]);
+  const [isLoadingGames, setIsLoadingGames] = React.useState(false);
+  const [gameStatusFilter, setGameStatusFilter] = React.useState('all');
+  const [gameWeekFilter, setGameWeekFilter] = React.useState<number | null>(null);
+  const [gamePagination, setGamePagination] = React.useState({ limit: 10, offset: 0 });
+
+  // Team comparison
+  const [selectedTeam1, setSelectedTeam1] = React.useState<string | null>(null);
+  const [selectedTeam2, setSelectedTeam2] = React.useState<string | null>(null);
+  const [comparisonData, setComparisonData] = React.useState<{
+    team1: (TeamInfo & { stats: TeamStats | null }) | null;
+    team2: (TeamInfo & { stats: TeamStats | null }) | null;
+    headToHead: {
+      team1Wins: number;
+      team2Wins: number;
+      ties: number;
+      games: HeadToHeadGame[];
+    } | null;
+  } | null>(null);
+  const [isLoadingComparison, setIsLoadingComparison] = React.useState(false);
+
+  // Selected team for detailed stats
+  const [selectedTeamId, setSelectedTeamId] = React.useState<string | null>(null);
+  const [teamDetails, setTeamDetails] = React.useState<{
+    team: TeamInfo | null;
+    seasonStats: any[] | null;
+    aggregateStats: any | null;
+  } | null>(null);
+  const [isLoadingTeamDetails, setIsLoadingTeamDetails] = React.useState(false);
+
+  // All teams list for comparison selector
+  const [allTeams, setAllTeams] = React.useState<TeamInfo[]>([]);
+
+  // Fetch initial standings and rankings
+  React.useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const [standingsRes, rankingsRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/standings`),
+          fetch(`${API_BASE_URL}/standings/rankings`),
+        ]);
+
+        if (standingsRes.ok) {
+          const data = await standingsRes.json();
+          if (data.success) {
+            setStandings(data.data.standings);
+
+            // Extract all teams for comparison selector
+            const teams: TeamInfo[] = [];
+            Object.values(data.data.standings).forEach((conference: any) => {
+              Object.values(conference).forEach((division: any) => {
+                division.forEach((team: TeamStanding) => {
+                  teams.push({
+                    id: team.teamId,
+                    name: team.teamName,
+                    city: team.teamCity,
+                    abbreviation: team.abbreviation,
+                    conference: team.conference,
+                    division: team.division,
+                    primaryColor: team.primaryColor,
+                    secondaryColor: team.secondaryColor,
+                    logoUrl: team.logoUrl,
+                  });
+                });
+              });
+            });
+            setAllTeams(teams);
+          }
+        }
+
+        if (rankingsRes.ok) {
+          const data = await rankingsRes.json();
+          if (data.success) {
+            setRankings(data.data.rankings);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching standings data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Fetch player stats when tab changes
+  React.useEffect(() => {
+    if (activeTab === 'players' && players.length === 0) {
+      const fetchPlayers = async () => {
+        setIsLoadingPlayers(true);
+        try {
+          const res = await fetch(`${API_BASE_URL}/standings/players/stats?limit=50`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+              setPlayers(data.data.players);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching player stats:', error);
+        } finally {
+          setIsLoadingPlayers(false);
+        }
+      };
+      fetchPlayers();
+    }
+  }, [activeTab, players.length]);
+
+  // Fetch games when tab changes or filters change
+  React.useEffect(() => {
+    if (activeTab === 'games') {
+      const fetchGames = async () => {
+        setIsLoadingGames(true);
+        try {
+          const params = new URLSearchParams();
+          params.append('limit', gamePagination.limit.toString());
+          params.append('offset', gamePagination.offset.toString());
+          if (gameStatusFilter !== 'all') {
+            params.append('status', gameStatusFilter);
+          }
+          if (gameWeekFilter !== null) {
+            params.append('week', gameWeekFilter.toString());
+          }
+
+          const res = await fetch(`${API_BASE_URL}/standings/games?${params.toString()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+              setGames(data.data.games);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching games:', error);
+        } finally {
+          setIsLoadingGames(false);
+        }
+      };
+      fetchGames();
+    }
+  }, [activeTab, gameStatusFilter, gameWeekFilter, gamePagination]);
+
+  // Fetch team details when a team is selected
+  React.useEffect(() => {
+    if (selectedTeamId) {
+      const fetchTeamDetails = async () => {
+        setIsLoadingTeamDetails(true);
+        try {
+          const res = await fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/stats`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+              setTeamDetails(data.data);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching team details:', error);
+        } finally {
+          setIsLoadingTeamDetails(false);
+        }
+      };
+      fetchTeamDetails();
+    }
+  }, [selectedTeamId]);
+
+  // Fetch comparison data when two teams are selected
+  React.useEffect(() => {
+    if (selectedTeam1 && selectedTeam2 && activeTab === 'compare') {
+      const fetchComparison = async () => {
+        setIsLoadingComparison(true);
+        try {
+          const res = await fetch(
+            `${API_BASE_URL}/standings/compare/${selectedTeam1}/${selectedTeam2}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+              setComparisonData(data.data);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching comparison:', error);
+        } finally {
+          setIsLoadingComparison(false);
+        }
+      };
+      fetchComparison();
+    }
+  }, [selectedTeam1, selectedTeam2, activeTab]);
+
+  const handleTeamClick = (teamId: string) => {
+    setSelectedTeamId(teamId);
+    setActiveTab('team-stats');
+  };
+
+  const handleGamePageChange = (offset: number) => {
+    setGamePagination((prev) => ({ ...prev, offset }));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="page">
+        <main className="page-content">
+          <div className="loading">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page" data-testid="standings-page">
+      {/* Header */}
+      <header className="page-header">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="page-title flex items-center gap-2">
+              <Trophy className="h-6 w-6" />
+              Standings & Analytics
+            </h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              View league standings, player stats, and game records
+            </p>
+          </div>
+          <Link to="/">
+            <Button variant="ghost" size="sm">
+              <Home className="h-4 w-4 mr-1" />
+              Home
+            </Button>
+          </Link>
+        </div>
+      </header>
+
+      <main className="page-content">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 mb-6">
+            <TabsTrigger value="standings" className="flex items-center gap-1">
+              <Trophy className="h-4 w-4" />
+              <span className="hidden sm:inline">Standings</span>
+            </TabsTrigger>
+            <TabsTrigger value="rankings" className="flex items-center gap-1">
+              <BarChart3 className="h-4 w-4" />
+              <span className="hidden sm:inline">Rankings</span>
+            </TabsTrigger>
+            <TabsTrigger value="players" className="flex items-center gap-1">
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Players</span>
+            </TabsTrigger>
+            <TabsTrigger value="games" className="flex items-center gap-1">
+              <Calendar className="h-4 w-4" />
+              <span className="hidden sm:inline">Games</span>
+            </TabsTrigger>
+            <TabsTrigger value="compare" className="flex items-center gap-1">
+              <GitCompare className="h-4 w-4" />
+              <span className="hidden sm:inline">Compare</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Division Standings Tab */}
+          <TabsContent value="standings">
+            <DivisionStandings
+              standings={standings}
+              onTeamClick={handleTeamClick}
+            />
+          </TabsContent>
+
+          {/* League Rankings Tab */}
+          <TabsContent value="rankings">
+            <LeagueRankings
+              rankings={rankings}
+              conferenceFilter={conferenceFilter}
+              onConferenceFilterChange={setConferenceFilter}
+              onTeamClick={handleTeamClick}
+            />
+          </TabsContent>
+
+          {/* Player Performance Tab */}
+          <TabsContent value="players">
+            <PlayerPerformance
+              players={players}
+              isLoading={isLoadingPlayers}
+            />
+          </TabsContent>
+
+          {/* Game Records Tab */}
+          <TabsContent value="games">
+            <GameRecords
+              games={games}
+              isLoading={isLoadingGames}
+              statusFilter={gameStatusFilter}
+              weekFilter={gameWeekFilter}
+              onStatusFilter={setGameStatusFilter}
+              onWeekFilter={setGameWeekFilter}
+              pagination={gamePagination}
+              onPageChange={handleGamePageChange}
+            />
+          </TabsContent>
+
+          {/* Team Comparison Tab */}
+          <TabsContent value="compare">
+            <div className="space-y-4">
+              {/* Team Selection */}
+              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
+                <select
+                  className="w-full sm:w-64 p-2 rounded-md border bg-background"
+                  value={selectedTeam1 || ''}
+                  onChange={(e) => setSelectedTeam1(e.target.value || null)}
+                >
+                  <option value="">Select Team 1</option>
+                  {allTeams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.city} {team.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-muted-foreground font-medium">VS</span>
+                <select
+                  className="w-full sm:w-64 p-2 rounded-md border bg-background"
+                  value={selectedTeam2 || ''}
+                  onChange={(e) => setSelectedTeam2(e.target.value || null)}
+                >
+                  <option value="">Select Team 2</option>
+                  {allTeams
+                    .filter((t) => t.id !== selectedTeam1)
+                    .map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.city} {team.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <TeamComparison
+                team1={comparisonData?.team1 || null}
+                team2={comparisonData?.team2 || null}
+                headToHead={comparisonData?.headToHead || null}
+                isLoading={isLoadingComparison}
+              />
+            </div>
+          </TabsContent>
+
+          {/* Team Statistics Detail View */}
+          <TabsContent value="team-stats">
+            <div className="space-y-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setActiveTab('standings')}
+              >
+                ← Back to Standings
+              </Button>
+              <TeamStatistics
+                team={teamDetails?.team || null}
+                seasonStats={teamDetails?.seasonStats || null}
+                aggregateStats={teamDetails?.aggregateStats || null}
+                isLoading={isLoadingTeamDetails}
+              />
+            </div>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

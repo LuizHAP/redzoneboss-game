@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Users, Star, Target, Shield, ArrowUpDown, Filter } from 'lucide-react';
+import { Users, Star, ArrowUpDown, Filter } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -100,7 +100,7 @@ export function PlayerPerformance({
 }: PlayerPerformanceProps) {
   const [positionFilter, setPositionFilter] = React.useState<string>('all');
   const [sortBy, setSortBy] = React.useState<string>('overallRating');
-  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('desc');
+  const [sortDirection] = React.useState<'asc' | 'desc'>('desc');
 
   const filteredPlayers = React.useMemo(() => {
     let filtered = [...players];

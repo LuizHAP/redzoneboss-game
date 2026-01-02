@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as StandingsRouteImport } from './routes/standings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as RosterRouteImport } from './routes/roster'
@@ -20,6 +21,11 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GameGameIdRouteImport } from './routes/game.$gameId'
 
+const StandingsRoute = StandingsRouteImport.update({
+  id: '/standings',
+  path: '/standings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/roster': typeof RosterRoute
   '/schedule': typeof ScheduleRoute
   '/signup': typeof SignupRoute
+  '/standings': typeof StandingsRoute
   '/game/$gameId': typeof GameGameIdRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/roster': typeof RosterRoute
   '/schedule': typeof ScheduleRoute
   '/signup': typeof SignupRoute
+  '/standings': typeof StandingsRoute
   '/game/$gameId': typeof GameGameIdRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/roster': typeof RosterRoute
   '/schedule': typeof ScheduleRoute
   '/signup': typeof SignupRoute
+  '/standings': typeof StandingsRoute
   '/game/$gameId': typeof GameGameIdRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/roster'
     | '/schedule'
     | '/signup'
+    | '/standings'
     | '/game/$gameId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/roster'
     | '/schedule'
     | '/signup'
+    | '/standings'
     | '/game/$gameId'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/roster'
     | '/schedule'
     | '/signup'
+    | '/standings'
     | '/game/$gameId'
   fileRoutesById: FileRoutesById
 }
@@ -157,11 +169,19 @@ export interface RootRouteChildren {
   RosterRoute: typeof RosterRoute
   ScheduleRoute: typeof ScheduleRoute
   SignupRoute: typeof SignupRoute
+  StandingsRoute: typeof StandingsRoute
   GameGameIdRoute: typeof GameGameIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/standings': {
+      id: '/standings'
+      path: '/standings'
+      fullPath: '/standings'
+      preLoaderRoute: typeof StandingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   RosterRoute: RosterRoute,
   ScheduleRoute: ScheduleRoute,
   SignupRoute: SignupRoute,
+  StandingsRoute: StandingsRoute,
   GameGameIdRoute: GameGameIdRoute,
 }
 export const routeTree = rootRouteImport

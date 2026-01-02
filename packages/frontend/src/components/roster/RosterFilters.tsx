@@ -77,7 +77,7 @@ export function RosterFilters({
   };
 
   const handlePositionChange = (value: string) => {
-    onFiltersChange({ ...filters, position: value });
+    onFiltersChange({ ...filters, position: value === 'all' ? '' : value });
   };
 
   const handleSortFieldChange = (value: string) => {
@@ -144,7 +144,7 @@ export function RosterFilters({
         </div>
 
         {/* Position Group Select */}
-        <Select value={filters.positionGroup} onValueChange={handlePositionGroupChange}>
+        <Select value={filters.positionGroup || 'All Positions'} onValueChange={handlePositionGroupChange}>
           <SelectTrigger className="w-[140px]" data-testid="position-group-select">
             <SelectValue placeholder="Position Group" />
           </SelectTrigger>
@@ -157,12 +157,12 @@ export function RosterFilters({
         </Select>
 
         {/* Specific Position Select */}
-        <Select value={filters.position} onValueChange={handlePositionChange}>
+        <Select value={filters.position || 'all'} onValueChange={handlePositionChange}>
           <SelectTrigger className="w-[100px]" data-testid="position-select">
             <SelectValue placeholder="Position" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">All</SelectItem>
+            <SelectItem value="all">All</SelectItem>
             {availablePositions.map((pos) => (
               <SelectItem key={pos} value={pos}>
                 {pos}
