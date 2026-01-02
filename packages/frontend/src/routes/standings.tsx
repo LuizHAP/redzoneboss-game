@@ -1,16 +1,15 @@
 import * as React from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, Home, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared';
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
-import {
-  DivisionStandings,
-  LeagueRankings,
-  TeamStatistics,
-  PlayerPerformance,
-  GameRecords,
-  TeamComparison,
-} from '@/components/standings';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DivisionStandings } from '@/components/standings/DivisionStandings';
+import { LeagueRankings } from '@/components/standings/LeagueRankings';
+import { TeamStatistics } from '@/components/standings/TeamStatistics';
+import { PlayerPerformance } from '@/components/standings/PlayerPerformance';
+import { GameRecords } from '@/components/standings/GameRecords';
+import { TeamComparison } from '@/components/standings/TeamComparison';
 
 export const Route = createFileRoute('/standings')({
   component: StandingsPage,

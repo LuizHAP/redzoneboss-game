@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 import { teams } from './teams';
+import { seasons } from './seasons';
 
 /**
  * Game Settings Table
@@ -21,6 +22,9 @@ export const gameSettings = sqliteTable('game_settings', {
   // Cache of franchise data for quick access (JSON string)
   // This allows loading franchise info without joining to teams table
   selectedFranchiseData: text('selected_franchise_data'),
+
+  // Current active season
+  currentSeasonId: text('current_season_id').references(() => seasons.id),
 
   // Flag to track if localStorage data has been migrated
   localStorageMigrated: integer('local_storage_migrated', { mode: 'boolean' })

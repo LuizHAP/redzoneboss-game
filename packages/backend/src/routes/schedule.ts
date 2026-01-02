@@ -11,8 +11,10 @@ const router = Router();
 // Season management
 router.post('/season', ScheduleController.createSeason);
 router.get('/season/current', ScheduleController.getCurrentSeason);
+router.put('/season/current', ScheduleController.setCurrentSeason);
 // Alias for /api/seasons/current (dashboard compatibility)
 router.get('/current', ScheduleController.getCurrentSeason);
+router.put('/current', ScheduleController.setCurrentSeason);
 
 // Schedule generation
 router.post('/generate', ScheduleController.generateSchedule);

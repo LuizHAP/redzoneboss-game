@@ -5,6 +5,7 @@
  * allowing users to make strategic choices.
  */
 
+import * as React from 'react';
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -236,6 +237,18 @@ export function GameControls({
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';
 
+  // Debug logging for button state
+  React.useEffect(() => {
+    console.log('[GameControls] State update:', {
+      isPlaying,
+      isPaused,
+      isLoading,
+      phase,
+      isGameOver,
+      startButtonDisabled: isLoading || isGameOver
+    });
+  }, [isPlaying, isPaused, isLoading, phase, isGameOver]);
+
   return (
     <Card className={cn('', className)} data-testid="game-controls">
       <CardContent className="p-4">
@@ -244,13 +257,51 @@ export function GameControls({
           <div className="flex items-center gap-2">
             {!isPlaying ? (
               <Button
-                onClick={onStart}
+                onClick={() => {
+                  console.log('[GameControls] Start Game button clicked');
+                  onStart();
+                }}
                 disabled={isLoading || isGameOver}
                 variant="gradient"
                 className="gap-2"
+                title={
+                  isLoading
+                    ? 'Game is initializing...'
+                    : isGameOver
+                    ? 'Game has ended'
+                    : 'Start the game simulation'
+                }
               >
-                <PlayIcon className="h-4 w-4" />
-                Start Game
+                {isLoading ? (
+                  <>
+                    <svg
+                      className="h-4 w-4 animate-spin"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    Initializing...
+                  </>
+                ) : (
+                  <>
+                    <PlayIcon className="h-4 w-4" />
+                    Start Game
+                  </>
+                )}
               </Button>
             ) : isPaused ? (
               <Button
@@ -322,6 +373,13 @@ export function GameControls({
           <div className="mt-4 p-3 rounded-lg bg-green-500/20 border border-green-500/50 text-center">
             <span className="text-green-400 font-bold">FINAL</span>
             <span className="text-muted-foreground ml-2">Game Over</span>
+          </div>
+        )}
+
+        {/* Loading Status */}
+        {isLoading && !isGameOver && (
+          <div className="mt-4 p-3 rounded-lg bg-blue-500/20 border border-blue-500/50 text-center">
+            <span className="text-blue-400 font-medium">Initializing game...</span>
           </div>
         )}
       </CardContent>

@@ -10,7 +10,7 @@ import {
   List,
   RefreshCw,
 } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';

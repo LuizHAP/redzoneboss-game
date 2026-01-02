@@ -365,6 +365,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
    */
   const initializeGame = useCallback(
     async (gameId: string, homeTeam: TeamInfo, awayTeam: TeamInfo): Promise<void> => {
+      console.log('[GamePlay] Initializing game:', { gameId, homeTeam: homeTeam.name, awayTeam: awayTeam.name });
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
@@ -452,7 +453,13 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         });
 
         playCountRef.current = 0;
+        console.log('[GamePlay] Game initialized successfully', {
+          gameId,
+          phase: initialGameState.phase,
+          isLoading: false
+        });
       } catch (error) {
+        console.error('[GamePlay] Error initializing game:', error);
         setState((prev) => ({
           ...prev,
           isLoading: false,
@@ -553,8 +560,18 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
    * Start the game simulation
    */
   const startGame = useCallback(() => {
+    console.log('[GamePlay] startGame called');
     setState((prev) => {
-      if (!prev.gameState) return prev;
+      if (!prev.gameState) {
+        console.error('[GamePlay] Cannot start game - gameState is null');
+        return prev;
+      }
+
+      console.log('[GamePlay] Starting game simulation', {
+        phase: prev.gameState.phase,
+        speed: prev.speed,
+        isLoading: prev.isLoading
+      });
 
       const delay = getPlayDelay(prev.speed);
 

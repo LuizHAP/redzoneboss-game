@@ -2,15 +2,12 @@ import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import {
-  TeamCard,
-  TeamDetailsModal,
-  FranchiseFilters,
-  type TeamDetails,
-  type Conference,
-  type Division,
-} from '@/components/franchise';
-import { Button, Alert, AlertDescription, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui';
+import { TeamCard } from '@/components/franchise/TeamCard';
+import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/TeamDetailsModal';
+import { FranchiseFilters, type Conference, type Division } from '@/components/franchise/FranchiseFilters';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useFranchise } from '@/lib/franchise';
 import { useAuth } from '@/lib/auth';
 

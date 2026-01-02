@@ -60,7 +60,7 @@ router.post('/week', async (req: Request, res: Response) => {
 
     const results = await simulationService.simulateWeek(seasonId, week);
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         gamesSimulated: results.length,
@@ -75,7 +75,7 @@ router.post('/week', async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Week simulation error:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Week simulation failed',
     });
@@ -99,7 +99,7 @@ router.post('/games', async (req: Request, res: Response) => {
 
     const results = await simulationService.simulateGames(gameIds);
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         gamesSimulated: results.length,
@@ -113,7 +113,7 @@ router.post('/games', async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Games simulation error:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Games simulation failed',
     });

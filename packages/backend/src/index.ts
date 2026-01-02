@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { APP_NAME, APP_VERSION } from '@endzone/shared';
+import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 import routes from './routes';
 import { requestLogger } from './middleware/logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';

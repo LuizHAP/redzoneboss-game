@@ -8,7 +8,7 @@
 import * as React from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, CheckCircle, X, ShieldAlert } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import {

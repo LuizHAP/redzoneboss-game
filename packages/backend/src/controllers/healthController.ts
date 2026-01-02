@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { APP_NAME, APP_VERSION } from '@endzone/shared';
+import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 
 /**
  * Health Controller

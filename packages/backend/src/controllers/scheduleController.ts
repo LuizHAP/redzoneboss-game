@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, seasons, teamStats, stadiums } from '../db/schema';
+import { games, teams, seasons, teamStats, stadiums, gameSettings } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -1045,6 +1045,33 @@ export class ScheduleController {
         .where(eq(seasons.id, seasonId))
         .limit(1);
 
+      // Automatically set the newly created season as the current season
+      const settings = await db
+        .select()
+        .from(gameSettings)
+        .where(eq(gameSettings.id, 'default'))
+        .limit(1);
+
+      if (settings.length === 0) {
+        // Create settings if they don't exist
+        await db.insert(gameSettings).values({
+          id: 'default',
+          currentSeasonId: seasonId,
+          localStorageMigrated: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        // Update existing settings
+        await db
+          .update(gameSettings)
+          .set({
+            currentSeasonId: seasonId,
+            updatedAt: now,
+          })
+          .where(eq(gameSettings.id, 'default'));
+      }
+
       res.json({
         success: true,
         data: {
@@ -1060,6 +1087,9 @@ export class ScheduleController {
   /**
    * Get current season
    * @route GET /api/schedule/season/current
+   *
+   * Returns the current season based on game_settings.current_season_id.
+   * If not set, falls back to the most recent season by year.
    */
   static getCurrentSeason = async (
     _req: Request,
@@ -1074,34 +1104,140 @@ export class ScheduleController {
         throw new Error('Database not initialized');
       }
 
-      const currentSeason = await db
+      // First, check game_settings for the current season
+      const settings = await db
         .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
+        .from(gameSettings)
+        .where(eq(gameSettings.id, 'default'))
         .limit(1);
 
-      if (currentSeason.length === 0) {
-        res.json({
-          success: true,
-          data: {
-            season: null,
-            message: 'No season found. Create a new season first.',
-          },
-        });
-        return;
+      let currentSeason = null;
+
+      // If current season is set in game_settings, use that
+      if (settings.length > 0 && settings[0].currentSeasonId) {
+        const seasonResult = await db
+          .select()
+          .from(seasons)
+          .where(eq(seasons.id, settings[0].currentSeasonId))
+          .limit(1);
+
+        if (seasonResult.length > 0) {
+          currentSeason = seasonResult[0];
+        }
+      }
+
+      // Fall back to most recent season if not set in game_settings
+      if (!currentSeason) {
+        const seasonResult = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (seasonResult.length === 0) {
+          res.json({
+            success: true,
+            data: {
+              season: null,
+              message: 'No season found. Create a new season first.',
+            },
+          });
+          return;
+        }
+
+        currentSeason = seasonResult[0];
       }
 
       // Get team stats for current season
       const seasonTeamStats = await db
         .select()
         .from(teamStats)
-        .where(eq(teamStats.seasonId, currentSeason[0].id));
+        .where(eq(teamStats.seasonId, currentSeason.id));
 
       res.json({
         success: true,
         data: {
-          season: currentSeason[0],
+          season: currentSeason,
           teamStats: seasonTeamStats,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Set current season
+   * @route PUT /api/schedule/season/current
+   *
+   * Updates the game_settings to set which season is currently active.
+   * This allows the user to manually select which season should be considered "current"
+   * instead of always using the most recent season by year.
+   */
+  static setCurrentSeason = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.body;
+
+      if (!seasonId) {
+        throw BadRequestError('seasonId is required');
+      }
+
+      // Verify the season exists
+      const season = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, seasonId))
+        .limit(1);
+
+      if (season.length === 0) {
+        throw NotFoundError(`Season with ID '${seasonId}' not found`);
+      }
+
+      // Get or create game settings
+      const settings = await db
+        .select()
+        .from(gameSettings)
+        .where(eq(gameSettings.id, 'default'))
+        .limit(1);
+
+      const now = new Date().toISOString();
+
+      if (settings.length === 0) {
+        // Create settings if they don't exist
+        await db.insert(gameSettings).values({
+          id: 'default',
+          currentSeasonId: seasonId,
+          localStorageMigrated: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        // Update existing settings
+        await db
+          .update(gameSettings)
+          .set({
+            currentSeasonId: seasonId,
+            updatedAt: now,
+          })
+          .where(eq(gameSettings.id, 'default'));
+      }
+
+      res.json({
+        success: true,
+        data: {
+          season: season[0],
+          message: `Current season set to ${season[0].name}`,
         },
       });
     } catch (error) {

@@ -3,14 +3,12 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, LogOut } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
-import { Button } from '@/components/ui';
-import {
-  FranchiseOverview,
-  RosterSummary,
-  SalaryCapStatus,
-  SeasonProgress,
-  QuickActions,
-} from '@/components/dashboard';
+import { Button } from '@/components/ui/button';
+import { FranchiseOverview } from '@/components/dashboard/FranchiseOverview';
+import { RosterSummary } from '@/components/dashboard/RosterSummary';
+import { SalaryCapStatus } from '@/components/dashboard/SalaryCapStatus';
+import { SeasonProgress } from '@/components/dashboard/SeasonProgress';
+import { QuickActions } from '@/components/dashboard/QuickActions';
 
 export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,
@@ -57,6 +55,14 @@ interface TeamStats {
   conferenceRank?: number;
 }
 
+interface Game {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  week: number;
+  status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
+}
+
 function DashboardPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
@@ -65,6 +71,7 @@ function DashboardPage() {
   const [stadium, setStadium] = React.useState<Stadium | null>(null);
   const [season, setSeason] = React.useState<Season | null>(null);
   const [teamStats, setTeamStats] = React.useState<TeamStats | null>(null);
+  const [nextGame, setNextGame] = React.useState<Game | null>(null);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
 
   // Redirect to franchise selection if no franchise selected
@@ -106,7 +113,8 @@ function DashboardPage() {
           if (seasonResponse.ok) {
             const seasonData = await seasonResponse.json();
             if (seasonData.success && seasonData.data) {
-              setSeason(seasonData.data.season);
+              const currentSeason = seasonData.data.season;
+              setSeason(currentSeason);
               // Find team stats for the current franchise
               if (seasonData.data.teamStats) {
                 const stats = seasonData.data.teamStats.find(
@@ -114,6 +122,29 @@ function DashboardPage() {
                 );
                 if (stats) {
                   setTeamStats(stats);
+                }
+              }
+
+              // Fetch the next game for this team
+              if (currentSeason && currentSeason.status === 'regular') {
+                try {
+                  const scheduleResponse = await fetch(
+                    `${API_BASE_URL}/schedule/team/${selectedFranchise.id}?seasonId=${currentSeason.id}`
+                  );
+                  if (scheduleResponse.ok) {
+                    const scheduleData = await scheduleResponse.json();
+                    if (scheduleData.success && scheduleData.data?.games) {
+                      // Find the first scheduled game
+                      const scheduledGame = scheduleData.data.games.find(
+                        (g: Game) => g.status === 'scheduled'
+                      );
+                      if (scheduledGame) {
+                        setNextGame(scheduledGame);
+                      }
+                    }
+                  }
+                } catch (scheduleError) {
+                  console.log('Schedule data not available:', scheduleError);
                 }
               }
             }
@@ -143,6 +174,19 @@ function DashboardPage() {
 
   const handleViewSchedule = () => {
     navigate({ to: '/schedule' });
+  };
+
+  const handlePlayGame = () => {
+    if (nextGame) {
+      navigate({ to: '/game/$gameId', params: { gameId: nextGame.id } });
+    } else {
+      // If no next game, go to schedule
+      navigate({ to: '/schedule' });
+    }
+  };
+
+  const handleViewStandings = () => {
+    navigate({ to: '/standings' });
   };
 
   // Loading state
@@ -248,8 +292,10 @@ function DashboardPage() {
             <QuickActions
               teamPrimaryColor={selectedFranchise.primaryColor}
               teamSecondaryColor={selectedFranchise.secondaryColor}
-              onManageRoster={handleManageRoster}
+              onPlayGame={nextGame ? handlePlayGame : undefined}
               onViewSchedule={handleViewSchedule}
+              onViewStandings={handleViewStandings}
+              onManageRoster={handleManageRoster}
             />
 
             {/* Franchise Overview */}
