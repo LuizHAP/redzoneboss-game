@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Users, Trophy, Star, TrendingUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface Player {
   id: string;

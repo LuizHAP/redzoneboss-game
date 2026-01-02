@@ -22,7 +22,7 @@ import type {
   OffensivePlayCall,
   DefensivePlayCall,
   GamePhase,
-} from '@endzone/shared';
+} from '@endzone/shared/types/simulation';
 
 /**
  * Simulation speed settings

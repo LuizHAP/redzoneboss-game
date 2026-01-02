@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { GameSettingsController } from '../controllers';
+import { GameSettingsController } from '../controllers/gameSettingsController';
 
 export const gameSettingsRouter = Router();
 

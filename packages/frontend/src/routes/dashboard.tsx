@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, LogOut } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
 import { Button } from '@/components/ui';
 import {

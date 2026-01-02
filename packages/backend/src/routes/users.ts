@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { UserTeamController, UserProfileController } from '../controllers';
+import { UserTeamController } from '../controllers/userTeamController';
+import { UserProfileController } from '../controllers/userProfileController';
 import { syncUserFromSupabase, ensureUserSettings } from '../services/userSyncService';
 
 export const usersRouter = Router();

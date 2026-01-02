@@ -10,25 +10,26 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, CheckCircle, X, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared';
 import { useAuth } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
-  Alert,
-  AlertDescription,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Checkbox,
-} from '@/components/ui';
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export const Route = createFileRoute('/profile')({
   component: ProfilePage,

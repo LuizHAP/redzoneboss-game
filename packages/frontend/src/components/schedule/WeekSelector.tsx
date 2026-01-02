@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/button';
 
 interface WeekSelectorProps {
   currentWeek: number;

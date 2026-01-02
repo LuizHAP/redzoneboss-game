@@ -8,7 +8,8 @@ import {
   FileText,
   Shuffle,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@/components/ui';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 interface QuickAction {
   id: string;

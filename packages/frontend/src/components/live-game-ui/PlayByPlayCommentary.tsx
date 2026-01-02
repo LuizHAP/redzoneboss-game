@@ -9,7 +9,7 @@ import * as React from 'react';
 import { ScrollText, AlertTriangle, Trophy, Flag, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
-import type { SimulationEvent, SimulationEventType } from '@endzone/shared';
+import type { SimulationEvent, SimulationEventType } from '@endzone/shared/types/simulation';
 
 interface PlayByPlayCommentaryProps {
   /** List of simulation events */

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { FranchiseController } from '../controllers';
+import { FranchiseController } from '../controllers/franchiseController';
 
 export const franchisesRouter = Router();
 

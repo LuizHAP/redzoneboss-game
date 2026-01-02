@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RosterController } from '../controllers';
+import { RosterController } from '../controllers/rosterController';
 
 export const rostersRouter = Router();
 

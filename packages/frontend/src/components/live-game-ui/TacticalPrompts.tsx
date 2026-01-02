@@ -7,7 +7,8 @@
 
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import type { TacticalPrompt, TeamInfo } from '@/lib/gamePlay';
 
 interface TacticalPromptsProps {
