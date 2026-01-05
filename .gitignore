@@ -55,3 +55,6 @@ release/
 # Playwright
 playwright-report/
 test-results/
+
+# Auto Claude data directory
+.auto-claude/
