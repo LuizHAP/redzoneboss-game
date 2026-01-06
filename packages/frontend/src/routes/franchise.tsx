@@ -367,16 +367,18 @@ function FranchisePage() {
 
       <main className="page-content">
         {/* Filters */}
-        <FranchiseFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          selectedConference={selectedConference}
-          onConferenceChange={setSelectedConference}
-          selectedDivision={selectedDivision}
-          onDivisionChange={setSelectedDivision}
-          totalCount={teams.length}
-          filteredCount={filteredTeams.length}
-        />
+        <div data-tutorial-target="franchise-filters">
+          <FranchiseFilters
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            selectedConference={selectedConference}
+            onConferenceChange={setSelectedConference}
+            selectedDivision={selectedDivision}
+            onDivisionChange={setSelectedDivision}
+            totalCount={teams.length}
+            filteredCount={filteredTeams.length}
+          />
+        </div>
 
         {/* Teams Display */}
         {filteredTeams.length === 0 ? (
@@ -398,7 +400,7 @@ function FranchisePage() {
           // Grouped view by conference and division
           <div className="mt-6 sm:mt-8 space-y-8 sm:space-y-10">
             {(['AFC', 'NFC'] as const).map((conference) => (
-              <div key={conference}>
+              <div key={conference} data-tutorial-target="conference-section">
                 <h2
                   className="mb-3 sm:mb-4 text-xl sm:text-2xl font-bold"
                   style={{
@@ -413,7 +415,7 @@ function FranchisePage() {
                     if (divisionTeams.length === 0) return null;
 
                     return (
-                      <div key={`${conference}-${division}`}>
+                      <div key={`${conference}-${division}`} data-tutorial-target="division-section">
                         <h3 className="mb-2 sm:mb-3 text-base sm:text-lg font-medium text-muted-foreground">
                           {conference} {division}
                         </h3>
@@ -422,12 +424,13 @@ function FranchisePage() {
                           data-testid={`division-${conference}-${division}`}
                         >
                           {divisionTeams.map((team) => (
-                            <TeamCard
-                              key={team.id}
-                              {...team}
-                              isSelected={selectedTeamId === team.id}
-                              onClick={() => handleTeamClick(team.id)}
-                            />
+                            <div key={team.id} data-tutorial-target="team-card">
+                              <TeamCard
+                                {...team}
+                                isSelected={selectedTeamId === team.id}
+                                onClick={() => handleTeamClick(team.id)}
+                              />
+                            </div>
                           ))}
                         </div>
                       </div>
@@ -444,25 +447,28 @@ function FranchisePage() {
             data-testid="teams-grid"
           >
             {filteredTeams.map((team) => (
-              <TeamCard
-                key={team.id}
-                {...team}
-                isSelected={selectedTeamId === team.id}
-                onClick={() => handleTeamClick(team.id)}
-              />
+              <div key={team.id} data-tutorial-target="team-card">
+                <TeamCard
+                  {...team}
+                  isSelected={selectedTeamId === team.id}
+                  onClick={() => handleTeamClick(team.id)}
+                />
+              </div>
             ))}
           </div>
         )}
       </main>
 
       {/* Team Details Modal */}
-      <TeamDetailsModal
-        team={teamDetails}
-        isOpen={isModalOpen}
-        isLoading={isLoadingDetails}
-        onClose={handleCloseModal}
-        onSelect={handleSelectFranchise}
-      />
+      <div data-tutorial-target="team-details-modal">
+        <TeamDetailsModal
+          team={teamDetails}
+          isOpen={isModalOpen}
+          isLoading={isLoadingDetails}
+          onClose={handleCloseModal}
+          onSelect={handleSelectFranchise}
+        />
+      </div>
     </div>
   );
 }
