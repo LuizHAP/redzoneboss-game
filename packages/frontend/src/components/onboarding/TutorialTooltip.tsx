@@ -277,13 +277,34 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
   const defaultNextLabel = isLastStep ? 'Finish' : 'Next';
   const finalNextLabel = nextLabel || defaultNextLabel;
 
+  // Determine tooltip slide animation class based on placement
+  const getTooltipAnimationClass = () => {
+    if (!animate) return '';
+
+    switch (placement) {
+      case 'top':
+        return 'tutorial-tooltip-slide-top';
+      case 'bottom':
+        return 'tutorial-tooltip-slide-bottom';
+      case 'left':
+        return 'tutorial-tooltip-slide-left';
+      case 'right':
+        return 'tutorial-tooltip-slide-right';
+      case 'center':
+        return 'tutorial-tooltip-zoom-center';
+      default:
+        return 'tutorial-tooltip-slide-bottom';
+    }
+  };
+
   return (
     <Card
       ref={tooltipRef}
       className={cn(
         'fixed bg-background shadow-2xl border-2 z-50',
-        animate && 'transition-all duration-250 ease-out',
+        animate && 'tutorial-transition-all',
         placement === 'center' ? 'max-w-2xl' : 'max-w-md',
+        getTooltipAnimationClass(),
         className
       )}
       style={{

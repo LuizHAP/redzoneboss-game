@@ -273,8 +273,8 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
           ref={tooltipRef}
           className={cn(
             'fixed z-50 bg-popover text-popover-foreground border shadow-lg rounded-md',
-            'animate-in fade-in-0 zoom-in-95',
-            'max-w-xs',
+            'animate-in fade-in-0 zoom-in-95 tutorial-contextual-bounce',
+            'max-w-xs tutorial-transition-fast',
             className
           )}
           style={{

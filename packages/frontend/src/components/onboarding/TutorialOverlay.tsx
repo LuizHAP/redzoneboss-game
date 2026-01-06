@@ -277,12 +277,30 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
 
   const showProgress = step.showProgress ?? true;
   const hasTarget = !!targetRect;
+  const placement = step.placement || 'bottom';
+
+  // Determine tooltip slide animation class based on placement
+  const getTooltipAnimationClass = () => {
+    switch (placement) {
+      case 'top':
+        return 'tutorial-tooltip-slide-top';
+      case 'bottom':
+        return 'tutorial-tooltip-slide-bottom';
+      case 'left':
+        return 'tutorial-tooltip-slide-left';
+      case 'right':
+        return 'tutorial-tooltip-slide-right';
+      case 'center':
+        return 'tutorial-tooltip-zoom-center';
+      default:
+        return 'tutorial-tooltip-slide-bottom';
+    }
+  };
 
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 transition-opacity duration-300',
-        isAnimating ? 'opacity-0' : 'opacity-100',
+        'fixed inset-0 z-50 tutorial-overlay-enter',
         className
       )}
       role="dialog"
@@ -308,7 +326,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
                   rx={TUTORIAL_CONFIG.spotlightBorderRadius}
                   ry={TUTORIAL_CONFIG.spotlightBorderRadius}
                   fill="black"
-                  className="transition-all duration-500 ease-in-out"
+                  className="tutorial-spotlight-move"
                 />
               )}
             </mask>
@@ -327,7 +345,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
         {/* Highlight border around target */}
         {hasTarget && (
           <div
-            className="absolute border-2 border-primary rounded-lg pointer-events-none transition-all duration-500 ease-in-out shadow-lg shadow-primary/50"
+            className="absolute border-2 border-primary rounded-lg pointer-events-none tutorial-spotlight-move tutorial-spotlight-pulse"
             style={{
               top: targetRect.top - TUTORIAL_CONFIG.spotlightPadding,
               left: targetRect.left - TUTORIAL_CONFIG.spotlightPadding,
@@ -342,8 +360,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
       <Card
         ref={tooltipRef}
         className={cn(
-          'absolute bg-background shadow-2xl border-2 transition-all duration-250',
-          step.placement === 'center' ? 'max-w-2xl' : 'max-w-md'
+          'absolute bg-background shadow-2xl border-2 tutorial-transition-all',
+          step.placement === 'center' ? 'max-w-2xl' : 'max-w-md',
+          getTooltipAnimationClass()
         )}
         style={{
           top: tooltipPosition.top,

@@ -217,3 +217,156 @@
     @apply hover:bg-white/10 hover:border-white/20;
   }
 }
+
+/* Tutorial / Onboarding Animations */
+@layer utilities {
+  /* Overlay fade-in/out animation */
+  @keyframes tutorial-overlay-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes tutorial-overlay-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Spotlight pulse animation for highlighted elements */
+  @keyframes tutorial-spotlight-pulse {
+    0%, 100% {
+      box-shadow: 0 0 20px 5px hsl(var(--primary) / 0.5);
+    }
+    50% {
+      box-shadow: 0 0 30px 8px hsl(var(--primary) / 0.7);
+    }
+  }
+
+  /* Tooltip slide-in animations from different directions */
+  @keyframes tutorial-tooltip-slide-from-top {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-bottom {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-zoom-center {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Contextual tooltip gentle bounce */
+  @keyframes tutorial-contextual-bounce {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Apply animations with classes */
+  .tutorial-overlay-enter {
+    animation: tutorial-overlay-fade-in 300ms ease-out;
+  }
+
+  .tutorial-overlay-exit {
+    animation: tutorial-overlay-fade-out 300ms ease-in;
+  }
+
+  .tutorial-spotlight-pulse {
+    animation: tutorial-spotlight-pulse 2s ease-in-out infinite;
+  }
+
+  .tutorial-tooltip-slide-top {
+    animation: tutorial-tooltip-slide-from-top 250ms ease-out;
+  }
+
+  .tutorial-tooltip-slide-bottom {
+    animation: tutorial-tooltip-slide-from-bottom 250ms ease-out;
+  }
+
+  .tutorial-tooltip-slide-left {
+    animation: tutorial-tooltip-slide-from-left 250ms ease-out;
+  }
+
+  .tutorial-tooltip-slide-right {
+    animation: tutorial-tooltip-slide-from-right 250ms ease-out;
+  }
+
+  .tutorial-tooltip-zoom-center {
+    animation: tutorial-tooltip-zoom-center 250ms ease-out;
+  }
+
+  .tutorial-contextual-bounce {
+    animation: tutorial-contextual-bounce 0.5s ease-in-out;
+  }
+
+  /* Smooth transitions for tutorial elements */
+  .tutorial-transition-all {
+    transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tutorial-transition-fast {
+    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tutorial-transition-slow {
+    transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Spotlight smooth movement */
+  .tutorial-spotlight-move {
+    transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
