@@ -3,12 +3,14 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, LogOut } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
+import { useOnboarding } from '@/lib/onboarding';
 import { Button } from '@/components/ui/button';
 import { FranchiseOverview } from '@/components/dashboard/FranchiseOverview';
 import { RosterSummary } from '@/components/dashboard/RosterSummary';
 import { SalaryCapStatus } from '@/components/dashboard/SalaryCapStatus';
 import { SeasonProgress } from '@/components/dashboard/SeasonProgress';
 import { QuickActions } from '@/components/dashboard/QuickActions';
+import { WelcomeModal, ContextualTooltip } from '@/components/onboarding';
 
 export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,
@@ -66,6 +68,7 @@ interface Game {
 function DashboardPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
+  const { isFirstTimeUser, startTutorial, completeTutorial } = useOnboarding();
 
   const [roster, setRoster] = React.useState<Player[]>([]);
   const [stadium, setStadium] = React.useState<Stadium | null>(null);
@@ -74,12 +77,27 @@ function DashboardPage() {
   const [nextGame, setNextGame] = React.useState<Game | null>(null);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
 
+  // Welcome modal state
+  const [showWelcomeModal, setShowWelcomeModal] = React.useState(false);
+  const [dontShowAgain, setDontShowAgain] = React.useState(false);
+
   // Redirect to franchise selection if no franchise selected
   React.useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
       navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
+
+  // Show welcome modal for first-time users
+  React.useEffect(() => {
+    if (!isFranchiseLoading && selectedFranchise && isFirstTimeUser && !isLoadingData) {
+      // Small delay to let the page load before showing modal
+      const timer = setTimeout(() => {
+        setShowWelcomeModal(true);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isFranchiseLoading, selectedFranchise, isFirstTimeUser, isLoadingData]);
 
   // Fetch team data
   React.useEffect(() => {
@@ -162,6 +180,25 @@ function DashboardPage() {
 
     fetchTeamData();
   }, [selectedFranchise]);
+
+  // Welcome modal handlers
+  const handleStartTutorial = React.useCallback(() => {
+    setShowWelcomeModal(false);
+    // Start the tutorial from the first topic
+    startTutorial('franchise-selection');
+  }, [startTutorial]);
+
+  const handleSkipTutorial = React.useCallback(async () => {
+    setShowWelcomeModal(false);
+    // If user selected "don't show again", mark tutorial as complete
+    if (dontShowAgain) {
+      await completeTutorial();
+    }
+  }, [dontShowAgain, completeTutorial]);
+
+  const handleDontShowAgain = React.useCallback((checked: boolean) => {
+    setDontShowAgain(checked);
+  }, []);
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
@@ -289,46 +326,89 @@ function DashboardPage() {
         ) : (
           <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* Quick Actions - Full Width */}
-            <QuickActions
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
-              onPlayGame={nextGame ? handlePlayGame : undefined}
-              onViewSchedule={handleViewSchedule}
-              onViewStandings={handleViewStandings}
-              onManageRoster={handleManageRoster}
-            />
+            <ContextualTooltip
+              id="dashboard-quick-actions"
+              content="Access your most important team management actions here. Play games, view schedules, and manage your roster."
+              placement="bottom"
+            >
+              <div data-tutorial-target="quick-actions">
+                <QuickActions
+                  teamPrimaryColor={selectedFranchise.primaryColor}
+                  teamSecondaryColor={selectedFranchise.secondaryColor}
+                  onPlayGame={nextGame ? handlePlayGame : undefined}
+                  onViewSchedule={handleViewSchedule}
+                  onViewStandings={handleViewStandings}
+                  onManageRoster={handleManageRoster}
+                />
+              </div>
+            </ContextualTooltip>
 
             {/* Franchise Overview */}
-            <FranchiseOverview
-              franchise={selectedFranchise}
-              stadium={stadium}
-              rosterCount={roster.length}
-            />
+            <div data-tutorial-target="franchise-overview">
+              <FranchiseOverview
+                franchise={selectedFranchise}
+                stadium={stadium}
+                rosterCount={roster.length}
+              />
+            </div>
 
             {/* Season Progress */}
-            <SeasonProgress
-              season={season}
-              teamStats={teamStats}
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
-            />
+            <ContextualTooltip
+              id="dashboard-season-progress"
+              content="Track your season progress, wins and losses, and playoff position here."
+              placement="top"
+            >
+              <div data-tutorial-target="season-progress">
+                <SeasonProgress
+                  season={season}
+                  teamStats={teamStats}
+                  teamPrimaryColor={selectedFranchise.primaryColor}
+                  teamSecondaryColor={selectedFranchise.secondaryColor}
+                />
+              </div>
+            </ContextualTooltip>
 
             {/* Salary Cap Status */}
-            <SalaryCapStatus
-              roster={roster}
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
-            />
+            <ContextualTooltip
+              id="dashboard-salary-cap"
+              content="Monitor your team's salary cap usage. Stay under the cap to avoid penalties!"
+              placement="top"
+            >
+              <div data-tutorial-target="salary-cap">
+                <SalaryCapStatus
+                  roster={roster}
+                  teamPrimaryColor={selectedFranchise.primaryColor}
+                  teamSecondaryColor={selectedFranchise.secondaryColor}
+                />
+              </div>
+            </ContextualTooltip>
 
             {/* Roster Summary - Takes 2 columns */}
-            <RosterSummary
-              roster={roster}
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
-            />
+            <ContextualTooltip
+              id="dashboard-roster-summary"
+              content="Quick overview of your roster by position. Click to manage individual players."
+              placement="top"
+            >
+              <div data-tutorial-target="roster-summary">
+                <RosterSummary
+                  roster={roster}
+                  teamPrimaryColor={selectedFranchise.primaryColor}
+                  teamSecondaryColor={selectedFranchise.secondaryColor}
+                />
+              </div>
+            </ContextualTooltip>
           </div>
         )}
       </main>
+
+      {/* Welcome Modal for first-time users */}
+      <WelcomeModal
+        isOpen={showWelcomeModal}
+        onStartTutorial={handleStartTutorial}
+        onSkip={handleSkipTutorial}
+        onDontShowAgain={handleDontShowAgain}
+        dontShowAgain={dontShowAgain}
+      />
     </div>
   );
 }
