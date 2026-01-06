@@ -6,10 +6,11 @@
  */
 
 import * as React from 'react';
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { Loader2, CheckCircle, X, ShieldAlert } from 'lucide-react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Loader2, CheckCircle, X, ShieldAlert, RotateCcw } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useAuth } from '@/lib/auth';
+import { useOnboarding } from '@/lib/onboarding';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -73,6 +74,8 @@ type GameSpeed = 'slow' | 'normal' | 'fast';
 
 function ProfilePage() {
   const { user: authUser, isLoading: authLoading, isConfigured } = useAuth();
+  const navigate = useNavigate();
+  const { resetTutorial, startTutorial } = useOnboarding();
 
   // Profile data state
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -372,6 +375,32 @@ function ProfilePage() {
       });
     }
     setIsEditingSettings(false);
+  };
+
+  // Handle replay tutorial
+  const handleReplayTutorial = async () => {
+    try {
+      setIsSaving(true);
+      setSaveSuccess(null);
+      setError(null);
+
+      // Reset tutorial progress
+      await resetTutorial();
+
+      // Navigate to dashboard
+      await navigate({ to: '/dashboard' });
+
+      // Start tutorial from the beginning
+      startTutorial('franchise-selection', 'franchise-welcome');
+
+      setSaveSuccess('Tutorial reset! Starting from the beginning...');
+      setTimeout(() => setSaveSuccess(null), 3000);
+    } catch (err) {
+      console.error('Error replaying tutorial:', err);
+      setError(err instanceof Error ? err.message : 'Failed to reset tutorial');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Render loading state
@@ -860,6 +889,38 @@ function ProfilePage() {
                   )}
                 </div>
               </div>
+
+              {/* Tutorial Section */}
+              {!isEditingSettings && (
+                <div className="mt-6 pt-6 border-t">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-sm font-medium mb-1">Tutorial</h3>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Replay the interactive tutorial to learn about game features
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handleReplayTutorial}
+                      disabled={isSaving}
+                      data-testid="replay-tutorial-button"
+                    >
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Starting...
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="mr-2 h-4 w-4" />
+                          Replay Tutorial
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
             {isEditingSettings && (
               <CardFooter className="flex gap-2">

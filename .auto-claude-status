@@ -3,13 +3,13 @@
   "spec": "016-new-user-onboarding",
   "state": "building",
   "subtasks": {
-    "completed": 3,
+    "completed": 15,
     "total": 24,
     "in_progress": 1,
     "failed": 0
   },
   "phase": {
-    "current": "Backend Infrastructure",
+    "current": "Tutorial Integration",
     "id": null,
     "total": 4
   },
@@ -18,8 +18,8 @@
     "max": 1
   },
   "session": {
-    "number": 68,
+    "number": 160,
     "started_at": "2026-01-06T00:11:58.280110"
   },
-  "last_update": "2026-01-06T09:15:39.255601"
+  "last_update": "2026-01-06T10:01:37.138386"
 }
