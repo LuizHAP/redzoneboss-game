@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { UserTeamController } from '../controllers/userTeamController';
 import { UserProfileController } from '../controllers/userProfileController';
+import { OnboardingController } from '../controllers/onboardingController';
 import { syncUserFromSupabase, ensureUserSettings } from '../services/userSyncService';
 
 export const usersRouter = Router();
@@ -127,5 +128,26 @@ usersRouter.put('/:userId/team', UserTeamController.updateUserTeam);
  * @access  Public
  */
 usersRouter.delete('/:userId/team', UserTeamController.removeUserTeam);
+
+/**
+ * @route   GET /api/users/:userId/onboarding
+ * @desc    Get user onboarding status and tutorial progress
+ * @access  Public
+ */
+usersRouter.get('/:userId/onboarding', OnboardingController.getOnboardingStatus);
+
+/**
+ * @route   PUT /api/users/:userId/onboarding
+ * @desc    Update user tutorial progress
+ * @access  Public
+ */
+usersRouter.put('/:userId/onboarding', OnboardingController.updateOnboardingProgress);
+
+/**
+ * @route   POST /api/users/:userId/onboarding/complete
+ * @desc    Mark tutorial as complete
+ * @access  Public
+ */
+usersRouter.post('/:userId/onboarding/complete', OnboardingController.completeOnboarding);
 
 export default usersRouter;
