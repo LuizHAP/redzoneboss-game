@@ -26,3 +26,8 @@ export {
   QuickStartGuide,
   type QuickStartGuideProps,
 } from './QuickStartGuide';
+
+export {
+  HelpMenu,
+  type HelpMenuProps,
+} from './HelpMenu';
