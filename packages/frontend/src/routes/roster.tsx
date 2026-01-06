@@ -337,7 +337,7 @@ function RosterPage() {
           <div className="space-y-6">
             {/* Roster Overview Cards */}
             {rosterCounts && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4" data-tutorial-target="roster-overview">
                 <Card className="bg-green-500/10 border-green-500/30">
                   <CardContent className="p-4 text-center">
                     <p className="text-2xl font-bold text-green-400">{rosterCounts.active}</p>
@@ -401,7 +401,7 @@ function RosterPage() {
               </div>
 
               {/* Filters */}
-              <div className="mt-4">
+              <div className="mt-4" data-tutorial-target="roster-filters">
                 <RosterFilters
                   filters={filters}
                   onFiltersChange={setFilters}
@@ -431,7 +431,7 @@ function RosterPage() {
                     {Object.entries(groupedPlayers)
                       .sort(([a], [b]) => a.localeCompare(b))
                       .map(([position, players]) => (
-                        <div key={position}>
+                        <div key={position} data-tutorial-target="position-group">
                           <div className="flex items-center gap-2 mb-4">
                             <div
                               className="w-2 h-6 rounded-full"
@@ -442,13 +442,14 @@ function RosterPage() {
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {players.map((player) => (
-                              <PlayerCard
-                                key={player.id}
-                                player={player}
-                                teamPrimaryColor={selectedFranchise.primaryColor}
-                                teamSecondaryColor={selectedFranchise.secondaryColor}
-                                onClick={handlePlayerClick}
-                              />
+                              <div key={player.id} data-tutorial-target="player-card">
+                                <PlayerCard
+                                  player={player}
+                                  teamPrimaryColor={selectedFranchise.primaryColor}
+                                  teamSecondaryColor={selectedFranchise.secondaryColor}
+                                  onClick={handlePlayerClick}
+                                />
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -459,14 +460,15 @@ function RosterPage() {
                   <Card>
                     <CardContent className="p-4 space-y-2">
                       {filteredPlayers.map((player) => (
-                        <PlayerCard
-                          key={player.id}
-                          player={player}
-                          teamPrimaryColor={selectedFranchise.primaryColor}
-                          teamSecondaryColor={selectedFranchise.secondaryColor}
-                          onClick={handlePlayerClick}
-                          compact
-                        />
+                        <div key={player.id} data-tutorial-target="player-card">
+                          <PlayerCard
+                            player={player}
+                            teamPrimaryColor={selectedFranchise.primaryColor}
+                            teamSecondaryColor={selectedFranchise.secondaryColor}
+                            onClick={handlePlayerClick}
+                            compact
+                          />
+                        </div>
                       ))}
                     </CardContent>
                   </Card>
@@ -478,14 +480,16 @@ function RosterPage() {
       </main>
 
       {/* Player Details Modal */}
-      <PlayerDetailsModal
-        player={selectedPlayer}
-        isOpen={isModalOpen}
-        onClose={handleModalClose}
-        onUpdateStatus={handleUpdatePlayerStatus}
-        teamPrimaryColor={selectedFranchise.primaryColor}
-        teamSecondaryColor={selectedFranchise.secondaryColor}
-      />
+      <div data-tutorial-target="player-details-modal">
+        <PlayerDetailsModal
+          player={selectedPlayer}
+          isOpen={isModalOpen}
+          onClose={handleModalClose}
+          onUpdateStatus={handleUpdatePlayerStatus}
+          teamPrimaryColor={selectedFranchise.primaryColor}
+          teamSecondaryColor={selectedFranchise.secondaryColor}
+        />
+      </div>
     </div>
   );
 }
