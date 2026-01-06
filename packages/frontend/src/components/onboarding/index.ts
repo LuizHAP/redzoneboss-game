@@ -21,3 +21,8 @@ export {
   WelcomeModal,
   type WelcomeModalProps,
 } from './WelcomeModal';
+
+export {
+  QuickStartGuide,
+  type QuickStartGuideProps,
+} from './QuickStartGuide';
