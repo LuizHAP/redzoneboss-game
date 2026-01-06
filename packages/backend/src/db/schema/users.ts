@@ -22,6 +22,9 @@ export const userSettings = sqliteTable('user_settings', {
   autoSaveEnabled: integer('auto_save_enabled', { mode: 'boolean' }).notNull().default(true),
   difficultyLevel: text('difficulty_level', { enum: ['rookie', 'pro', 'all_pro', 'all_madden'] }).notNull().default('pro'),
   gameSpeed: text('game_speed', { enum: ['slow', 'normal', 'fast'] }).notNull().default('normal'),
+  hasCompletedTutorial: integer('has_completed_tutorial', { mode: 'boolean' }).notNull().default(false),
+  tutorialProgress: text('tutorial_progress'), // JSON string for tracking which steps completed
+  lastTutorialStep: text('last_tutorial_step'),
   createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
   updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
 });
