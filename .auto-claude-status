@@ -3,7 +3,7 @@
   "spec": "016-new-user-onboarding",
   "state": "building",
   "subtasks": {
-    "completed": 18,
+    "completed": 19,
     "total": 24,
     "in_progress": 1,
     "failed": 0
@@ -18,8 +18,8 @@
     "max": 1
   },
   "session": {
-    "number": 163,
+    "number": 164,
     "started_at": "2026-01-06T00:11:58.280110"
   },
-  "last_update": "2026-01-06T10:10:38.632490"
+  "last_update": "2026-01-06T10:12:05.027540"
 }
