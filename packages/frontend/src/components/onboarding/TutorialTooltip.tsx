@@ -177,6 +177,7 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
     position || { top: 0, left: 0 }
   );
   const [targetRect, setTargetRect] = React.useState<ElementRect | null>(null);
+  const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
   /**
    * Find and measure the target element
@@ -268,6 +269,51 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
     };
   }, [isVisible, updateTargetElement, updateTooltipPosition]);
 
+  /**
+   * Focus management - save previous focus and restore on unmount
+   */
+  React.useEffect(() => {
+    if (!isVisible) return;
+
+    // Save currently focused element
+    previousActiveElementRef.current = document.activeElement as HTMLElement;
+
+    // Move focus to the first interactive element
+    const focusTimer = setTimeout(() => {
+      if (tooltipRef.current) {
+        const firstButton = tooltipRef.current.querySelector('button');
+        if (firstButton) {
+          (firstButton as HTMLButtonElement).focus();
+        }
+      }
+    }, 100);
+
+    // Restore focus on unmount
+    return () => {
+      clearTimeout(focusTimer);
+      if (previousActiveElementRef.current) {
+        previousActiveElementRef.current.focus();
+      }
+    };
+  }, [isVisible]);
+
+  /**
+   * Handle keyboard navigation for tooltip
+   */
+  React.useEffect(() => {
+    if (!isVisible) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onSkip) {
+        e.preventDefault();
+        onSkip();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVisible, onSkip]);
+
   if (!isVisible) return null;
 
   // Show progress only if we have the required data
@@ -314,6 +360,8 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
       }}
       role="tooltip"
       aria-live="polite"
+      aria-atomic="true"
+      tabIndex={-1}
     >
       {/* Header */}
       <CardHeader className="relative pb-3">

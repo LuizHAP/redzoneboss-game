@@ -245,6 +245,23 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
   }, [isVisible, autoDismissDelay, dismissTooltip]);
 
   /**
+   * Handle keyboard navigation for dismissing tooltip
+   */
+  React.useEffect(() => {
+    if (!isVisible) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        dismissTooltip();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVisible, dismissTooltip]);
+
+  /**
    * Get arrow classes based on placement
    */
   const getArrowClasses = (): string => {
@@ -281,8 +298,9 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
             top: position.top,
             left: position.left,
           }}
-          role="tooltip"
+          role="status"
           aria-live="polite"
+          aria-atomic="true"
         >
           {/* Arrow */}
           <div className={getArrowClasses()} />

@@ -139,9 +139,11 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   className,
 }) => {
   const tooltipRef = React.useRef<HTMLDivElement>(null);
+  const overlayRef = React.useRef<HTMLDivElement>(null);
   const [targetRect, setTargetRect] = React.useState<ElementRect | null>(null);
   const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 });
   const [isAnimating, setIsAnimating] = React.useState(false);
+  const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
   /**
    * Find and measure the target element
@@ -231,6 +233,73 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   }, [isVisible, updateTargetElement, updateTooltipPosition]);
 
   /**
+   * Focus management - save previous focus and restore on unmount
+   */
+  React.useEffect(() => {
+    if (!isVisible) return;
+
+    // Save currently focused element
+    previousActiveElementRef.current = document.activeElement as HTMLElement;
+
+    // Move focus to the tooltip after a small delay to allow rendering
+    const focusTimer = setTimeout(() => {
+      if (tooltipRef.current) {
+        const firstButton = tooltipRef.current.querySelector('button');
+        if (firstButton) {
+          (firstButton as HTMLButtonElement).focus();
+        }
+      }
+    }, 100);
+
+    // Restore focus on unmount
+    return () => {
+      clearTimeout(focusTimer);
+      if (previousActiveElementRef.current) {
+        previousActiveElementRef.current.focus();
+      }
+    };
+  }, [isVisible]);
+
+  /**
+   * Focus trap - keep focus within the tutorial overlay
+   */
+  React.useEffect(() => {
+    if (!isVisible || !tooltipRef.current) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        // Get all focusable elements within the tooltip
+        const focusableElements = tooltipRef.current?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+
+        if (!focusableElements || focusableElements.length === 0) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        // Trap focus within the tooltip
+        if (e.shiftKey) {
+          // Shift + Tab: moving backwards
+          if (document.activeElement === firstElement) {
+            e.preventDefault();
+            lastElement.focus();
+          }
+        } else {
+          // Tab: moving forwards
+          if (document.activeElement === lastElement) {
+            e.preventDefault();
+            firstElement.focus();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isVisible]);
+
+  /**
    * Handle keyboard navigation
    */
   React.useEffect(() => {
@@ -239,16 +308,27 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       switch (e.key) {
         case 'Escape':
+          e.preventDefault();
           onSkip();
           break;
         case 'ArrowRight':
-        case 'Enter':
           if (!isLastStep) {
+            e.preventDefault();
             onNext();
+          }
+          break;
+        case 'Enter':
+          // Allow Enter on focused button to work naturally
+          if (document.activeElement?.tagName !== 'BUTTON') {
+            e.preventDefault();
+            if (!isLastStep) {
+              onNext();
+            }
           }
           break;
         case 'ArrowLeft':
           if (!isFirstStep) {
+            e.preventDefault();
             onPrevious();
           }
           break;
@@ -299,6 +379,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       className={cn(
         'fixed inset-0 z-50 tutorial-overlay-enter',
         className
@@ -354,6 +435,11 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
             }}
           />
         )}
+      </div>
+
+      {/* Screen reader live region for step announcements */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        Step {stepNumber} of {totalSteps}: {step.title}
       </div>
 
       {/* Tooltip/Popover with step content */}
