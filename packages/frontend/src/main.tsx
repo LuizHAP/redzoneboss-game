@@ -11,6 +11,9 @@ import { AuthProvider } from './lib/auth';
 // Import franchise provider
 import { FranchiseProvider } from './lib/franchise';
 
+// Import onboarding provider
+import { OnboardingProvider } from './lib/onboarding';
+
 // Import global styles
 import './styles/globals.css';
 
@@ -32,7 +35,9 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <AuthProvider>
         <FranchiseProvider>
-          <RouterProvider router={router} />
+          <OnboardingProvider>
+            <RouterProvider router={router} />
+          </OnboardingProvider>
         </FranchiseProvider>
       </AuthProvider>
     </StrictMode>
