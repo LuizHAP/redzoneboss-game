@@ -105,23 +105,28 @@ export function SeasonProgress({
 
   return (
     <Card data-testid="season-progress">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Calendar className="h-4 w-4" />
-          {season.name}
-        </CardTitle>
-        <CardDescription>
-          <span
-            className="inline-block rounded-full px-2 py-0.5 text-xs font-medium"
-            style={{
-              backgroundColor: `${statusDisplay.color}20`,
-              color: statusDisplay.color,
-            }}
-          >
-            {statusDisplay.label}
-          </span>
-        </CardDescription>
-      </CardHeader>
+       <CardHeader className="pb-2">
+         <CardTitle className="flex items-center gap-2 text-base">
+           <Calendar className="h-4 w-4" />
+           {season.name}
+         </CardTitle>
+         <CardDescription className="flex items-center justify-between">
+           <span
+             className="inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+             style={{
+               backgroundColor: `${statusDisplay.color}20`,
+               color: statusDisplay.color,
+             }}
+           >
+             {statusDisplay.label}
+           </span>
+           {season.status === 'regular' && (
+             <span className="text-sm font-semibold px-3 py-1 rounded-md bg-primary/10 text-primary">
+               Week {season.currentWeek}
+             </span>
+           )}
+         </CardDescription>
+       </CardHeader>
       <CardContent>
         <div className="space-y-4">
           {/* Season Progress Bar */}

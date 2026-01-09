@@ -143,7 +143,8 @@ function getLocalOnboardingData(): {
       tutorialProgress: progress,
       lastTutorialStep: lastStep,
     };
-  } catch {
+  } catch (error) {
+    console.log('[Onboarding] Error reading localStorage:', error);
     return {
       hasCompletedTutorial: false,
       tutorialProgress: null,
@@ -297,45 +298,51 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         let lastStep: string | null = null;
 
         if (isAuthenticated && userId) {
-          // Authenticated user - fetch from backend
-          // Skip if same user already loaded
-          if (lastUserIdRef.current !== userId) {
-            lastUserIdRef.current = userId;
-            const data = await fetchOnboardingStatus(userId);
-            hasCompleted = data.hasCompletedTutorial;
-            progress = data.tutorialProgress;
-            lastStep = data.lastTutorialStep;
-          } else {
-            // Same user, don't reload
-            setState((prev) => ({ ...prev, isLoading: false, isAuthenticated: true }));
-            return;
-          }
-        } else {
-          // Guest user - load from localStorage
-          if (lastUserIdRef.current !== null) {
-            // User just logged out, clear ref
-            lastUserIdRef.current = null;
-          }
-          const localData = getLocalOnboardingData();
-          hasCompleted = localData.hasCompletedTutorial;
-          progress = localData.tutorialProgress;
-          lastStep = localData.lastTutorialStep;
+           // Authenticated user - fetch from backend
+           // Skip if same user already loaded
+           if (lastUserIdRef.current !== userId) {
+             lastUserIdRef.current = userId;
+             const data = await fetchOnboardingStatus(userId);
+             hasCompleted = data.hasCompletedTutorial;
+             progress = data.tutorialProgress;
+             lastStep = data.lastTutorialStep;
+           } else {
+             // Same user, don't reload
+             setState((prev) => ({ ...prev, isLoading: false, isAuthenticated: true }));
+             return;
+           }
+         } else {
+           // Guest user - load from localStorage with double verification
+           if (lastUserIdRef.current !== null) {
+             // User just logged out, clear ref
+             lastUserIdRef.current = null;
+           }
+           const localData = getLocalOnboardingData();
+           hasCompleted = localData.hasCompletedTutorial;
+           progress = localData.tutorialProgress;
+           lastStep = localData.lastTutorialStep;
+
+
+         }
+
+        // Double-check for guest users: if localStorage says completed, force it
+        let finalHasCompleted = hasCompleted;
+        if (!isAuthenticated && hasCompleted) {
+          finalHasCompleted = true;
         }
 
+        const newIsFirstTimeUser = !finalHasCompleted;
         setState({
-          isFirstTimeUser: !hasCompleted,
-          currentStep: lastStep,
-          completedSteps: progress || {},
-          isTutorialActive: false,
-          isLoading: false,
-          error: null,
-          isAuthenticated,
-        });
+           isFirstTimeUser: newIsFirstTimeUser,
+           currentStep: lastStep,
+           completedSteps: progress || {},
+           isTutorialActive: false,
+           isLoading: false,
+           error: null,
+           isAuthenticated,
+         });
 
-        console.log('[Onboarding] Loaded data:', {
-          isFirstTimeUser: !hasCompleted,
-          isAuthenticated,
-        });
+
       } catch (error) {
         console.error('[Onboarding] Error loading data:', error);
         setState((prev) => ({
@@ -468,23 +475,33 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
    * Mark the entire tutorial as complete
    */
   const completeTutorial = useCallback(async () => {
+    console.log('[Onboarding] Completing tutorial, current state:', {
+      isAuthenticated,
+      userId,
+      isFirstTimeUser: state.isFirstTimeUser,
+    });
+
     // Optimistic update
     setState((prev) => ({
       ...prev,
       isFirstTimeUser: false,
       isTutorialActive: false,
+      currentStep: null,
     }));
 
-    console.log('[Onboarding] Tutorial completed');
+    console.log('[Onboarding] Tutorial completed - state updated');
 
     try {
       if (isAuthenticated && userId) {
         await completeOnboarding(userId);
         console.log('[Onboarding] Completion saved to backend');
       } else {
-        // Save to localStorage for guest users
-        saveLocalOnboardingData(true, state.completedSteps, state.currentStep);
-        console.log('[Onboarding] Completion saved to localStorage');
+        // Save to localStorage for guest users - force completion
+        console.log('[Onboarding] Saving completion to localStorage');
+        localStorage.setItem(STORAGE_KEYS.HAS_COMPLETED_TUTORIAL, 'true');
+        localStorage.removeItem(STORAGE_KEYS.TUTORIAL_PROGRESS);
+        localStorage.removeItem(STORAGE_KEYS.LAST_TUTORIAL_STEP);
+        console.log('[Onboarding] Completion saved to localStorage - forced');
       }
     } catch (error) {
       console.error('[Onboarding] Error saving completion:', error);
@@ -493,7 +510,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         error: 'Failed to save tutorial completion',
       }));
     }
-  }, [isAuthenticated, userId, state.completedSteps, state.currentStep]);
+  }, [isAuthenticated, userId, state.isFirstTimeUser, state.completedSteps, state.currentStep]);
 
   /**
    * Reset tutorial progress (for replay)

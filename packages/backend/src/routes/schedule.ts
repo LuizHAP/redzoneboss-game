@@ -32,4 +32,7 @@ router.get('/playoffs/seeding', ScheduleController.getPlayoffSeeding);
 router.post('/playoffs/generate', ScheduleController.generatePlayoffBracket);
 router.get('/playoffs/bracket', ScheduleController.getPlayoffBracket);
 
+// Development tools
+router.post('/reset-season', ScheduleController.resetSeason);
+
 export { router as scheduleRouter };

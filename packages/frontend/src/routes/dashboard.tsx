@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Loader2, Home, LogOut } from 'lucide-react';
+import { Loader2, Home, LogOut, X } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
 import { useOnboarding } from '@/lib/onboarding';
@@ -77,8 +77,13 @@ function DashboardPage() {
   const [nextGame, setNextGame] = React.useState<Game | null>(null);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
 
-  // Welcome modal state
-  const [showWelcomeModal, setShowWelcomeModal] = React.useState(false);
+  // Welcome modal state - check localStorage initially
+  const [showWelcomeModal, setShowWelcomeModal] = React.useState(() => {
+    // Initialize based on localStorage to prevent showing if already completed
+    const hasCompleted = localStorage.getItem('onboarding_completed') === 'true';
+    console.log('[Dashboard] Initial showWelcomeModal state:', !hasCompleted && true);
+    return false; // Always start as false, let useEffect handle it
+  });
   const [dontShowAgain, setDontShowAgain] = React.useState(false);
 
   // Redirect to franchise selection if no franchise selected
@@ -88,16 +93,23 @@ function DashboardPage() {
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
-  // Show welcome modal for first-time users
+  // Show welcome modal for first-time users - with absolute localStorage check
   React.useEffect(() => {
-    if (!isFranchiseLoading && selectedFranchise && isFirstTimeUser && !isLoadingData) {
+    const hasCompletedTutorial = localStorage.getItem('onboarding_completed') === 'true';
+
+    // If tutorial was ever completed, never show the modal again
+    if (hasCompletedTutorial) {
+      return;
+    }
+
+    if (!isFranchiseLoading && selectedFranchise && isFirstTimeUser && !isLoadingData && !showWelcomeModal) {
       // Small delay to let the page load before showing modal
       const timer = setTimeout(() => {
         setShowWelcomeModal(true);
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [isFranchiseLoading, selectedFranchise, isFirstTimeUser, isLoadingData]);
+  }, [isFranchiseLoading, selectedFranchise, isFirstTimeUser, isLoadingData, showWelcomeModal]);
 
   // Fetch team data
   React.useEffect(() => {
@@ -226,6 +238,37 @@ function DashboardPage() {
     navigate({ to: '/standings' });
   };
 
+  const handleResetSeason = async () => {
+    if (!confirm('Are you sure you want to reset the season? This will delete all games and team stats. This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/schedule/reset-season`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          alert('Season reset successfully! The page will now reload to reflect the changes.');
+          window.location.reload();
+        } else {
+          alert(`Failed to reset season: ${data.message || 'Unknown error'}`);
+        }
+      } else {
+        alert('Failed to reset season: Server error');
+      }
+    } catch (error) {
+      console.error('Error resetting season:', error);
+      alert('Failed to reset season: Network error');
+    }
+  };
+
   // Loading state
   if (isFranchiseLoading || !selectedFranchise) {
     return (
@@ -306,6 +349,23 @@ function DashboardPage() {
                 Home
               </Button>
             </Link>
+            {isFirstTimeUser && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // Force skip tutorial permanently
+                  localStorage.setItem('onboarding_completed', 'true');
+                  localStorage.removeItem('onboarding_progress');
+                  localStorage.removeItem('onboarding_last_step');
+                  window.location.reload();
+                }}
+                title="Skip tutorial permanently"
+              >
+                <X className="h-4 w-4 mr-1" />
+                Skip Tutorial
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -339,6 +399,7 @@ function DashboardPage() {
                   onViewSchedule={handleViewSchedule}
                   onViewStandings={handleViewStandings}
                   onManageRoster={handleManageRoster}
+                  onResetSeason={handleResetSeason}
                 />
               </div>
             </ContextualTooltip>
@@ -356,7 +417,7 @@ function DashboardPage() {
             <ContextualTooltip
               id="dashboard-season-progress"
               content="Track your season progress, wins and losses, and playoff position here."
-              placement="top"
+              placement="right"
             >
               <div data-tutorial-target="season-progress">
                 <SeasonProgress
@@ -372,7 +433,7 @@ function DashboardPage() {
             <ContextualTooltip
               id="dashboard-salary-cap"
               content="Monitor your team's salary cap usage. Stay under the cap to avoid penalties!"
-              placement="top"
+              placement="right"
             >
               <div data-tutorial-target="salary-cap">
                 <SalaryCapStatus
@@ -387,7 +448,7 @@ function DashboardPage() {
             <ContextualTooltip
               id="dashboard-roster-summary"
               content="Quick overview of your roster by position. Click to manage individual players."
-              placement="top"
+              placement="right"
             >
               <div data-tutorial-target="roster-summary">
                 <RosterSummary

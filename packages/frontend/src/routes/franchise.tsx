@@ -217,22 +217,31 @@ function FranchisePage() {
   const handleSelectFranchise = async (teamId: string) => {
     const team = teams.find((t) => t.id === teamId);
     if (team) {
-      // Save the selected franchise to context (persists to database)
-      await selectFranchise({
-        id: team.id,
-        name: team.name,
-        city: team.city,
-        abbreviation: team.abbreviation,
-        conference: team.conference,
-        division: team.division,
-        primaryColor: team.primaryColor,
-        secondaryColor: team.secondaryColor,
-        logoUrl: team.logoUrl,
-      });
+      console.log('[Franchise] Selecting franchise:', team.city, team.name, 'User authenticated:', isAuthenticated, 'User ID:', user?.id);
+      try {
+        // Save the selected franchise to context (persists to database)
+        await selectFranchise({
+          id: team.id,
+          name: team.name,
+          city: team.city,
+          abbreviation: team.abbreviation,
+          conference: team.conference,
+          division: team.division,
+          primaryColor: team.primaryColor,
+          secondaryColor: team.secondaryColor,
+          logoUrl: team.logoUrl,
+        });
 
-      // Close modal and navigate to dashboard
-      setIsModalOpen(false);
-      navigate({ to: '/dashboard' });
+        console.log('[Franchise] Franchise selected successfully, navigating to dashboard');
+        // Close modal and navigate to dashboard
+        setIsModalOpen(false);
+        navigate({ to: '/dashboard' });
+      } catch (error) {
+        console.error('[Franchise] Error selecting franchise:', error);
+        // Don't navigate if there was an error
+      }
+    } else {
+      console.error('[Franchise] Team not found for ID:', teamId);
     }
   };
 

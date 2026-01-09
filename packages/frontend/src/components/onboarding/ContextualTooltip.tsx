@@ -103,7 +103,7 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
   id,
   content,
   children,
-  placement = 'top',
+  placement = 'right',
   autoDismissDelay = 5000,
   showIcon = true,
   className,
@@ -143,6 +143,11 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
       case 'left':
         top = wrapperRect.top + (wrapperRect.height - tooltipRect.height) / 2;
         left = wrapperRect.left - tooltipRect.width - offset;
+        // Ensure left placement doesn't go off-screen
+        if (left < 8) {
+          // If left doesn't fit, try right instead
+          left = wrapperRect.right + offset;
+        }
         break;
 
       case 'right':
@@ -151,22 +156,59 @@ export const ContextualTooltip: React.FC<ContextualTooltipProps> = ({
         break;
     }
 
-    // Ensure tooltip stays within viewport bounds
+    // Ensure tooltip stays within viewport bounds with intelligent repositioning
     const padding = 8;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    if (left < padding) {
-      left = padding;
-    } else if (left + tooltipRect.width > viewportWidth - padding) {
-      left = viewportWidth - tooltipRect.width - padding;
+    // Check if tooltip fits in current position
+    const fitsRight = left + tooltipRect.width <= viewportWidth - padding;
+    const fitsLeft = left >= padding;
+    const fitsTop = top >= padding;
+    const fitsBottom = top + tooltipRect.height <= viewportHeight - padding;
+
+    // If current placement doesn't fit, try alternatives
+    if (placement === 'right' && !fitsRight && fitsLeft) {
+      // Try left instead
+      left = wrapperRect.left - tooltipRect.width - offset;
+      if (left >= padding) {
+        // Left works, keep it
+      } else {
+        // Neither works, center it
+        left = Math.max(padding, Math.min(left, viewportWidth - tooltipRect.width - padding));
+      }
+    } else if (placement === 'left' && !fitsLeft && fitsRight) {
+      // Try right instead
+      left = wrapperRect.right + offset;
+      if (left + tooltipRect.width <= viewportWidth - padding) {
+        // Right works, keep it
+      } else {
+        // Neither works, center it
+        left = Math.max(padding, Math.min(left, viewportWidth - tooltipRect.width - padding));
+      }
+    } else if (placement === 'top' && !fitsTop && fitsBottom) {
+      // Try bottom instead
+      top = wrapperRect.bottom + offset;
+      if (top + tooltipRect.height <= viewportHeight - padding) {
+        // Bottom works, keep it
+      } else {
+        // Neither works, center it
+        top = Math.max(padding, Math.min(top, viewportHeight - tooltipRect.height - padding));
+      }
+    } else if (placement === 'bottom' && !fitsBottom && fitsTop) {
+      // Try top instead
+      top = wrapperRect.top - tooltipRect.height - offset;
+      if (top >= padding) {
+        // Top works, keep it
+      } else {
+        // Neither works, center it
+        top = Math.max(padding, Math.min(top, viewportHeight - tooltipRect.height - padding));
+      }
     }
 
-    if (top < padding) {
-      top = padding;
-    } else if (top + tooltipRect.height > viewportHeight - padding) {
-      top = viewportHeight - tooltipRect.height - padding;
-    }
+    // Final bounds checking
+    left = Math.max(padding, Math.min(left, viewportWidth - tooltipRect.width - padding));
+    top = Math.max(padding, Math.min(top, viewportHeight - tooltipRect.height - padding));
 
     setPosition({ top, left });
   }, [placement]);

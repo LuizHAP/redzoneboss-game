@@ -209,8 +209,8 @@ export function ScheduleView({
     }
   };
 
-  // No season state
-  if (!season) {
+  // No season or upcoming season state
+  if (!season || season.status === 'upcoming') {
     return (
       <Card data-testid="schedule-view">
         <CardHeader>
@@ -232,9 +232,14 @@ export function ScheduleView({
               >
                 <Trophy className="h-8 w-8" style={{ color: teamPrimaryColor }} />
               </div>
-              <p className="text-lg font-semibold mb-2">No Active Season</p>
+              <p className="text-lg font-semibold mb-2">
+                {!season ? 'No Active Season' : 'Season Not Started'}
+              </p>
               <p className="text-muted-foreground mb-6">
-                Start a new season to generate a 16-game schedule for all teams.
+                {!season 
+                  ? 'Start a new season to generate a 16-game schedule for all teams.'
+                  : 'Generate the schedule to start the season with games for all teams.'
+                }
               </p>
               <Button
                 onClick={handleCreateSeason}
@@ -249,7 +254,7 @@ export function ScheduleView({
                 ) : (
                   <>
                     <Play className="h-4 w-4 mr-2" />
-                    Start New Season
+                    {!season ? 'Start New Season' : 'Generate Schedule'}
                   </>
                 )}
               </Button>

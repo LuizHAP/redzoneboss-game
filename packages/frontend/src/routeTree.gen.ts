@@ -15,6 +15,7 @@ import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as RosterRouteImport } from './routes/roster'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as FranchiseRouteImport } from './routes/franchise'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AboutRouteImport } from './routes/about'
@@ -51,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FranchiseRoute = FranchiseRouteImport.update({
   id: '/franchise',
   path: '/franchise',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/dashboard': typeof DashboardRoute
   '/franchise': typeof FranchiseRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/roster': typeof RosterRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/dashboard': typeof DashboardRoute
   '/franchise': typeof FranchiseRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/roster': typeof RosterRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/dashboard': typeof DashboardRoute
   '/franchise': typeof FranchiseRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/roster': typeof RosterRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/dashboard'
     | '/franchise'
+    | '/help'
     | '/login'
     | '/profile'
     | '/roster'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/dashboard'
     | '/franchise'
+    | '/help'
     | '/login'
     | '/profile'
     | '/roster'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/dashboard'
     | '/franchise'
+    | '/help'
     | '/login'
     | '/profile'
     | '/roster'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   DashboardRoute: typeof DashboardRoute
   FranchiseRoute: typeof FranchiseRoute
+  HelpRoute: typeof HelpRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   RosterRoute: typeof RosterRoute
@@ -217,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/franchise': {
       id: '/franchise'
       path: '/franchise'
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   DashboardRoute: DashboardRoute,
   FranchiseRoute: FranchiseRoute,
+  HelpRoute: HelpRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   RosterRoute: RosterRoute,

@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2 } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2, BarChart3 } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
@@ -40,6 +40,7 @@ function LiveGameBroadcastInner({
   backUrl = '/schedule',
   className,
 }: LiveGameBroadcastProps) {
+  const navigate = useNavigate();
   const {
     gameState,
     plays,
@@ -65,11 +66,47 @@ function LiveGameBroadcastInner({
 
   const [isMuted, setIsMuted] = React.useState(false);
   const [_isFullscreen, setIsFullscreen] = React.useState(false);
+  const [showGameStatus, setShowGameStatus] = React.useState(false);
+  const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
 
   // Initialize game on mount
   React.useEffect(() => {
     initializeGame(gameId, homeTeam, awayTeam);
   }, [gameId, homeTeam, awayTeam, initializeGame]);
+
+  // Detect when game is over and show status modal
+  React.useEffect(() => {
+    if (gameState?.phase === 'game_over' && !showGameStatus && !hasViewedStatus) {
+      setShowGameStatus(true);
+    }
+  }, [gameState?.phase, showGameStatus, hasViewedStatus]);
+
+  // Auto-advance to next week after viewing status
+  const handleViewStatusComplete = React.useCallback(async () => {
+    setShowGameStatus(false);
+    setHasViewedStatus(true);
+
+    try {
+      // Advance to next week
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001/api'}/schedule/advance-week`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (response.ok) {
+        console.log('[LiveGame] Advanced to next week');
+        // Navigate back to dashboard
+        navigate({ to: '/dashboard' });
+      } else {
+        console.error('[LiveGame] Failed to advance week');
+        // Still navigate back even if advance fails
+        navigate({ to: '/dashboard' });
+      }
+    } catch (error) {
+      console.error('[LiveGame] Error advancing week:', error);
+      navigate({ to: '/dashboard' });
+    }
+  }, [navigate]);
 
   // Handle fullscreen
   const toggleFullscreen = React.useCallback(() => {
@@ -87,7 +124,7 @@ function LiveGameBroadcastInner({
     const handleKeyDown = (e: KeyboardEvent) => {
       // Quick select for tactical prompts
       if (isAwaitingDecision && tacticalPrompt) {
-        const num = parseInt(e.key);
+        const num = Number.parseInt(e.key);
         if (num >= 1 && num <= tacticalPrompt.options.length) {
           submitDecision(tacticalPrompt.options[num - 1].id);
           return;
@@ -296,6 +333,84 @@ function LiveGameBroadcastInner({
           </span>
         </div>
       </main>
+
+      {/* Game Status Modal */}
+      {showGameStatus && gameState && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="h-5 w-5 text-primary" />
+                <h3 className="text-lg font-semibold">Game Final</h3>
+              </div>
+
+              {/* Final Score */}
+              <div className="text-center mb-6">
+                <div className="text-3xl font-bold mb-2">
+                  {gameState.score.away} - {gameState.score.home}
+                </div>
+                <div className="flex justify-between items-center text-sm text-muted-foreground">
+                  <span>{awayTeam.abbreviation}</span>
+                  <span>vs</span>
+                  <span>{homeTeam.abbreviation}</span>
+                </div>
+              </div>
+
+              {/* Game Statistics */}
+              <div className="space-y-4 mb-6">
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Home Team Stats */}
+                  <div className="text-center p-3 rounded-lg bg-background/50">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">{homeTeam.abbreviation}</div>
+                    <div className="text-lg font-bold" style={{ color: homeTeam.primaryColor }}>
+                      {homeTeamStats?.totalYards || 0} YDS
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {homeTeamStats?.passingYards || 0} PASS / {homeTeamStats?.rushingYards || 0} RUSH
+                    </div>
+                  </div>
+
+                  {/* Away Team Stats */}
+                  <div className="text-center p-3 rounded-lg bg-background/50">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">{awayTeam.abbreviation}</div>
+                    <div className="text-lg font-bold" style={{ color: awayTeam.primaryColor }}>
+                      {awayTeamStats?.totalYards || 0} YDS
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {awayTeamStats?.passingYards || 0} PASS / {awayTeamStats?.rushingYards || 0} RUSH
+                    </div>
+                  </div>
+                </div>
+
+                {/* Turnovers */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center p-2 rounded bg-red-500/10">
+                    <div className="text-sm font-medium">Turnovers</div>
+                    <div className="text-lg font-bold text-red-500">
+                      {homeTeamStats?.turnovers || 0} - {awayTeamStats?.turnovers || 0}
+                    </div>
+                  </div>
+                  <div className="text-center p-2 rounded bg-green-500/10">
+                    <div className="text-sm font-medium">First Downs</div>
+                    <div className="text-lg font-bold text-green-500">
+                      {homeTeamStats?.firstDowns || 0} - {awayTeamStats?.firstDowns || 0}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Continue Button */}
+              <Button
+                onClick={handleViewStatusComplete}
+                className="w-full"
+                size="lg"
+              >
+                Continue to Next Week
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

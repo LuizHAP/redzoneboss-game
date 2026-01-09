@@ -1436,6 +1436,82 @@ export class ScheduleController {
       next(error);
     }
   };
+
+  /**
+   * Reset season (development only)
+   * @route POST /api/schedule/reset-season
+   */
+  static resetSeason = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { seasonId } = req.body;
+
+      let targetSeasonId = seasonId;
+
+      if (!targetSeasonId) {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      if (!targetSeasonId) {
+        throw NotFoundError('No season found');
+      }
+
+      // Get season
+      const seasonResult = await db
+        .select()
+        .from(seasons)
+        .where(eq(seasons.id, targetSeasonId))
+        .limit(1);
+
+      if (seasonResult.length === 0) {
+        throw NotFoundError('Season not found');
+      }
+
+      // Delete all games for this season
+      await db.delete(games).where(eq(games.seasonId, targetSeasonId));
+
+      // Delete team stats for this season
+      await db.delete(teamStats).where(eq(teamStats.seasonId, targetSeasonId));
+
+      // Reset season status
+      await db
+        .update(seasons)
+        .set({
+          status: 'upcoming',
+          currentWeek: 0,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(seasons.id, targetSeasonId));
+
+      res.json({
+        success: true,
+        data: {
+          seasonId: targetSeasonId,
+          message: 'Season reset successfully. All games and stats have been cleared.',
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 // Helper function to get round name

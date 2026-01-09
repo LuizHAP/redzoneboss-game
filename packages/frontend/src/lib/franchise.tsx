@@ -135,29 +135,41 @@ async function fetchUserFranchise(userId: string): Promise<SelectedFranchise | n
  * Save user's selected franchise (favorite team) to database
  */
 async function saveUserFranchise(userId: string, teamId: string): Promise<void> {
-  const response = await fetch(getApiUrl(`/users/${userId}/team`), {
+  console.log('[Franchise] saveUserFranchise called with userId:', userId, 'teamId:', teamId);
+  const apiUrl = getApiUrl(`/users/${userId}/team`);
+  console.log('[Franchise] API URL:', apiUrl);
+
+  const response = await fetch(apiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ teamId }),
   });
 
+  console.log('[Franchise] POST response status:', response.status);
+
   if (!response.ok) {
+    console.log('[Franchise] POST failed, trying PUT');
     // If team already set, try to update it
     if (response.status === 400 || response.status === 409) {
-      const updateResponse = await fetch(getApiUrl(`/users/${userId}/team`), {
+      const updateResponse = await fetch(apiUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ teamId }),
       });
+      console.log('[Franchise] PUT response status:', updateResponse.status);
       if (!updateResponse.ok) {
         const errorData = await updateResponse.json().catch(() => ({}));
+        console.error('[Franchise] PUT failed with error:', errorData);
         throw new Error(errorData.error?.message || `HTTP error! status: ${updateResponse.status}`);
       }
+      console.log('[Franchise] PUT succeeded');
       return;
     }
     const errorData = await response.json().catch(() => ({}));
+    console.error('[Franchise] POST failed with error:', errorData);
     throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
   }
+  console.log('[Franchise] POST succeeded');
 }
 
 /**
@@ -271,6 +283,8 @@ export function FranchiseProvider({ children }: FranchiseProviderProps) {
    * Select a franchise and persist to database
    */
   const selectFranchise = useCallback(async (franchise: SelectedFranchise) => {
+    console.log('[Franchise] selectFranchise called with:', franchise.city, franchise.name, 'User ID:', userId, 'Is authenticated:', isAuthenticated);
+
     // Require authentication
     if (!userId) {
       console.error('[Franchise] Cannot select franchise: user not authenticated');
@@ -294,7 +308,7 @@ export function FranchiseProvider({ children }: FranchiseProviderProps) {
       error: null,
     }));
 
-    console.log('[Franchise] Selected:', franchise.city, franchise.name);
+    console.log('[Franchise] Optimistic update applied, calling saveUserFranchise');
 
     try {
       // Create abort controller for this save operation
@@ -308,7 +322,7 @@ export function FranchiseProvider({ children }: FranchiseProviderProps) {
         pendingSaveRef.current = null;
       }
 
-      console.log('[Franchise] Saved to database for user');
+      console.log('[Franchise] Franchise saved successfully to database');
     } catch (error) {
       // Check if this was an aborted request
       if (error instanceof Error && error.name === 'AbortError') {
@@ -322,7 +336,7 @@ export function FranchiseProvider({ children }: FranchiseProviderProps) {
         error: 'Failed to save franchise selection',
       }));
     }
-  }, [userId]);
+  }, [userId, isAuthenticated]);
 
   /**
    * Clear the selected franchise

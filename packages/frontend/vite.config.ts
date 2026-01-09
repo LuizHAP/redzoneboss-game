@@ -17,8 +17,8 @@ export default defineConfig({
   // Load env from monorepo root to access shared env variables
   envDir: path.resolve(__dirname, '../..'),
   server: {
-    port: 3000,
-    strictPort: true,
+    port: 5173,
+    strictPort: false,
     host: true,
   },
   build: {
