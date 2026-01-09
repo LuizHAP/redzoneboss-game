@@ -24,6 +24,8 @@ interface FieldVisualizationProps {
   down: number;
   /** Distance to first down */
   distance: number;
+  /** Current quarter */
+  quarter: number;
   /** Optional className */
   className?: string;
 }
@@ -36,15 +38,21 @@ export function FieldVisualization({
   isHomePossession,
   down,
   distance,
+  quarter,
   className,
 }: FieldVisualizationProps) {
-  // Calculate position percentages (inverted because 0 is home endzone, 100 is away endzone)
-  const ballPosition = lineOfScrimmage;
-  const firstDownPosition = Math.min(100, firstDownMarker);
+  // Determine field orientation based on quarter (teams switch sides each quarter)
+  const isFieldReversed = quarter % 2 === 0; // Even quarters have reversed field orientation
 
-  // Get team colors
-  const homeColor = homeTeam?.primaryColor ?? '#1a1a2e';
-  const awayColor = awayTeam?.primaryColor ?? '#0f3460';
+  // Calculate position percentages
+  // In normal orientation: 0 = home endzone, 100 = away endzone
+  // In reversed orientation: 0 = away endzone, 100 = home endzone
+  const ballPosition = isFieldReversed ? 100 - lineOfScrimmage : lineOfScrimmage;
+  const firstDownPosition = Math.min(100, isFieldReversed ? 100 - firstDownMarker : firstDownMarker);
+
+  // Get team colors (swap if field is reversed)
+  const homeColor = (isFieldReversed ? awayTeam : homeTeam)?.primaryColor ?? '#1a1a2e';
+  const awayColor = (isFieldReversed ? homeTeam : awayTeam)?.primaryColor ?? '#0f3460';
 
   return (
     <div
@@ -62,7 +70,7 @@ export function FieldVisualization({
           style={{ backgroundColor: homeColor }}
         >
           <span className="text-white font-bold text-xs sm:text-sm rotate-[-90deg] whitespace-nowrap opacity-80">
-            {homeTeam?.abbreviation ?? 'HOME'}
+            {(isFieldReversed ? awayTeam : homeTeam)?.abbreviation ?? 'HOME'}
           </span>
         </div>
         <div
@@ -70,7 +78,7 @@ export function FieldVisualization({
           style={{ backgroundColor: awayColor }}
         >
           <span className="text-white font-bold text-xs sm:text-sm rotate-90 whitespace-nowrap opacity-80">
-            {awayTeam?.abbreviation ?? 'AWAY'}
+            {(isFieldReversed ? homeTeam : awayTeam)?.abbreviation ?? 'AWAY'}
           </span>
         </div>
 
@@ -103,7 +111,7 @@ export function FieldVisualization({
           {/* Hash marks (simplified) */}
           {Array.from({ length: 21 }).map((_, i) => (
             <div
-              key={`hash-${i}`}
+              key={`hash-${(i * 5)}`}
               className="absolute top-1/2 w-2 h-px bg-white/30 transform -translate-y-1/2"
               style={{ left: `${(i * 5) / 100 * 100}%` }}
             />
@@ -153,19 +161,20 @@ export function FieldVisualization({
 
           {/* Direction Arrow */}
           <div
-            className="absolute top-1/2 transform -translate-y-1/2 z-15 transition-all duration-500"
+            className="absolute top-1/2 transform -translate-y-1/2 z-15 transition-all duration-500 animate-bounce"
             style={{
               left: `${(ballPosition / 100) * 100}%`,
-              transform: `translateX(${isHomePossession ? '20px' : '-30px'}) translateY(-50%)`,
+              transform: `translateX(${isHomePossession ? '25px' : '-35px'}) translateY(-50%) ${isFieldReversed ? 'scaleX(-1)' : ''}`,
             }}
           >
             <div
               className={cn(
-                'text-white/60 text-lg',
-                isHomePossession ? '' : 'rotate-180'
+                'text-white/80 text-2xl font-bold drop-shadow-lg',
+                isHomePossession ? (isFieldReversed ? 'rotate-180 scale-x-[-1]' : '') : (isFieldReversed ? '' : 'rotate-180 scale-x-[-1]')
               )}
+              style={{ color: isHomePossession ? homeColor : awayColor }}
             >
-              {'>'}
+              →
             </div>
           </div>
         </div>
@@ -183,7 +192,7 @@ export function FieldVisualization({
               }}
             />
             <span className="text-white text-sm font-medium">
-              {isHomePossession ? homeTeam?.abbreviation : awayTeam?.abbreviation}
+              {isHomePossession ? (isFieldReversed ? awayTeam?.abbreviation : homeTeam?.abbreviation) : (isFieldReversed ? homeTeam?.abbreviation : awayTeam?.abbreviation)}
             </span>
           </div>
 
@@ -201,8 +210,8 @@ export function FieldVisualization({
           <span className="text-muted-foreground">Ball at </span>
           <span className="font-bold">
             {ballPosition <= 50
-              ? `${isHomePossession ? homeTeam?.abbreviation : awayTeam?.abbreviation} ${ballPosition}`
-              : `${isHomePossession ? awayTeam?.abbreviation : homeTeam?.abbreviation} ${100 - ballPosition}`}
+              ? `OWN ${ballPosition}`
+              : `OPP ${100 - ballPosition}`}
           </span>
         </div>
       </div>

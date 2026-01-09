@@ -156,7 +156,7 @@ function DashboardPage() {
               }
 
               // Fetch the next game for this team
-              if (currentSeason && currentSeason.status === 'regular') {
+              if (currentSeason && (currentSeason.status === 'regular' || currentSeason.status === 'upcoming')) {
                 try {
                   const scheduleResponse = await fetch(
                     `${API_BASE_URL}/schedule/team/${selectedFranchise.id}?seasonId=${currentSeason.id}`
@@ -164,13 +164,21 @@ function DashboardPage() {
                   if (scheduleResponse.ok) {
                     const scheduleData = await scheduleResponse.json();
                     if (scheduleData.success && scheduleData.data?.games) {
-                      // Find the first scheduled game
-                      const scheduledGame = scheduleData.data.games.find(
-                        (g: Game) => g.status === 'scheduled'
-                      );
-                      if (scheduledGame) {
-                        setNextGame(scheduledGame);
-                      }
+                // Find the first scheduled game
+                       const scheduledGame = scheduleData.data.games.find(
+                         (g: Game) => g.status === 'scheduled'
+                       );
+                       if (scheduledGame) {
+                         setNextGame(scheduledGame);
+                       } else {
+                         // If no scheduled games, try to find any game for this week
+                         const currentWeekGame = scheduleData.data.games.find(
+                           (g: Game) => g.week === currentSeason.currentWeek
+                         );
+                         if (currentWeekGame) {
+                           setNextGame(currentWeekGame);
+                         }
+                       }
                     }
                   }
                 } catch (scheduleError) {

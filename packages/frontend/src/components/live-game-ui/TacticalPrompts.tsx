@@ -239,13 +239,19 @@ export function GameControls({
 
   // Debug logging for button state
   React.useEffect(() => {
-    console.log('[GameControls] State update:', {
+    console.log('[GameControls] Button states:', {
       isPlaying,
       isPaused,
       isLoading,
       phase,
       isGameOver,
-      startButtonDisabled: isLoading || isGameOver
+      showStartButton: !isPlaying,
+      showResumeButton: isPlaying && isPaused,
+      showPauseButton: isPlaying && !isPaused,
+      startDisabled: isLoading || isGameOver,
+      resumeDisabled: isLoading,
+      pauseDisabled: isLoading || isGameOver,
+      nextPlayDisabled: isLoading || isGameOver || (!isPaused && isPlaying),
     });
   }, [isPlaying, isPaused, isLoading, phase, isGameOver]);
 

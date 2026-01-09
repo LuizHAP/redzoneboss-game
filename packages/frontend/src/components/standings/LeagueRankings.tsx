@@ -40,7 +40,7 @@ export function LeagueRankings({
   const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('asc');
 
   const filteredRankings = React.useMemo(() => {
-    let filtered = conferenceFilter
+    const filtered = conferenceFilter
       ? rankings.filter((t) => t.conference === conferenceFilter)
       : rankings;
 

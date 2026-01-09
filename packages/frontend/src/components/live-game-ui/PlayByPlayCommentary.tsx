@@ -27,14 +27,15 @@ export function PlayByPlayCommentary({
 }: PlayByPlayCommentaryProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when new plays are added
+  // Auto-scroll to bottom when new plays are added (newest plays are at bottom)
   React.useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && plays.length > 0) {
+      // Scroll to bottom to show the most recent play
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [plays.length]);
+  }, [plays]);
 
-  const recentPlays = plays.slice(-maxPlays).reverse();
+  const recentPlays = plays.slice(-maxPlays); // Keep chronological order (oldest first)
 
   return (
     <Card className={cn('h-full flex flex-col', className)} data-testid="play-by-play">

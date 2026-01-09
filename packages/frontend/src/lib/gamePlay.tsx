@@ -181,6 +181,71 @@ function generateMockPlay(
   const offenseTeamId = isPossessionHome ? homeTeamId : awayTeamId;
   const defenseTeamId = isPossessionHome ? awayTeamId : homeTeamId;
 
+  // Handle kickoff
+  if (gameState.isKickoff) {
+    const kickingTeamId = isPossessionHome ? awayTeamId : homeTeamId; // Possession team receives, so other team kicks
+    const receivingTeamId = isPossessionHome ? homeTeamId : awayTeamId;
+
+    // Kickoff from 25-yard line (modern NFL rule)
+    const kickDistance = 55 + Math.floor(Math.random() * 20); // 55-75 yards
+    const returnYards = Math.floor(Math.random() * 30); // 0-30 yard return
+    const startingYardLine = Math.max(25, 100 - kickDistance + returnYards);
+
+    const event: SimulationEvent = {
+      timestamp: Date.now(),
+      gameId: gameState.gameId,
+      quarter: gameState.clock.quarter,
+      time: formatTime(gameState.clock.timeRemaining),
+      eventType: 'play',
+      description: `${kickingTeamId} kicks off from the 25-yard line ${kickDistance} yards. ${receivingTeamId} returns for ${returnYards} yards to the ${startingYardLine} yard line.`,
+      details: {
+        playType: 'kickoff',
+        kickDistance,
+        returnYards,
+        startingYardLine,
+        kickoffYardLine: 25, // Explicitly mark 25-yard kickoff
+      },
+    };
+
+    const outcome: PlayOutcome = {
+      playType: 'kickoff',
+      result: 'return',
+      yardsGained: kickDistance,
+      isFirstDown: false,
+      isTurnover: false,
+      isScoring: false,
+      description: `Kickoff: ${kickDistance} yards from 25, return: ${returnYards} yards`,
+      timeElapsed: 10,
+    };
+
+    const newState: SimulationGameState = {
+      ...gameState,
+      isKickoff: false,
+      possession: {
+        teamId: receivingTeamId,
+        isHome: isPossessionHome, // Keep possession as it was set by coin toss
+        driveNumber: 1,
+        drivePlays: 0,
+        driveYards: returnYards,
+        driveStartTime: gameState.clock.timeRemaining,
+        driveStartYardLine: startingYardLine,
+      },
+      downAndDistance: {
+        down: 1,
+        distance: 10,
+        lineOfScrimmage: startingYardLine,
+        firstDownMarker: startingYardLine + 10,
+      },
+      clock: {
+        ...gameState.clock,
+        timeRemaining: Math.max(0, gameState.clock.timeRemaining - 10), // 10 seconds for kickoff
+        playClockRemaining: 40,
+      },
+    };
+
+    return { event, outcome, newState };
+  }
+
   const playTypes = ['run', 'pass', 'pass', 'pass'] as const;
   const playType = playTypes[Math.floor(Math.random() * playTypes.length)];
 
@@ -214,12 +279,18 @@ function generateMockPlay(
   // Score updates
   let newHomeScore = gameState.score.home;
   let newAwayScore = gameState.score.away;
+  const currentQuarterIndex = Math.min(gameState.clock.quarter - 1, 4); // 0-based, max 4 (OT)
+
+  const newHomeByQuarter = [...gameState.score.homeByQuarter] as [number, number, number, number, number];
+  const newAwayByQuarter = [...gameState.score.awayByQuarter] as [number, number, number, number, number];
 
   if (isTouchdown) {
     if (isPossessionHome) {
       newHomeScore += 7; // TD + XP
+      newHomeByQuarter[currentQuarterIndex] += 7;
     } else {
       newAwayScore += 7;
+      newAwayByQuarter[currentQuarterIndex] += 7;
     }
   }
 
@@ -302,9 +373,10 @@ function generateMockPlay(
       timeRemaining: newTimeRemaining,
     },
     score: {
-      ...gameState.score,
       home: newHomeScore,
       away: newAwayScore,
+      homeByQuarter: newHomeByQuarter,
+      awayByQuarter: newAwayByQuarter,
     },
     possession: newPossession,
     downAndDistance: {
@@ -369,6 +441,14 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
+        // Perform coin toss
+        const homeWinsToss = Math.random() < 0.5;
+        const homeReceivesFirst = homeWinsToss ? Math.random() < 0.5 : Math.random() >= 0.5;
+
+        // Determine initial possession and receiving team
+        const initialPossessionTeamId = homeReceivesFirst ? homeTeam.id : awayTeam.id;
+        const receivingTeamId = homeReceivesFirst ? awayTeam.id : homeTeam.id;
+
         // Create initial game state
         const initialGameState: SimulationGameState = {
           gameId,
@@ -388,8 +468,8 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             awayByQuarter: [0, 0, 0, 0, 0],
           },
           possession: {
-            teamId: homeTeam.id,
-            isHome: true,
+            teamId: initialPossessionTeamId,
+            isHome: homeReceivesFirst,
             driveNumber: 1,
             drivePlays: 0,
             driveYards: 0,
@@ -403,7 +483,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             firstDownMarker: 35,
           },
           isKickoff: true,
-          receivingTeamId: awayTeam.id,
+          receivingTeamId,
           homeTimeouts: 3,
           awayTimeouts: 3,
           homeChallenges: 2,
@@ -476,6 +556,12 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   const executePlay = useCallback(() => {
     setState((prev) => {
       if (!prev.gameState || !prev.homeTeam || !prev.awayTeam) return prev;
+
+      // Don't execute plays if game is paused (waiting for decision)
+      if (prev.isPaused || prev.isAwaitingDecision) {
+        return prev;
+      }
+
       if (prev.gameState.phase === 'game_over') {
         // Stop the interval when game is over
         if (playIntervalRef.current) {
@@ -528,16 +614,25 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         newState.clock.timeRemaining = 900;
       }
 
-      // Random chance for tactical prompt (10% chance)
-      const shouldShowPrompt = Math.random() < 0.1 && prev.gameState.downAndDistance?.down === 4;
+      // Always show tactical prompt on 4th down (unless in red zone for field goal consideration)
+      const isFourthDown = prev.gameState.downAndDistance?.down === 4;
+      const yardLine = prev.gameState.downAndDistance?.lineOfScrimmage ?? 25;
+      // Field goal is possible when team is within ~55 yards of opponent's endzone
+      const isInFieldGoalRange = isPossessionHome ? yardLine >= 45 : yardLine <= 55;
+
+      const shouldShowPrompt = isFourthDown;
       const tacticalPrompt: TacticalPrompt | null = shouldShowPrompt
         ? {
             type: 'fourth_down',
-            message: '4th Down Decision',
+            message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
             options: [
               { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
               { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-              { id: 'field_goal', label: 'Field Goal', description: 'Attempt a field goal' },
+              ...(isInFieldGoalRange ? [{
+                id: 'field_goal',
+                label: 'Field Goal',
+                description: 'Attempt a field goal',
+              }] : []),
             ],
           }
         : null;
@@ -652,12 +747,167 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
    * Submit tactical decision
    */
   const submitDecision = useCallback(
-    (_optionId: string) => {
-      setState((prev) => ({
-        ...prev,
-        isAwaitingDecision: false,
-        tacticalPrompt: null,
-      }));
+    (optionId: string) => {
+      console.log('[GamePlay] Decision submitted:', optionId);
+
+      // For now, just handle field goals and punts, then resume normal play
+      if (optionId === 'field_goal' || optionId === 'punt') {
+        setState((prev) => {
+          if (!prev.gameState) return prev;
+
+          const gameState = prev.gameState;
+          const isPossessionHome = gameState.possession?.isHome ?? true;
+          const offenseTeamId = isPossessionHome ? prev.homeTeam?.id ?? '' : prev.awayTeam?.id ?? '';
+
+          const newScore = { ...gameState.score };
+          let event: SimulationEvent;
+          let outcome: PlayOutcome;
+
+        if (optionId === 'field_goal') {
+          // Simple field goal simulation
+          const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
+          const distance = (isPossessionHome ? 100 - yardLine : yardLine) + 17; // Distance to opponent's endzone plus holder distance
+          const isGood = Math.random() < 0.7; // 70% success rate
+          const currentQuarterIndex = Math.min(gameState.clock.quarter - 1, 4); // 0-based, max 4 (OT)
+
+          if (isGood) {
+            // Field goal good - 3 points
+            if (isPossessionHome) {
+              newScore.home += 3;
+              newScore.homeByQuarter[currentQuarterIndex] += 3;
+            } else {
+              newScore.away += 3;
+              newScore.awayByQuarter[currentQuarterIndex] += 3;
+            }
+
+              event = {
+                timestamp: Date.now(),
+                gameId: gameState.gameId,
+                quarter: gameState.clock.quarter,
+                time: formatTime(gameState.clock.timeRemaining),
+                eventType: 'scoring',
+                description: `${offenseTeamId} field goal is GOOD! ${distance} yards.`,
+                details: { points: 3, distance },
+              };
+
+              outcome = {
+                playType: 'field_goal',
+                result: 'field_goal_good',
+                yardsGained: distance,
+                isFirstDown: false,
+                isTurnover: false,
+                isScoring: true,
+                scoringType: 'field_goal',
+                scoringTeamId: offenseTeamId,
+                pointsScored: 3,
+                description: `Field goal good: ${distance} yards`,
+                timeElapsed: 15,
+              };
+            } else {
+              event = {
+                timestamp: Date.now(),
+                gameId: gameState.gameId,
+                quarter: gameState.clock.quarter,
+                time: formatTime(gameState.clock.timeRemaining),
+                eventType: 'play',
+                description: `${offenseTeamId} field goal is NO GOOD. ${distance} yards.`,
+                details: { distance },
+              };
+
+              outcome = {
+                playType: 'field_goal',
+                result: 'field_goal_miss',
+                yardsGained: distance,
+                isFirstDown: false,
+                isTurnover: false,
+                isScoring: false,
+                description: `Field goal missed: ${distance} yards`,
+                timeElapsed: 15,
+              };
+            }
+          } else if (optionId === 'punt') {
+            // Simple punt simulation
+            const puntDistance = 40 + Math.floor(Math.random() * 15);
+            const startingYardLine = Math.max(25, 100 - puntDistance + Math.floor(Math.random() * 10));
+
+            event = {
+              timestamp: Date.now(),
+              gameId: gameState.gameId,
+              quarter: gameState.clock.quarter,
+              time: formatTime(gameState.clock.timeRemaining),
+              eventType: 'play',
+              description: `${offenseTeamId} punts ${puntDistance} yards to the ${startingYardLine} yard line.`,
+              details: { puntDistance, startingYardLine },
+            };
+
+            outcome = {
+              playType: 'punt',
+              result: 'return',
+              yardsGained: puntDistance,
+              isFirstDown: false,
+              isTurnover: false,
+              isScoring: false,
+              description: `Punt: ${puntDistance} yards`,
+              timeElapsed: 12,
+            };
+          } else {
+            // go_for_it - just continue
+            return {
+              ...prev,
+              isAwaitingDecision: false,
+              tacticalPrompt: null,
+              isPaused: false,
+            };
+          }
+
+          // Change possession and reset down/distance
+          const newPossession = gameState.possession
+            ? {
+                ...gameState.possession,
+                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
+                isHome: !isPossessionHome,
+                driveNumber: gameState.possession.driveNumber + 1,
+                drivePlays: 0,
+                driveYards: 0,
+                driveStartYardLine: 25,
+              }
+            : null;
+
+          const newState: SimulationGameState = {
+            ...gameState,
+            score: newScore,
+            possession: newPossession,
+            downAndDistance: {
+              down: 1,
+              distance: 10,
+              lineOfScrimmage: 25,
+              firstDownMarker: 35,
+            },
+            clock: {
+              ...gameState.clock,
+              timeRemaining: Math.max(0, gameState.clock.timeRemaining - (outcome.timeElapsed || 15)),
+            },
+          };
+
+          return {
+            ...prev,
+            gameState: newState,
+            plays: [...prev.plays, event],
+            lastPlayOutcome: outcome,
+            isAwaitingDecision: false,
+            tacticalPrompt: null,
+            isPaused: false,
+          };
+        });
+      } else {
+        // go_for_it or other - just resume
+        setState((prev) => ({
+          ...prev,
+          isAwaitingDecision: false,
+          tacticalPrompt: null,
+          isPaused: false,
+        }));
+      }
 
       // Resume game after decision
       resumeGame();

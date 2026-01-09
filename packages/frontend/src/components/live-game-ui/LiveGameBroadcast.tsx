@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2, BarChart3 } from 'lucide-react';
+import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2, BarChart3, AlertCircle } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -261,15 +261,16 @@ function LiveGameBroadcastInner({
         />
 
         {/* Field Visualization */}
-        <FieldVisualization
-          lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
-          firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
-          homeTeam={homeTeam}
-          awayTeam={awayTeam}
-          isHomePossession={isHomePossession}
-          down={gameState?.downAndDistance?.down ?? 1}
-          distance={gameState?.downAndDistance?.distance ?? 10}
-        />
+            <FieldVisualization
+              lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
+              firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
+              homeTeam={homeTeam}
+              awayTeam={awayTeam}
+              isHomePossession={gameState?.possession?.isHome ?? true}
+              down={gameState?.downAndDistance?.down ?? 1}
+              distance={gameState?.downAndDistance?.distance ?? 10}
+              quarter={gameState?.clock?.quarter ?? 1}
+            />
 
         {/* Game Controls */}
         <GameControls
@@ -295,11 +296,11 @@ function LiveGameBroadcastInner({
 
           {/* Right Sidebar */}
           <div className="space-y-4 sm:space-y-6 order-1 lg:order-2">
-            {/* Tactical Prompts */}
-            {isAwaitingDecision && (
+            {/* Tactical Prompts - Hidden during decisions */}
+            {!isAwaitingDecision && (
               <TacticalPrompts
-                prompt={tacticalPrompt}
-                isAwaitingDecision={isAwaitingDecision}
+                prompt={null}
+                isAwaitingDecision={false}
                 onDecision={submitDecision}
                 currentTeam={currentTeam}
               />
@@ -333,6 +334,146 @@ function LiveGameBroadcastInner({
           </span>
         </div>
       </main>
+
+      {/* Tactical Decision Modal */}
+      {isAwaitingDecision && tacticalPrompt && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-primary/20">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-full bg-primary/20">
+                  <AlertCircle className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">Tactical Decision</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {currentTeam ? `${currentTeam.city} ${currentTeam.name}` : 'Your team'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Game Situation Context */}
+              <div className="mb-4 p-3 rounded-lg bg-muted/50 border">
+                <h5 className="text-sm font-medium mb-2 text-muted-foreground">GAME SITUATION</h5>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">Down & Distance:</span>
+                    <div className="font-medium">
+                      {gameState?.downAndDistance?.down} & {gameState?.downAndDistance?.distance}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Field Position:</span>
+                    <div className="font-medium">
+                      {gameState?.downAndDistance?.lineOfScrimmage} yard line
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Score:</span>
+                    <div className="font-medium">
+                      {gameState?.score.away} - {gameState?.score.home}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Time:</span>
+                    <div className="font-medium">
+                      Q{gameState?.clock.quarter} - {Math.floor((gameState?.clock.timeRemaining || 0) / 60)}:{String((gameState?.clock.timeRemaining || 0) % 60).padStart(2, '0')}
+                    </div>
+                  </div>
+                </div>
+                {gameState?.downAndDistance && (
+                  <div className="mt-3 pt-2 border-t border-border/50">
+                    {/* Simple field visualization */}
+                    <div className="mb-2">
+                      <div className="text-xs text-muted-foreground mb-1">Field Position:</div>
+                      <div className="relative h-6 bg-green-900 rounded border">
+                        {/* Yard markers */}
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '10%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '20%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '30%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '40%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '50%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '60%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '70%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '80%' }} />
+                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '90%' }} />
+
+                        {/* Ball position */}
+                        <div
+                          className="absolute top-0 bottom-0 w-1 bg-yellow-400 rounded-full shadow-sm"
+                          style={{
+                            left: `${Math.max(2, Math.min(98, gameState.downAndDistance.lineOfScrimmage))}%`
+                          }}
+                        />
+
+                        {/* First down marker */}
+                        <div
+                          className="absolute top-0 bottom-0 w-0.5 bg-blue-400 opacity-70"
+                          style={{
+                            left: `${Math.max(2, Math.min(98, gameState.downAndDistance.firstDownMarker))}%`
+                          }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+                        <span>0</span>
+                        <span>50</span>
+                        <span>100</span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        Ball at {gameState.downAndDistance.lineOfScrimmage} • {gameState.downAndDistance.distance} to go
+                      </span>
+                      <span className="text-blue-400">
+                        1st down at {gameState.downAndDistance.firstDownMarker}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mb-6">
+                <h4 className="font-medium mb-3">{tacticalPrompt.message}</h4>
+                <div className="space-y-2">
+                  {tacticalPrompt.options.map((option) => {
+                    let enhancedDescription = option.description || '';
+                    let optionClassName = '';
+
+                    // Add field goal distance and success rate
+                    if (option.id === 'field_goal' && gameState?.downAndDistance) {
+                      const yardLine = gameState.downAndDistance.lineOfScrimmage;
+                      const distance = 100 - yardLine + 17; // Distance from goal posts
+                      const successRate = Math.max(0.1, Math.min(0.95, 1 - (distance - 20) * 0.05));
+                      const successPercent = Math.round(successRate * 100);
+                      enhancedDescription = `${distance} yards • ~${successPercent}% success rate`;
+                      optionClassName = 'ring-1 ring-orange-500/30';
+                    }
+
+                    return (
+                      <Button
+                        key={option.id}
+                        onClick={() => submitDecision(option.id)}
+                        variant="outline"
+                        className={`w-full justify-start h-auto p-3 ${optionClassName}`}
+                        style={{
+                          borderColor: option.id === 'field_goal' ? '#f97316' : `${currentTeam?.primaryColor}40`,
+                        }}
+                      >
+                        <div className="text-left">
+                          <div className="font-medium">{option.label}</div>
+                          <div className="text-sm text-muted-foreground mt-1">
+                            {enhancedDescription}
+                          </div>
+                        </div>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Game Status Modal */}
       {showGameStatus && gameState && (

@@ -187,10 +187,16 @@ function TeamScoreCard({
     >
       {/* Possession Indicator */}
       {hasPossession && (
-        <div
-          className="absolute top-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent"
-          style={{ borderTopColor: teamColor }}
-        />
+        <>
+          <div
+            className="absolute top-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent animate-pulse"
+            style={{ borderTopColor: teamColor }}
+          />
+          <div
+            className="absolute top-0 left-0 right-0 h-1 animate-pulse"
+            style={{ backgroundColor: teamColor, opacity: 0.6 }}
+          />
+        </>
       )}
 
       {/* Team Logo/Abbr */}
