@@ -77,13 +77,13 @@ const defaultOnboardingContext: OnboardingContextValue = {
   isLoading: true,
   error: null,
   isAuthenticated: false,
-  startTutorial: () => {},
-  stopTutorial: () => {},
-  goToStep: () => {},
-  completeStep: async () => {},
-  completeTutorial: async () => {},
-  resetTutorial: async () => {},
-  refreshOnboarding: async () => {},
+  startTutorial: () => { },
+  stopTutorial: () => { },
+  goToStep: () => { },
+  completeStep: async () => { },
+  completeTutorial: async () => { },
+  resetTutorial: async () => { },
+  refreshOnboarding: async () => { },
 };
 
 /**
@@ -283,117 +283,51 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   const userId = user?.id || null;
 
   /**
-   * Load onboarding state from backend (authenticated) or localStorage (guest)
+   * Tutorial disabled - Always treat as completed
    */
   useEffect(() => {
     // Skip if auth is still loading
     if (authLoading) return;
 
-    const loadOnboardingData = async () => {
-      try {
-        setState((prev) => ({ ...prev, isLoading: true, error: null }));
-
-        let hasCompleted = false;
-        let progress: TutorialProgress | null = null;
-        let lastStep: string | null = null;
-
-        if (isAuthenticated && userId) {
-           // Authenticated user - fetch from backend
-           // Skip if same user already loaded
-           if (lastUserIdRef.current !== userId) {
-             lastUserIdRef.current = userId;
-             const data = await fetchOnboardingStatus(userId);
-             hasCompleted = data.hasCompletedTutorial;
-             progress = data.tutorialProgress;
-             lastStep = data.lastTutorialStep;
-           } else {
-             // Same user, don't reload
-             setState((prev) => ({ ...prev, isLoading: false, isAuthenticated: true }));
-             return;
-           }
-         } else {
-           // Guest user - load from localStorage with double verification
-           if (lastUserIdRef.current !== null) {
-             // User just logged out, clear ref
-             lastUserIdRef.current = null;
-           }
-           const localData = getLocalOnboardingData();
-           hasCompleted = localData.hasCompletedTutorial;
-           progress = localData.tutorialProgress;
-           lastStep = localData.lastTutorialStep;
-
-
-         }
-
-        // Double-check for guest users: if localStorage says completed, force it
-        let finalHasCompleted = hasCompleted;
-        if (!isAuthenticated && hasCompleted) {
-          finalHasCompleted = true;
-        }
-
-        const newIsFirstTimeUser = !finalHasCompleted;
-        setState({
-           isFirstTimeUser: newIsFirstTimeUser,
-           currentStep: lastStep,
-           completedSteps: progress || {},
-           isTutorialActive: false,
-           isLoading: false,
-           error: null,
-           isAuthenticated,
-         });
-
-
-      } catch (error) {
-        console.error('[Onboarding] Error loading data:', error);
-        setState((prev) => ({
-          ...prev,
-          isLoading: false,
-          error: 'Failed to load onboarding data',
-        }));
-      }
-    };
-
-    loadOnboardingData();
-  }, [authLoading, isAuthenticated, userId]);
-
-  /**
-   * Start the tutorial
-   */
-  const startTutorial = useCallback(
-    (topicId: string = 'franchise-selection', stepId: string = 'franchise-welcome') => {
-      const stepKey = `${topicId}:${stepId}`;
-      setState((prev) => ({
-        ...prev,
-        isTutorialActive: true,
-        currentStep: stepKey,
-      }));
-      console.log('[Onboarding] Tutorial started:', stepKey);
-    },
-    []
-  );
-
-  /**
-   * Stop/pause the tutorial
-   */
-  const stopTutorial = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
+    // Tutorial is disabled - always set as completed
+    setState({
+      isFirstTimeUser: false,
+      currentStep: null,
+      completedSteps: {},
       isTutorialActive: false,
-    }));
-    console.log('[Onboarding] Tutorial stopped');
+      isLoading: false,
+      error: null,
+      isAuthenticated,
+    });
+
+    // Ensure localStorage also reflects this
+    if (!isAuthenticated) {
+      localStorage.setItem('onboarding_completed', 'true');
+    }
+  }, [authLoading, isAuthenticated]);
+
+  /**
+   * Start the tutorial - DISABLED
+   */
+  const startTutorial = useCallback(() => {
+    // Tutorial is disabled - do nothing
+    console.log('[Onboarding] Tutorial is disabled');
   }, []);
 
   /**
-   * Navigate to a specific tutorial step
+   * Stop/pause the tutorial - DISABLED
    */
-  const goToStep = useCallback((topicId: string, stepId: string) => {
-    const stepKey = `${topicId}:${stepId}`;
-    setState((prev) => ({
-      ...prev,
-      currentStep: stepKey,
-      isTutorialActive: true,
-    }));
-    console.log('[Onboarding] Navigated to step:', stepKey);
+  const stopTutorial = useCallback(() => {
+    // Tutorial is disabled - do nothing
+    console.log('[Onboarding] Tutorial is disabled');
+  }, []);
+
+  /**
+   * Navigate to a specific tutorial step - DISABLED
+   */
+  const goToStep = useCallback(() => {
+    // Tutorial is disabled - do nothing
+    console.log('[Onboarding] Tutorial is disabled');
   }, []);
 
   /**

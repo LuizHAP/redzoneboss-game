@@ -1,16 +1,15 @@
 import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Loader2, Home, LogOut, X } from 'lucide-react';
+import { Loader2, Home, LogOut } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
-import { useOnboarding } from '@/lib/onboarding';
 import { Button } from '@/components/ui/button';
 import { FranchiseOverview } from '@/components/dashboard/FranchiseOverview';
 import { RosterSummary } from '@/components/dashboard/RosterSummary';
 import { SalaryCapStatus } from '@/components/dashboard/SalaryCapStatus';
 import { SeasonProgress } from '@/components/dashboard/SeasonProgress';
 import { QuickActions } from '@/components/dashboard/QuickActions';
-import { WelcomeModal, ContextualTooltip } from '@/components/onboarding';
+import { ContextualTooltip } from '@/components/onboarding';
 
 export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,
@@ -68,7 +67,6 @@ interface Game {
 function DashboardPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
-  const { isFirstTimeUser, startTutorial, completeTutorial } = useOnboarding();
 
   const [roster, setRoster] = React.useState<Player[]>([]);
   const [stadium, setStadium] = React.useState<Stadium | null>(null);
@@ -77,15 +75,6 @@ function DashboardPage() {
   const [nextGame, setNextGame] = React.useState<Game | null>(null);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
 
-  // Welcome modal state - check localStorage initially
-  const [showWelcomeModal, setShowWelcomeModal] = React.useState(() => {
-    // Initialize based on localStorage to prevent showing if already completed
-    const hasCompleted = localStorage.getItem('onboarding_completed') === 'true';
-    console.log('[Dashboard] Initial showWelcomeModal state:', !hasCompleted && true);
-    return false; // Always start as false, let useEffect handle it
-  });
-  const [dontShowAgain, setDontShowAgain] = React.useState(false);
-
   // Redirect to franchise selection if no franchise selected
   React.useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
@@ -93,23 +82,11 @@ function DashboardPage() {
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
-  // Show welcome modal for first-time users - with absolute localStorage check
+  // Tutorial disabled - never show welcome modal
   React.useEffect(() => {
-    const hasCompletedTutorial = localStorage.getItem('onboarding_completed') === 'true';
-
-    // If tutorial was ever completed, never show the modal again
-    if (hasCompletedTutorial) {
-      return;
-    }
-
-    if (!isFranchiseLoading && selectedFranchise && isFirstTimeUser && !isLoadingData && !showWelcomeModal) {
-      // Small delay to let the page load before showing modal
-      const timer = setTimeout(() => {
-        setShowWelcomeModal(true);
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [isFranchiseLoading, selectedFranchise, isFirstTimeUser, isLoadingData, showWelcomeModal]);
+    // Ensure tutorial is marked as completed in localStorage
+    localStorage.setItem('onboarding_completed', 'true');
+  }, []);
 
   // Fetch team data
   React.useEffect(() => {
@@ -139,7 +116,7 @@ function DashboardPage() {
 
         // Try to fetch season data (may not exist yet)
         try {
-          const seasonResponse = await fetch(`${API_BASE_URL}/seasons/current`);
+          const seasonResponse = await fetch(`${API_BASE_URL}/schedule/season/current`);
           if (seasonResponse.ok) {
             const seasonData = await seasonResponse.json();
             if (seasonData.success && seasonData.data) {
@@ -164,21 +141,21 @@ function DashboardPage() {
                   if (scheduleResponse.ok) {
                     const scheduleData = await scheduleResponse.json();
                     if (scheduleData.success && scheduleData.data?.games) {
-                // Find the first scheduled game
-                       const scheduledGame = scheduleData.data.games.find(
-                         (g: Game) => g.status === 'scheduled'
-                       );
-                       if (scheduledGame) {
-                         setNextGame(scheduledGame);
-                       } else {
-                         // If no scheduled games, try to find any game for this week
-                         const currentWeekGame = scheduleData.data.games.find(
-                           (g: Game) => g.week === currentSeason.currentWeek
-                         );
-                         if (currentWeekGame) {
-                           setNextGame(currentWeekGame);
-                         }
-                       }
+                      // Find the first scheduled game
+                      const scheduledGame = scheduleData.data.games.find(
+                        (g: Game) => g.status === 'scheduled'
+                      );
+                      if (scheduledGame) {
+                        setNextGame(scheduledGame);
+                      } else {
+                        // If no scheduled games, try to find any game for this week
+                        const currentWeekGame = scheduleData.data.games.find(
+                          (g: Game) => g.week === currentSeason.currentWeek
+                        );
+                        if (currentWeekGame) {
+                          setNextGame(currentWeekGame);
+                        }
+                      }
                     }
                   }
                 } catch (scheduleError) {
@@ -201,24 +178,6 @@ function DashboardPage() {
     fetchTeamData();
   }, [selectedFranchise]);
 
-  // Welcome modal handlers
-  const handleStartTutorial = React.useCallback(() => {
-    setShowWelcomeModal(false);
-    // Start the tutorial from the first topic
-    startTutorial('franchise-selection');
-  }, [startTutorial]);
-
-  const handleSkipTutorial = React.useCallback(async () => {
-    setShowWelcomeModal(false);
-    // If user selected "don't show again", mark tutorial as complete
-    if (dontShowAgain) {
-      await completeTutorial();
-    }
-  }, [dontShowAgain, completeTutorial]);
-
-  const handleDontShowAgain = React.useCallback((checked: boolean) => {
-    setDontShowAgain(checked);
-  }, []);
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
@@ -244,6 +203,94 @@ function DashboardPage() {
 
   const handleViewStandings = () => {
     navigate({ to: '/standings' });
+  };
+
+  const handleStartSeason = async () => {
+    if (!selectedFranchise) {
+      console.error('Cannot start season: No franchise selected');
+      return;
+    }
+
+    try {
+      // Create season
+      const createResponse = await fetch(`${API_BASE_URL}/schedule/season`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: new Date().getFullYear() }),
+      });
+
+      if (!createResponse.ok) {
+        throw new Error('Failed to create season');
+      }
+
+      const createData = await createResponse.json();
+      const newSeason = createData.data.season;
+
+      // Generate schedule
+      const generateResponse = await fetch(`${API_BASE_URL}/schedule/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seasonId: newSeason.id,
+          startDate: new Date().toISOString(),
+        }),
+      });
+
+      if (!generateResponse.ok) {
+        throw new Error('Failed to generate schedule');
+      }
+
+      // Refresh season data
+      const seasonResponse = await fetch(`${API_BASE_URL}/schedule/season/current`);
+      if (seasonResponse.ok) {
+        const seasonData = await seasonResponse.json();
+        if (seasonData.success && seasonData.data) {
+          const currentSeason = seasonData.data.season;
+          setSeason(currentSeason);
+          // Find team stats for the current franchise
+          if (seasonData.data.teamStats) {
+            const stats = seasonData.data.teamStats.find(
+              (s: { teamId: string }) => s.teamId === selectedFranchise.id
+            );
+            if (stats) {
+              setTeamStats(stats);
+            }
+          }
+
+          // Fetch the next game for this team
+          if (currentSeason && (currentSeason.status === 'regular' || currentSeason.status === 'upcoming')) {
+            try {
+              const scheduleResponse = await fetch(
+                `${API_BASE_URL}/schedule/team/${selectedFranchise.id}?seasonId=${currentSeason.id}`
+              );
+              if (scheduleResponse.ok) {
+                const scheduleData = await scheduleResponse.json();
+                if (scheduleData.success && scheduleData.data?.games) {
+                  const scheduledGame = scheduleData.data.games.find(
+                    (g: Game) => g.status === 'scheduled'
+                  );
+                  if (scheduledGame) {
+                    setNextGame(scheduledGame);
+                  } else {
+                    const currentWeekGame = scheduleData.data.games.find(
+                      (g: Game) => g.week === currentSeason.currentWeek
+                    );
+                    if (currentWeekGame) {
+                      setNextGame(currentWeekGame);
+                    }
+                  }
+                }
+              }
+            } catch (scheduleError) {
+              console.log('Schedule data not available:', scheduleError);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error starting season:', error);
+      alert('Failed to start season. Please try again.');
+    }
   };
 
   const handleResetSeason = async () => {
@@ -357,23 +404,6 @@ function DashboardPage() {
                 Home
               </Button>
             </Link>
-            {isFirstTimeUser && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  // Force skip tutorial permanently
-                  localStorage.setItem('onboarding_completed', 'true');
-                  localStorage.removeItem('onboarding_progress');
-                  localStorage.removeItem('onboarding_last_step');
-                  window.location.reload();
-                }}
-                title="Skip tutorial permanently"
-              >
-                <X className="h-4 w-4 mr-1" />
-                Skip Tutorial
-              </Button>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -433,6 +463,7 @@ function DashboardPage() {
                   teamStats={teamStats}
                   teamPrimaryColor={selectedFranchise.primaryColor}
                   teamSecondaryColor={selectedFranchise.secondaryColor}
+                  onStartSeason={handleStartSeason}
                 />
               </div>
             </ContextualTooltip>
@@ -470,14 +501,7 @@ function DashboardPage() {
         )}
       </main>
 
-      {/* Welcome Modal for first-time users */}
-      <WelcomeModal
-        isOpen={showWelcomeModal}
-        onStartTutorial={handleStartTutorial}
-        onSkip={handleSkipTutorial}
-        onDontShowAgain={handleDontShowAgain}
-        dontShowAgain={dontShowAgain}
-      />
+      {/* Tutorial disabled - Welcome Modal removed */}
     </div>
   );
 }

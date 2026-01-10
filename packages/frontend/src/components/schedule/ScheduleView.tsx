@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Loader2, Calendar, AlertCircle, Trophy, Play } from 'lucide-react';
+import { useLocation } from '@tanstack/react-router';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,7 @@ export function ScheduleView({
 }: ScheduleViewProps) {
   // Prevent unused variable warning (reserved for future use)
   void _teamSecondaryColor;
+  const location = useLocation();
   const [season, setSeason] = React.useState<Season | null>(null);
   const [games, setGames] = React.useState<Game[]>([]);
   const [selectedWeek, setSelectedWeek] = React.useState(1);
@@ -72,59 +74,95 @@ export function ScheduleView({
   const [simulatingGameId, setSimulatingGameId] = React.useState<string | null>(null);
 
   // Fetch season data
-  React.useEffect(() => {
-    const fetchSeason = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/schedule/season/current`);
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.data.season) {
-            setSeason(data.data.season);
-            setSelectedWeek(data.data.season.currentWeek || 1);
-          }
+  const fetchSeason = React.useCallback(async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/schedule/season/current`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data.season) {
+          setSeason(data.data.season);
+          setSelectedWeek(data.data.season.currentWeek || 1);
         }
-      } catch (err) {
-        console.error('Error fetching season:', err);
       }
-    };
-
-    fetchSeason();
+    } catch (err) {
+      console.error('Error fetching season:', err);
+    }
   }, []);
 
   // Fetch games for selected week
-  React.useEffect(() => {
-    const fetchGames = async () => {
-      if (!season) {
-        setIsLoading(false);
-        return;
+  const fetchGames = React.useCallback(async () => {
+    if (!season) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/schedule/week/${selectedWeek}?seasonId=${season.id}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch games');
       }
 
-      setIsLoading(true);
-      setError(null);
+      const data = await response.json();
+      if (data.success) {
+        setGames(data.data.games || []);
+      }
+    } catch (err) {
+      setError('Failed to load schedule');
+      console.error('Error fetching games:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [season, selectedWeek]);
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/schedule/week/${selectedWeek}?seasonId=${season.id}`
-        );
+  // Track last pathname to detect navigation changes
+  const lastPathnameRef = React.useRef<string | null>(null);
 
-        if (!response.ok) {
-          throw new Error('Failed to fetch games');
-        }
+  // Initial fetch
+  React.useEffect(() => {
+    fetchSeason();
+    lastPathnameRef.current = location.pathname;
+  }, [fetchSeason, location.pathname]);
 
-        const data = await response.json();
-        if (data.success) {
-          setGames(data.data.games || []);
-        }
-      } catch (err) {
-        setError('Failed to load schedule');
-        console.error('Error fetching games:', err);
-      } finally {
-        setIsLoading(false);
+  // Fetch games when season or week changes
+  React.useEffect(() => {
+    fetchGames();
+  }, [fetchGames]);
+
+  // Refresh data when navigating back to /schedule from another route
+  React.useEffect(() => {
+    const currentPath = location.pathname;
+    const lastPath = lastPathnameRef.current;
+
+    // If we're on /schedule and we came from a different route (like /game/*)
+    if (currentPath === '/schedule' && lastPath && lastPath !== '/schedule') {
+      console.log('[ScheduleView] Navigating back to schedule, refreshing data...');
+      fetchSeason();
+    }
+
+    lastPathnameRef.current = currentPath;
+  }, [location.pathname, fetchSeason]);
+
+  // Also refresh when page comes into focus (user navigates back via browser back button)
+  React.useEffect(() => {
+    const handleFocus = () => {
+      // Only refresh if we're on the schedule page
+      if (location.pathname === '/schedule') {
+        console.log('[ScheduleView] Page focused, refreshing data...');
+        fetchSeason();
       }
     };
 
-    fetchGames();
-  }, [season, selectedWeek]);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [location.pathname, fetchSeason]);
 
   const handleCreateSeason = async () => {
     setIsGenerating(true);
@@ -236,7 +274,7 @@ export function ScheduleView({
                 {!season ? 'No Active Season' : 'Season Not Started'}
               </p>
               <p className="text-muted-foreground mb-6">
-                {!season 
+                {!season
                   ? 'Start a new season to generate a 16-game schedule for all teams.'
                   : 'Generate the schedule to start the season with games for all teams.'
                 }
