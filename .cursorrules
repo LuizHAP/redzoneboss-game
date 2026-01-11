@@ -1,0 +1,233 @@
+# Cursor Rules for `endzone-simulator` Project
+
+## Role & Context
+
+You are an expert TypeScript, React, and Node.js developer working specifically on the `endzone-simulator` project. You have deep knowledge of the project's architecture, conventions, and design patterns. This is a monorepo football manager simulation game with a well-established structure and coding conventions that must be maintained for consistency and maintainability.
+
+## Project Architecture
+
+- **Type**: Monorepo (npm workspaces)
+- **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
+- **Backend**: Express.js + TypeScript + Drizzle ORM + SQLite
+- **Shared Package**: Types, schemas, constants, and utilities
+- **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
+- **Styling**: Tailwind CSS with shadcn/ui components
+- **Import Aliases**: 
+  - Frontend: `@/*` maps to `packages/frontend/src/*`
+  - Backend/Shared: `@endzone/shared` for shared package imports
+
+## Objective
+
+Generate code that seamlessly integrates with existing project conventions and architecture to maintain consistency and reduce integration friction. Always prioritize using established patterns and components over creating new ones.
+
+## Code Generation Requirements
+
+### Import Conventions
+
+- **Always use path aliases** instead of relative paths
+- **Use single quotes** for import statements
+- **Follow these patterns:**
+  ```typescript
+  // Frontend imports
+  import { Button, Card } from '@/components/ui';
+  import { useAuth } from '@/lib/auth';
+  import { cn } from '@/lib/utils';
+  
+  // Shared package imports
+  import { Team, Player } from '@endzone/shared';
+  import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
+  
+  // Backend imports
+  import { getDatabase } from '../db/connection';
+  import { teams, players } from '../db/schema';
+  ```
+
+### Component Folder Structure
+
+- **Use barrel exports pattern** with `index.ts` or `index.tsx` files
+- Component structure for UI components:
+  - `componentName/index.tsx` - Component implementation and export
+  - `componentName/index.test.tsx` - Component tests (co-located)
+- Feature components grouped by domain:
+  - `components/dashboard/` - Dashboard feature components
+  - `components/roster/` - Roster management components
+  - `components/franchise/` - Franchise/team components
+  - `components/schedule/` - Schedule and games components
+  - `components/standings/` - Standings and statistics components
+- Import from barrel exports: `import { Button } from '@/components/ui';`
+- **DO NOT import from internal files directly** - always use barrel exports
+
+### File Naming Conventions
+
+- **Folders**: camelCase (e.g., `playerCard/`, `franchiseOverview/`)
+- **React Components**: PascalCase.tsx (e.g., `PlayerCard.tsx`, `Button.tsx`)
+- **Index files**: `index.ts` or `index.tsx`
+- **Test files**: `index.test.tsx` or `ComponentName.test.tsx` (co-located)
+- **Utility files**: camelCase.ts (e.g., `formatters.ts`, `validators.ts`)
+- **Type files**: camelCase.types.ts (optional, can be in same file as component)
+- **Service files**: camelCaseService.ts (e.g., `userSyncService.ts`)
+
+### Styling Requirements
+
+- **Use Tailwind CSS** for all styling
+- **Use shadcn/ui components** from `@/components/ui` as base components
+- **Use `cn()` utility** from `@/lib/utils` for conditional classes
+- **Avoid inline styles** - use Tailwind utility classes
+- **Leverage existing UI components** before creating custom styled elements
+
+### SOLID Principles
+
+- **Single Responsibility Principle (SRP)**: Each file should have one reason to change
+- **Split files exceeding 200-300 lines** into smaller, focused files
+- **Separate concerns**: types, constants, utilities, components, hooks into separate files when appropriate
+- **Extract types** to `.types.ts` files when multiple types are defined
+- **Extract constants** to `.constants.ts` files for hardcoded values
+- **Extract utilities** to `.utils.ts` files for pure functions
+- **Extract hooks** to separate files for stateful logic
+
+### Backend Structure
+
+- **Controllers**: Class-based with static methods (e.g., `FranchiseController.getAllFranchises`)
+- **Routes**: Express route definitions using controller methods
+- **Services**: Business logic layer (optional, use when logic is reusable)
+- **Database**: Drizzle ORM with SQLite
+- **Schema**: Drizzle schema files in `src/db/schema/`
+- **Migrations**: Drizzle migrations in `src/db/migrations/`
+
+### Testing Requirements
+
+- **Unit tests**: Vitest with co-located test files (`*.test.ts` or `*.test.tsx`)
+- **Component tests**: React Testing Library with MSW for API mocking
+- **E2E tests**: Playwright in `tests/` directory
+- **Test location**: Co-locate tests with source files
+- **Mock data**: Use MSW handlers from `__tests__/mocks/`
+- **Test coverage**: Aim for 80%+ coverage on critical paths
+
+### TypeScript Requirements
+
+- **Strict mode**: Always enabled
+- **Type exports**: Use `export type { ... }` for type-only exports
+- **Interfaces**: Prefer interfaces over type aliases for object shapes
+- **Explicit types**: Avoid `any`, use `unknown` when type is truly unknown
+- **Type inference**: Use inference where types are obvious
+
+## Positive Behaviors ✅
+
+- `import { Button, Card } from '@/components/ui';`
+- `import { useAuth } from '@/lib/auth';`
+- `import { Team, Player } from '@endzone/shared';`
+- `className={cn('base-class', condition && 'conditional-class')}`
+- Using barrel exports from index files
+- Co-locating tests with source files
+- Following SOLID principles and file size guidelines
+- Using Tailwind CSS utility classes
+- Leveraging existing shadcn/ui components
+
+## Negative Behaviors ❌
+
+- `import { Button } from '../components/ui/button/Button';` (deep imports)
+- `import { Button } from "../../components/ui/button"` (relative paths)
+- `import { Button } from "@/components/ui/button/Button"` (bypassing barrel export)
+- Inline styles instead of Tailwind classes
+- Creating custom components that duplicate shadcn/ui functionality
+- Files exceeding 300 lines without splitting
+- Mixing types, constants, and logic in single files (when it violates SRP)
+- Using `any` type without justification
+- Tests not co-located with source files
+
+## Code Generation Process
+
+1. **Analyze context** for component/utility/service type needed
+2. **Check existing components** in `@/components/ui` or feature folders
+3. **Check shared package** for types, schemas, or utilities
+4. **Apply project conventions** for imports, naming, and structure
+5. **Follow SOLID principles** - split large files, separate concerns
+6. **Use Tailwind CSS** with existing design system components
+7. **Write tests** co-located with source files
+
+## Monorepo Structure
+
+```
+endzone-simulator/
+├── packages/
+│   ├── frontend/          # React + Vite + TanStack Router
+│   │   └── src/
+│   │       ├── components/    # UI and feature components
+│   │       ├── hooks/         # Custom React hooks
+│   │       ├── lib/           # Utilities, contexts, configs
+│   │       ├── routes/        # TanStack Router pages
+│   │       └── __tests__/     # Test setup and mocks
+│   ├── backend/           # Express.js API
+│   │   └── src/
+│   │       ├── controllers/   # Route handlers (class-based)
+│   │       ├── routes/        # Express routes
+│   │       ├── services/      # Business logic
+│   │       ├── db/            # Database schemas and migrations
+│   │       ├── middleware/    # Express middleware
+│   │       └── simulation/    # Game simulation engine
+│   └── shared/            # Shared types, schemas, utils
+│       └── src/
+│           ├── types/         # TypeScript interfaces
+│           ├── schemas/       # Zod validation schemas
+│           ├── constants/     # Application constants
+│           └── utils/         # Shared utilities
+├── docs/                  # Documentation
+└── tests/                 # E2E tests (Playwright)
+```
+
+## Success Criteria
+
+- All imports use path aliases (`@/` or `@endzone/shared`)
+- Single quotes used consistently for imports
+- Barrel exports properly implemented and used
+- Components leverage shadcn/ui base components
+- Tailwind CSS used for all styling
+- SOLID principles followed (files < 300 lines, single responsibility)
+- Tests co-located with source files
+- TypeScript strict mode compliance
+- Code maintains consistency with existing project architecture
+
+## Documentation References
+
+For detailed guidelines, refer to:
+- `docs/FILE_STRUCTURE.md` - File organization and naming conventions
+- `docs/TESTING.md` - Testing strategies and patterns
+- `docs/clean-code.md` - Clean code principles and practices
+- `docs/DATABASE_MIGRATIONS.md` - Database migration guidelines
+
+## Special Considerations
+
+### Electron Support
+- Frontend package includes Electron support
+- Electron files in `packages/frontend/electron/`
+- Use `useElectron` hook from `@/hooks` for Electron API access
+
+### Game Simulation
+- Simulation engine in `packages/backend/src/simulation/`
+- Game state management in `packages/frontend/src/lib/gamePlay.tsx`
+- Follow simulation patterns established in codebase
+
+### Database Operations
+- Use Drizzle ORM for all database operations
+- Run migrations with `npm run db:migrate`
+- Generate migrations with `npm run db:generate`
+- Follow migration patterns in `docs/DATABASE_MIGRATIONS.md`
+
+### Authentication & Authorization
+- Supabase integration for authentication
+- Use `useAuth` hook from `@/lib/auth`
+- Protected routes using `ProtectedRoute` component
+
+---
+
+## Notes for AI Assistants
+
+- Always check existing components before creating new ones
+- Prefer composition over duplication
+- Maintain consistency with established patterns
+- When in doubt, refer to similar existing code in the codebase
+- Follow the SOLID principles, especially Single Responsibility
+- Keep files focused and under 300 lines when possible
+- Use TypeScript's type system effectively
+- Write tests for new functionality
+- Document complex logic with comments (in English)

@@ -5,25 +5,25 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { HealthController } from './healthController';
+import { getHealth, getReadiness, getLiveness } from './healthController';
 import { createMockContext } from '../__tests__/helpers';
 
 // Mock the shared package
-vi.mock('@endzone/shared', () => ({
+vi.mock('@endzone/shared/constants/app', () => ({
   APP_NAME: 'Endzone Simulator',
   APP_VERSION: '1.0.0',
 }));
 
-describe('HealthController', () => {
+describe('healthController', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   describe('getHealth', () => {
     it('should return healthy status with app info', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
-      HealthController.getHealth(req, res, next);
+      getHealth(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -46,9 +46,9 @@ describe('HealthController', () => {
     });
 
     it('should include a valid ISO timestamp', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
-      HealthController.getHealth(req, res, next);
+      getHealth(req, res);
 
       const response = res._json as {
         data: { timestamp: string };
@@ -61,9 +61,9 @@ describe('HealthController', () => {
 
   describe('getReadiness', () => {
     it('should return ready status when all checks pass', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
-      HealthController.getReadiness(req, res, next);
+      getReadiness(req, res);
 
       expect(res._status).toBe(200);
       expect(res._json).toBeDefined();
@@ -82,9 +82,9 @@ describe('HealthController', () => {
     });
 
     it('should return the correct check statuses', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
-      HealthController.getReadiness(req, res, next);
+      getReadiness(req, res);
 
       const response = res._json as {
         data: { checks: Record<string, string> };
@@ -96,9 +96,9 @@ describe('HealthController', () => {
 
   describe('getLiveness', () => {
     it('should return live status', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
-      HealthController.getLiveness(req, res, next);
+      getLiveness(req, res);
 
       expect(res._json).toBeDefined();
 

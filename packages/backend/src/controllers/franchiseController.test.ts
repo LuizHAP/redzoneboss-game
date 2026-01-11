@@ -5,7 +5,14 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { FranchiseController } from './franchiseController';
+import {
+  getAllFranchises,
+  getFranchiseById,
+  getFranchiseStadium,
+  getFranchiseRoster,
+  getAllStadiums,
+  getStadiumById,
+} from './franchiseController';
 import { createMockContext, mockTeams, mockStadiums, mockPlayers } from '../__tests__/helpers';
 
 // Mock the database connection
@@ -24,7 +31,7 @@ vi.mock('../db/schema', () => ({
 // Import after mocking
 import { getDatabase, initDatabase } from '../db/connection';
 
-describe('FranchiseController', () => {
+describe('franchiseController', () => {
   let mockDb: {
     select: Mock;
     from: Mock;
@@ -57,7 +64,7 @@ describe('FranchiseController', () => {
       // Mock the database query chain to return teams
       mockDb.orderBy.mockResolvedValue(mockTeams);
 
-      await FranchiseController.getAllFranchises(req, res, next);
+      await getAllFranchises(req, res, next);
 
       expect(initDatabase).toHaveBeenCalled();
       expect(getDatabase).toHaveBeenCalled();
@@ -83,7 +90,7 @@ describe('FranchiseController', () => {
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await FranchiseController.getAllFranchises(req, res, next);
+      await getAllFranchises(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toBe('Database not initialized');
@@ -95,7 +102,7 @@ describe('FranchiseController', () => {
       const dbError = new Error('Database connection failed');
       mockDb.orderBy.mockRejectedValue(dbError);
 
-      await FranchiseController.getAllFranchises(req, res, next);
+      await getAllFranchises(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toBe('Database connection failed');
@@ -115,7 +122,7 @@ describe('FranchiseController', () => {
 
       mockDb.limit.mockResolvedValue([teamWithStadium]);
 
-      await FranchiseController.getFranchiseById(req, res, next);
+      await getFranchiseById(req, res, next);
 
       expect(mockDb.select).toHaveBeenCalled();
       expect(mockDb.leftJoin).toHaveBeenCalled();
@@ -138,7 +145,7 @@ describe('FranchiseController', () => {
 
       mockDb.limit.mockResolvedValue([]);
 
-      await FranchiseController.getFranchiseById(req, res, next);
+      await getFranchiseById(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toContain('not found');
@@ -157,7 +164,7 @@ describe('FranchiseController', () => {
         // Second call returns stadium
         .mockResolvedValueOnce([mockStadiums[0]]);
 
-      await FranchiseController.getFranchiseStadium(req, res, next);
+      await getFranchiseStadium(req, res, next);
 
       expect(res._json).toBeDefined();
 
@@ -181,7 +188,7 @@ describe('FranchiseController', () => {
 
       mockDb.limit.mockResolvedValue([]);
 
-      await FranchiseController.getFranchiseStadium(req, res, next);
+      await getFranchiseStadium(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toContain('not found');
@@ -197,7 +204,7 @@ describe('FranchiseController', () => {
         .mockResolvedValueOnce([{ id: 'team-1', name: 'Patriots', stadiumId: 'stadium-1' }])
         .mockResolvedValueOnce([]);
 
-      await FranchiseController.getFranchiseStadium(req, res, next);
+      await getFranchiseStadium(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toContain('Stadium not found');
@@ -217,7 +224,7 @@ describe('FranchiseController', () => {
       ]);
       mockDb.orderBy.mockResolvedValueOnce(team1Players);
 
-      await FranchiseController.getFranchiseRoster(req, res, next);
+      await getFranchiseRoster(req, res, next);
 
       expect(res._json).toBeDefined();
 
@@ -243,7 +250,7 @@ describe('FranchiseController', () => {
 
       mockDb.limit.mockResolvedValue([]);
 
-      await FranchiseController.getFranchiseRoster(req, res, next);
+      await getFranchiseRoster(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toContain('not found');
@@ -256,7 +263,7 @@ describe('FranchiseController', () => {
 
       mockDb.orderBy.mockResolvedValue(mockStadiums);
 
-      await FranchiseController.getAllStadiums(req, res, next);
+      await getAllStadiums(req, res, next);
 
       expect(res._json).toBeDefined();
 
@@ -292,7 +299,7 @@ describe('FranchiseController', () => {
       mockDb.limit.mockResolvedValueOnce(stadiumResult);
       mockDb.where.mockResolvedValueOnce(teamsResult);
 
-      await FranchiseController.getStadiumById(req, res, next);
+      await getStadiumById(req, res, next);
 
       // Verify database methods were called
       expect(initDatabase).toHaveBeenCalled();
@@ -308,7 +315,7 @@ describe('FranchiseController', () => {
 
       mockDb.limit.mockResolvedValue([]);
 
-      await FranchiseController.getStadiumById(req, res, next);
+      await getStadiumById(req, res, next);
 
       expect(next.error).toBeDefined();
       expect(next.error?.message).toContain('not found');

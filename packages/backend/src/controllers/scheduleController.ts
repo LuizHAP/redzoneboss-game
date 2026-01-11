@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, seasons, teamStats, stadiums, gameSettings } from '../db/schema';
+import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -314,7 +314,7 @@ export class ScheduleController {
       }
 
       // Build conditions
-      let conditions = [eq(games.week, weekNumber)];
+      const conditions = [eq(games.week, weekNumber)];
 
       if (seasonId) {
         conditions.push(eq(games.seasonId, seasonId as string));
@@ -1246,6 +1246,116 @@ export class ScheduleController {
   };
 
   /**
+   * Helper function to format seconds to MM:SS format
+   */
+  static formatSeconds(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  /**
+   * Helper function to save team game stats from frontend
+   */
+  static async saveTeamGameStatsFromFrontend(
+    db: ReturnType<typeof getDatabase>,
+    stats: Record<string, unknown>,
+    gameId: string,
+    teamId: string
+  ): Promise<void> {
+    if (!db) {
+      throw new Error('Database not initialized');
+    }
+
+    const timeOfPossessionSeconds =
+      typeof stats.timeOfPossessionSeconds === 'number' ? stats.timeOfPossessionSeconds : 0;
+    const timeOfPossession = ScheduleController.formatSeconds(timeOfPossessionSeconds);
+
+    await db
+      .insert(teamGameStats)
+      .values({
+        id: uuidv4(),
+        gameId,
+        teamId,
+        totalYards: typeof stats.totalYards === 'number' ? stats.totalYards : 0,
+        passingYards: typeof stats.passingYards === 'number' ? stats.passingYards : 0,
+        rushingYards: typeof stats.rushingYards === 'number' ? stats.rushingYards : 0,
+        turnovers: typeof stats.turnovers === 'number' ? stats.turnovers : 0,
+        timeOfPossession,
+        firstDowns: typeof stats.firstDowns === 'number' ? stats.firstDowns : 0,
+        thirdDownConversions:
+          typeof stats.thirdDownConversions === 'number' ? stats.thirdDownConversions : 0,
+        thirdDownAttempts: typeof stats.thirdDownAttempts === 'number' ? stats.thirdDownAttempts : 0,
+        penalties: typeof stats.penalties === 'number' ? stats.penalties : 0,
+        penaltyYards: typeof stats.penaltyYards === 'number' ? stats.penaltyYards : 0,
+      })
+      .onConflictDoNothing();
+  }
+
+  /**
+   * Helper function to save plays from frontend (only scoring plays)
+   */
+  static async savePlaysFromFrontend(
+    db: ReturnType<typeof getDatabase>,
+    events: Array<Record<string, unknown>>,
+    gameId: string,
+    homeTeamId: string,
+    awayTeamId: string
+  ): Promise<void> {
+    if (!db) {
+      throw new Error('Database not initialized');
+    }
+
+    // Filter only scoring plays
+    const scoringEvents = events.filter(
+      (event) => event.eventType === 'scoring' || (event.eventType === 'play' && event.details && typeof event.details === 'object' && (event.details as Record<string, unknown>).isScoring)
+    );
+
+    for (const event of scoringEvents) {
+      const quarter = typeof event.quarter === 'number' ? event.quarter : 1;
+      const time = typeof event.time === 'string' ? event.time : '00:00';
+      const description = typeof event.description === 'string' ? event.description : '';
+      const details = event.details && typeof event.details === 'object' ? (event.details as Record<string, unknown>) : {};
+
+      // Determine team ID from details
+      let teamId = homeTeamId;
+      if (details.offenseTeamId && typeof details.offenseTeamId === 'string') {
+        teamId = details.offenseTeamId === homeTeamId ? homeTeamId : awayTeamId;
+      } else if (details.scoringTeamId && typeof details.scoringTeamId === 'string') {
+        teamId = details.scoringTeamId === homeTeamId ? homeTeamId : awayTeamId;
+      }
+
+      // Determine play type
+      const playType = (typeof details.playType === 'string' ? details.playType : 'run') as
+        | 'run'
+        | 'pass'
+        | 'punt'
+        | 'field_goal'
+        | 'kickoff'
+        | 'extra_point'
+        | 'two_point_conversion'
+        | 'kneel'
+        | 'spike';
+
+      await db.insert(plays).values({
+        id: uuidv4(),
+        gameId,
+        quarter,
+        time,
+        down: typeof details.down === 'number' ? details.down : 1,
+        distance: typeof details.distance === 'number' ? details.distance : 0,
+        yardLine: typeof details.yardLine === 'number' ? details.yardLine : 0,
+        playType,
+        result: description,
+        yardsGained: typeof details.yardsGained === 'number' ? details.yardsGained : 0,
+        description,
+        teamId,
+        isScoring: true,
+      });
+    }
+  }
+
+  /**
    * Simulate game result
    * @route POST /api/schedule/game/:gameId/simulate
    */
@@ -1281,9 +1391,23 @@ export class ScheduleController {
         throw BadRequestError('Game has already been completed');
       }
 
-      // Simulate scores (simple random simulation)
-      const homeScore = Math.floor(Math.random() * 35) + 7;
-      const awayScore = Math.floor(Math.random() * 35) + 7;
+      // Use provided scores if available (from played game), otherwise simulate randomly
+      const {
+        homeScore: providedHomeScore,
+        awayScore: providedAwayScore,
+        homeTeamStats: providedHomeTeamStats,
+        awayTeamStats: providedAwayTeamStats,
+        plays: providedPlays,
+      } = req.body;
+
+      const homeScore =
+        typeof providedHomeScore === 'number' && providedHomeScore >= 0
+          ? Math.floor(providedHomeScore)
+          : Math.floor(Math.random() * 35) + 7;
+      const awayScore =
+        typeof providedAwayScore === 'number' && providedAwayScore >= 0
+          ? Math.floor(providedAwayScore)
+          : Math.floor(Math.random() * 35) + 7;
 
       const now = new Date().toISOString();
 
@@ -1340,6 +1464,30 @@ export class ScheduleController {
             eq(teamStats.seasonId, game.seasonId)
           )
         );
+
+      // Save team game stats if provided
+      if (providedHomeTeamStats && typeof providedHomeTeamStats === 'object') {
+        await ScheduleController.saveTeamGameStatsFromFrontend(
+          db,
+          providedHomeTeamStats,
+          gameId,
+          game.homeTeamId
+        );
+      }
+
+      if (providedAwayTeamStats && typeof providedAwayTeamStats === 'object') {
+        await ScheduleController.saveTeamGameStatsFromFrontend(
+          db,
+          providedAwayTeamStats,
+          gameId,
+          game.awayTeamId
+        );
+      }
+
+      // Save plays if provided (only scoring plays to save space)
+      if (Array.isArray(providedPlays) && providedPlays.length > 0) {
+        await ScheduleController.savePlaysFromFrontend(db, providedPlays, gameId, game.homeTeamId, game.awayTeamId);
+      }
 
       // Get updated game
       const updatedGame = await db

@@ -64,6 +64,13 @@ interface Game {
   status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
 }
 
+interface OpponentInfo {
+  id: string;
+  name: string;
+  city: string;
+  abbreviation: string;
+}
+
 function DashboardPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
@@ -73,6 +80,8 @@ function DashboardPage() {
   const [season, setSeason] = React.useState<Season | null>(null);
   const [teamStats, setTeamStats] = React.useState<TeamStats | null>(null);
   const [nextGame, setNextGame] = React.useState<Game | null>(null);
+  const [opponent, setOpponent] = React.useState<OpponentInfo | null>(null);
+  const [isHome, setIsHome] = React.useState<boolean>(false);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
 
   // Redirect to franchise selection if no franchise selected
@@ -145,15 +154,33 @@ function DashboardPage() {
                       const scheduledGame = scheduleData.data.games.find(
                         (g: Game) => g.status === 'scheduled'
                       );
-                      if (scheduledGame) {
-                        setNextGame(scheduledGame);
-                      } else {
-                        // If no scheduled games, try to find any game for this week
-                        const currentWeekGame = scheduleData.data.games.find(
-                          (g: Game) => g.week === currentSeason.currentWeek
-                        );
-                        if (currentWeekGame) {
-                          setNextGame(currentWeekGame);
+                      const gameToUse = scheduledGame || scheduleData.data.games.find(
+                        (g: Game) => g.week === currentSeason.currentWeek
+                      );
+
+                      if (gameToUse) {
+                        setNextGame(gameToUse);
+
+                        // Fetch opponent team info
+                        const isHomeTeam = gameToUse.homeTeamId === selectedFranchise.id;
+                        const opponentId = isHomeTeam ? gameToUse.awayTeamId : gameToUse.homeTeamId;
+                        setIsHome(isHomeTeam);
+
+                        try {
+                          const opponentResponse = await fetch(`${API_BASE_URL}/franchises/${opponentId}`);
+                          if (opponentResponse.ok) {
+                            const opponentData = await opponentResponse.json();
+                            if (opponentData.success && opponentData.data) {
+                              setOpponent({
+                                id: opponentData.data.id,
+                                name: opponentData.data.name,
+                                city: opponentData.data.city,
+                                abbreviation: opponentData.data.abbreviation,
+                              });
+                            }
+                          }
+                        } catch (opponentError) {
+                          console.log('Failed to fetch opponent info:', opponentError);
                         }
                       }
                     }
@@ -240,53 +267,9 @@ function DashboardPage() {
         throw new Error('Failed to generate schedule');
       }
 
-      // Refresh season data
-      const seasonResponse = await fetch(`${API_BASE_URL}/schedule/season/current`);
-      if (seasonResponse.ok) {
-        const seasonData = await seasonResponse.json();
-        if (seasonData.success && seasonData.data) {
-          const currentSeason = seasonData.data.season;
-          setSeason(currentSeason);
-          // Find team stats for the current franchise
-          if (seasonData.data.teamStats) {
-            const stats = seasonData.data.teamStats.find(
-              (s: { teamId: string }) => s.teamId === selectedFranchise.id
-            );
-            if (stats) {
-              setTeamStats(stats);
-            }
-          }
-
-          // Fetch the next game for this team
-          if (currentSeason && (currentSeason.status === 'regular' || currentSeason.status === 'upcoming')) {
-            try {
-              const scheduleResponse = await fetch(
-                `${API_BASE_URL}/schedule/team/${selectedFranchise.id}?seasonId=${currentSeason.id}`
-              );
-              if (scheduleResponse.ok) {
-                const scheduleData = await scheduleResponse.json();
-                if (scheduleData.success && scheduleData.data?.games) {
-                  const scheduledGame = scheduleData.data.games.find(
-                    (g: Game) => g.status === 'scheduled'
-                  );
-                  if (scheduledGame) {
-                    setNextGame(scheduledGame);
-                  } else {
-                    const currentWeekGame = scheduleData.data.games.find(
-                      (g: Game) => g.week === currentSeason.currentWeek
-                    );
-                    if (currentWeekGame) {
-                      setNextGame(currentWeekGame);
-                    }
-                  }
-                }
-              }
-            } catch (scheduleError) {
-              console.log('Schedule data not available:', scheduleError);
-            }
-          }
-        }
-      }
+      // Refresh all data by reloading the page to ensure consistency
+      // This ensures all components get updated data including season, stats, and games
+      window.location.reload();
     } catch (error) {
       console.error('Error starting season:', error);
       alert('Failed to start season. Please try again.');
@@ -438,6 +421,9 @@ function DashboardPage() {
                   onViewStandings={handleViewStandings}
                   onManageRoster={handleManageRoster}
                   onResetSeason={handleResetSeason}
+                  nextGame={nextGame}
+                  opponent={opponent}
+                  isHome={isHome}
                 />
               </div>
             </ContextualTooltip>

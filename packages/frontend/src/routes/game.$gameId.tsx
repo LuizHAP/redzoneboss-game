@@ -24,9 +24,10 @@ function GamePage() {
   const params = (Route as any).useParams();
   const gameId = params?.gameId ?? 'demo';
   const navigate = useNavigate();
-  const { isLoading: isFranchiseLoading } = useFranchise();
+  const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [homeTeam, setHomeTeam] = React.useState<TeamInfo | null>(null);
   const [awayTeam, setAwayTeam] = React.useState<TeamInfo | null>(null);
+  const [userTeamId, setUserTeamId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -54,6 +55,8 @@ function GamePage() {
 
       setHomeTeam(mockHomeTeam);
       setAwayTeam(mockAwayTeam);
+      // In demo mode, user controls home team
+      setUserTeamId('home-team');
     };
 
     const fetchGameData = async () => {
@@ -78,7 +81,7 @@ function GamePage() {
             if (homeTeamRes.ok) {
               const homeData = await homeTeamRes.json();
               if (homeData.success) {
-                setHomeTeam({
+                const homeTeamInfo = {
                   id: homeData.data.id,
                   name: homeData.data.name,
                   city: homeData.data.city,
@@ -86,14 +89,20 @@ function GamePage() {
                   primaryColor: homeData.data.primaryColor,
                   secondaryColor: homeData.data.secondaryColor,
                   logoUrl: homeData.data.logoUrl,
-                });
+                };
+                setHomeTeam(homeTeamInfo);
+
+                // Check if this is the user's team
+                if (selectedFranchise && homeTeamInfo.id === selectedFranchise.id) {
+                  setUserTeamId(homeTeamInfo.id);
+                }
               }
             }
 
             if (awayTeamRes.ok) {
               const awayData = await awayTeamRes.json();
               if (awayData.success) {
-                setAwayTeam({
+                const awayTeamInfo = {
                   id: awayData.data.id,
                   name: awayData.data.name,
                   city: awayData.data.city,
@@ -101,7 +110,13 @@ function GamePage() {
                   primaryColor: awayData.data.primaryColor,
                   secondaryColor: awayData.data.secondaryColor,
                   logoUrl: awayData.data.logoUrl,
-                });
+                };
+                setAwayTeam(awayTeamInfo);
+
+                // Check if this is the user's team
+                if (selectedFranchise && awayTeamInfo.id === selectedFranchise.id) {
+                  setUserTeamId(awayTeamInfo.id);
+                }
               }
             }
           }
@@ -156,6 +171,7 @@ function GamePage() {
       gameId={gameId}
       homeTeam={homeTeam}
       awayTeam={awayTeam}
+      userTeamId={userTeamId}
       backUrl="/schedule"
     />
   );

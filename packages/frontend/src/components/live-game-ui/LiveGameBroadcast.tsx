@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import { ArrowLeft, Tv, Volume2, VolumeX, Maximize2, BarChart3, AlertCircle } from 'lucide-react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Tv, Volume2, VolumeX, Maximize2, BarChart3, AlertCircle } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
@@ -24,6 +24,8 @@ interface LiveGameBroadcastProps {
   homeTeam: TeamInfo;
   /** Away team info */
   awayTeam: TeamInfo;
+  /** User's team ID (to determine which team the user controls) */
+  userTeamId: string | null;
   /** Optional back URL */
   backUrl?: string;
   /** Optional className */
@@ -37,6 +39,7 @@ function LiveGameBroadcastInner({
   gameId,
   homeTeam,
   awayTeam,
+  userTeamId,
   backUrl = '/schedule',
   className,
 }: LiveGameBroadcastProps) {
@@ -68,11 +71,13 @@ function LiveGameBroadcastInner({
   const [_isFullscreen, setIsFullscreen] = React.useState(false);
   const [showGameStatus, setShowGameStatus] = React.useState(false);
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
+  const [isAdvancing, setIsAdvancing] = React.useState(false);
+  const [advanceMessage, setAdvanceMessage] = React.useState('');
 
   // Initialize game on mount
   React.useEffect(() => {
-    initializeGame(gameId, homeTeam, awayTeam);
-  }, [gameId, homeTeam, awayTeam, initializeGame]);
+    initializeGame(gameId, homeTeam, awayTeam, userTeamId);
+  }, [gameId, homeTeam, awayTeam, userTeamId, initializeGame]);
 
   // Detect when game is over and show status modal
   React.useEffect(() => {
@@ -83,30 +88,138 @@ function LiveGameBroadcastInner({
 
   // Auto-advance to next week after viewing status
   const handleViewStatusComplete = React.useCallback(async () => {
-    setShowGameStatus(false);
+    setIsAdvancing(true);
     setHasViewedStatus(true);
 
     try {
-      // Advance to next week
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001/api'}/schedule/advance-week`, {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+
+      // 1. Save the current game result to backend using simulate endpoint
+      setAdvanceMessage('Saving game result...');
+      console.log('[LiveGame] Saving game result...');
+      try {
+        // Use the simulate endpoint to save the game with the actual scores, stats, and plays
+        await fetch(`${apiUrl}/schedule/game/${gameId}/simulate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            homeScore: gameState?.score.home || 0,
+            awayScore: gameState?.score.away || 0,
+            homeTeamStats: homeTeamStats || undefined,
+            awayTeamStats: awayTeamStats || undefined,
+            plays: plays || [],
+          }),
+        });
+        console.log('[LiveGame] Game result saved');
+      } catch (saveErr) {
+        console.error('[LiveGame] Failed to save game:', saveErr);
+      }
+
+      // 2. Get current season to know current week
+      setAdvanceMessage('Getting season info...');
+      const seasonResponse = await fetch(`${apiUrl}/schedule/season/current`);
+      if (!seasonResponse.ok) {
+        console.error('[LiveGame] Failed to get current season');
+        navigate({ to: '/dashboard' });
+        return;
+      }
+      const seasonData = await seasonResponse.json();
+      console.log('[LiveGame] Season data:', seasonData);
+
+      // Handle both formats: direct object or wrapped in success/data
+      const season = seasonData.success ? seasonData.data.season : seasonData;
+      const currentWeek = season.currentWeek;
+      console.log('[LiveGame] Current week:', currentWeek);
+
+      // 3. Get all games for current week
+      setAdvanceMessage('Getting week games...');
+      const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
+      if (!weekGamesResponse.ok) {
+        console.error('[LiveGame] Failed to get week games');
+        navigate({ to: '/dashboard' });
+        return;
+      }
+      const weekGamesData = await weekGamesResponse.json();
+      console.log('[LiveGame] Week games data:', weekGamesData);
+
+      // Handle both formats
+      const weekGames = weekGamesData.success ? weekGamesData.data : weekGamesData;
+      console.log('[LiveGame] Week games:', weekGames);
+
+      // 4. Simulate all games that are not completed (excluding the current game)
+      const gamesToSimulate = Array.isArray(weekGames)
+        ? weekGames.filter(
+          (game: { id: string; status: string }) =>
+            game.status !== 'completed' && game.id !== gameId
+        )
+        : [];
+
+      console.log(`[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`);
+
+      if (gamesToSimulate.length === 0) {
+        console.log('[LiveGame] No games to simulate');
+      } else {
+        for (let i = 0; i < gamesToSimulate.length; i++) {
+          const game = gamesToSimulate[i];
+          setAdvanceMessage(`Simulating remaining games (${i + 1}/${gamesToSimulate.length})...`);
+          console.log(`[LiveGame] Simulating game ${game.id}...`);
+          try {
+            const simResponse = await fetch(`${apiUrl}/schedule/game/${game.id}/simulate`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            });
+            if (!simResponse.ok) {
+              console.error(`[LiveGame] Failed to simulate game ${game.id}: ${simResponse.status}`);
+            } else {
+              console.log(`[LiveGame] Simulated game ${game.id} successfully`);
+            }
+          } catch (err) {
+            console.error(`[LiveGame] Failed to simulate game ${game.id}:`, err);
+          }
+        }
+      }
+
+      // 5. Advance to next week
+      setAdvanceMessage('Advancing to next week...');
+      console.log('[LiveGame] Calling advance-week endpoint...');
+      const advanceResponse = await fetch(`${apiUrl}/schedule/advance-week`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
 
-      if (response.ok) {
-        console.log('[LiveGame] Advanced to next week');
-        // Navigate back to dashboard
-        navigate({ to: '/dashboard' });
+      console.log('[LiveGame] Advance-week response status:', advanceResponse.status);
+
+      if (advanceResponse.ok) {
+        const advanceData = await advanceResponse.json();
+        console.log('[LiveGame] Advance-week response data:', advanceData);
+
+        if (advanceData.success) {
+          const newWeek = advanceData.data?.currentWeek || advanceData.data?.season?.currentWeek;
+          console.log('[LiveGame] Successfully advanced to week:', newWeek);
+          setAdvanceMessage(`Advanced to Week ${newWeek}!`);
+        } else {
+          console.error('[LiveGame] Advance-week returned error:', advanceData.message);
+          setAdvanceMessage('Failed to advance week');
+        }
+
+        // Navigate back to dashboard after a short delay
+        setTimeout(() => {
+          navigate({ to: '/dashboard' });
+        }, 1000);
       } else {
-        console.error('[LiveGame] Failed to advance week');
+        const errorText = await advanceResponse.text();
+        console.error('[LiveGame] Failed to advance week. Status:', advanceResponse.status, 'Error:', errorText);
+        setAdvanceMessage('Error advancing week');
         // Still navigate back even if advance fails
-        navigate({ to: '/dashboard' });
+        setTimeout(() => {
+          navigate({ to: '/dashboard' });
+        }, 1000);
       }
     } catch (error) {
-      console.error('[LiveGame] Error advancing week:', error);
+      console.error('[LiveGame] Error in post-game flow:', error);
       navigate({ to: '/dashboard' });
     }
-  }, [navigate]);
+  }, [navigate, gameId, gameState?.score]);
 
   // Handle fullscreen
   const toggleFullscreen = React.useCallback(() => {
@@ -174,15 +287,16 @@ function LiveGameBroadcastInner({
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="error max-w-md">
+        <div className="error max-w-md p-6">
           <h2 className="text-lg font-bold mb-2">Error Loading Game</h2>
-          <p>{error}</p>
-          <Link to={backUrl}>
-            <Button variant="outline" className="mt-4">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Go Back
-            </Button>
-          </Link>
+          <p className="text-muted-foreground">{error}</p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => navigate({ to: '/dashboard' })}
+          >
+            Return to Dashboard
+          </Button>
         </div>
       </div>
     );
@@ -203,13 +317,6 @@ function LiveGameBroadcastInner({
       <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-sm border-b border-white/10">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to={backUrl}>
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-            </Link>
-
             <div className="flex items-center gap-2 text-primary">
               <Tv className="h-5 w-5" />
               <span className="font-bold text-sm sm:text-base">ENDZONE LIVE</span>
@@ -261,16 +368,16 @@ function LiveGameBroadcastInner({
         />
 
         {/* Field Visualization */}
-            <FieldVisualization
-              lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
-              firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
-              homeTeam={homeTeam}
-              awayTeam={awayTeam}
-              isHomePossession={gameState?.possession?.isHome ?? true}
-              down={gameState?.downAndDistance?.down ?? 1}
-              distance={gameState?.downAndDistance?.distance ?? 10}
-              quarter={gameState?.clock?.quarter ?? 1}
-            />
+        <FieldVisualization
+          lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
+          firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          isHomePossession={gameState?.possession?.isHome ?? true}
+          down={gameState?.downAndDistance?.down ?? 1}
+          distance={gameState?.downAndDistance?.distance ?? 10}
+          quarter={gameState?.clock?.quarter ?? 1}
+        />
 
         {/* Game Controls */}
         <GameControls
@@ -442,7 +549,8 @@ function LiveGameBroadcastInner({
                     // Add field goal distance and success rate
                     if (option.id === 'field_goal' && gameState?.downAndDistance) {
                       const yardLine = gameState.downAndDistance.lineOfScrimmage;
-                      const distance = 100 - yardLine + 17; // Distance from goal posts
+                      const yardsToEndzone = isHomePossession ? 100 - yardLine : yardLine;
+                      const distance = yardsToEndzone + 17; // Distance to endzone plus holder
                       const successRate = Math.max(0.1, Math.min(0.95, 1 - (distance - 20) * 0.05));
                       const successPercent = Math.round(successRate * 100);
                       enhancedDescription = `${distance} yards • ~${successPercent}% success rate`;
@@ -538,6 +646,22 @@ function LiveGameBroadcastInner({
                     </div>
                   </div>
                 </div>
+
+                {/* Punts and Field Goals */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center p-2 rounded bg-blue-500/10">
+                    <div className="text-sm font-medium">Punts</div>
+                    <div className="text-lg font-bold text-blue-500">
+                      {homeTeamStats?.punts || 0} - {awayTeamStats?.punts || 0}
+                    </div>
+                  </div>
+                  <div className="text-center p-2 rounded bg-orange-500/10">
+                    <div className="text-sm font-medium">Field Goals</div>
+                    <div className="text-lg font-bold text-orange-500">
+                      {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} - {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Continue Button */}
@@ -545,8 +669,19 @@ function LiveGameBroadcastInner({
                 onClick={handleViewStatusComplete}
                 className="w-full"
                 size="lg"
+                disabled={isAdvancing}
               >
-                Continue to Next Week
+                {isAdvancing ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    {advanceMessage}
+                  </span>
+                ) : (
+                  'Continue to Next Week'
+                )}
               </Button>
             </div>
           </div>
