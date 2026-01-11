@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { FranchiseController } from '../controllers/franchiseController';
+import { getAllStadiums, getStadiumById } from '../controllers/franchiseController';
 
 export const stadiumsRouter = Router();
 
@@ -8,13 +8,13 @@ export const stadiumsRouter = Router();
  * @desc    Get all NFL stadiums
  * @access  Public
  */
-stadiumsRouter.get('/', FranchiseController.getAllStadiums);
+stadiumsRouter.get('/', getAllStadiums);
 
 /**
  * @route   GET /api/stadiums/:id
  * @desc    Get a single stadium by ID with team information
  * @access  Public
  */
-stadiumsRouter.get('/:id', FranchiseController.getStadiumById);
+stadiumsRouter.get('/:id', getStadiumById);
 
 export default stadiumsRouter;

@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import * as React from 'react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
-import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
+import { APP_NAME, APP_VERSION, API_BASE_URL } from '@endzone/shared/constants/app';
 import { useAuth } from '@/lib/auth';
 import { useFranchise } from '@/lib/franchise';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ const features = [
 ];
 
 function HomePage() {
+  const navigate = useNavigate();
   const { user, signOut, isLoading, isConfigured } = useAuth();
   const { selectedFranchise, hasSelectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
 
@@ -43,6 +45,32 @@ function HomePage() {
 
   // Only show franchise data when user is authenticated
   const showFranchiseData = isAuthenticated && !isFranchiseLoading && hasSelectedFranchise && selectedFranchise;
+
+  // Auto-redirect to dashboard if franchise is selected and season is active
+  React.useEffect(() => {
+    const checkSeasonAndRedirect = async () => {
+      if (showFranchiseData) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/schedule/season/current`);
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.data?.season) {
+              const season = data.data.season;
+              // If season exists and is active (not upcoming), redirect to dashboard
+              if (season.status !== 'upcoming') {
+                console.log('[HomePage] Active season found, redirecting to dashboard');
+                navigate({ to: '/dashboard' });
+              }
+            }
+          }
+        } catch (error) {
+          console.log('[HomePage] Error checking season:', error);
+        }
+      }
+    };
+
+    checkSeasonAndRedirect();
+  }, [showFranchiseData, navigate]);
 
   return (
     <main className="main-container">

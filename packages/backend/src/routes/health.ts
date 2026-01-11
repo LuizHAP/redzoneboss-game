@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { HealthController } from '../controllers/healthController';
+import { getHealth, getReadiness, getLiveness } from '../controllers/healthController';
 
 export const healthRouter = Router();
 
@@ -8,20 +8,20 @@ export const healthRouter = Router();
  * @desc    Get basic health status
  * @access  Public
  */
-healthRouter.get('/', HealthController.getHealth);
+healthRouter.get('/', getHealth);
 
 /**
  * @route   GET /api/health/ready
  * @desc    Readiness check for Kubernetes/container orchestration
  * @access  Public
  */
-healthRouter.get('/ready', HealthController.getReadiness);
+healthRouter.get('/ready', getReadiness);
 
 /**
  * @route   GET /api/health/live
  * @desc    Liveness check for Kubernetes/container orchestration
  * @access  Public
  */
-healthRouter.get('/live', HealthController.getLiveness);
+healthRouter.get('/live', getLiveness);
 
 export default healthRouter;

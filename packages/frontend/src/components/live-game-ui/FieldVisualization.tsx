@@ -41,18 +41,55 @@ export function FieldVisualization({
   quarter,
   className,
 }: FieldVisualizationProps) {
-  // Determine field orientation based on quarter (teams switch sides each quarter)
-  const isFieldReversed = quarter % 2 === 0; // Even quarters have reversed field orientation
+  // Field visualization logic:
+  // - Endzones are FIXED: HOME always on left, AWAY always on right
+  // - Attack direction changes each quarter (teams switch sides)
+  // - Q1, Q3 (odd): Home attacks right →, Away attacks left ←
+  // - Q2, Q4 (even): Home attacks left ←, Away attacks right →
 
-  // Calculate position percentages
-  // In normal orientation: 0 = home endzone, 100 = away endzone
-  // In reversed orientation: 0 = away endzone, 100 = home endzone
-  const ballPosition = isFieldReversed ? 100 - lineOfScrimmage : lineOfScrimmage;
-  const firstDownPosition = Math.min(100, isFieldReversed ? 100 - firstDownMarker : firstDownMarker);
+  // Teams switch sides on even quarters
+  const isFieldReversed = quarter % 2 === 0;
 
-  // Get team colors (swap if field is reversed)
-  const homeColor = (isFieldReversed ? awayTeam : homeTeam)?.primaryColor ?? '#1a1a2e';
-  const awayColor = (isFieldReversed ? homeTeam : awayTeam)?.primaryColor ?? '#0f3460';
+  // Calculate ball position on visual field
+  // lineOfScrimmage 0-100 = distance from own endzone to opponent's endzone
+  // Need to flip if attacking opposite direction
+  let visualBallPosition: number;
+  let visualFirstDownPosition: number;
+
+  if (isHomePossession) {
+    // Home team has the ball
+    if (isFieldReversed) {
+      // Q2, Q4: Home attacks left (toward own endzone on left)
+      visualBallPosition = 100 - lineOfScrimmage;
+      visualFirstDownPosition = 100 - firstDownMarker;
+    } else {
+      // Q1, Q3: Home attacks right (toward away endzone on right)
+      visualBallPosition = lineOfScrimmage;
+      visualFirstDownPosition = firstDownMarker;
+    }
+  } else {
+    // Away team has the ball
+    if (isFieldReversed) {
+      // Q2, Q4: Away attacks right (toward own endzone on right)
+      visualBallPosition = lineOfScrimmage;
+      visualFirstDownPosition = firstDownMarker;
+    } else {
+      // Q1, Q3: Away attacks left (toward home endzone on left)
+      visualBallPosition = 100 - lineOfScrimmage;
+      visualFirstDownPosition = 100 - firstDownMarker;
+    }
+  }
+
+  const ballPosition = visualBallPosition;
+  const firstDownPosition = Math.min(100, visualFirstDownPosition);
+
+  // Fixed team colors
+  const homeColor = homeTeam?.primaryColor ?? '#1a1a2e';
+  const awayColor = awayTeam?.primaryColor ?? '#0f3460';
+
+  // Determine attack direction for the team with possession
+  const isAttackingRight = (isHomePossession && !isFieldReversed) || (!isHomePossession && isFieldReversed);
+  const offenseColor = isHomePossession ? homeColor : awayColor;
 
   return (
     <div
@@ -64,21 +101,23 @@ export function FieldVisualization({
     >
       {/* Field Container */}
       <div className="relative h-48 sm:h-56 md:h-64 lg:h-72 bg-gradient-to-r from-green-800 via-green-700 to-green-800">
-        {/* End Zones */}
+        {/* End Zones - FIXED positions */}
+        {/* Left endzone = HOME team always */}
         <div
           className="absolute left-0 top-0 bottom-0 w-[10%] flex items-center justify-center"
           style={{ backgroundColor: homeColor }}
         >
           <span className="text-white font-bold text-xs sm:text-sm rotate-[-90deg] whitespace-nowrap opacity-80">
-            {(isFieldReversed ? awayTeam : homeTeam)?.abbreviation ?? 'HOME'}
+            {homeTeam?.abbreviation ?? 'HOME'}
           </span>
         </div>
+        {/* Right endzone = AWAY team always */}
         <div
           className="absolute right-0 top-0 bottom-0 w-[10%] flex items-center justify-center"
           style={{ backgroundColor: awayColor }}
         >
           <span className="text-white font-bold text-xs sm:text-sm rotate-90 whitespace-nowrap opacity-80">
-            {(isFieldReversed ? homeTeam : awayTeam)?.abbreviation ?? 'AWAY'}
+            {awayTeam?.abbreviation ?? 'AWAY'}
           </span>
         </div>
 
@@ -153,28 +192,25 @@ export function FieldVisualization({
               <div
                 className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow-md animate-pulse"
                 style={{
-                  backgroundColor: isHomePossession ? homeColor : awayColor,
+                  backgroundColor: offenseColor,
                 }}
               />
             </div>
           </div>
 
-          {/* Direction Arrow */}
+          {/* Direction Arrow - Points in attack direction */}
           <div
             className="absolute top-1/2 transform -translate-y-1/2 z-15 transition-all duration-500 animate-bounce"
             style={{
               left: `${(ballPosition / 100) * 100}%`,
-              transform: `translateX(${isHomePossession ? '25px' : '-35px'}) translateY(-50%) ${isFieldReversed ? 'scaleX(-1)' : ''}`,
+              transform: `translateX(${isAttackingRight ? '25px' : '-35px'}) translateY(-50%)`,
             }}
           >
             <div
-              className={cn(
-                'text-white/80 text-2xl font-bold drop-shadow-lg',
-                isHomePossession ? (isFieldReversed ? 'rotate-180 scale-x-[-1]' : '') : (isFieldReversed ? '' : 'rotate-180 scale-x-[-1]')
-              )}
-              style={{ color: isHomePossession ? homeColor : awayColor }}
+              className="text-white/80 text-2xl font-bold drop-shadow-lg"
+              style={{ color: offenseColor }}
             >
-              →
+              {isAttackingRight ? '→' : '←'}
             </div>
           </div>
         </div>
@@ -188,11 +224,11 @@ export function FieldVisualization({
             <div
               className="w-3 h-3 rounded-full"
               style={{
-                backgroundColor: isHomePossession ? homeColor : awayColor,
+                backgroundColor: offenseColor,
               }}
             />
             <span className="text-white text-sm font-medium">
-              {isHomePossession ? (isFieldReversed ? awayTeam?.abbreviation : homeTeam?.abbreviation) : (isFieldReversed ? homeTeam?.abbreviation : awayTeam?.abbreviation)}
+              {isHomePossession ? homeTeam?.abbreviation : awayTeam?.abbreviation}
             </span>
           </div>
 
@@ -210,8 +246,11 @@ export function FieldVisualization({
           <span className="text-muted-foreground">Ball at </span>
           <span className="font-bold">
             {ballPosition <= 50
-              ? `OWN ${ballPosition}`
-              : `OPP ${100 - ballPosition}`}
+              ? `${homeTeam?.abbreviation} ${ballPosition}`
+              : `${awayTeam?.abbreviation} ${100 - ballPosition}`}
+          </span>
+          <span className="text-muted-foreground text-xs ml-1">
+            ({isAttackingRight ? 100 - ballPosition : ballPosition} to go)
           </span>
         </div>
       </div>

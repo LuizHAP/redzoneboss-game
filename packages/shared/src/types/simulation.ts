@@ -434,6 +434,9 @@ export interface TeamSimulationStats {
   timeOfPossessionSeconds: number;
   sacksAllowed: number;
   sacksRecorded: number;
+  punts: number;
+  fieldGoalAttempts: number;
+  fieldGoalsMade: number;
 }
 
 // ============================================

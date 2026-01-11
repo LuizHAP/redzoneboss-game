@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { GamesController } from '../controllers/gamesController';
+import { getGameById, getGameDetails } from '../controllers/gamesController';
 
 const router = Router();
 
@@ -9,9 +9,9 @@ const router = Router();
  */
 
 // Get individual game by ID
-router.get('/:gameId', GamesController.getGameById);
+router.get('/:gameId', getGameById);
 
 // Get game with enhanced details (teams, stadium, etc.)
-router.get('/:gameId/details', GamesController.getGameDetails);
+router.get('/:gameId/details', getGameDetails);
 
 export { router as gamesRouter };

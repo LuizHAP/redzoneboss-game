@@ -22,6 +22,21 @@ interface QuickAction {
   variant?: 'default' | 'primary' | 'secondary';
 }
 
+interface Game {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  week: number;
+  status: string;
+}
+
+interface OpponentInfo {
+  id: string;
+  name: string;
+  city: string;
+  abbreviation: string;
+}
+
 interface QuickActionsProps {
   teamPrimaryColor: string;
   teamSecondaryColor: string;
@@ -33,6 +48,9 @@ interface QuickActionsProps {
   onTrade?: () => void;
   onSettings?: () => void;
   onResetSeason?: () => void;
+  nextGame?: Game | null;
+  opponent?: OpponentInfo | null;
+  isHome?: boolean;
 }
 
 export function QuickActions({
@@ -45,13 +63,25 @@ export function QuickActions({
   onTrade,
   onSettings,
   onResetSeason,
+  nextGame,
+  opponent,
+  isHome,
 }: QuickActionsProps) {
+  // Build game description
+  const getGameDescription = () => {
+    if (!nextGame || !opponent) {
+      return 'No game available';
+    }
+    const location = isHome ? 'vs' : '@';
+    return `Week ${nextGame.week}: ${location} ${opponent.abbreviation}`;
+  };
+
   // Define quick actions
   const primaryActions: QuickAction[] = [
     {
       id: 'play-game',
       label: 'Play Game',
-      description: 'Start the next game',
+      description: nextGame && opponent ? getGameDescription() : 'Start the next game',
       icon: <Play className="h-6 w-6" />,
       onClick: onPlayGame,
       disabled: !onPlayGame,
