@@ -16,6 +16,8 @@ import { ScoreDisplay } from './ScoreDisplay';
 import { PlayByPlayCommentary } from './PlayByPlayCommentary';
 import { PlayerStatsPanel } from './PlayerStatsPanel';
 import { TacticalPrompts, GameControls } from './TacticalPrompts';
+import { CoinTossModal } from './CoinTossModal';
+import { KickoffModal } from './KickoffModal';
 
 interface LiveGameBroadcastProps {
   /** Game ID */
@@ -57,8 +59,13 @@ function LiveGameBroadcastInner({
     tacticalPrompt,
     speed,
     error,
+    ceremonyPhase,
+    coinTossResult,
+    kickoffResult,
     initializeGame,
     startGame,
+    proceedToKickoff,
+    proceedToGamePlay,
     pauseGame,
     resumeGame,
     playNextPlay,
@@ -687,6 +694,24 @@ function LiveGameBroadcastInner({
           </div>
         </div>
       )}
+
+      {/* Coin Toss Modal */}
+      <CoinTossModal
+        isOpen={ceremonyPhase === 'coin_toss'}
+        homeTeam={homeTeam}
+        awayTeam={awayTeam}
+        result={coinTossResult}
+        onContinue={proceedToKickoff}
+      />
+
+      {/* Kickoff Modal */}
+      <KickoffModal
+        isOpen={ceremonyPhase === 'kickoff_result'}
+        homeTeam={homeTeam}
+        awayTeam={awayTeam}
+        result={kickoffResult}
+        onContinue={proceedToGamePlay}
+      />
     </div>
   );
 }

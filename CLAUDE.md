@@ -1,0 +1,113 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## IMPORTANT: Code Style Requirements
+
+**Before writing ANY code, read `STYLE_GUIDE.md` in the root directory.**
+
+Key rules that MUST be followed:
+
+1. **FOLDER STRUCTURE** - Each component in its own folder: `ComponentName/index.tsx`
+2. **NO BARREL RE-EXPORTS** - Never create `index.ts` that re-exports multiple modules
+3. **FILE SIZE LIMITS** - Components max 200 lines, services max 150 lines
+4. **SOLID PRINCIPLES** - Single responsibility per file/function
+5. **TYPES SEPARATE** - Types in `ComponentName/types.ts`
+6. **SUB-COMPONENTS** - In `ComponentName/components/SubName/index.tsx`
+
+Example structure:
+```
+ComponentName/
+├── index.tsx           # Main component
+├── types.ts            # Types
+├── index.test.tsx      # Tests
+└── components/
+    └── SubComponent/
+        └── index.tsx
+```
+
+## Project Overview
+
+Endzone Simulator is an NFL football manager simulation game built as an Electron desktop app. Players can manage a franchise, call plays in real-time games, and compete through seasons.
+
+## Tech Stack
+
+- **Frontend**: React 18 + Vite + TanStack Router + Tailwind CSS + Radix UI
+- **Backend**: Express.js + Drizzle ORM + SQLite (better-sqlite3)
+- **Desktop**: Electron with cross-platform builds (Mac, Windows, Linux)
+- **Shared**: Zod schemas and TypeScript types shared between frontend/backend
+- **Auth**: Supabase
+
+## Common Commands
+
+```bash
+# Development
+npm run dev              # Run frontend + backend concurrently
+npm run dev:frontend     # Frontend only (Vite on :5173)
+npm run dev:backend      # Backend only (Express on :3001)
+npm run dev:desktop      # Run as Electron app
+
+# Testing
+npm run test             # Run all workspace tests (Vitest)
+npm run test:backend     # Backend tests only
+npm run test:frontend    # Frontend tests only
+npm run test:e2e         # Playwright E2E tests
+
+# Run specific test file
+npm run test --workspace=@endzone/backend -- path/to/test.ts
+
+# Database (Drizzle + SQLite)
+npm run db:migrate       # Apply migrations
+npm run db:generate      # Generate migration from schema changes
+npm run db:seed          # Seed database with initial data
+npm run db:seed:fresh    # Clear and reseed
+npm run db:studio        # Open Drizzle Studio
+
+# Build
+npm run build            # Build all workspaces
+npm run typecheck        # Type check all workspaces
+npm run lint             # Lint all workspaces
+```
+
+## Architecture
+
+### Monorepo Structure (npm workspaces)
+
+- `packages/frontend` (@endzone/frontend) - React UI and Electron shell
+- `packages/backend` (@endzone/backend) - REST API and simulation engine
+- `packages/shared` (@endzone/shared) - Shared types, schemas, constants
+
+### Simulation Engine (`packages/backend/src/simulation/`)
+
+The core game logic is a decoupled, testable simulation engine:
+
+- **GameState** - Immutable game state (quarter, clock, score, down/distance, possession)
+- **PlayGenerator** - Generates play outcomes based on player attributes and play calls
+- **MatchEngine** - Orchestrates play-by-play game flow
+- **StatsTracker** - Accumulates player and team statistics
+- **RandomGenerator** - Seeded RNG for deterministic replay
+- **SimulationService** - High-level API: `simulateGame()`, `simulateWeek()`
+
+The engine uses factory functions (preferred) with class-based APIs for backward compatibility.
+
+### Frontend State Management
+
+- **FranchiseContext** (`lib/franchise.tsx`) - Selected team persistence per user
+- **GamePlayContext** (`lib/gamePlay.tsx`) - Real-time game state, play events, tactical decisions
+- **AuthContext** (`lib/auth.tsx`) - Supabase authentication
+- **OnboardingContext** (`lib/onboarding.tsx`) - Tutorial and new user flow
+
+### Database Schema (`packages/backend/src/db/schema/`)
+
+Drizzle schemas: users, teams, players, playerStats, games, seasons, stadiums, gameSettings
+
+### TanStack Router
+
+File-based routing in `packages/frontend/src/routes/`. Route tree auto-generated to `routeTree.gen.ts`.
+
+## Key Patterns
+
+- Player attributes are position-specific (QBAttributes, RBAttributes, etc.) with 1-100 ratings
+- Play calls are typed: `OffensivePlayCall` and `DefensivePlayCall`
+- Game phases: `pregame`, `playing`, `halftime`, `final`
+- Simulation speeds: `instant`, `fast`, `normal`, `detailed`

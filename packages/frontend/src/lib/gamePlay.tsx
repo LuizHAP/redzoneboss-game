@@ -23,6 +23,11 @@ import type {
   DefensivePlayCall,
   GamePhase,
 } from '@endzone/shared/types/simulation';
+import type {
+  CoinTossResult,
+  KickoffResult,
+  CeremonyPhase,
+} from '@endzone/shared/types/ceremony';
 
 /**
  * Simulation speed settings
@@ -94,6 +99,12 @@ export interface GamePlayState {
   error: string | null;
   /** Last play outcome */
   lastPlayOutcome: PlayOutcome | null;
+  /** Current ceremony phase */
+  ceremonyPhase: CeremonyPhase;
+  /** Coin toss result */
+  coinTossResult: CoinTossResult | null;
+  /** Kickoff result */
+  kickoffResult: KickoffResult | null;
 }
 
 /**
@@ -102,8 +113,12 @@ export interface GamePlayState {
 export interface GamePlayContextValue extends GamePlayState {
   /** Initialize a new game */
   initializeGame: (gameId: string, homeTeam: TeamInfo, awayTeam: TeamInfo, userTeamId: string | null) => Promise<void>;
-  /** Start the game simulation */
+  /** Start the game simulation (triggers coin toss) */
   startGame: () => void;
+  /** Proceed from coin toss to kickoff */
+  proceedToKickoff: () => void;
+  /** Proceed from kickoff result to game play */
+  proceedToGamePlay: () => void;
   /** Pause the game */
   pauseGame: () => void;
   /** Resume the game */
@@ -141,6 +156,9 @@ const initialState: GamePlayState = {
   isLoading: false,
   error: null,
   lastPlayOutcome: null,
+  ceremonyPhase: 'none',
+  coinTossResult: null,
+  kickoffResult: null,
 };
 
 /**
@@ -148,15 +166,17 @@ const initialState: GamePlayState = {
  */
 const defaultGamePlayContext: GamePlayContextValue = {
   ...initialState,
-  initializeGame: async () => {},
-  startGame: () => {},
-  pauseGame: () => {},
-  resumeGame: () => {},
-  playNextPlay: () => {},
-  setSimulationSpeed: () => {},
-  submitDecision: () => {},
-  resetGame: () => {},
-  simulateInstantly: async () => {},
+  initializeGame: async () => { },
+  startGame: () => { },
+  proceedToKickoff: () => { },
+  proceedToGamePlay: () => { },
+  pauseGame: () => { },
+  resumeGame: () => { },
+  playNextPlay: () => { },
+  setSimulationSpeed: () => { },
+  submitDecision: () => { },
+  resetGame: () => { },
+  simulateInstantly: async () => { },
 };
 
 /**
@@ -189,10 +209,26 @@ function generateMockPlay(
     const kickingTeamId = isPossessionHome ? awayTeamId : homeTeamId; // Possession team receives, so other team kicks
     const receivingTeamId = isPossessionHome ? homeTeamId : awayTeamId;
 
-    // Kickoff from 25-yard line (modern NFL rule)
+    // Kickoff from 35-yard line (NFL standard)
     const kickDistance = 55 + Math.floor(Math.random() * 20); // 55-75 yards
-    const returnYards = Math.floor(Math.random() * 30); // 0-30 yard return
-    const startingYardLine = Math.max(25, 100 - kickDistance + returnYards);
+
+    // Ball caught at: 100 - 35 (kickoff) - kickDistance = 65 - kickDistance
+    const ballCaughtAt = 65 - kickDistance;
+
+    // Touchback probability based on where ball lands
+    let isTouchback = false;
+    if (ballCaughtAt < -5) {
+      isTouchback = Math.random() < 0.90; // 90% touchback on very deep kicks
+    } else if (ballCaughtAt <= 0) {
+      isTouchback = Math.random() < 0.65; // 65% touchback in end zone
+    } else if (ballCaughtAt < 5) {
+      isTouchback = Math.random() < 0.20; // 20% can still take touchback near goal line
+    }
+
+    // Return yards (15-40 yards on good returns)
+    const returnYards = isTouchback ? 0 : 15 + Math.floor(Math.random() * 25);
+    const catchPoint = Math.max(0, ballCaughtAt);
+    const startingYardLine = isTouchback ? 25 : Math.min(50, catchPoint + returnYards);
 
     const event: SimulationEvent = {
       timestamp: Date.now(),
@@ -200,24 +236,29 @@ function generateMockPlay(
       quarter: gameState.clock.quarter,
       time: formatTime(gameState.clock.timeRemaining),
       eventType: 'play',
-      description: `${kickingTeamId} kicks off from the 25-yard line ${kickDistance} yards. ${receivingTeamId} returns for ${returnYards} yards to the ${startingYardLine} yard line.`,
+      description: isTouchback
+        ? `${kickingTeamId} kicks off ${kickDistance} yards into the end zone. Touchback. ${receivingTeamId} starts at the 25-yard line.`
+        : `${kickingTeamId} kicks off ${kickDistance} yards. ${receivingTeamId} returns for ${returnYards} yards to the ${startingYardLine}-yard line.`,
       details: {
         playType: 'kickoff',
         kickDistance,
         returnYards,
         startingYardLine,
-        kickoffYardLine: 25, // Explicitly mark 25-yard kickoff
+        kickoffYardLine: 35, // NFL standard kickoff from 35-yard line
+        isTouchback,
       },
     };
 
     const outcome: PlayOutcome = {
       playType: 'kickoff',
-      result: 'return',
+      result: isTouchback ? 'touchback' : 'return',
       yardsGained: kickDistance,
       isFirstDown: false,
       isTurnover: false,
       isScoring: false,
-      description: `Kickoff: ${kickDistance} yards from 25, return: ${returnYards} yards`,
+      description: isTouchback
+        ? `Kickoff: ${kickDistance} yards, touchback`
+        : `Kickoff: ${kickDistance} yards, return: ${returnYards} yards to the ${startingYardLine}`,
       timeElapsed: 10,
     };
 
@@ -449,14 +490,14 @@ function generateMockPlay(
     isKickoff = true;
     newPossession = gameState.possession
       ? {
-          ...gameState.possession,
-          teamId: isPossessionHome ? awayTeamId : homeTeamId, // Other team kicks off
-          isHome: !isPossessionHome,
-          driveNumber: gameState.possession.driveNumber + 1,
-          drivePlays: 0,
-          driveYards: 0,
-          driveStartYardLine: 25,
-        }
+        ...gameState.possession,
+        teamId: isPossessionHome ? awayTeamId : homeTeamId, // Other team kicks off
+        isHome: !isPossessionHome,
+        driveNumber: gameState.possession.driveNumber + 1,
+        drivePlays: 0,
+        driveYards: 0,
+        driveStartYardLine: 25,
+      }
       : null;
   } else if (currentDown === 4 && !isFirstDown) {
     // Turnover on downs - other team gets ball at current position
@@ -465,14 +506,14 @@ function generateMockPlay(
     turnoverLOS = Math.min(95, Math.max(5, 100 - newLOS));
     newPossession = gameState.possession
       ? {
-          ...gameState.possession,
-          teamId: isPossessionHome ? awayTeamId : homeTeamId,
-          isHome: !isPossessionHome,
-          driveNumber: gameState.possession.driveNumber + 1,
-          drivePlays: 0,
-          driveYards: 0,
-          driveStartYardLine: turnoverLOS,
-        }
+        ...gameState.possession,
+        teamId: isPossessionHome ? awayTeamId : homeTeamId,
+        isHome: !isPossessionHome,
+        driveNumber: gameState.possession.driveNumber + 1,
+        drivePlays: 0,
+        driveYards: 0,
+        driveStartYardLine: turnoverLOS,
+      }
       : null;
 
     // Reset down and distance for turnover
@@ -579,11 +620,23 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       try {
         // Perform coin toss
         const homeWinsToss = Math.random() < 0.5;
-        const homeReceivesFirst = homeWinsToss ? Math.random() < 0.5 : Math.random() >= 0.5;
+        // Winner typically chooses to receive (80% of the time in NFL)
+        const winnerReceives = Math.random() < 0.8;
+        const homeReceivesFirst = homeWinsToss ? winnerReceives : !winnerReceives;
 
         // Determine initial possession and receiving team
         const initialPossessionTeamId = homeReceivesFirst ? homeTeam.id : awayTeam.id;
-        const receivingTeamId = homeReceivesFirst ? awayTeam.id : homeTeam.id;
+        const receivingTeamId = homeReceivesFirst ? homeTeam.id : awayTeam.id;
+        const kickingTeamId = homeReceivesFirst ? awayTeam.id : homeTeam.id;
+
+        // Create coin toss result
+        const coinTossResult: CoinTossResult = {
+          winningTeamId: homeWinsToss ? homeTeam.id : awayTeam.id,
+          homeWins: homeWinsToss,
+          decision: (homeWinsToss ? winnerReceives : !winnerReceives) ? 'receive' : 'defer',
+          receivingTeamId,
+          kickingTeamId,
+        };
 
         // Create initial game state
         const initialGameState: SimulationGameState = {
@@ -669,6 +722,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           userTeamId,
           homeTeamStats: initialHomeStats,
           awayTeamStats: initialAwayStats,
+          coinTossResult,
           isLoading: false,
         });
 
@@ -676,6 +730,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         console.log('[GamePlay] Game initialized successfully', {
           gameId,
           phase: initialGameState.phase,
+          coinTossResult,
           isLoading: false
         });
       } catch (error) {
@@ -795,14 +850,14 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           // Change possession and reset down/distance
           const newPossession = prev.gameState.possession
             ? {
-                ...prev.gameState.possession,
-                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
-                isHome: !isPossessionHome,
-                driveNumber: prev.gameState.possession.driveNumber + 1,
-                drivePlays: 0,
-                driveYards: 0,
-                driveStartYardLine: 25,
-              }
+              ...prev.gameState.possession,
+              teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
+              isHome: !isPossessionHome,
+              driveNumber: prev.gameState.possession.driveNumber + 1,
+              drivePlays: 0,
+              driveYards: 0,
+              driveStartYardLine: 25,
+            }
             : null;
 
           const autoFGState: SimulationGameState = {
@@ -826,17 +881,17 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           // Update stats for field goal
           const updatedHomeStats = isPossessionHome
             ? {
-                ...prev.homeTeamStats!,
-                fieldGoalAttempts: prev.homeTeamStats!.fieldGoalAttempts + 1,
-                fieldGoalsMade: prev.homeTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
-              }
+              ...prev.homeTeamStats!,
+              fieldGoalAttempts: prev.homeTeamStats!.fieldGoalAttempts + 1,
+              fieldGoalsMade: prev.homeTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
+            }
             : prev.homeTeamStats;
           const updatedAwayStats = !isPossessionHome
             ? {
-                ...prev.awayTeamStats!,
-                fieldGoalAttempts: prev.awayTeamStats!.fieldGoalAttempts + 1,
-                fieldGoalsMade: prev.awayTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
-              }
+              ...prev.awayTeamStats!,
+              fieldGoalAttempts: prev.awayTeamStats!.fieldGoalAttempts + 1,
+              fieldGoalsMade: prev.awayTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
+            }
             : prev.awayTeamStats;
 
           return {
@@ -887,14 +942,14 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           // Change possession and reset down/distance
           const newPossession = prev.gameState.possession
             ? {
-                ...prev.gameState.possession,
-                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
-                isHome: !isPossessionHome,
-                driveNumber: prev.gameState.possession.driveNumber + 1,
-                drivePlays: 0,
-                driveYards: 0,
-                driveStartYardLine: 25,
-              }
+              ...prev.gameState.possession,
+              teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
+              isHome: !isPossessionHome,
+              driveNumber: prev.gameState.possession.driveNumber + 1,
+              drivePlays: 0,
+              driveYards: 0,
+              driveStartYardLine: 25,
+            }
             : null;
 
           const autoPuntState: SimulationGameState = {
@@ -1036,21 +1091,138 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   }, []);
 
   /**
-   * Start the game simulation
+   * Start the game simulation (shows coin toss modal first)
    */
   const startGame = useCallback(() => {
-    console.log('[GamePlay] startGame called');
+    console.log('[GamePlay] startGame called - showing coin toss');
     setState((prev) => {
       if (!prev.gameState) {
         console.error('[GamePlay] Cannot start game - gameState is null');
         return prev;
       }
 
-      console.log('[GamePlay] Starting game simulation', {
-        phase: prev.gameState.phase,
-        speed: prev.speed,
-        isLoading: prev.isLoading
-      });
+      // Show the coin toss modal
+      return {
+        ...prev,
+        ceremonyPhase: 'coin_toss',
+      };
+    });
+  }, []);
+
+  /**
+   * Proceed from coin toss to kickoff
+   */
+  const proceedToKickoff = useCallback(() => {
+    console.log('[GamePlay] proceedToKickoff called');
+    setState((prev) => {
+      if (!prev.gameState || !prev.homeTeam || !prev.awayTeam || !prev.coinTossResult) {
+        return prev;
+      }
+
+      // Generate kickoff result - NFL realistic simulation
+      // Kickoff from 35-yard line, ball travels 55-75 yards
+      const kickDistance = 55 + Math.floor(Math.random() * 20); // 55-75 yards
+
+      // Ball caught at: 100 - 35 (kickoff) - kickDistance = 65 - kickDistance
+      // For 55 yard kick: lands at 10 yard line
+      // For 65 yard kick: lands at 0 yard line (end zone)
+      // For 75 yard kick: lands at -10 (deep in end zone)
+      const ballCaughtAt = 65 - kickDistance;
+
+      // Touchback probability based on where ball lands
+      let isTouchback = false;
+      if (ballCaughtAt < -5) {
+        isTouchback = Math.random() < 0.90; // 90% touchback on very deep kicks
+      } else if (ballCaughtAt <= 0) {
+        isTouchback = Math.random() < 0.65; // 65% touchback in end zone
+      } else if (ballCaughtAt < 5) {
+        isTouchback = Math.random() < 0.20; // 20% can still take touchback near goal line
+      }
+
+      // Return yards (15-40 yards on good returns, average ~22 in NFL)
+      const returnYards = isTouchback ? 0 : 15 + Math.floor(Math.random() * 25); // 15-40 yard return
+
+      // Starting position after return
+      const catchPoint = Math.max(0, ballCaughtAt);
+      const startingYardLine = isTouchback ? 25 : Math.min(50, catchPoint + returnYards);
+
+      const kickoffResult: KickoffResult = {
+        kickingTeamId: prev.coinTossResult.kickingTeamId,
+        receivingTeamId: prev.coinTossResult.receivingTeamId,
+        kickDistance,
+        ballCaughtAt,
+        returnYards,
+        startingYardLine,
+        isTouchback,
+      };
+
+      // Create kickoff event
+      const kickingTeam = prev.coinTossResult.kickingTeamId === prev.homeTeam.id ? prev.homeTeam : prev.awayTeam;
+      const receivingTeam = prev.coinTossResult.receivingTeamId === prev.homeTeam.id ? prev.homeTeam : prev.awayTeam;
+
+      const kickoffEvent: SimulationEvent = {
+        timestamp: Date.now(),
+        gameId: prev.gameState.gameId,
+        quarter: 1,
+        time: '15:00',
+        eventType: 'play',
+        description: isTouchback
+          ? `${kickingTeam.abbreviation} kicks off ${kickDistance} yards into the end zone. Touchback. ${receivingTeam.abbreviation} will start at the 25 yard line.`
+          : `${kickingTeam.abbreviation} kicks off ${kickDistance} yards. ${receivingTeam.abbreviation} returns for ${returnYards} yards to the ${startingYardLine} yard line.`,
+        details: {
+          playType: 'kickoff',
+          kickDistance,
+          returnYards,
+          startingYardLine,
+          isTouchback,
+        },
+      };
+
+      // Update game state with kickoff result
+      const isReceivingHome = prev.coinTossResult.receivingTeamId === prev.homeTeam.id;
+      const updatedGameState: SimulationGameState = {
+        ...prev.gameState,
+        isKickoff: false,
+        possession: {
+          teamId: prev.coinTossResult.receivingTeamId,
+          isHome: isReceivingHome,
+          driveNumber: 1,
+          drivePlays: 0,
+          driveYards: 0,
+          driveStartTime: 900,
+          driveStartYardLine: startingYardLine,
+        },
+        downAndDistance: {
+          down: 1,
+          distance: 10,
+          lineOfScrimmage: startingYardLine,
+          firstDownMarker: Math.min(100, startingYardLine + 10),
+        },
+        clock: {
+          ...prev.gameState.clock,
+          timeRemaining: 890, // 10 seconds elapsed for kickoff
+        },
+      };
+
+      return {
+        ...prev,
+        ceremonyPhase: 'kickoff_result',
+        kickoffResult,
+        gameState: updatedGameState,
+        plays: [kickoffEvent],
+      };
+    });
+  }, []);
+
+  /**
+   * Proceed from kickoff result to game play
+   */
+  const proceedToGamePlay = useCallback(() => {
+    console.log('[GamePlay] proceedToGamePlay called - starting actual game');
+    setState((prev) => {
+      if (!prev.gameState) {
+        return prev;
+      }
 
       const delay = getPlayDelay(prev.speed);
 
@@ -1060,6 +1232,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
       return {
         ...prev,
+        ceremonyPhase: 'none',
         isPlaying: true,
         isPaused: false,
         gameState: {
@@ -1147,22 +1320,22 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           let event: SimulationEvent;
           let outcome: PlayOutcome;
 
-        if (optionId === 'field_goal') {
-          // Simple field goal simulation
-          const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
-          const distance = (isPossessionHome ? 100 - yardLine : yardLine) + 17; // Distance to opponent's endzone plus holder distance
-          const isGood = Math.random() < 0.7; // 70% success rate
-          const currentQuarterIndex = Math.min(gameState.clock.quarter - 1, 4); // 0-based, max 4 (OT)
+          if (optionId === 'field_goal') {
+            // Simple field goal simulation
+            const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
+            const distance = (isPossessionHome ? 100 - yardLine : yardLine) + 17; // Distance to opponent's endzone plus holder distance
+            const isGood = Math.random() < 0.7; // 70% success rate
+            const currentQuarterIndex = Math.min(gameState.clock.quarter - 1, 4); // 0-based, max 4 (OT)
 
-          if (isGood) {
-            // Field goal good - 3 points
-            if (isPossessionHome) {
-              newScore.home += 3;
-              newScore.homeByQuarter[currentQuarterIndex] += 3;
-            } else {
-              newScore.away += 3;
-              newScore.awayByQuarter[currentQuarterIndex] += 3;
-            }
+            if (isGood) {
+              // Field goal good - 3 points
+              if (isPossessionHome) {
+                newScore.home += 3;
+                newScore.homeByQuarter[currentQuarterIndex] += 3;
+              } else {
+                newScore.away += 3;
+                newScore.awayByQuarter[currentQuarterIndex] += 3;
+              }
 
               event = {
                 timestamp: Date.now(),
@@ -1252,14 +1425,14 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           // Change possession and reset down/distance
           const newPossession = gameState.possession
             ? {
-                ...gameState.possession,
-                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
-                isHome: !isPossessionHome,
-                driveNumber: gameState.possession.driveNumber + 1,
-                drivePlays: 0,
-                driveYards: 0,
-                driveStartYardLine: 25,
-              }
+              ...gameState.possession,
+              teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
+              isHome: !isPossessionHome,
+              driveNumber: gameState.possession.driveNumber + 1,
+              drivePlays: 0,
+              driveYards: 0,
+              driveStartYardLine: 25,
+            }
             : null;
 
           const newState: SimulationGameState = {
@@ -1368,9 +1541,9 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       isPlaying: false,
       gameState: prev.gameState
         ? {
-            ...prev.gameState,
-            phase: 'game_over' as GamePhase,
-          }
+          ...prev.gameState,
+          phase: 'game_over' as GamePhase,
+        }
         : null,
     }));
   }, [executePlay]);
@@ -1379,6 +1552,8 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     ...state,
     initializeGame,
     startGame,
+    proceedToKickoff,
+    proceedToGamePlay,
     pauseGame,
     resumeGame,
     playNextPlay,
