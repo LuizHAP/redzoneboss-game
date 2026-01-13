@@ -6,18 +6,18 @@
  */
 
 import * as React from 'react';
-import { Tv, Volume2, VolumeX, Maximize2, BarChart3, AlertCircle } from 'lucide-react';
+import { Tv, Volume2, VolumeX, Maximize2, BarChart3 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/Button';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
 import { FieldVisualization } from './FieldVisualization';
 import { ScoreDisplay } from './ScoreDisplay';
-import { PlayByPlayCommentary } from './PlayByPlayCommentary';
-import { PlayerStatsPanel } from './PlayerStatsPanel';
-import { TacticalPrompts, GameControls } from './TacticalPrompts';
+import { GameControls } from './TacticalPrompts';
 import { CoinTossModal } from './CoinTossModal';
 import { KickoffModal } from './KickoffModal';
+import { WeekScoreboard } from './WeekScoreboard';
+import { PauseModal } from './PauseModal';
 
 interface LiveGameBroadcastProps {
   /** Game ID */
@@ -42,7 +42,7 @@ function LiveGameBroadcastInner({
   homeTeam,
   awayTeam,
   userTeamId,
-  backUrl = '/schedule',
+  backUrl: _backUrl = '/schedule',
   className,
 }: LiveGameBroadcastProps) {
   const navigate = useNavigate();
@@ -62,6 +62,8 @@ function LiveGameBroadcastInner({
     ceremonyPhase,
     coinTossResult,
     kickoffResult,
+    backgroundGames,
+    currentWeek,
     initializeGame,
     startGame,
     proceedToKickoff,
@@ -80,11 +82,26 @@ function LiveGameBroadcastInner({
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
   const [isAdvancing, setIsAdvancing] = React.useState(false);
   const [advanceMessage, setAdvanceMessage] = React.useState('');
+  const [showPauseModal, setShowPauseModal] = React.useState(false);
+  const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
 
   // Initialize game on mount
   React.useEffect(() => {
     initializeGame(gameId, homeTeam, awayTeam, userTeamId);
   }, [gameId, homeTeam, awayTeam, userTeamId, initializeGame]);
+
+  // Auto-start coin toss after game is initialized
+  React.useEffect(() => {
+    if (!isLoading && gameState && ceremonyPhase === 'coin_toss' && !isPlaying) {
+      // Small delay to let UI render
+      const timer = setTimeout(() => {
+        console.log('[LiveGameBroadcast] Coin toss ready - modal will show automatically');
+        // Coin toss modal will appear automatically via ceremonyPhase state
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [isLoading, gameState, ceremonyPhase, isPlaying]);
 
   // Detect when game is over and show status modal
   React.useEffect(() => {
@@ -239,9 +256,59 @@ function LiveGameBroadcastInner({
     }
   }, []);
 
+  // Wait for current play to finish before showing pause modal
+  React.useEffect(() => {
+    if (pendingPauseModal && isPaused && !isLoading) {
+      // Safe to show modal now - game is paused and no play executing
+      setShowPauseModal(true);
+      setPendingPauseModal(false);
+    }
+  }, [pendingPauseModal, isPaused, isLoading]);
+
+  // Auto-open pause modal when tactical decision is needed
+  React.useEffect(() => {
+    if (isAwaitingDecision && !showPauseModal && !pendingPauseModal) {
+      // Tactical decision needed - request to open pause modal
+      setPendingPauseModal(true);
+
+      // Game should already be paused when awaiting decision
+      // But ensure it's paused
+      if (isPlaying && !isPaused) {
+        pauseGame();
+      }
+    }
+  }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame]);
+
   // Keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // ESC key - Toggle pause modal
+      if (e.key === 'Escape') {
+        e.preventDefault();
+
+        if (showPauseModal) {
+          // Close modal
+          setShowPauseModal(false);
+          setPendingPauseModal(false);
+        } else {
+          // Request to open modal
+          setPendingPauseModal(true);
+
+          // Pause the game if it's playing
+          if (isPlaying && !isPaused) {
+            pauseGame();
+          } else if (isPaused) {
+            // Already paused, show modal immediately
+            setShowPauseModal(true);
+            setPendingPauseModal(false);
+          }
+        }
+        return;
+      }
+
+      // Don't handle other keys if modal is open
+      if (showPauseModal) return;
+
       // Quick select for tactical prompts
       if (isAwaitingDecision && tacticalPrompt) {
         const num = Number.parseInt(e.key);
@@ -283,6 +350,7 @@ function LiveGameBroadcastInner({
     isPaused,
     isAwaitingDecision,
     tacticalPrompt,
+    showPauseModal,
     startGame,
     pauseGame,
     resumeGame,
@@ -374,17 +442,35 @@ function LiveGameBroadcastInner({
           isHomePossession={isHomePossession}
         />
 
-        {/* Field Visualization */}
-        <FieldVisualization
-          lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
-          firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
-          homeTeam={homeTeam}
-          awayTeam={awayTeam}
-          isHomePossession={gameState?.possession?.isHome ?? true}
-          down={gameState?.downAndDistance?.down ?? 1}
-          distance={gameState?.downAndDistance?.distance ?? 10}
-          quarter={gameState?.clock?.quarter ?? 1}
-        />
+        {/* Field Visualization - Only show after coin toss */}
+        {ceremonyPhase === 'none' && (
+          <FieldVisualization
+            lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
+            firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
+            homeTeam={homeTeam}
+            awayTeam={awayTeam}
+            isHomePossession={gameState?.possession?.isHome ?? true}
+            down={gameState?.downAndDistance?.down ?? 1}
+            distance={gameState?.downAndDistance?.distance ?? 10}
+            quarter={gameState?.clock?.quarter ?? 1}
+          />
+        )}
+
+        {/* Pre-game placeholder */}
+        {ceremonyPhase !== 'none' && (
+          <div className="relative w-full rounded-lg overflow-hidden border border-white/10 bg-gradient-to-r from-green-800 via-green-700 to-green-800">
+            <div className="h-48 sm:h-56 md:h-64 lg:h-72 flex items-center justify-center">
+              <div className="text-center text-white/60">
+                <div className="text-4xl mb-2">🏈</div>
+                <p className="text-lg font-bold">Game Starting Soon</p>
+                <p className="text-sm">
+                  {ceremonyPhase === 'coin_toss' && 'Coin Toss in Progress...'}
+                  {(ceremonyPhase === 'kickoff_pending' || ceremonyPhase === 'kickoff_result') && 'Preparing for Kickoff...'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Game Controls */}
         <GameControls
@@ -393,6 +479,7 @@ function LiveGameBroadcastInner({
           isLoading={isLoading}
           speed={speed}
           phase={gameState?.phase ?? 'pre_game'}
+          ceremonyPhase={ceremonyPhase}
           onStart={startGame}
           onPause={pauseGame}
           onResume={resumeGame}
@@ -401,39 +488,33 @@ function LiveGameBroadcastInner({
           onSimulateInstantly={simulateInstantly}
         />
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-          {/* Play-by-Play (Left/Main) */}
-          <div className="lg:col-span-2 order-2 lg:order-1">
-            <PlayByPlayCommentary plays={plays} className="h-[400px] lg:h-[500px]" />
+        {/* Week Scoreboard - Full Width */}
+        {backgroundGames.length > 0 ? (
+          <WeekScoreboard
+            games={backgroundGames.map(game => ({
+              ...game,
+              isUserGame: game.id === gameId,
+            }))}
+            currentWeek={currentWeek}
+          />
+        ) : (
+          <div className="text-center text-sm text-muted-foreground py-4">
+            {isLoading ? 'Loading other games...' : 'No other games this week'}
           </div>
+        )}
 
-          {/* Right Sidebar */}
-          <div className="space-y-4 sm:space-y-6 order-1 lg:order-2">
-            {/* Tactical Prompts - Hidden during decisions */}
-            {!isAwaitingDecision && (
-              <TacticalPrompts
-                prompt={null}
-                isAwaitingDecision={false}
-                onDecision={submitDecision}
-                currentTeam={currentTeam}
-              />
-            )}
-
-            {/* Player Stats */}
-            <PlayerStatsPanel
-              homeTeam={homeTeam}
-              awayTeam={awayTeam}
-              homeTeamStats={homeTeamStats}
-              awayTeamStats={awayTeamStats}
-              playerStats={playerStats}
-              className={isAwaitingDecision ? 'hidden lg:block' : ''}
-            />
-          </div>
+        {/* Info Banner */}
+        <div className="text-center p-6 border border-primary/20 rounded-lg bg-gradient-to-r from-primary/5 to-accent/5">
+          <p className="text-muted-foreground">
+            Press <kbd className="px-2 py-1 bg-black/40 rounded text-primary font-mono">ESC</kbd> to view detailed stats, play-by-play, and make tactical decisions
+          </p>
         </div>
 
         {/* Keyboard Shortcuts Help */}
         <div className="text-center text-xs text-muted-foreground space-x-4 py-4 hidden sm:block">
+          <span>
+            <kbd className="px-1.5 py-0.5 bg-black/40 rounded font-mono">ESC</kbd> Details
+          </span>
           <span>
             <kbd className="px-1.5 py-0.5 bg-black/40 rounded font-mono">Space</kbd> Play/Pause
           </span>
@@ -449,143 +530,37 @@ function LiveGameBroadcastInner({
         </div>
       </main>
 
-      {/* Tactical Decision Modal */}
-      {isAwaitingDecision && tacticalPrompt && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-background rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-primary/20">
-            <div className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-full bg-primary/20">
-                  <AlertCircle className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold">Tactical Decision</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {currentTeam ? `${currentTeam.city} ${currentTeam.name}` : 'Your team'}
-                  </p>
-                </div>
-              </div>
+      {/* Pause Modal */}
+      <PauseModal
+        isOpen={showPauseModal}
+        onClose={() => setShowPauseModal(false)}
+        onResume={() => {
+          setShowPauseModal(false);
+          if (isPaused) resumeGame();
+        }}
+        plays={plays}
+        homeTeam={homeTeam}
+        awayTeam={awayTeam}
+        homeTeamStats={homeTeamStats}
+        awayTeamStats={awayTeamStats}
+        playerStats={playerStats}
+        isAwaitingDecision={isAwaitingDecision}
+        tacticalPrompt={tacticalPrompt}
+        currentTeam={currentTeam}
+        onDecision={(optionId) => {
+          submitDecision(optionId);
+          setShowPauseModal(false);
+        }}
+      />
 
-              {/* Game Situation Context */}
-              <div className="mb-4 p-3 rounded-lg bg-muted/50 border">
-                <h5 className="text-sm font-medium mb-2 text-muted-foreground">GAME SITUATION</h5>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">Down & Distance:</span>
-                    <div className="font-medium">
-                      {gameState?.downAndDistance?.down} & {gameState?.downAndDistance?.distance}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Field Position:</span>
-                    <div className="font-medium">
-                      {gameState?.downAndDistance?.lineOfScrimmage} yard line
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Score:</span>
-                    <div className="font-medium">
-                      {gameState?.score.away} - {gameState?.score.home}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Time:</span>
-                    <div className="font-medium">
-                      Q{gameState?.clock.quarter} - {Math.floor((gameState?.clock.timeRemaining || 0) / 60)}:{String((gameState?.clock.timeRemaining || 0) % 60).padStart(2, '0')}
-                    </div>
-                  </div>
-                </div>
-                {gameState?.downAndDistance && (
-                  <div className="mt-3 pt-2 border-t border-border/50">
-                    {/* Simple field visualization */}
-                    <div className="mb-2">
-                      <div className="text-xs text-muted-foreground mb-1">Field Position:</div>
-                      <div className="relative h-6 bg-green-900 rounded border">
-                        {/* Yard markers */}
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '10%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '20%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '30%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '40%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '50%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '60%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '70%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '80%' }} />
-                        <div className="absolute left-0 top-0 bottom-0 w-px bg-white/30" style={{ left: '90%' }} />
-
-                        {/* Ball position */}
-                        <div
-                          className="absolute top-0 bottom-0 w-1 bg-yellow-400 rounded-full shadow-sm"
-                          style={{
-                            left: `${Math.max(2, Math.min(98, gameState.downAndDistance.lineOfScrimmage))}%`
-                          }}
-                        />
-
-                        {/* First down marker */}
-                        <div
-                          className="absolute top-0 bottom-0 w-0.5 bg-blue-400 opacity-70"
-                          style={{
-                            left: `${Math.max(2, Math.min(98, gameState.downAndDistance.firstDownMarker))}%`
-                          }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-                        <span>0</span>
-                        <span>50</span>
-                        <span>100</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">
-                        Ball at {gameState.downAndDistance.lineOfScrimmage} • {gameState.downAndDistance.distance} to go
-                      </span>
-                      <span className="text-blue-400">
-                        1st down at {gameState.downAndDistance.firstDownMarker}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="mb-6">
-                <h4 className="font-medium mb-3">{tacticalPrompt.message}</h4>
-                <div className="space-y-2">
-                  {tacticalPrompt.options.map((option) => {
-                    let enhancedDescription = option.description || '';
-                    let optionClassName = '';
-
-                    // Add field goal distance and success rate
-                    if (option.id === 'field_goal' && gameState?.downAndDistance) {
-                      const yardLine = gameState.downAndDistance.lineOfScrimmage;
-                      const yardsToEndzone = isHomePossession ? 100 - yardLine : yardLine;
-                      const distance = yardsToEndzone + 17; // Distance to endzone plus holder
-                      const successRate = Math.max(0.1, Math.min(0.95, 1 - (distance - 20) * 0.05));
-                      const successPercent = Math.round(successRate * 100);
-                      enhancedDescription = `${distance} yards • ~${successPercent}% success rate`;
-                      optionClassName = 'ring-1 ring-orange-500/30';
-                    }
-
-                    return (
-                      <Button
-                        key={option.id}
-                        onClick={() => submitDecision(option.id)}
-                        variant="outline"
-                        className={`w-full justify-start h-auto p-3 ${optionClassName}`}
-                        style={{
-                          borderColor: option.id === 'field_goal' ? '#f97316' : `${currentTeam?.primaryColor}40`,
-                        }}
-                      >
-                        <div className="text-left">
-                          <div className="font-medium">{option.label}</div>
-                          <div className="text-sm text-muted-foreground mt-1">
-                            {enhancedDescription}
-                          </div>
-                        </div>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+      {/* Tactical decisions now appear in Pause Modal (ESC key) */}
+      {/* Auto-open pause modal when decision is needed */}
+      {isAwaitingDecision && tacticalPrompt && !showPauseModal && (
+        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-40 animate-bounce">
+          <div className="bg-primary/90 text-primary-foreground px-6 py-3 rounded-lg shadow-xl border-2 border-primary">
+            <p className="text-sm font-medium">
+              🚨 Tactical Decision Required - Press <kbd className="px-2 py-1 bg-white/20 rounded mx-1">ESC</kbd> to decide
+            </p>
           </div>
         </div>
       )}

@@ -5,9 +5,9 @@ import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { TeamCard } from '@/components/franchise/TeamCard';
 import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/TeamDetailsModal';
 import { FranchiseFilters, type Conference, type Division } from '@/components/franchise/FranchiseFilters';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { useFranchise } from '@/lib/franchise';
 import { useAuth } from '@/lib/auth';
 

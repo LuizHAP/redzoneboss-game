@@ -2,9 +2,9 @@ import * as React from 'react';
 import { Loader2, Calendar, AlertCircle, Trophy, Play } from 'lucide-react';
 import { useLocation } from '@tanstack/react-router';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { GameCard } from './GameCard';
 import { WeekSelector } from './WeekSelector';
 
@@ -240,13 +240,6 @@ export function ScheduleView({
     }
   };
 
-  const handleSimulateAllGames = async () => {
-    const scheduledGames = games.filter((g) => g.status === 'scheduled');
-    for (const game of scheduledGames) {
-      await handleSimulateGame(game.id);
-    }
-  };
-
   // No season or upcoming season state
   if (!season || season.status === 'upcoming') {
     return (
@@ -352,22 +345,16 @@ export function ScheduleView({
       {/* Games Grid */}
       {!isLoading && !error && (
         <>
-          {/* Actions Bar */}
+          {/* Info Bar */}
           {scheduledGamesCount > 0 && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 {games.length} games this week
                 {userGames.length > 0 && ` • Your team has ${userGames.length} game(s)`}
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSimulateAllGames}
-                disabled={simulatingGameId !== null}
-              >
-                <Play className="h-4 w-4 mr-2" />
-                Simulate All ({scheduledGamesCount})
-              </Button>
+              <p className="text-xs text-muted-foreground">
+                Games are simulated automatically when you play
+              </p>
             </div>
           )}
 

@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { Button, buttonVariants } from './button';
+import { Button, buttonVariants } from './index';
 
 describe('Button Component', () => {
   describe('rendering', () => {

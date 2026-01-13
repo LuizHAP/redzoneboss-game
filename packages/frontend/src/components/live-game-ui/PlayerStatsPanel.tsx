@@ -8,8 +8,8 @@
 import * as React from 'react';
 import { BarChart3, TrendingUp, Target, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import type { TeamInfo } from '@/lib/gamePlay';
 import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 

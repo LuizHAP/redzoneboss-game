@@ -8,8 +8,8 @@
 import * as React from 'react';
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type { TacticalPrompt, TeamInfo } from '@/lib/gamePlay';
 
 interface TacticalPromptsProps {
@@ -210,6 +210,8 @@ interface GameControlsProps {
   speed: 'instant' | 'fast' | 'normal' | 'detailed';
   /** Game phase */
   phase: string;
+  /** Current ceremony phase (to disable sim during ceremonies) */
+  ceremonyPhase?: string;
   /** Callbacks */
   onStart: () => void;
   onPause: () => void;
@@ -227,6 +229,7 @@ export function GameControls({
   isLoading,
   speed,
   phase,
+  ceremonyPhase = 'none',
   onStart,
   onPause,
   onResume,
@@ -236,6 +239,7 @@ export function GameControls({
   className,
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';
+  const isInCeremony = ceremonyPhase !== 'none';
 
   // Debug logging for button state
   React.useEffect(() => {
@@ -365,10 +369,19 @@ export function GameControls({
           {/* Simulate Instantly */}
           <Button
             onClick={onSimulateInstantly}
-            disabled={isLoading || isGameOver || isPlaying}
+            disabled={isLoading || isGameOver || isPlaying || isInCeremony}
             variant="outline"
             size="sm"
             className="ml-auto"
+            title={
+              isInCeremony
+                ? 'Cannot simulate during coin toss or kickoff'
+                : isPlaying
+                ? 'Stop the game first'
+                : isGameOver
+                ? 'Game has ended'
+                : 'Simulate the rest of the game instantly'
+            }
           >
             Sim to End
           </Button>

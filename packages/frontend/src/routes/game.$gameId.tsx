@@ -7,7 +7,7 @@
 import * as React from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/Button';
 import { LiveGameBroadcast } from '@/components/live-game-ui/LiveGameBroadcast';
 import { useFranchise } from '@/lib/franchise';
 import { env } from '@/lib/env';

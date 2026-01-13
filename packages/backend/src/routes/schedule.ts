@@ -21,10 +21,12 @@ router.post('/generate', ScheduleController.generateSchedule);
 
 // Schedule viewing
 router.get('/week/:week', ScheduleController.getWeekSchedule);
+router.get('/week/:week/live-status', ScheduleController.getWeekGamesLiveStatus);
 router.get('/team/:teamId', ScheduleController.getTeamSchedule);
 
 // Game management
 router.post('/game/:gameId/simulate', ScheduleController.simulateGame);
+router.post('/week/:week/simulate-background', ScheduleController.simulateWeekBackgroundGames);
 router.post('/advance-week', ScheduleController.advanceWeek);
 
 // Playoffs

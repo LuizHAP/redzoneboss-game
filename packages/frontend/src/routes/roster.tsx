@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+import { Card, CardContent } from '@/components/ui/Card';
 import { PlayerCard } from '@/components/roster/PlayerCard';
 import { PlayerDetailsModal } from '@/components/roster/PlayerDetailsModal';
 import {
@@ -23,7 +23,7 @@ import {
   POSITION_GROUPS,
   type RosterFiltersState,
 } from '@/components/roster/RosterFilters';
-import type { Player } from '@/components/roster/types';
+import type { Player } from '@/components/roster/PlayerCard';
 
 export const Route = createFileRoute('/roster')({
   component: RosterPage,

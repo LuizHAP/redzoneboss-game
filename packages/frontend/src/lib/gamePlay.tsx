@@ -48,6 +48,24 @@ export interface TeamInfo {
 }
 
 /**
+ * Background game simulation (other games in the week)
+ */
+export interface BackgroundGame {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeTeamName: string;
+  homeTeamAbbr: string;
+  awayTeamName: string;
+  awayTeamAbbr: string;
+  homeScore: number;
+  awayScore: number;
+  status: 'scheduled' | 'in_progress' | 'completed';
+  quarter?: number;
+  timeRemaining?: number;
+}
+
+/**
  * Tactical decision prompt
  */
 export interface TacticalPrompt {
@@ -105,6 +123,12 @@ export interface GamePlayState {
   coinTossResult: CoinTossResult | null;
   /** Kickoff result */
   kickoffResult: KickoffResult | null;
+  /** Whether simulating instantly (auto-decide all prompts) */
+  isSimulatingInstantly: boolean;
+  /** Other games in the week (background simulation) */
+  backgroundGames: BackgroundGame[];
+  /** Current week number */
+  currentWeek: number;
 }
 
 /**
@@ -159,6 +183,9 @@ const initialState: GamePlayState = {
   ceremonyPhase: 'none',
   coinTossResult: null,
   kickoffResult: null,
+  isSimulatingInstantly: false,
+  backgroundGames: [],
+  currentWeek: 1,
 };
 
 /**
@@ -590,6 +617,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   const [state, setState] = useState<GamePlayState>(initialState);
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const playCountRef = useRef(0);
+  const liveStatusIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   /**
    * Get delay based on simulation speed
@@ -618,6 +646,69 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
+        // Fetch week games for scoreboard
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+        let weekGames: BackgroundGame[] = [];
+        let currentWeek = 1;
+
+        try {
+          // Get current season to know the week
+          const seasonResponse = await fetch(`${apiUrl}/schedule/season/current`);
+          if (seasonResponse.ok) {
+            const seasonData = await seasonResponse.json();
+            const season = seasonData.success ? seasonData.data.season : seasonData;
+            currentWeek = season.currentWeek;
+
+            // Get all games for the current week
+            const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
+            if (weekGamesResponse.ok) {
+              const weekGamesData = await weekGamesResponse.json();
+              const games = weekGamesData.success ? weekGamesData.data : weekGamesData;
+
+              // Fetch team info for each game and build BackgroundGame objects
+              const gamesWithTeams = await Promise.all(
+                games.map(async (game: { id: string; homeTeamId: string; awayTeamId: string; status: string; homeScore?: number; awayScore?: number }) => {
+                  try {
+                    const [homeTeamRes, awayTeamRes] = await Promise.all([
+                      fetch(`${apiUrl}/franchises/${game.homeTeamId}`),
+                      fetch(`${apiUrl}/franchises/${game.awayTeamId}`),
+                    ]);
+
+                    const homeTeamData = homeTeamRes.ok ? await homeTeamRes.json() : null;
+                    const awayTeamData = awayTeamRes.ok ? await awayTeamRes.json() : null;
+
+                    const homeTeamInfo = homeTeamData?.success ? homeTeamData.data : null;
+                    const awayTeamInfo = awayTeamData?.success ? awayTeamData.data : null;
+
+                    if (!homeTeamInfo || !awayTeamInfo) return null;
+
+                    return {
+                      id: game.id,
+                      homeTeamId: game.homeTeamId,
+                      awayTeamId: game.awayTeamId,
+                      homeTeamName: `${homeTeamInfo.city} ${homeTeamInfo.name}`,
+                      homeTeamAbbr: homeTeamInfo.abbreviation,
+                      awayTeamName: `${awayTeamInfo.city} ${awayTeamInfo.name}`,
+                      awayTeamAbbr: awayTeamInfo.abbreviation,
+                      homeScore: game.homeScore || 0,
+                      awayScore: game.awayScore || 0,
+                      status: game.status as 'scheduled' | 'in_progress' | 'completed',
+                    } as BackgroundGame;
+                  } catch (err) {
+                    console.error('[GamePlay] Error fetching team info for game:', err);
+                    return null;
+                  }
+                })
+              );
+
+              weekGames = gamesWithTeams.filter((g): g is BackgroundGame => g !== null);
+            }
+          }
+        } catch (err) {
+          console.error('[GamePlay] Error fetching week games:', err);
+          // Continue with empty week games
+        }
+
         // Perform coin toss
         const homeWinsToss = Math.random() < 0.5;
         // Winner typically chooses to receive (80% of the time in NFL)
@@ -723,6 +814,9 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           homeTeamStats: initialHomeStats,
           awayTeamStats: initialAwayStats,
           coinTossResult,
+          backgroundGames: weekGames,
+          currentWeek,
+          ceremonyPhase: 'coin_toss', // Start with coin toss
           isLoading: false,
         });
 
@@ -730,7 +824,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         console.log('[GamePlay] Game initialized successfully', {
           gameId,
           phase: initialGameState.phase,
+          ceremonyPhase: 'coin_toss',
           coinTossResult,
+          backgroundGames: weekGames.length,
+          currentWeek,
           isLoading: false
         });
       } catch (error) {
@@ -1059,7 +1156,8 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       // 1. Next down is 4th down
       // 2. It's the user's team
       // 3. Not in an obvious punt situation (in FG range, short yardage, or opponent territory)
-      if (isNextFourthDown && isNextUserTeamPossession && !willAutoPunt) {
+      // 4. NOT simulating instantly (auto-decide during instant simulation)
+      if (isNextFourthDown && isNextUserTeamPossession && !willAutoPunt && !prev.isSimulatingInstantly) {
         shouldShowPrompt = true;
         tacticalPrompt = {
           type: 'fourth_down',
@@ -1229,6 +1327,55 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       if (delay > 0) {
         playIntervalRef.current = setInterval(executePlay, delay);
       }
+
+      // Start background game simulation
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+      if (prev.currentWeek > 0 && prev.gameId) {
+        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/simulate-background`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ excludeGameId: prev.gameId }),
+        })
+          .then(res => res.json())
+          .then(data => {
+            console.log('[GamePlay] Background games simulation started:', data);
+          })
+          .catch(err => {
+            console.error('[GamePlay] Failed to start background simulation:', err);
+          });
+      }
+
+      // Start polling for live status updates
+      liveStatusIntervalRef.current = setInterval(() => {
+        if (prev.currentWeek > 0) {
+          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/live-status`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.success && data.data) {
+                setState((current) => ({
+                  ...current,
+                  backgroundGames: current.backgroundGames.map(game => {
+                    const updated = data.data.find((g: { id: string }) => g.id === game.id);
+                    if (updated) {
+                      return {
+                        ...game,
+                        homeScore: updated.homeScore || 0,
+                        awayScore: updated.awayScore || 0,
+                        status: updated.status,
+                        quarter: updated.quarter,
+                        timeRemaining: updated.timeRemaining ? parseInt(updated.timeRemaining.split(':')[0]) * 60 + parseInt(updated.timeRemaining.split(':')[1]) : undefined,
+                      };
+                    }
+                    return game;
+                  }),
+                }));
+              }
+            })
+            .catch(err => {
+              console.error('[GamePlay] Failed to fetch live status:', err);
+            });
+        }
+      }, 10000); // Poll every 10 seconds
 
       return {
         ...prev,
@@ -1520,6 +1667,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       clearInterval(playIntervalRef.current);
       playIntervalRef.current = null;
     }
+    if (liveStatusIntervalRef.current) {
+      clearInterval(liveStatusIntervalRef.current);
+      liveStatusIntervalRef.current = null;
+    }
     playCountRef.current = 0;
     setState(initialState);
   }, []);
@@ -1528,16 +1679,42 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
    * Simulate entire game instantly
    */
   const simulateInstantly = useCallback(async () => {
-    setState((prev) => ({ ...prev, isLoading: true }));
+    setState((prev) => {
+      // Don't simulate if game hasn't started yet (still in ceremony)
+      if (prev.ceremonyPhase !== 'none') {
+        console.log('[GamePlay] Cannot simulate instantly - still in ceremony phase:', prev.ceremonyPhase);
+        return prev;
+      }
+
+      // Don't simulate if game is already over
+      if (prev.gameState?.phase === 'game_over') {
+        console.log('[GamePlay] Cannot simulate instantly - game is already over');
+        return prev;
+      }
+
+      return { ...prev, isLoading: true, isSimulatingInstantly: true };
+    });
+
+    // Small delay to allow UI to update
+    await new Promise(resolve => setTimeout(resolve, 100));
 
     // Simulate all plays at once
     for (let i = 0; i < 120; i++) {
       executePlay();
+
+      // Check if game is over
+      setState((prev) => {
+        if (prev.gameState?.phase === 'game_over') {
+          return prev;
+        }
+        return prev;
+      });
     }
 
     setState((prev) => ({
       ...prev,
       isLoading: false,
+      isSimulatingInstantly: false,
       isPlaying: false,
       gameState: prev.gameState
         ? {

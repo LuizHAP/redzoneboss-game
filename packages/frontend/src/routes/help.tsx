@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { QuickStartGuide } from '@/components/onboarding';
+import { Button } from '@/components/ui/Button';
+import { QuickStartGuide } from '@/components/onboarding/QuickStartGuide';
 
 export const Route = createFileRoute('/help')({
   component: HelpPage,

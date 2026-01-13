@@ -119,7 +119,7 @@ const STORAGE_KEYS = {
 /**
  * Get onboarding data from localStorage (for guest users)
  */
-function getLocalOnboardingData(): {
+function _getLocalOnboardingData(): {
   hasCompletedTutorial: boolean;
   tutorialProgress: TutorialProgress | null;
   lastTutorialStep: string | null;
@@ -274,7 +274,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   });
 
   // Track the last user ID to detect auth changes
-  const lastUserIdRef = useRef<string | null>(null);
+  const _lastUserIdRef = useRef<string | null>(null);
   // Track pending save operations for optimistic updates
   const pendingSaveRef = useRef<AbortController | null>(null);
 

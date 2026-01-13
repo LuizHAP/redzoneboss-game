@@ -7,8 +7,8 @@
 
 import * as React from 'react';
 import { X, ChevronRight, ChevronLeft, SkipForward } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
 import { TUTORIAL_CONFIG, type TutorialStep } from '@/lib/tutorial/tutorialContent';
 
@@ -142,7 +142,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const [targetRect, setTargetRect] = React.useState<ElementRect | null>(null);
   const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 });
-  const [isAnimating, setIsAnimating] = React.useState(false);
+  const [_isAnimating, setIsAnimating] = React.useState(false);
   const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
   /**

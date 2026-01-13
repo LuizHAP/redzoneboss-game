@@ -8,8 +8,8 @@
 import * as React from 'react';
 import { HelpCircle, BookOpen, RotateCcw, Keyboard } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
 import { useOnboarding } from '@/lib/onboarding';
 
@@ -80,6 +80,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
         document.removeEventListener('mousedown', handleClickOutside);
       };
     }
+    return undefined;
   }, [isOpen, closeMenu]);
 
   /**

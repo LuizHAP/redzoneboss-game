@@ -11,7 +11,7 @@ import { Loader2, CheckCircle, X, ShieldAlert, RotateCcw } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useAuth } from '@/lib/auth';
 import { useOnboarding } from '@/lib/onboarding';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/Button';
 import {
   Card,
   CardContent,
@@ -19,18 +19,18 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+} from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { Alert, AlertDescription } from '@/components/ui/Alert';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
+} from '@/components/ui/Select';
+import { Checkbox } from '@/components/ui/Checkbox';
 
 export const Route = createFileRoute('/profile')({
   component: ProfilePage,

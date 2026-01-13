@@ -1633,10 +1633,33 @@ export class ScheduleController {
         throw NotFoundError('Season not found');
       }
 
-      // Delete all games for this season
+      // Get all game IDs for this season first
+      const seasonGames = await db
+        .select({ id: games.id })
+        .from(games)
+        .where(eq(games.seasonId, targetSeasonId));
+
+      const gameIds = seasonGames.map(g => g.id);
+
+      // Delete in correct order to avoid FOREIGN KEY constraint errors
+      // 1. Delete plays that reference games
+      if (gameIds.length > 0) {
+        for (const gameId of gameIds) {
+          await db.delete(plays).where(eq(plays.gameId, gameId));
+        }
+      }
+
+      // 2. Delete teamGameStats that reference games
+      if (gameIds.length > 0) {
+        for (const gameId of gameIds) {
+          await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+        }
+      }
+
+      // 3. Delete all games for this season
       await db.delete(games).where(eq(games.seasonId, targetSeasonId));
 
-      // Delete team stats for this season
+      // 4. Delete team stats for this season
       await db.delete(teamStats).where(eq(teamStats.seasonId, targetSeasonId));
 
       // Reset season status
@@ -1655,6 +1678,246 @@ export class ScheduleController {
           seasonId: targetSeasonId,
           message: 'Season reset successfully. All games and stats have been cleared.',
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Simulate all background games for a specific week (excluding user's game)
+   * @route POST /api/schedule/week/:week/simulate-background
+   */
+  static simulateWeekBackgroundGames = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { week } = req.params;
+      const { excludeGameId } = req.body;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      // Get current season
+      const currentSeason = await db
+        .select()
+        .from(seasons)
+        .orderBy(desc(seasons.year))
+        .limit(1);
+
+      if (currentSeason.length === 0) {
+        throw NotFoundError('No season found');
+      }
+
+      const seasonId = currentSeason[0].id;
+
+      // Get all games for this week
+      let weekGamesQuery = db
+        .select()
+        .from(games)
+        .where(and(
+          eq(games.seasonId, seasonId),
+          eq(games.week, weekNumber),
+          eq(games.status, 'scheduled')
+        ));
+
+      const weekGames = await weekGamesQuery;
+
+      // Filter out the user's game if provided
+      const gamesToSimulate = excludeGameId
+        ? weekGames.filter(g => g.id !== excludeGameId)
+        : weekGames;
+
+      if (gamesToSimulate.length === 0) {
+        res.json({
+          success: true,
+          data: {
+            message: 'No games to simulate',
+            simulatedCount: 0,
+          },
+        });
+        return;
+      }
+
+      // Simulate each game instantly (no play-by-play, just final scores)
+      const simulatedGames = [];
+
+      for (const game of gamesToSimulate) {
+        // Generate realistic final scores (17-35 points range)
+        const homeScore = Math.floor(Math.random() * 18) + 17; // 17-34
+        const awayScore = Math.floor(Math.random() * 18) + 17; // 17-34
+
+        const now = new Date().toISOString();
+
+        // Update game with final score
+        await db
+          .update(games)
+          .set({
+            status: 'completed',
+            homeScore,
+            awayScore,
+            quarter: 4,
+            timeRemaining: '0:00',
+            updatedAt: now,
+          })
+          .where(eq(games.id, game.id));
+
+        simulatedGames.push({
+          id: game.id,
+          homeTeamId: game.homeTeamId,
+          awayTeamId: game.awayTeamId,
+          homeScore,
+          awayScore,
+          status: 'completed',
+        });
+
+        // Update team stats for both teams
+        // Home team
+        const homeStatsResult = await db
+          .select()
+          .from(teamStats)
+          .where(and(
+            eq(teamStats.seasonId, seasonId),
+            eq(teamStats.teamId, game.homeTeamId)
+          ))
+          .limit(1);
+
+        const homeWon = homeScore > awayScore;
+        const homeLost = awayScore > homeScore;
+        const tied = homeScore === awayScore;
+
+        if (homeStatsResult.length > 0) {
+          const currentStats = homeStatsResult[0];
+          await db
+            .update(teamStats)
+            .set({
+              wins: currentStats.wins + (homeWon ? 1 : 0),
+              losses: currentStats.losses + (homeLost ? 1 : 0),
+              ties: currentStats.ties + (tied ? 1 : 0),
+              pointsFor: currentStats.pointsFor + homeScore,
+              pointsAgainst: currentStats.pointsAgainst + awayScore,
+              updatedAt: now,
+            })
+            .where(and(
+              eq(teamStats.teamId, currentStats.teamId),
+              eq(teamStats.seasonId, currentStats.seasonId)
+            ));
+        }
+
+        // Away team
+        const awayStatsResult = await db
+          .select()
+          .from(teamStats)
+          .where(and(
+            eq(teamStats.seasonId, seasonId),
+            eq(teamStats.teamId, game.awayTeamId)
+          ))
+          .limit(1);
+
+        const awayWon = awayScore > homeScore;
+        const awayLost = homeScore > awayScore;
+
+        if (awayStatsResult.length > 0) {
+          const currentStats = awayStatsResult[0];
+          await db
+            .update(teamStats)
+            .set({
+              wins: currentStats.wins + (awayWon ? 1 : 0),
+              losses: currentStats.losses + (awayLost ? 1 : 0),
+              ties: currentStats.ties + (tied ? 1 : 0),
+              pointsFor: currentStats.pointsFor + awayScore,
+              pointsAgainst: currentStats.pointsAgainst + homeScore,
+              updatedAt: now,
+            })
+            .where(and(
+              eq(teamStats.teamId, currentStats.teamId),
+              eq(teamStats.seasonId, currentStats.seasonId)
+            ));
+        }
+      }
+
+      res.json({
+        success: true,
+        data: {
+          message: `Successfully simulated ${simulatedGames.length} games`,
+          simulatedCount: simulatedGames.length,
+          games: simulatedGames,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get live status of all games for a specific week
+   * @route GET /api/schedule/week/:week/live-status
+   */
+  static getWeekGamesLiveStatus = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      // Get current season
+      const currentSeason = await db
+        .select()
+        .from(seasons)
+        .orderBy(desc(seasons.year))
+        .limit(1);
+
+      if (currentSeason.length === 0) {
+        throw NotFoundError('No season found');
+      }
+
+      const seasonId = currentSeason[0].id;
+
+      // Get all games for this week with team info
+      const weekGames = await db
+        .select({
+          id: games.id,
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+          homeScore: games.homeScore,
+          awayScore: games.awayScore,
+          status: games.status,
+          quarter: games.quarter,
+          timeRemaining: games.timeRemaining,
+        })
+        .from(games)
+        .where(and(
+          eq(games.seasonId, seasonId),
+          eq(games.week, weekNumber)
+        ));
+
+      res.json({
+        success: true,
+        data: weekGames,
       });
     } catch (error) {
       next(error);

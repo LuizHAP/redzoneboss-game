@@ -2,8 +2,8 @@ import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, LogOut, Calendar, Trophy } from 'lucide-react';
 import { useFranchise } from '@/lib/franchise';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/Button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { ScheduleView } from '@/components/schedule/ScheduleView';
 import { PlayoffBracket } from '@/components/schedule/PlayoffBracket';
 

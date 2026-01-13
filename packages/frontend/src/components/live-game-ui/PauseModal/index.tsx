@@ -1,0 +1,184 @@
+/**
+ * Pause Modal Component
+ *
+ * Shows detailed game information when paused (ESC key)
+ * Contains Play-by-Play, Stats, and Tactical Decisions
+ */
+
+import * as React from 'react';
+import { X, Play, BookOpen, BarChart3, Crosshair } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { PlayByPlayCommentary } from '../PlayByPlayCommentary';
+import { PlayerStatsPanel } from '../PlayerStatsPanel';
+import { TacticalPrompts } from '../TacticalPrompts';
+import type { SimulationEvent, PlayerGameStats, TeamSimulationStats } from '@endzone/shared/types/simulation';
+import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay';
+
+interface PauseModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onResume: () => void;
+  plays: SimulationEvent[];
+  homeTeam: TeamInfo;
+  awayTeam: TeamInfo;
+  homeTeamStats: TeamSimulationStats | null;
+  awayTeamStats: TeamSimulationStats | null;
+  playerStats: PlayerGameStats[];
+  isAwaitingDecision: boolean;
+  tacticalPrompt: TacticalPrompt | null;
+  currentTeam: TeamInfo | null;
+  onDecision: (optionId: string) => void;
+}
+
+type TabType = 'play-by-play' | 'stats' | 'decisions';
+
+export function PauseModal({
+  isOpen,
+  onClose,
+  onResume,
+  plays,
+  homeTeam,
+  awayTeam,
+  homeTeamStats,
+  awayTeamStats,
+  playerStats,
+  isAwaitingDecision,
+  tacticalPrompt,
+  currentTeam,
+  onDecision,
+}: PauseModalProps) {
+  const [activeTab, setActiveTab] = React.useState<TabType>('play-by-play');
+
+  React.useEffect(() => {
+    if (isOpen && isAwaitingDecision) {
+      setActiveTab('decisions');
+    }
+  }, [isOpen, isAwaitingDecision]);
+
+  if (!isOpen) return null;
+
+  const tabs: Array<{ id: TabType; label: string; icon: React.ElementType }> = [
+    { id: 'play-by-play', label: 'Play-by-Play', icon: BookOpen },
+    { id: 'stats', label: 'Statistics', icon: BarChart3 },
+    { id: 'decisions', label: 'Decisions', icon: Crosshair },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-background rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col border border-primary/20"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-white/10">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-full bg-primary/20">
+              <Play className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold">Game Paused</h2>
+              <p className="text-sm text-muted-foreground">
+                Press ESC to close • Click Resume to continue
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="shrink-0"
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-1 p-4 border-b border-white/10 bg-muted/10">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'flex items-center gap-2 px-4 py-2 rounded-lg transition-all',
+                  activeTab === tab.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-transparent hover:bg-white/5 text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="text-sm font-medium">{tab.label}</span>
+                {tab.id === 'decisions' && isAwaitingDecision && (
+                  <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-hidden p-6">
+          {activeTab === 'play-by-play' && (
+            <Card className="h-full">
+              <PlayByPlayCommentary plays={plays} className="h-full" />
+            </Card>
+          )}
+
+          {activeTab === 'stats' && (
+            <div className="h-full overflow-y-auto">
+              <PlayerStatsPanel
+                homeTeam={homeTeam}
+                awayTeam={awayTeam}
+                homeTeamStats={homeTeamStats}
+                awayTeamStats={awayTeamStats}
+                playerStats={playerStats}
+              />
+            </div>
+          )}
+
+          {activeTab === 'decisions' && (
+            <div className="h-full flex items-center justify-center">
+              {isAwaitingDecision && tacticalPrompt ? (
+                <div className="w-full max-w-2xl">
+                  <TacticalPrompts
+                    prompt={tacticalPrompt}
+                    isAwaitingDecision={isAwaitingDecision}
+                    onDecision={onDecision}
+                    currentTeam={currentTeam}
+                  />
+                </div>
+              ) : (
+                <div className="text-center text-muted-foreground">
+                  <Crosshair className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg mb-2">No Decisions Pending</p>
+                  <p className="text-sm">
+                    Tactical prompts will appear here when you need to make a decision
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-white/10 bg-muted/10">
+          <Button variant="outline" onClick={onClose}>
+            Close (ESC)
+          </Button>
+          <Button variant="gradient" onClick={onResume} className="gap-2">
+            <Play className="h-4 w-4" />
+            Resume Game
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default PauseModal;
