@@ -36,11 +36,9 @@ interface GameCardProps {
     timeRemaining?: string;
   };
   userTeamId?: string;
-  onSimulate?: (gameId: string) => void;
-  isSimulating?: boolean;
 }
 
-export function GameCard({ game, userTeamId, onSimulate, isSimulating }: GameCardProps) {
+export function GameCard({ game, userTeamId }: GameCardProps) {
   const { homeTeam, awayTeam, status, homeScore, awayScore } = game;
 
   if (!homeTeam || !awayTeam) {
@@ -122,24 +120,13 @@ export function GameCard({ game, userTeamId, onSimulate, isSimulating }: GameCar
           />
         </div>
 
-        {/* Stadium & Actions */}
-        <div className="px-4 py-2 bg-muted/20 border-t flex items-center justify-between">
-          {game.stadium && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="h-3 w-3" />
-              <span>{game.stadium.name}</span>
-            </div>
-          )}
-          {status === 'scheduled' && onSimulate && (
-            <button
-              onClick={() => onSimulate(game.id)}
-              disabled={isSimulating}
-              className="text-xs font-medium px-3 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
-            >
-              {isSimulating ? 'Simulating...' : 'Simulate'}
-            </button>
-          )}
-        </div>
+        {/* Stadium Info */}
+        {game.stadium && (
+          <div className="px-4 py-2 bg-muted/20 border-t flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3" />
+            <span>{game.stadium.name}</span>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

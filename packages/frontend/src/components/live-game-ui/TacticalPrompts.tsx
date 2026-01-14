@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type { TacticalPrompt, TeamInfo } from '@/lib/gamePlay';
+import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
 interface TacticalPromptsProps {
   /** Current tactical prompt */
@@ -21,6 +22,12 @@ interface TacticalPromptsProps {
   onDecision: (optionId: string) => void;
   /** Current team info (team making decision) */
   currentTeam: TeamInfo | null;
+  /** Home team info (for score display) */
+  homeTeam: TeamInfo | null;
+  /** Away team info (for score display) */
+  awayTeam: TeamInfo | null;
+  /** Current game state (for down, distance, yard line) */
+  gameState: SimulationGameState | null;
   /** Optional className */
   className?: string;
 }
@@ -30,6 +37,9 @@ export function TacticalPrompts({
   isAwaitingDecision,
   onDecision,
   currentTeam,
+  homeTeam,
+  awayTeam,
+  gameState,
   className,
 }: TacticalPromptsProps) {
   if (!isAwaitingDecision || !prompt) {
@@ -111,12 +121,12 @@ export function TacticalPrompts({
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="p-4">
+      <CardContent className="p-3">
         {/* Team Indicator */}
         {currentTeam && (
-          <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/10">
+          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
             <div
-              className="flex h-8 w-8 items-center justify-center rounded text-xs font-bold"
+              className="flex h-7 w-7 items-center justify-center rounded text-xs font-bold"
               style={{
                 backgroundColor: `${teamColor}30`,
                 color: teamColor,
@@ -128,30 +138,78 @@ export function TacticalPrompts({
               <div className="text-sm font-medium text-white">
                 {currentTeam.city} {currentTeam.name}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-[10px] text-muted-foreground">
                 Make your decision
               </div>
             </div>
           </div>
         )}
 
+        {/* Game Context */}
+        {gameState && homeTeam && awayTeam && (
+          <div className="mb-3 p-2 rounded-lg bg-white/5 border border-white/10">
+            {/* Score */}
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">{awayTeam.abbreviation}</span>
+                <span className="text-base font-bold text-white">{gameState.score.away}</span>
+              </div>
+              <span className="text-xs text-muted-foreground">@</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-base font-bold text-white">{gameState.score.home}</span>
+                <span className="text-xs text-muted-foreground">{homeTeam.abbreviation}</span>
+              </div>
+            </div>
+
+            {/* Down & Distance, Yard Line */}
+            <div className="grid grid-cols-3 gap-1.5 text-center mb-2">
+              <div>
+                <div className="text-[10px] text-muted-foreground mb-0.5">Down</div>
+                <div className="text-sm font-bold text-white">
+                  {gameState.downAndDistance?.down ?? 1}
+                  {['st', 'nd', 'rd', 'th'][(gameState.downAndDistance?.down ?? 1) - 1] || 'th'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] text-muted-foreground mb-0.5">To Go</div>
+                <div className="text-sm font-bold text-white">
+                  {gameState.downAndDistance?.distance ?? 10} yds
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] text-muted-foreground mb-0.5">Ball On</div>
+                <div className="text-sm font-bold text-white">
+                  {gameState.downAndDistance?.lineOfScrimmage ?? 25}
+                </div>
+              </div>
+            </div>
+
+            {/* Quarter & Time */}
+            <div className="pt-2 border-t border-white/10 text-center">
+              <div className="text-[10px] text-muted-foreground">
+                Q{gameState.clock.quarter} • {Math.floor(gameState.clock.timeRemaining / 60)}:{(gameState.clock.timeRemaining % 60).toString().padStart(2, '0')}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Options */}
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {prompt.options.map((option, index) => (
             <button
               key={option.id}
               onClick={() => onDecision(option.id)}
               className={cn(
-                'w-full p-4 rounded-lg border transition-all text-left',
+                'w-full p-3 rounded-lg border transition-all text-left',
                 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20',
                 'focus:outline-none focus:ring-2 focus:ring-primary/50',
                 'group'
               )}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-2">
                 {/* Option Number */}
                 <div
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                   style={{
                     backgroundColor: `${teamColor}30`,
                     color: teamColor,
@@ -162,18 +220,18 @@ export function TacticalPrompts({
 
                 {/* Option Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-white group-hover:text-primary transition-colors">
+                  <div className="text-sm font-medium text-white group-hover:text-primary transition-colors">
                     {option.label}
                   </div>
                   {option.description && (
-                    <div className="text-xs text-muted-foreground mt-1">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {option.description}
                     </div>
                   )}
                 </div>
 
                 {/* Arrow */}
-                <div className="text-muted-foreground group-hover:text-primary transition-colors shrink-0">
+                <div className="text-muted-foreground group-hover:text-primary transition-colors shrink-0 text-sm">
                   {'->'}
                 </div>
               </div>
@@ -181,12 +239,29 @@ export function TacticalPrompts({
           ))}
         </div>
 
+        {/* Auto Decision Button */}
+        <div className="mt-2">
+          <button
+            onClick={() => onDecision('auto')}
+            className={cn(
+              'w-full p-2 rounded-lg border transition-all text-center',
+              'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20',
+              'focus:outline-none focus:ring-2 focus:ring-primary/50',
+              'group'
+            )}
+          >
+            <div className="text-xs text-muted-foreground group-hover:text-white transition-colors">
+              Let AI decide for me
+            </div>
+          </button>
+        </div>
+
         {/* Quick Select Hint */}
-        <div className="mt-4 pt-4 border-t border-white/10">
-          <div className="text-xs text-muted-foreground text-center">
-            Press <kbd className="px-1.5 py-0.5 bg-black/40 rounded text-primary font-mono">1</kbd>-
-            <kbd className="px-1.5 py-0.5 bg-black/40 rounded text-primary font-mono">{prompt.options.length}</kbd>
-            {' '}to quick select an option
+        <div className="mt-3 pt-2 border-t border-white/10">
+          <div className="text-[10px] text-muted-foreground text-center">
+            Press <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">1</kbd>-
+            <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">{prompt.options.length}</kbd>
+            {' '}to quick select
           </div>
         </div>
       </CardContent>
@@ -329,27 +404,20 @@ export function GameControls({
                 disabled={isLoading || isGameOver}
                 variant="secondary"
                 className="gap-2"
+                title="Pause game and open menu (ESC)"
               >
                 <PauseIcon className="h-4 w-4" />
                 Pause
               </Button>
             )}
 
-            <Button
-              onClick={onNextPlay}
-              disabled={isLoading || isGameOver || (!isPaused && isPlaying)}
-              variant="outline"
-              size="sm"
-            >
-              Next Play
-            </Button>
           </div>
 
           {/* Speed Controls */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Speed:</span>
             <div className="flex rounded-lg overflow-hidden border border-white/10">
-              {(['fast', 'normal', 'detailed'] as const).map((s) => (
+              {(['fast', 'detailed'] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => onSpeedChange(s)}
@@ -365,26 +433,6 @@ export function GameControls({
               ))}
             </div>
           </div>
-
-          {/* Simulate Instantly */}
-          <Button
-            onClick={onSimulateInstantly}
-            disabled={isLoading || isGameOver || isPlaying || isInCeremony}
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            title={
-              isInCeremony
-                ? 'Cannot simulate during coin toss or kickoff'
-                : isPlaying
-                ? 'Stop the game first'
-                : isGameOver
-                ? 'Game has ended'
-                : 'Simulate the rest of the game instantly'
-            }
-          >
-            Sim to End
-          </Button>
         </div>
 
         {/* Game Status */}

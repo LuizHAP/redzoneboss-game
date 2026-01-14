@@ -22,12 +22,19 @@ router.post('/generate', ScheduleController.generateSchedule);
 // Schedule viewing
 router.get('/week/:week', ScheduleController.getWeekSchedule);
 router.get('/week/:week/live-status', ScheduleController.getWeekGamesLiveStatus);
+router.get('/week/:week/live-status-enhanced', ScheduleController.getWeekGamesLiveStatusEnhanced);
 router.get('/team/:teamId', ScheduleController.getTeamSchedule);
 
 // Game management
 router.post('/game/:gameId/simulate', ScheduleController.simulateGame);
 router.post('/week/:week/simulate-background', ScheduleController.simulateWeekBackgroundGames);
 router.post('/advance-week', ScheduleController.advanceWeek);
+
+// Background simulation (gradual play-by-play)
+router.post('/week/:week/start-background-simulation', ScheduleController.startBackgroundSimulation);
+router.post('/week/:week/stop-background-simulation', ScheduleController.stopBackgroundSimulation);
+router.post('/week/:week/pause-background-simulation', ScheduleController.pauseBackgroundSimulation);
+router.post('/week/:week/resume-background-simulation', ScheduleController.resumeBackgroundSimulation);
 
 // Playoffs
 router.get('/playoffs/seeding', ScheduleController.getPlayoffSeeding);

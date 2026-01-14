@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { Tv, Volume2, VolumeX, Maximize2, BarChart3 } from 'lucide-react';
+import { Tv, Volume2, VolumeX, Maximize2, BarChart3, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -84,6 +84,7 @@ function LiveGameBroadcastInner({
   const [advanceMessage, setAdvanceMessage] = React.useState('');
   const [showPauseModal, setShowPauseModal] = React.useState(false);
   const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
+  const [showField, setShowField] = React.useState(false);
 
   // Initialize game on mount
   React.useEffect(() => {
@@ -359,6 +360,14 @@ function LiveGameBroadcastInner({
     toggleFullscreen,
   ]);
 
+  // Handle pause button click - pauses game and opens modal
+  const handlePauseButtonClick = React.useCallback(() => {
+    if (isPlaying && !isPaused) {
+      pauseGame();
+      setPendingPauseModal(true);
+    }
+  }, [isPlaying, isPaused, pauseGame]);
+
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -378,7 +387,13 @@ function LiveGameBroadcastInner({
   }
 
   const isHomePossession = gameState?.possession?.isHome ?? true;
-  const currentTeam = isHomePossession ? homeTeam : awayTeam;
+  const possessionTeam = isHomePossession ? homeTeam : awayTeam;
+
+  // For tactical decisions, always show the user's team (since only user makes decisions)
+  // Otherwise show the team with possession
+  const currentTeam = isAwaitingDecision
+    ? (userTeamId === homeTeam?.id ? homeTeam : awayTeam)
+    : possessionTeam;
 
   return (
     <div
@@ -406,6 +421,18 @@ function LiveGameBroadcastInner({
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowField(!showField)}
+              title={showField ? 'Hide field' : 'Show field'}
+            >
+              {showField ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -442,8 +469,8 @@ function LiveGameBroadcastInner({
           isHomePossession={isHomePossession}
         />
 
-        {/* Field Visualization - Only show after coin toss */}
-        {ceremonyPhase === 'none' && (
+        {/* Field Visualization - Only show after coin toss and when toggled on */}
+        {ceremonyPhase === 'none' && showField && (
           <FieldVisualization
             lineOfScrimmage={gameState?.downAndDistance?.lineOfScrimmage ?? 25}
             firstDownMarker={gameState?.downAndDistance?.firstDownMarker ?? 35}
@@ -481,7 +508,7 @@ function LiveGameBroadcastInner({
           phase={gameState?.phase ?? 'pre_game'}
           ceremonyPhase={ceremonyPhase}
           onStart={startGame}
-          onPause={pauseGame}
+          onPause={handlePauseButtonClick}
           onResume={resumeGame}
           onNextPlay={playNextPlay}
           onSpeedChange={setSimulationSpeed}
@@ -533,9 +560,13 @@ function LiveGameBroadcastInner({
       {/* Pause Modal */}
       <PauseModal
         isOpen={showPauseModal}
-        onClose={() => setShowPauseModal(false)}
+        onClose={() => {
+          setShowPauseModal(false);
+          setPendingPauseModal(false);
+        }}
         onResume={() => {
           setShowPauseModal(false);
+          setPendingPauseModal(false);
           if (isPaused) resumeGame();
         }}
         plays={plays}
@@ -547,6 +578,7 @@ function LiveGameBroadcastInner({
         isAwaitingDecision={isAwaitingDecision}
         tacticalPrompt={tacticalPrompt}
         currentTeam={currentTeam}
+        gameState={gameState}
         onDecision={(optionId) => {
           submitDecision(optionId);
           setShowPauseModal(false);

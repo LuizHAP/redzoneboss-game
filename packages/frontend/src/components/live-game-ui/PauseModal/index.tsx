@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/Card';
 import { PlayByPlayCommentary } from '../PlayByPlayCommentary';
 import { PlayerStatsPanel } from '../PlayerStatsPanel';
 import { TacticalPrompts } from '../TacticalPrompts';
-import type { SimulationEvent, PlayerGameStats, TeamSimulationStats } from '@endzone/shared/types/simulation';
+import type { SimulationEvent, PlayerGameStats, TeamSimulationStats, SimulationGameState } from '@endzone/shared/types/simulation';
 import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay';
 
 interface PauseModalProps {
@@ -29,6 +29,7 @@ interface PauseModalProps {
   isAwaitingDecision: boolean;
   tacticalPrompt: TacticalPrompt | null;
   currentTeam: TeamInfo | null;
+  gameState: SimulationGameState | null;
   onDecision: (optionId: string) => void;
 }
 
@@ -47,6 +48,7 @@ export function PauseModal({
   isAwaitingDecision,
   tacticalPrompt,
   currentTeam,
+  gameState,
   onDecision,
 }: PauseModalProps) {
   const [activeTab, setActiveTab] = React.useState<TabType>('play-by-play');
@@ -56,6 +58,12 @@ export function PauseModal({
       setActiveTab('decisions');
     }
   }, [isOpen, isAwaitingDecision]);
+
+  // Handle close and resume automatically
+  const handleClose = React.useCallback(() => {
+    onClose();
+    onResume();
+  }, [onClose, onResume]);
 
   if (!isOpen) return null;
 
@@ -68,7 +76,7 @@ export function PauseModal({
   return (
     <div
       className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="bg-background rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col border border-primary/20"
@@ -83,14 +91,14 @@ export function PauseModal({
             <div>
               <h2 className="text-xl font-bold">Game Paused</h2>
               <p className="text-sm text-muted-foreground">
-                Press ESC to close • Click Resume to continue
+                Press ESC to resume game
               </p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            onClick={onClose}
+            onClick={handleClose}
             className="shrink-0"
           >
             <X className="h-5 w-5" />
@@ -125,9 +133,7 @@ export function PauseModal({
         {/* Content */}
         <div className="flex-1 overflow-hidden p-6">
           {activeTab === 'play-by-play' && (
-            <Card className="h-full">
-              <PlayByPlayCommentary plays={plays} className="h-full" />
-            </Card>
+            <PlayByPlayCommentary plays={plays} className="h-full" />
           )}
 
           {activeTab === 'stats' && (
@@ -151,6 +157,9 @@ export function PauseModal({
                     isAwaitingDecision={isAwaitingDecision}
                     onDecision={onDecision}
                     currentTeam={currentTeam}
+                    homeTeam={homeTeam}
+                    awayTeam={awayTeam}
+                    gameState={gameState}
                   />
                 </div>
               ) : (
@@ -167,13 +176,9 @@ export function PauseModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-white/10 bg-muted/10">
-          <Button variant="outline" onClick={onClose}>
-            Close (ESC)
-          </Button>
-          <Button variant="gradient" onClick={onResume} className="gap-2">
-            <Play className="h-4 w-4" />
-            Resume Game
+        <div className="flex items-center justify-center p-6 border-t border-white/10 bg-muted/10">
+          <Button variant="outline" onClick={handleClose}>
+            Resume Game (ESC)
           </Button>
         </div>
       </div>

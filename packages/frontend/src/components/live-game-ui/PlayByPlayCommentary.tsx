@@ -38,30 +38,28 @@ export function PlayByPlayCommentary({
   const recentPlays = plays.slice(-maxPlays); // Keep chronological order (oldest first)
 
   return (
-    <Card className={cn('h-full flex flex-col', className)} data-testid="play-by-play">
-      <CardHeader className="pb-2 border-b border-white/10">
+    <Card className={cn('h-full flex flex-col overflow-hidden', className)} data-testid="play-by-play">
+      <CardHeader className="pb-2 border-b border-white/10 flex-shrink-0">
         <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
           <ScrollText className="h-5 w-5 text-primary" />
           Play-by-Play
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 overflow-hidden p-0">
-        <div
-          ref={scrollRef}
-          className="h-full overflow-y-auto p-4 space-y-2"
-        >
-          {recentPlays.length === 0 ? (
-            <div className="text-center text-muted-foreground py-8">
-              <ScrollText className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>No plays yet</p>
-              <p className="text-xs">Start the game to see play-by-play updates</p>
-            </div>
-          ) : (
-            recentPlays.map((play, index) => (
-              <PlayEvent key={`${play.timestamp}-${index}`} event={play} />
-            ))
-          )}
-        </div>
+      <CardContent
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0"
+      >
+        {recentPlays.length === 0 ? (
+          <div className="text-center text-muted-foreground py-8">
+            <ScrollText className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p>No plays yet</p>
+            <p className="text-xs">Start the game to see play-by-play updates</p>
+          </div>
+        ) : (
+          recentPlays.map((play, index) => (
+            <PlayEvent key={`${play.timestamp}-${index}`} event={play} />
+          ))
+        )}
       </CardContent>
     </Card>
   );

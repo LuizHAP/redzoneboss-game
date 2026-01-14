@@ -16,6 +16,7 @@ export interface WeekGame {
   quarter?: number;
   timeRemaining?: number;
   isUserGame: boolean;
+  lastScoringTeam?: 'home' | 'away';
 }
 
 export interface WeekScoreboardProps {

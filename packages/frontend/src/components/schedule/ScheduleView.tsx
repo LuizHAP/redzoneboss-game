@@ -353,7 +353,7 @@ export function ScheduleView({
                 {userGames.length > 0 && ` • Your team has ${userGames.length} game(s)`}
               </p>
               <p className="text-xs text-muted-foreground">
-                Games are simulated automatically when you play
+                Other games progress while you play
               </p>
             </div>
           )}
@@ -370,8 +370,6 @@ export function ScheduleView({
                     key={game.id}
                     game={game}
                     userTeamId={teamId}
-                    onSimulate={handleSimulateGame}
-                    isSimulating={simulatingGameId === game.id}
                   />
                 ))}
               </div>
@@ -394,8 +392,6 @@ export function ScheduleView({
                       key={game.id}
                       game={game}
                       userTeamId={teamId}
-                      onSimulate={handleSimulateGame}
-                      isSimulating={simulatingGameId === game.id}
                     />
                   ))}
               </div>

@@ -4,6 +4,7 @@ import { getDatabase, initDatabase } from '../db/connection';
 import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
+import { backgroundGameSimulation, SimulationSpeed } from '../services/backgroundGameSimulation';
 
 /**
  * Schedule Controller
@@ -1723,7 +1724,7 @@ export class ScheduleController {
       const seasonId = currentSeason[0].id;
 
       // Get all games for this week
-      let weekGamesQuery = db
+      const weekGamesQuery = db
         .select()
         .from(games)
         .where(and(
@@ -1918,6 +1919,248 @@ export class ScheduleController {
       res.json({
         success: true,
         data: weekGames,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Start gradual background simulation for all games in a week
+   * @route POST /api/schedule/week/:week/start-background-simulation
+   */
+  static startBackgroundSimulation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { week } = req.params;
+      const { excludeGameId, simulationSpeed = 'normal' } = req.body;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      // Get current season
+      const currentSeason = await db
+        .select()
+        .from(seasons)
+        .orderBy(desc(seasons.year))
+        .limit(1);
+
+      if (currentSeason.length === 0) {
+        throw NotFoundError('No season found');
+      }
+
+      const seasonId = currentSeason[0].id;
+
+      // Start background simulation
+      await backgroundGameSimulation.startWeekSimulation(
+        weekNumber,
+        seasonId,
+        excludeGameId,
+        simulationSpeed
+      );
+
+      res.json({
+        success: true,
+        data: {
+          message: `Background simulation started for week ${weekNumber}`,
+          week: weekNumber,
+          excludedGame: excludeGameId,
+          speed: simulationSpeed,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Stop background simulation for a week
+   * @route POST /api/schedule/week/:week/stop-background-simulation
+   */
+  static stopBackgroundSimulation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      backgroundGameSimulation.stopWeekSimulation(weekNumber);
+
+      res.json({
+        success: true,
+        data: {
+          message: `Background simulation stopped for week ${weekNumber}`,
+          week: weekNumber,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Pause background simulation for a week (keeps state, stops intervals)
+   * @route POST /api/schedule/week/:week/pause-background-simulation
+   */
+  static pauseBackgroundSimulation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      backgroundGameSimulation.pauseWeekSimulation(weekNumber);
+
+      res.json({
+        success: true,
+        data: {
+          message: `Background simulation paused for week ${weekNumber}`,
+          week: weekNumber,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Resume background simulation for a week
+   * @route POST /api/schedule/week/:week/resume-background-simulation
+   */
+  static resumeBackgroundSimulation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      const { simulationSpeed = 'normal' } = req.body;
+
+      backgroundGameSimulation.resumeWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
+
+      res.json({
+        success: true,
+        data: {
+          message: `Background simulation resumed for week ${weekNumber}`,
+          week: weekNumber,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get enhanced live status with background simulation data
+   * @route GET /api/schedule/week/:week/live-status-enhanced
+   */
+  static getWeekGamesLiveStatusEnhanced = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      // Get simulation status from background service
+      const simulationStatus = await backgroundGameSimulation.getSimulationStatus(weekNumber);
+
+      // Get current season
+      const currentSeason = await db
+        .select()
+        .from(seasons)
+        .orderBy(desc(seasons.year))
+        .limit(1);
+
+      if (currentSeason.length === 0) {
+        throw NotFoundError('No season found');
+      }
+
+      const seasonId = currentSeason[0].id;
+
+      // Get all games for this week from database
+      const weekGames = await db
+        .select({
+          id: games.id,
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+          homeScore: games.homeScore,
+          awayScore: games.awayScore,
+          status: games.status,
+          quarter: games.quarter,
+          timeRemaining: games.timeRemaining,
+        })
+        .from(games)
+        .where(and(
+          eq(games.seasonId, seasonId),
+          eq(games.week, weekNumber)
+        ));
+
+      // Merge database data with live simulation data
+      const enhancedGames = weekGames.map(game => {
+        const simStatus = simulationStatus.find(s => s.gameId === game.id);
+
+        if (simStatus) {
+          return {
+            ...game,
+            homeScore: simStatus.homeScore,
+            awayScore: simStatus.awayScore,
+            quarter: simStatus.quarter,
+            timeRemaining: simStatus.timeRemaining,
+            status: simStatus.status,
+            lastPlayDescription: simStatus.lastPlayDescription,
+            lastScoringTeam: simStatus.lastScoringTeam,
+          };
+        }
+
+        return game;
+      });
+
+      res.json({
+        success: true,
+        data: enhancedGames,
       });
     } catch (error) {
       next(error);

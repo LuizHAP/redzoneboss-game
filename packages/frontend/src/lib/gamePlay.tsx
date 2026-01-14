@@ -63,6 +63,7 @@ export interface BackgroundGame {
   status: 'scheduled' | 'in_progress' | 'completed';
   quarter?: number;
   timeRemaining?: number;
+  lastScoringTeam?: 'home' | 'away';
 }
 
 /**
@@ -176,7 +177,7 @@ const initialState: GamePlayState = {
   isPaused: false,
   isAwaitingDecision: false,
   tacticalPrompt: null,
-  speed: 'normal',
+  speed: 'fast',
   isLoading: false,
   error: null,
   lastPlayOutcome: null,
@@ -629,11 +630,11 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       case 'fast':
         return 500;
       case 'normal':
-        return 2000;
+        return 500; // Fallback to fast if normal is somehow used
       case 'detailed':
         return 4000;
       default:
-        return 2000;
+        return 500; // Default to fast
     }
   }, []);
 
@@ -654,6 +655,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         try {
           // Get current season to know the week
           const seasonResponse = await fetch(`${apiUrl}/schedule/season/current`);
+
           if (seasonResponse.ok) {
             const seasonData = await seasonResponse.json();
             const season = seasonData.success ? seasonData.data.season : seasonData;
@@ -661,13 +663,19 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
             // Get all games for the current week
             const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
+
             if (weekGamesResponse.ok) {
               const weekGamesData = await weekGamesResponse.json();
-              const games = weekGamesData.success ? weekGamesData.data : weekGamesData;
 
-              // Fetch team info for each game and build BackgroundGame objects
+              // Extract games array from the response
+              const gamesData = weekGamesData.success ? weekGamesData.data : weekGamesData;
+              const games = gamesData.games || gamesData; // Handle both formats
+
+              // Fetch team info for each game (excluding user's game) and build BackgroundGame objects
               const gamesWithTeams = await Promise.all(
-                games.map(async (game: { id: string; homeTeamId: string; awayTeamId: string; status: string; homeScore?: number; awayScore?: number }) => {
+                games
+                  .filter((game: { id: string }) => game.id !== gameId) // Exclude user's game
+                  .map(async (game: { id: string; homeTeamId: string; awayTeamId: string; status: string; homeScore?: number; awayScore?: number }) => {
                   try {
                     const [homeTeamRes, awayTeamRes] = await Promise.all([
                       fetch(`${apiUrl}/franchises/${game.homeTeamId}`),
@@ -860,6 +868,32 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           clearInterval(playIntervalRef.current);
           playIntervalRef.current = null;
         }
+
+        // Log current state of all background games
+        console.log('=== GAME OVER - BACKGROUND GAMES STATUS ===');
+        console.log(`User's game finished. Week ${prev.currentWeek}`);
+        console.log(`Background games status (${prev.backgroundGames.length} games):`);
+        prev.backgroundGames.forEach((game, index) => {
+          console.log(`  [${index + 1}] ${game.awayTeamAbbr} @ ${game.homeTeamAbbr}: ${game.awayScore}-${game.homeScore} | Status: ${game.status} | Q${game.quarter || '?'} ${game.timeRemaining ? `${Math.floor(game.timeRemaining / 60)}:${(game.timeRemaining % 60).toString().padStart(2, '0')}` : 'N/A'}`);
+        });
+        console.log('==========================================');
+
+        // Stop background simulation
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+        if (prev.currentWeek > 0) {
+          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/stop-background-simulation`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          })
+            .then(res => res.json())
+            .then(data => {
+              console.log('[GamePlay] Background simulation stopped:', data);
+            })
+            .catch(err => {
+              console.error('[GamePlay] Failed to stop background simulation:', err);
+            });
+        }
+
         return { ...prev, isPlaying: false };
       }
 
@@ -1159,6 +1193,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       // 4. NOT simulating instantly (auto-decide during instant simulation)
       if (isNextFourthDown && isNextUserTeamPossession && !willAutoPunt && !prev.isSimulatingInstantly) {
         shouldShowPrompt = true;
+
+        // Calculate field goal distance (yards to endzone + 17 for snap/holder)
+        const fieldGoalDistance = nextYardsToEndzone + 17;
+
         tacticalPrompt = {
           type: 'fourth_down',
           message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
@@ -1168,7 +1206,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             ...(isInFieldGoalRange ? [{
               id: 'field_goal',
               label: 'Field Goal',
-              description: 'Attempt a field goal',
+              description: `Attempt a ${fieldGoalDistance}-yard field goal`,
             }] : []),
           ],
         };
@@ -1328,27 +1366,30 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         playIntervalRef.current = setInterval(executePlay, delay);
       }
 
-      // Start background game simulation
+      // Start gradual background game simulation
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
       if (prev.currentWeek > 0 && prev.gameId) {
-        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/simulate-background`, {
+        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/start-background-simulation`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ excludeGameId: prev.gameId }),
+          body: JSON.stringify({
+            excludeGameId: prev.gameId,
+            simulationSpeed: 'normal', // Match to user's game speed if needed
+          }),
         })
           .then(res => res.json())
           .then(data => {
-            console.log('[GamePlay] Background games simulation started:', data);
+            console.log('[GamePlay] Background simulation started:', data);
           })
           .catch(err => {
             console.error('[GamePlay] Failed to start background simulation:', err);
           });
       }
 
-      // Start polling for live status updates
+      // Start polling for live status updates with enhanced data
       liveStatusIntervalRef.current = setInterval(() => {
         if (prev.currentWeek > 0) {
-          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/live-status`)
+          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/live-status-enhanced`)
             .then(res => res.json())
             .then(data => {
               if (data.success && data.data) {
@@ -1357,13 +1398,28 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                   backgroundGames: current.backgroundGames.map(game => {
                     const updated = data.data.find((g: { id: string }) => g.id === game.id);
                     if (updated) {
+                      const newHomeScore = updated.homeScore || 0;
+                      const newAwayScore = updated.awayScore || 0;
+
+                      // Detect who scored (if score changed)
+                      let lastScoringTeam: 'home' | 'away' | undefined;
+                      if (newHomeScore > game.homeScore) {
+                        lastScoringTeam = 'home';
+                      } else if (newAwayScore > game.awayScore) {
+                        lastScoringTeam = 'away';
+                      }
+
+                      // Use lastScoringTeam from enhanced data if available
+                      const scoringTeam = updated.lastScoringTeam || lastScoringTeam;
+
                       return {
                         ...game,
-                        homeScore: updated.homeScore || 0,
-                        awayScore: updated.awayScore || 0,
+                        homeScore: newHomeScore,
+                        awayScore: newAwayScore,
                         status: updated.status,
                         quarter: updated.quarter,
                         timeRemaining: updated.timeRemaining ? parseInt(updated.timeRemaining.split(':')[0]) * 60 + parseInt(updated.timeRemaining.split(':')[1]) : undefined,
+                        lastScoringTeam: updated.status === 'in_progress' ? scoringTeam : undefined,
                       };
                     }
                     return game;
@@ -1375,7 +1431,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
               console.error('[GamePlay] Failed to fetch live status:', err);
             });
         }
-      }, 10000); // Poll every 10 seconds
+      }, 5000); // Poll every 5 seconds for real-time updates
 
       return {
         ...prev,
@@ -1402,7 +1458,18 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       clearInterval(playIntervalRef.current);
       playIntervalRef.current = null;
     }
-    setState((prev) => ({ ...prev, isPaused: true }));
+    setState((prev) => {
+      // Pause background simulations when user pauses their game
+      if (prev.currentWeek) {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/pause-background-simulation`, {
+          method: 'POST',
+        }).catch((error) => {
+          console.error('[GamePlay] Error pausing background simulations:', error);
+        });
+      }
+      return { ...prev, isPaused: true };
+    });
   }, []);
 
   /**
@@ -1414,6 +1481,18 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
       if (delay > 0 && !playIntervalRef.current) {
         playIntervalRef.current = setInterval(executePlay, delay);
+      }
+
+      // Resume background simulations when user resumes their game
+      if (prev.currentWeek) {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/resume-background-simulation`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ simulationSpeed: 'normal' }),
+        }).catch((error) => {
+          console.error('[GamePlay] Error resuming background simulations:', error);
+        });
       }
 
       return { ...prev, isPaused: false, isAwaitingDecision: false, tacticalPrompt: null };
@@ -1454,8 +1533,62 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     (optionId: string) => {
       console.log('[GamePlay] Decision submitted:', optionId);
 
+      // Handle auto-decision: AI chooses the best option
+      let finalOptionId = optionId;
+      if (optionId === 'auto') {
+        setState((prev) => {
+          if (!prev.gameState || !prev.tacticalPrompt) return prev;
+
+          const gameState = prev.gameState;
+          const isPossessionHome = gameState.possession?.isHome ?? true;
+          const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
+          const distance = gameState.downAndDistance?.distance ?? 10;
+          const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
+
+          // AI decision logic based on situation
+          const isInFieldGoalRange = yardsToEndzone <= 38; // Within ~55 yard FG range
+          const isShortYardage = distance <= 2;
+          const myScore = isPossessionHome ? gameState.score.home : gameState.score.away;
+          const oppScore = isPossessionHome ? gameState.score.away : gameState.score.home;
+          const isBehind = myScore < oppScore;
+          const isLateInGame = gameState.clock.quarter >= 4 && gameState.clock.timeRemaining < 300; // Under 5 mins in Q4
+
+          // Decision tree
+          if (isInFieldGoalRange && prev.tacticalPrompt.options.some(o => o.id === 'field_goal')) {
+            // In FG range: kick unless very short yardage and behind
+            if (isShortYardage && isBehind && isLateInGame) {
+              finalOptionId = 'go_for_it';
+            } else {
+              finalOptionId = 'field_goal';
+            }
+          } else if (isShortYardage && (isBehind || yardsToEndzone < 30)) {
+            // Short yardage and either behind or close to goal: go for it
+            finalOptionId = 'go_for_it';
+          } else {
+            // Default: punt
+            finalOptionId = 'punt';
+          }
+
+          console.log('[GamePlay] AI chose:', finalOptionId, {
+            yardLine,
+            distance,
+            yardsToEndzone,
+            isInFieldGoalRange,
+            isShortYardage,
+            isBehind,
+            isLateInGame,
+          });
+
+          return prev;
+        });
+
+        // Re-call submitDecision with the chosen option
+        setTimeout(() => submitDecision(finalOptionId), 100);
+        return;
+      }
+
       // For now, just handle field goals and punts, then resume normal play
-      if (optionId === 'field_goal' || optionId === 'punt') {
+      if (finalOptionId === 'field_goal' || finalOptionId === 'punt') {
         setState((prev) => {
           if (!prev.gameState) return prev;
 
@@ -1467,7 +1600,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           let event: SimulationEvent;
           let outcome: PlayOutcome;
 
-          if (optionId === 'field_goal') {
+          if (finalOptionId === 'field_goal') {
             // Simple field goal simulation
             const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
             const distance = (isPossessionHome ? 100 - yardLine : yardLine) + 17; // Distance to opponent's endzone plus holder distance
@@ -1529,7 +1662,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 timeElapsed: 15,
               };
             }
-          } else if (optionId === 'punt') {
+          } else if (finalOptionId === 'punt') {
             // Simple punt simulation
             const yardLine = gameState.downAndDistance?.lineOfScrimmage ?? 25;
             const puntDistance = 40 + Math.floor(Math.random() * 15);
@@ -1602,7 +1735,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           let updatedHomeStats = prev.homeTeamStats;
           let updatedAwayStats = prev.awayTeamStats;
 
-          if (optionId === 'field_goal') {
+          if (finalOptionId === 'field_goal') {
             const isGood = outcome.isScoring;
             if (isPossessionHome) {
               updatedHomeStats = {
@@ -1617,7 +1750,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 fieldGoalsMade: prev.awayTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
               };
             }
-          } else if (optionId === 'punt') {
+          } else if (finalOptionId === 'punt') {
             if (isPossessionHome) {
               updatedHomeStats = {
                 ...prev.homeTeamStats!,
