@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Loader2, Home, LogOut } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Loader2, LogOut, Wrench } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
 import { Button } from '@/components/ui/Button';
@@ -378,24 +378,6 @@ function DashboardPage() {
               </div>
             </div>
           </div>
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-2">
-            <Link to="/">
-              <Button variant="ghost" size="sm">
-                <Home className="h-4 w-4 mr-1" />
-                Home
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleChangeFranchise}
-            >
-              <LogOut className="h-4 w-4 mr-1" />
-              Change Team
-            </Button>
-          </div>
         </div>
       </header>
 
@@ -483,6 +465,38 @@ function DashboardPage() {
                 />
               </div>
             </ContextualTooltip>
+          </div>
+        )}
+
+        {/* Development Tools Section */}
+        {!isLoadingData && (
+          <div className="mt-8 p-4 rounded-lg bg-muted/30 border border-yellow-500/30">
+            <div className="flex items-center gap-2 mb-3">
+              <Wrench className="h-5 w-5 text-yellow-500" />
+              <h2 className="text-lg font-bold text-yellow-500">Development Tools</h2>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Tools for testing and development purposes
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleChangeFranchise}
+                className="border-yellow-500/30 hover:border-yellow-500/50"
+              >
+                <LogOut className="h-4 w-4 mr-1" />
+                Change Team
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleResetSeason}
+                className="border-red-500/30 hover:border-red-500/50 text-red-500 hover:text-red-400"
+              >
+                Reset Season
+              </Button>
+            </div>
           </div>
         )}
       </main>

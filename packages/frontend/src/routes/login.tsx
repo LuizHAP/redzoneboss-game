@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 
-interface LoginSearch {
+export interface LoginSearch {
   returnUrl?: string;
 }
 

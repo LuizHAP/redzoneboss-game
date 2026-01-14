@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, renderHook, act } from '@testing-library/react';
-import { OnboardingProvider, useOnboarding, type TutorialProgress } from '../onboarding';
+import { OnboardingProvider, useOnboarding } from '../onboarding';
 import type { ReactNode } from 'react';
 
 // Mock the auth hook
@@ -946,7 +946,7 @@ describe('OnboardingProvider', () => {
 
   describe('authentication state changes', () => {
     it('should reload data when user logs in', async () => {
-      const { rerender } = renderHook(() => useOnboarding(), {
+      const { rerender: _rerender } = renderHook(() => useOnboarding(), {
         wrapper: createWrapper(),
       });
 

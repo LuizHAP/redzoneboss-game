@@ -304,17 +304,16 @@ export function GameControls({
   isLoading,
   speed,
   phase,
-  ceremonyPhase = 'none',
+  ceremonyPhase: _ceremonyPhase = 'none',
   onStart,
   onPause,
   onResume,
-  onNextPlay,
+  onNextPlay: _onNextPlay,
   onSpeedChange,
-  onSimulateInstantly,
+  onSimulateInstantly: _onSimulateInstantly,
   className,
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';
-  const isInCeremony = ceremonyPhase !== 'none';
 
   // Debug logging for button state
   React.useEffect(() => {

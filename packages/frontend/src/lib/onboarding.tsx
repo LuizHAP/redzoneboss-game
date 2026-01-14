@@ -118,7 +118,9 @@ const STORAGE_KEYS = {
 
 /**
  * Get onboarding data from localStorage (for guest users)
+ * NOTE: Currently unused but kept for potential future use
  */
+// @ts-ignore - Unused function kept for potential future use
 function _getLocalOnboardingData(): {
   hasCompletedTutorial: boolean;
   tutorialProgress: TutorialProgress | null;
@@ -274,6 +276,8 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   });
 
   // Track the last user ID to detect auth changes
+  // NOTE: Currently unused but kept for potential future use
+  // @ts-ignore - Unused ref kept for potential future use
   const _lastUserIdRef = useRef<string | null>(null);
   // Track pending save operations for optimistic updates
   const pendingSaveRef = useRef<AbortController | null>(null);

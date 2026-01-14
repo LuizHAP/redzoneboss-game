@@ -4,7 +4,7 @@ import { getDatabase, initDatabase } from '../db/connection';
 import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
-import { backgroundGameSimulation, SimulationSpeed } from '../services/backgroundGameSimulation';
+import { backgroundGameSimulation, type SimulationSpeed } from '../services/backgroundGameSimulation';
 
 /**
  * Schedule Controller

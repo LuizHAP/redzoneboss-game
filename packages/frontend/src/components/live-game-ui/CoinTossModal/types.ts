@@ -21,14 +21,26 @@ export interface TeamDisplayInfo {
 }
 
 /**
+ * Coin toss choices made by user
+ */
+export interface CoinTossChoices {
+  userCall: CoinSide | null;
+  actualResult: CoinSide | null;
+  userWonToss: boolean;
+  decision: 'receive' | 'defer';
+}
+
+/**
  * Props for the CoinTossModal component
  */
 export interface CoinTossModalProps {
   isOpen: boolean;
   homeTeam: TeamDisplayInfo;
   awayTeam: TeamDisplayInfo;
+  userTeamId: string | null;
   result: CoinTossResult | null;
   onContinue: () => void;
+  onChoicesMade?: (choices: CoinTossChoices) => void;
   className?: string;
 }
 

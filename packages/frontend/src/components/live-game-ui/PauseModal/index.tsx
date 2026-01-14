@@ -9,7 +9,6 @@ import * as React from 'react';
 import { X, Play, BookOpen, BarChart3, Crosshair } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { PlayByPlayCommentary } from '../PlayByPlayCommentary';
 import { PlayerStatsPanel } from '../PlayerStatsPanel';
 import { TacticalPrompts } from '../TacticalPrompts';
@@ -62,8 +61,11 @@ export function PauseModal({
   // Handle close and resume automatically
   const handleClose = React.useCallback(() => {
     onClose();
-    onResume();
-  }, [onClose, onResume]);
+    // Only resume if there's no pending decision
+    if (!isAwaitingDecision) {
+      onResume();
+    }
+  }, [onClose, onResume, isAwaitingDecision]);
 
   if (!isOpen) return null;
 
@@ -91,7 +93,9 @@ export function PauseModal({
             <div>
               <h2 className="text-xl font-bold">Game Paused</h2>
               <p className="text-sm text-muted-foreground">
-                Press ESC to resume game
+                {isAwaitingDecision
+                  ? 'Make a decision to continue'
+                  : 'Press ESC to resume game'}
               </p>
             </div>
           </div>
@@ -177,8 +181,13 @@ export function PauseModal({
 
         {/* Footer */}
         <div className="flex items-center justify-center p-6 border-t border-white/10 bg-muted/10">
-          <Button variant="outline" onClick={handleClose}>
-            Resume Game (ESC)
+          <Button
+            variant="outline"
+            onClick={handleClose}
+            disabled={isAwaitingDecision}
+            title={isAwaitingDecision ? 'Make a decision first' : 'Resume game'}
+          >
+            {isAwaitingDecision ? 'Waiting for Decision' : 'Resume Game (ESC)'}
           </Button>
         </div>
       </div>

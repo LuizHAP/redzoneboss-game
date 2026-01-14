@@ -71,7 +71,7 @@ export function ScheduleView({
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
-  const [simulatingGameId, setSimulatingGameId] = React.useState<string | null>(null);
+  const [_simulatingGameId, setSimulatingGameId] = React.useState<string | null>(null);
 
   // Fetch season data
   const fetchSeason = React.useCallback(async () => {
@@ -212,7 +212,9 @@ export function ScheduleView({
     }
   };
 
-  const handleSimulateGame = async (gameId: string) => {
+  // NOTE: Currently unused but kept for potential future use
+  // @ts-ignore - Unused function kept for potential future use
+  const _handleSimulateGame = async (gameId: string) => {
     setSimulatingGameId(gameId);
     try {
       const response = await fetch(`${API_BASE_URL}/schedule/game/${gameId}/simulate`, {

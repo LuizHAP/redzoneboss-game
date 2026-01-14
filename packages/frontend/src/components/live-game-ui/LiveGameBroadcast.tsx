@@ -65,6 +65,7 @@ function LiveGameBroadcastInner({
     backgroundGames,
     currentWeek,
     initializeGame,
+    handleCoinTossChoices,
     startGame,
     proceedToKickoff,
     proceedToGamePlay,
@@ -707,8 +708,10 @@ function LiveGameBroadcastInner({
         isOpen={ceremonyPhase === 'coin_toss'}
         homeTeam={homeTeam}
         awayTeam={awayTeam}
+        userTeamId={userTeamId}
         result={coinTossResult}
         onContinue={proceedToKickoff}
+        onChoicesMade={handleCoinTossChoices}
       />
 
       {/* Kickoff Modal */}

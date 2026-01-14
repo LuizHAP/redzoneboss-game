@@ -11,6 +11,7 @@ import {
   useState,
   useCallback,
   useRef,
+  useEffect,
   type ReactNode,
 } from 'react';
 import type {
@@ -138,6 +139,13 @@ export interface GamePlayState {
 export interface GamePlayContextValue extends GamePlayState {
   /** Initialize a new game */
   initializeGame: (gameId: string, homeTeam: TeamInfo, awayTeam: TeamInfo, userTeamId: string | null) => Promise<void>;
+  /** Handle coin toss choices from user */
+  handleCoinTossChoices: (choices: {
+    userCall: 'heads' | 'tails' | null;
+    actualResult: 'heads' | 'tails' | null;
+    userWonToss: boolean;
+    decision: 'receive' | 'defer';
+  }) => void;
   /** Start the game simulation (triggers coin toss) */
   startGame: () => void;
   /** Proceed from coin toss to kickoff */
@@ -717,27 +725,120 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           // Continue with empty week games
         }
 
-        // Perform coin toss
-        const homeWinsToss = Math.random() < 0.5;
-        // Winner typically chooses to receive (80% of the time in NFL)
-        const winnerReceives = Math.random() < 0.8;
+        // Initialize team stats (game state will be created after coin toss)
+        const initialHomeStats: TeamSimulationStats = {
+          teamId: homeTeam.id,
+          gameId,
+          totalPlays: 0,
+          totalYards: 0,
+          passingYards: 0,
+          rushingYards: 0,
+          passingAttempts: 0,
+          passingCompletions: 0,
+          rushingAttempts: 0,
+          firstDowns: 0,
+          thirdDownAttempts: 0,
+          thirdDownConversions: 0,
+          fourthDownAttempts: 0,
+          fourthDownConversions: 0,
+          redZoneAttempts: 0,
+          redZoneTouchdowns: 0,
+          redZoneFieldGoals: 0,
+          turnovers: 0,
+          penalties: 0,
+          penaltyYards: 0,
+          timeOfPossessionSeconds: 0,
+          sacksAllowed: 0,
+          sacksRecorded: 0,
+          punts: 0,
+          fieldGoalAttempts: 0,
+          fieldGoalsMade: 0,
+        };
+
+        const initialAwayStats: TeamSimulationStats = {
+          ...initialHomeStats,
+          teamId: awayTeam.id,
+        };
+
+        // Set initial state without coin toss result or game state
+        // These will be created when user makes coin toss choices
+        setState({
+          ...initialState,
+          gameId,
+          gameState: null, // Will be created after coin toss
+          homeTeam,
+          awayTeam,
+          userTeamId,
+          homeTeamStats: initialHomeStats,
+          awayTeamStats: initialAwayStats,
+          coinTossResult: null, // Will be created after user chooses
+          backgroundGames: weekGames,
+          currentWeek,
+          ceremonyPhase: 'coin_toss', // Start with coin toss
+          isLoading: false,
+        });
+
+        playCountRef.current = 0;
+        console.log('[GamePlay] Game initialized, waiting for coin toss', {
+          gameId,
+          ceremonyPhase: 'coin_toss',
+          backgroundGames: weekGames.length,
+          currentWeek,
+          isLoading: false
+        });
+      } catch (error) {
+        console.error('[GamePlay] Error initializing game:', error);
+        setState((prev) => ({
+          ...prev,
+          isLoading: false,
+          error: error instanceof Error ? error.message : 'Failed to initialize game',
+        }));
+      }
+    },
+    []
+  );
+
+  /**
+   * Handle coin toss choices from user
+   */
+  const handleCoinTossChoices = useCallback(
+    (choices: {
+      userCall: 'heads' | 'tails' | null;
+      actualResult: 'heads' | 'tails' | null;
+      userWonToss: boolean;
+      decision: 'receive' | 'defer';
+    }) => {
+      setState((prev) => {
+        if (!prev.gameId || !prev.homeTeam || !prev.awayTeam || !prev.userTeamId) {
+          console.error('[GamePlay] Cannot create coin toss result: missing game data');
+          return prev;
+        }
+
+        const { homeTeam, awayTeam, userTeamId, gameId } = prev;
+
+        // Determine which team won the toss
+        const userIsHome = userTeamId === homeTeam.id;
+        const homeWinsToss = userIsHome ? choices.userWonToss : !choices.userWonToss;
+        const winningTeamId = homeWinsToss ? homeTeam.id : awayTeam.id;
+
+        // Determine who receives based on the winner's decision
+        const winnerReceives = choices.decision === 'receive';
         const homeReceivesFirst = homeWinsToss ? winnerReceives : !winnerReceives;
 
-        // Determine initial possession and receiving team
-        const initialPossessionTeamId = homeReceivesFirst ? homeTeam.id : awayTeam.id;
         const receivingTeamId = homeReceivesFirst ? homeTeam.id : awayTeam.id;
         const kickingTeamId = homeReceivesFirst ? awayTeam.id : homeTeam.id;
+        const initialPossessionTeamId = receivingTeamId;
 
         // Create coin toss result
         const coinTossResult: CoinTossResult = {
-          winningTeamId: homeWinsToss ? homeTeam.id : awayTeam.id,
+          winningTeamId,
           homeWins: homeWinsToss,
-          decision: (homeWinsToss ? winnerReceives : !winnerReceives) ? 'receive' : 'defer',
+          decision: choices.decision,
           receivingTeamId,
           kickingTeamId,
         };
 
-        // Create initial game state
+        // Create initial game state now that we have the coin toss result
         const initialGameState: SimulationGameState = {
           gameId,
           homeTeamId: homeTeam.id,
@@ -778,74 +879,18 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           awayChallenges: 2,
         };
 
-        const initialHomeStats: TeamSimulationStats = {
-          teamId: homeTeam.id,
-          gameId,
-          totalPlays: 0,
-          totalYards: 0,
-          passingYards: 0,
-          rushingYards: 0,
-          passingAttempts: 0,
-          passingCompletions: 0,
-          rushingAttempts: 0,
-          firstDowns: 0,
-          thirdDownAttempts: 0,
-          thirdDownConversions: 0,
-          fourthDownAttempts: 0,
-          fourthDownConversions: 0,
-          redZoneAttempts: 0,
-          redZoneTouchdowns: 0,
-          redZoneFieldGoals: 0,
-          turnovers: 0,
-          penalties: 0,
-          penaltyYards: 0,
-          timeOfPossessionSeconds: 0,
-          sacksAllowed: 0,
-          sacksRecorded: 0,
-          punts: 0,
-          fieldGoalAttempts: 0,
-          fieldGoalsMade: 0,
-        };
-
-        const initialAwayStats: TeamSimulationStats = {
-          ...initialHomeStats,
-          teamId: awayTeam.id,
-        };
-
-        setState({
-          ...initialState,
-          gameId,
-          gameState: initialGameState,
-          homeTeam,
-          awayTeam,
-          userTeamId,
-          homeTeamStats: initialHomeStats,
-          awayTeamStats: initialAwayStats,
+        console.log('[GamePlay] Coin toss result created', {
+          choices,
           coinTossResult,
-          backgroundGames: weekGames,
-          currentWeek,
-          ceremonyPhase: 'coin_toss', // Start with coin toss
-          isLoading: false,
+          homeReceivesFirst,
         });
 
-        playCountRef.current = 0;
-        console.log('[GamePlay] Game initialized successfully', {
-          gameId,
-          phase: initialGameState.phase,
-          ceremonyPhase: 'coin_toss',
-          coinTossResult,
-          backgroundGames: weekGames.length,
-          currentWeek,
-          isLoading: false
-        });
-      } catch (error) {
-        console.error('[GamePlay] Error initializing game:', error);
-        setState((prev) => ({
+        return {
           ...prev,
-          isLoading: false,
-          error: error instanceof Error ? error.message : 'Failed to initialize game',
-        }));
-      }
+          coinTossResult,
+          gameState: initialGameState,
+        };
+      });
     },
     []
   );
@@ -1858,9 +1903,36 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     }));
   }, [executePlay]);
 
+  // Pause/resume background games when waiting for decision
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+    const currentWeek = state.currentWeek;
+
+    if (!currentWeek) return;
+
+    if (state.isAwaitingDecision) {
+      // Pause background games when waiting for decision
+      fetch(`${apiUrl}/schedule/week/${currentWeek}/pause-background-simulation`, {
+        method: 'POST',
+      }).catch((error) => {
+        console.error('[GamePlay] Error pausing background simulations:', error);
+      });
+    } else if (state.isPlaying && !state.isPaused) {
+      // Resume background games when decision is made and game is playing
+      fetch(`${apiUrl}/schedule/week/${currentWeek}/resume-background-simulation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ simulationSpeed: 'normal' }),
+      }).catch((error) => {
+        console.error('[GamePlay] Error resuming background simulations:', error);
+      });
+    }
+  }, [state.isAwaitingDecision, state.isPlaying, state.isPaused, state.currentWeek]);
+
   const value: GamePlayContextValue = {
     ...state,
     initializeGame,
+    handleCoinTossChoices,
     startGame,
     proceedToKickoff,
     proceedToGamePlay,
