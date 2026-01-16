@@ -14,7 +14,12 @@
     "declaration": false,
     "sourceMap": true,
     "noImplicitAny": true,
-    "noImplicitReturns": true
+    "noImplicitReturns": true,
+    "baseUrl": ".",
+    "paths": {
+      "@endzone/backend/*": ["../backend/src/*"],
+      "@endzone/shared/*": ["../shared/src/*"]
+    }
   },
   "include": ["electron/**/*.ts"],
   "exclude": ["node_modules", "electron/dist"]

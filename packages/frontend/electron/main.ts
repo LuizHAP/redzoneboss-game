@@ -492,6 +492,21 @@ async function initializeApp(): Promise<void> {
   // Create menu
   createMenu();
 
+  // Initialize database (only in production)
+  if (!isDev) {
+    try {
+      console.log('[Electron] Initializing database...');
+      const { initElectronDatabase } = await import('@endzone/backend/db/electron-db-init');
+      await initElectronDatabase({
+        userDataPath: app.getPath('userData'),
+        verbose: true,
+      });
+      console.log('[Electron] Database initialized successfully');
+    } catch (error) {
+      console.error('[Electron] Failed to initialize database:', error);
+    }
+  }
+
   // Create main window
   mainWindow = createMainWindow();
 

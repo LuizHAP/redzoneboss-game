@@ -25,7 +25,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@endzone/shared": ["../shared/src"]
+      "@endzone/shared": ["../shared/src"],
+      "@endzone/backend/*": ["../backend/src/*"]
     }
   },
   "include": ["src", "vite.config.ts", "src/vitest.d.ts"],

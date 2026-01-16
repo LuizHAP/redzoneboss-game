@@ -47,10 +47,21 @@ release/
 *.exe
 *.AppImage
 
-# Misc
-.cache/
-.temp/
-.tmp/
+# Database files (adicionar se não existir)
+*.db
+*.db-wal
+*.db-shm
+
+# Database directories
+/data/
+packages/backend/data/
+
+# User data directories (para desenvolvimento)
+*.sqlite
+*.sqlite3
+
+# Electron user data (contains database in production)
+# Note: This is auto-generated, DO NOT add to git
 
 # Playwright
 playwright-report/
