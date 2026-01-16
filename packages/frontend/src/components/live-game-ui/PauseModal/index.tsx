@@ -135,9 +135,16 @@ export function PauseModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden p-6">
+        <div className="flex-1 overflow-y-auto p-6">
           {activeTab === 'play-by-play' && (
-            <PlayByPlayCommentary plays={plays} className="h-full" />
+            <div className="h-[calc(100vh-280px)] min-h-[400px]">
+              <PlayByPlayCommentary
+                plays={plays}
+                className="h-full"
+                homeTeamName={homeTeam.name}
+                awayTeamName={awayTeam.name}
+              />
+            </div>
           )}
 
           {activeTab === 'stats' && (

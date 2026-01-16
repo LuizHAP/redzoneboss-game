@@ -2166,6 +2166,65 @@ export class ScheduleController {
       next(error);
     }
   };
+
+  /**
+   * Reset a game to its initial state (scheduled)
+   * This allows the user to restart a game from the beginning
+   * @route POST /api/schedule/game/:gameId/reset
+   */
+  static resetGame = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { gameId } = req.params;
+
+      // Reset game to scheduled state
+      await db
+        .update(games)
+        .set({
+          status: 'scheduled',
+          homeScore: 0,
+          awayScore: 0,
+          quarter: 0,
+          timeRemaining: '15:00',
+          possession: undefined,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(games.id, gameId));
+
+      // Delete all plays for this game
+      await db
+        .delete(plays)
+        .where(eq(plays.gameId, gameId));
+
+      // Reset team game stats for this game
+      await db
+        .delete(teamGameStats)
+        .where(eq(teamGameStats.gameId, gameId));
+
+      console.log(`[ScheduleController] Game ${gameId} has been reset to scheduled state`);
+
+      res.json({
+        success: true,
+        data: {
+          gameId,
+          status: 'scheduled',
+          message: 'Game has been reset. You can now restart from the beginning.',
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 // Helper function to get round name

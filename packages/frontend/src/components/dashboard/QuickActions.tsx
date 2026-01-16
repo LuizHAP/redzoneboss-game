@@ -140,20 +140,6 @@ export function QuickActions({
     },
   ];
 
-  // Development actions (only in development)
-  const isDevelopment = process.env.NODE_ENV === 'development';
-  const devActions: QuickAction[] = isDevelopment ? [
-    {
-      id: 'reset-season',
-      label: 'Reset Season',
-      description: 'Clear all games and stats (DEV ONLY)',
-      icon: <RotateCcw className="h-5 w-5" />,
-      onClick: onResetSeason,
-      disabled: !onResetSeason,
-      variant: 'secondary',
-    },
-  ] : [];
-
   return (
     <Card data-testid="quick-actions" className="md:col-span-2 lg:col-span-3">
       <CardHeader className="pb-3">
@@ -207,31 +193,6 @@ export function QuickActions({
               ))}
             </div>
           </div>
-
-          {/* Development Actions */}
-          {devActions.length > 0 && (
-            <div>
-              <p className="text-sm font-medium text-muted-foreground mb-2">Development Tools</p>
-              <div className="grid grid-cols-1 gap-2">
-                {devActions.map((action) => (
-                  <Button
-                    key={action.id}
-                    variant="destructive"
-                    className="flex flex-row items-center justify-start h-auto py-3 gap-2"
-                    disabled={action.disabled}
-                    onClick={action.onClick}
-                    data-testid={`action-${action.id}`}
-                  >
-                    {action.icon}
-                    <div className="text-left">
-                      <span className="text-sm font-medium">{action.label}</span>
-                      <span className="text-xs text-muted-foreground block">{action.description}</span>
-                    </div>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Coming Soon Notice */}
           <p className="text-xs text-muted-foreground text-center mt-2">

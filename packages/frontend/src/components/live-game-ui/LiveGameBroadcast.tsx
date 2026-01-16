@@ -94,16 +94,17 @@ function LiveGameBroadcastInner({
 
   // Auto-start coin toss after game is initialized
   React.useEffect(() => {
-    if (!isLoading && gameState && ceremonyPhase === 'coin_toss' && !isPlaying) {
+    // Show coin toss modal automatically when ceremonyPhase is 'coin_toss'
+    // gameState may be null initially (will be created after coin toss)
+    if (!isLoading && ceremonyPhase === 'coin_toss' && !isPlaying) {
       // Small delay to let UI render
       const timer = setTimeout(() => {
-        console.log('[LiveGameBroadcast] Coin toss ready - modal will show automatically');
-        // Coin toss modal will appear automatically via ceremonyPhase state
-      }, 500);
+        console.log('[LiveGameBroadcast] Coin toss ready - modal should be visible');
+      }, 100);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [isLoading, gameState, ceremonyPhase, isPlaying]);
+  }, [isLoading, ceremonyPhase, isPlaying]);
 
   // Detect when game is over and show status modal
   React.useEffect(() => {
@@ -281,10 +282,26 @@ function LiveGameBroadcastInner({
     }
   }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame]);
 
+  // Track if pause was intentional (modal was shown)
+  const wasPausedIntentionally = React.useRef(false);
+
+  // Auto-resume game when pause modal is closed
+  React.useEffect(() => {
+    if (showPauseModal) {
+      // Modal opened - mark that pause was intentional
+      wasPausedIntentionally.current = isPaused && isPlaying;
+    } else if (wasPausedIntentionally.current && isPaused && isPlaying) {
+      // Modal closed and we were intentionally paused - resume
+      console.log('[LiveGame] Pause modal closed - resuming game');
+      wasPausedIntentionally.current = false;
+      resumeGame();
+    }
+  }, [showPauseModal, isPaused, isPlaying, resumeGame]);
+
   // Keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // ESC key - Toggle pause modal
+      // ESC key - Toggle pause modal or resume game
       if (e.key === 'Escape') {
         e.preventDefault();
 
@@ -292,6 +309,10 @@ function LiveGameBroadcastInner({
           // Close modal
           setShowPauseModal(false);
           setPendingPauseModal(false);
+        } else if (isPaused) {
+          // Game is paused - resume automatically without showing modal
+          console.log('[LiveGame] ESC pressed while paused - resuming game');
+          resumeGame();
         } else {
           // Request to open modal
           setPendingPauseModal(true);
@@ -299,10 +320,6 @@ function LiveGameBroadcastInner({
           // Pause the game if it's playing
           if (isPlaying && !isPaused) {
             pauseGame();
-          } else if (isPaused) {
-            // Already paused, show modal immediately
-            setShowPauseModal(true);
-            setPendingPauseModal(false);
           }
         }
         return;
@@ -703,25 +720,29 @@ function LiveGameBroadcastInner({
         </div>
       )}
 
-      {/* Coin Toss Modal */}
-      <CoinTossModal
-        isOpen={ceremonyPhase === 'coin_toss'}
-        homeTeam={homeTeam}
-        awayTeam={awayTeam}
-        userTeamId={userTeamId}
-        result={coinTossResult}
-        onContinue={proceedToKickoff}
-        onChoicesMade={handleCoinTossChoices}
-      />
+      {/* Coin Toss Modal - Only show when data is ready (userTeamId can be null for spectator mode) */}
+      {ceremonyPhase === 'coin_toss' && homeTeam && awayTeam && (
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          userTeamId={userTeamId}
+          result={coinTossResult}
+          onContinue={proceedToKickoff}
+          onChoicesMade={handleCoinTossChoices}
+        />
+      )}
 
-      {/* Kickoff Modal */}
-      <KickoffModal
-        isOpen={ceremonyPhase === 'kickoff_result'}
-        homeTeam={homeTeam}
-        awayTeam={awayTeam}
-        result={kickoffResult}
-        onContinue={proceedToGamePlay}
-      />
+      {/* Kickoff Modal - Only show when data is ready */}
+      {ceremonyPhase === 'kickoff_result' && homeTeam && awayTeam && (
+        <KickoffModal
+          isOpen={true}
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          result={kickoffResult}
+          onContinue={proceedToGamePlay}
+        />
+      )}
     </div>
   );
 }

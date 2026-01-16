@@ -213,6 +213,7 @@ const defaultGamePlayContext: GamePlayContextValue = {
   submitDecision: () => { },
   resetGame: () => { },
   simulateInstantly: async () => { },
+  handleCoinTossChoices: () => { },
 };
 
 /**
@@ -628,6 +629,23 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   const playCountRef = useRef(0);
   const liveStatusIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Debug: Log state changes
+  useEffect(() => {
+    console.log('[GamePlay] State changed:', {
+      gameId: state.gameId,
+      homeTeam: state.homeTeam?.name,
+      awayTeam: state.awayTeam?.name,
+      userTeamId: state.userTeamId,
+      ceremonyPhase: state.ceremonyPhase,
+      isLoading: state.isLoading
+    });
+  }, [state.gameId, state.homeTeam, state.awayTeam, state.userTeamId, state.ceremonyPhase, state.isLoading]);
+
+  // Debug: Log ceremonyPhase specifically
+  useEffect(() => {
+    console.log('[GamePlay] ceremonyPhase changed to:', state.ceremonyPhase, '| homeTeam:', state.homeTeam?.name, '| userTeamId:', state.userTeamId);
+  }, [state.ceremonyPhase, state.homeTeam?.name, state.userTeamId]);
+
   /**
    * Get delay based on simulation speed
    */
@@ -669,52 +687,71 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             const season = seasonData.success ? seasonData.data.season : seasonData;
             currentWeek = season.currentWeek;
 
-            // Get all games for the current week
+            // Check if the user's game is already in progress and needs reset
+            const gameResponse = await fetch(`${apiUrl}/games/${gameId}`);
+
+            if (gameResponse.ok) {
+              const gameData = await gameResponse.json();
+
+              if (gameData.success && gameData.data) {
+                const userGame = gameData.data;
+
+                // If game is already in progress, reset it so user can start fresh
+                if (userGame.status === 'in_progress' || userGame.status === 'completed') {
+                  console.log('[GamePlay] Game is already in progress/completed, resetting for fresh start...');
+                  await fetch(`${apiUrl}/schedule/game/${gameId}/reset`, { method: 'POST' });
+                }
+              }
+            }
+
+            // Get all games for the current week (after potential reset)
             const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
 
             if (weekGamesResponse.ok) {
               const weekGamesData = await weekGamesResponse.json();
+              console.log('[GamePlay] Week games response:', weekGamesData);
 
               // Extract games array from the response
               const gamesData = weekGamesData.success ? weekGamesData.data : weekGamesData;
               const games = gamesData.games || gamesData; // Handle both formats
+              console.log('[GamePlay] Games extracted:', games);
 
               // Fetch team info for each game (excluding user's game) and build BackgroundGame objects
               const gamesWithTeams = await Promise.all(
                 games
                   .filter((game: { id: string }) => game.id !== gameId) // Exclude user's game
                   .map(async (game: { id: string; homeTeamId: string; awayTeamId: string; status: string; homeScore?: number; awayScore?: number }) => {
-                  try {
-                    const [homeTeamRes, awayTeamRes] = await Promise.all([
-                      fetch(`${apiUrl}/franchises/${game.homeTeamId}`),
-                      fetch(`${apiUrl}/franchises/${game.awayTeamId}`),
-                    ]);
+                    try {
+                      const [homeTeamRes, awayTeamRes] = await Promise.all([
+                        fetch(`${apiUrl}/franchises/${game.homeTeamId}`),
+                        fetch(`${apiUrl}/franchises/${game.awayTeamId}`),
+                      ]);
 
-                    const homeTeamData = homeTeamRes.ok ? await homeTeamRes.json() : null;
-                    const awayTeamData = awayTeamRes.ok ? await awayTeamRes.json() : null;
+                      const homeTeamData = homeTeamRes.ok ? await homeTeamRes.json() : null;
+                      const awayTeamData = awayTeamRes.ok ? await awayTeamRes.json() : null;
 
-                    const homeTeamInfo = homeTeamData?.success ? homeTeamData.data : null;
-                    const awayTeamInfo = awayTeamData?.success ? awayTeamData.data : null;
+                      const homeTeamInfo = homeTeamData?.success ? homeTeamData.data : null;
+                      const awayTeamInfo = awayTeamData?.success ? awayTeamData.data : null;
 
-                    if (!homeTeamInfo || !awayTeamInfo) return null;
+                      if (!homeTeamInfo || !awayTeamInfo) return null;
 
-                    return {
-                      id: game.id,
-                      homeTeamId: game.homeTeamId,
-                      awayTeamId: game.awayTeamId,
-                      homeTeamName: `${homeTeamInfo.city} ${homeTeamInfo.name}`,
-                      homeTeamAbbr: homeTeamInfo.abbreviation,
-                      awayTeamName: `${awayTeamInfo.city} ${awayTeamInfo.name}`,
-                      awayTeamAbbr: awayTeamInfo.abbreviation,
-                      homeScore: game.homeScore || 0,
-                      awayScore: game.awayScore || 0,
-                      status: game.status as 'scheduled' | 'in_progress' | 'completed',
-                    } as BackgroundGame;
-                  } catch (err) {
-                    console.error('[GamePlay] Error fetching team info for game:', err);
-                    return null;
-                  }
-                })
+                      return {
+                        id: game.id,
+                        homeTeamId: game.homeTeamId,
+                        awayTeamId: game.awayTeamId,
+                        homeTeamName: `${homeTeamInfo.city} ${homeTeamInfo.name}`,
+                        homeTeamAbbr: homeTeamInfo.abbreviation,
+                        awayTeamName: `${awayTeamInfo.city} ${awayTeamInfo.name}`,
+                        awayTeamAbbr: awayTeamInfo.abbreviation,
+                        homeScore: game.homeScore || 0,
+                        awayScore: game.awayScore || 0,
+                        status: game.status as 'scheduled' | 'in_progress' | 'completed',
+                      } as BackgroundGame;
+                    } catch (err) {
+                      console.error('[GamePlay] Error fetching team info for game:', err);
+                      return null;
+                    }
+                  })
               );
 
               weekGames = gamesWithTeams.filter((g): g is BackgroundGame => g !== null);
@@ -762,6 +799,13 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
         // Set initial state without coin toss result or game state
         // These will be created when user makes coin toss choices
+        console.log('[GamePlay] Setting state with:', {
+          gameId,
+          homeTeamName: homeTeam?.name,
+          awayTeamName: awayTeam?.name,
+          userTeamId
+        });
+
         setState({
           ...initialState,
           gameId,
@@ -808,16 +852,27 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       userWonToss: boolean;
       decision: 'receive' | 'defer';
     }) => {
+      console.log('[GamePlay] handleCoinTossChoices called with choices:', choices);
+
+      // Safety check: if essential game data is missing, attempt to recover
+      // Note: userTeamId can be null (spectator mode) - that's OK
       setState((prev) => {
-        if (!prev.gameId || !prev.homeTeam || !prev.awayTeam || !prev.userTeamId) {
-          console.error('[GamePlay] Cannot create coin toss result: missing game data');
+        if (!prev.gameId || !prev.homeTeam || !prev.awayTeam) {
+          console.error('[GamePlay] Cannot create coin toss result: missing game data. State:', {
+            gameId: prev.gameId,
+            homeTeam: prev.homeTeam?.name,
+            awayTeam: prev.awayTeam?.name,
+            userTeamId: prev.userTeamId
+          });
+          console.log('[GamePlay] Attempting to recover by reinitializing...');
           return prev;
         }
 
         const { homeTeam, awayTeam, userTeamId, gameId } = prev;
 
         // Determine which team won the toss
-        const userIsHome = userTeamId === homeTeam.id;
+        // In spectator mode (userTeamId is null), treat the home team as the user's team
+        const userIsHome = userTeamId ? userTeamId === homeTeam.id : true;
         const homeWinsToss = userIsHome ? choices.userWonToss : !choices.userWonToss;
         const winningTeamId = homeWinsToss ? homeTeam.id : awayTeam.id;
 
@@ -1277,8 +1332,14 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   const startGame = useCallback(() => {
     console.log('[GamePlay] startGame called - showing coin toss');
     setState((prev) => {
-      if (!prev.gameState) {
-        console.error('[GamePlay] Cannot start game - gameState is null');
+      // Allow starting game even if gameState is null (initial state before coin toss)
+      // gameState will be created after coin toss is complete
+      if (!prev.gameId || !prev.homeTeam || !prev.awayTeam) {
+        console.error('[GamePlay] Cannot start game - missing team data:', {
+          gameId: prev.gameId,
+          homeTeam: prev.homeTeam?.name,
+          awayTeam: prev.awayTeam?.name
+        });
         return prev;
       }
 

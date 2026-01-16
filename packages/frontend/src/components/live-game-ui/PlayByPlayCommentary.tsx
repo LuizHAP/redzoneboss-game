@@ -12,30 +12,29 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type { SimulationEvent, SimulationEventType } from '@endzone/shared/types/simulation';
 
 interface PlayByPlayCommentaryProps {
-  /** List of simulation events */
   plays: SimulationEvent[];
-  /** Maximum number of plays to show */
   maxPlays?: number;
-  /** Optional className */
   className?: string;
+  homeTeamName?: string;
+  awayTeamName?: string;
 }
 
 export function PlayByPlayCommentary({
   plays,
   maxPlays = 50,
   className,
+  homeTeamName,
+  awayTeamName,
 }: PlayByPlayCommentaryProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when new plays are added (newest plays are at bottom)
   React.useEffect(() => {
     if (scrollRef.current && plays.length > 0) {
-      // Scroll to bottom to show the most recent play
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [plays]);
 
-  const recentPlays = plays.slice(-maxPlays); // Keep chronological order (oldest first)
+  const recentPlays = plays.slice(-maxPlays);
 
   return (
     <Card className={cn('h-full flex flex-col overflow-hidden', className)} data-testid="play-by-play">
@@ -57,7 +56,12 @@ export function PlayByPlayCommentary({
           </div>
         ) : (
           recentPlays.map((play, index) => (
-            <PlayEvent key={`${play.timestamp}-${index}`} event={play} />
+            <PlayEvent
+              key={`${play.timestamp}-${index}`}
+              event={play}
+              homeTeamName={homeTeamName}
+              awayTeamName={awayTeamName}
+            />
           ))
         )}
       </CardContent>
@@ -67,9 +71,11 @@ export function PlayByPlayCommentary({
 
 interface PlayEventProps {
   event: SimulationEvent;
+  homeTeamName?: string;
+  awayTeamName?: string;
 }
 
-function PlayEvent({ event }: PlayEventProps) {
+function PlayEvent({ event, homeTeamName }: PlayEventProps) {
   const { eventType, quarter, time, description, details } = event;
 
   const getEventStyle = (type: SimulationEventType) => {
@@ -118,7 +124,6 @@ function PlayEvent({ event }: PlayEventProps) {
   const style = getEventStyle(eventType);
   const Icon = style.icon;
 
-  // Determine yards gained styling
   const yardsGained = (details?.yardsGained as number) ?? 0;
   const yardsClass =
     yardsGained > 10
@@ -129,7 +134,6 @@ function PlayEvent({ event }: PlayEventProps) {
       ? 'text-red-400'
       : 'text-muted-foreground';
 
-  // Check for special plays
   const isFirstDown = description.includes('FIRST DOWN');
   const isTouchdown = description.includes('TOUCHDOWN');
   const isTurnover = eventType === 'turnover' || description.toLowerCase().includes('interception') || description.toLowerCase().includes('fumble');
@@ -145,31 +149,31 @@ function PlayEvent({ event }: PlayEventProps) {
       )}
     >
       <div className="flex items-start gap-3">
-        {/* Icon */}
         <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
           <Icon className="h-4 w-4" />
         </div>
 
-        {/* Content */}
         <div className="flex-1 min-w-0">
-          {/* Time & Quarter */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
             <span className="font-medium text-primary">Q{quarter}</span>
             <span>{time}</span>
             {(details?.down as number) && (
               <span className="text-white/70">
-                {details.down as number}
-                {getOrdinalSuffix(details.down as number)} & {details.distance as number}
+                {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
+                {getOrdinalSuffix(details.distance as number)}
+                {typeof details?.fieldPosition === 'string' && (
+                  <span className="ml-1">
+                    at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
+                  </span>
+                )}
               </span>
             )}
           </div>
 
-          {/* Description */}
           <p className="text-sm text-white break-words">
             {description}
           </p>
 
-          {/* Stats Pills */}
           <div className="flex flex-wrap gap-1 mt-2">
             {yardsGained !== 0 && (
               <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
@@ -202,6 +206,52 @@ function getOrdinalSuffix(n: number): string {
   const suffixes = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0];
+}
+
+interface FieldPositionDisplayProps {
+  fieldPosition: string;
+  homeTeamName?: string;
+}
+
+function FieldPositionDisplay({ fieldPosition, homeTeamName }: FieldPositionDisplayProps) {
+  const parts = fieldPosition.split(' ');
+  if (parts.length !== 2) {
+    return <>{fieldPosition}</>;
+  }
+
+  const [teamAbbr, yardline] = parts;
+  const yardlineNum = Number.parseInt(yardline, 10);
+
+  if (Number.isNaN(yardlineNum)) {
+    return <>{fieldPosition}</>;
+  }
+
+  const abbrMap: Record<string, string> = {
+    'bal': 'Ravens', 'cle': 'Browns', 'cin': 'Bengals', 'den': 'Broncos',
+    'hou': 'Texans', 'ind': 'Colts', 'jax': 'Jaguars', 'kc': 'Chiefs',
+    'lv': 'Raiders', 'lac': 'Chargers', 'miami': 'Dolphins', 'ne': 'Patriots',
+    'nyj': 'Jets', 'pit': 'Steelers', 'ten': 'Titans', 'buf': 'Bills',
+    'chi': 'Bears', 'det': 'Lions', 'gb': 'Packers', 'min': 'Vikings',
+    'no': 'Saints', 'tb': 'Buccaneers', 'ari': 'Cardinals', 'lar': 'Rams',
+    'sf': '49ers', 'sea': 'Seahawks', 'dal': 'Cowboys', 'nyg': 'Giants',
+    'phi': 'Eagles', 'wsh': 'Commanders',
+  };
+
+  let teamName: string;
+
+  if (teamAbbr === 'own') {
+    teamName = homeTeamName || 'OWN';
+  } else if (teamAbbr === 'opp') {
+    teamName = 'OPP';
+  } else {
+    teamName = abbrMap[teamAbbr.toLowerCase()] || teamAbbr.toUpperCase();
+  }
+
+  return (
+    <span className="text-blue-300">
+      at {teamName} {yardlineNum}
+    </span>
+  );
 }
 
 export default PlayByPlayCommentary;

@@ -304,7 +304,7 @@ export function GameControls({
   isLoading,
   speed,
   phase,
-  ceremonyPhase: _ceremonyPhase = 'none',
+  ceremonyPhase = 'none',
   onStart,
   onPause,
   onResume,
@@ -314,24 +314,10 @@ export function GameControls({
   className,
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';
+  const isInCeremony = ceremonyPhase !== 'none';
 
-  // Debug logging for button state
-  React.useEffect(() => {
-    console.log('[GameControls] Button states:', {
-      isPlaying,
-      isPaused,
-      isLoading,
-      phase,
-      isGameOver,
-      showStartButton: !isPlaying,
-      showResumeButton: isPlaying && isPaused,
-      showPauseButton: isPlaying && !isPaused,
-      startDisabled: isLoading || isGameOver,
-      resumeDisabled: isLoading,
-      pauseDisabled: isLoading || isGameOver,
-      nextPlayDisabled: isLoading || isGameOver || (!isPaused && isPlaying),
-    });
-  }, [isPlaying, isPaused, isLoading, phase, isGameOver]);
+  // Hide Start Game button when in ceremony phase (coin toss, kickoff, etc.)
+  const showStartButton = !isPlaying && !isInCeremony;
 
   return (
     <Card className={cn('', className)} data-testid="game-controls">
@@ -339,7 +325,7 @@ export function GameControls({
         <div className="flex flex-wrap items-center gap-4">
           {/* Play/Pause Controls */}
           <div className="flex items-center gap-2">
-            {!isPlaying ? (
+            {showStartButton ? (
               <Button
                 onClick={() => {
                   console.log('[GameControls] Start Game button clicked');
