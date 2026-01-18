@@ -1,0 +1,114 @@
+import { playerOVRService } from '../playerOverallRating';
+import { POSITION_WEIGHTS } from '../playerOverallRating/config';
+import type { Position } from '../playerOverallRating/types';
+import type { GeneratedPlayer } from './types';
+
+/**
+ * Service for generating realistic player attributes and OVR
+ */
+export class PlayerGeneratorService {
+  /**
+   * Generate player with realistic attributes and calculated OVR
+   */
+  public generatePlayer(position: Position, targetOVR?: number): GeneratedPlayer {
+    const attributes = this.generateAttributes(position, targetOVR);
+    const overallRating = playerOVRService.calculateOVR(position, attributes);
+
+    return {
+      position,
+      attributes,
+      overallRating,
+    };
+  }
+
+  /**
+   * Generate attributes for a position
+   */
+  private generateAttributes(
+    position: Position,
+    targetOVR?: number
+  ): Record<string, number> {
+    const weights = POSITION_WEIGHTS[position];
+    if (!weights) {
+      throw new Error(`No weights defined for position: ${position}`);
+    }
+
+    const attributes: Record<string, number> = {};
+    const attributeNames = Object.keys(weights);
+
+    if (targetOVR) {
+      // Generate attributes that will result in approximately target OVR
+      for (const attr of attributeNames) {
+        const variance = this.randomInt(-5, 5);
+        attributes[attr] = Math.max(40, Math.min(99, targetOVR + variance));
+      }
+    } else {
+      // Generate random attributes
+      for (const attr of attributeNames) {
+        attributes[attr] = this.randomInt(50, 90);
+      }
+    }
+
+    return attributes;
+  }
+
+  /**
+   * Generate attributes for rookie (lower ratings with growth potential)
+   */
+  public generateRookiePlayer(position: Position): GeneratedPlayer {
+    const rookieTarget = this.randomInt(65, 78);
+    return this.generatePlayer(position, rookieTarget);
+  }
+
+  /**
+   * Generate attributes for veteran (higher ratings, consistent)
+   */
+  public generateVeteranPlayer(position: Position): GeneratedPlayer {
+    const veteranTarget = this.randomInt(75, 92);
+    return this.generatePlayer(position, veteranTarget);
+  }
+
+  /**
+   * Generate attributes for star player (elite ratings)
+   */
+  public generateStarPlayer(position: Position): GeneratedPlayer {
+    const starTarget = this.randomInt(88, 96);
+    return this.generatePlayer(position, starTarget);
+  }
+
+  /**
+   * Generate random integer between min and max (inclusive)
+   */
+  private randomInt(min: number, max: number): number {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  /**
+   * Batch generate players
+   */
+  public generatePlayers(
+    count: number,
+    position: Position,
+    targetOVR?: number
+  ): GeneratedPlayer[] {
+    const players: GeneratedPlayer[] = [];
+
+    for (let i = 0; i < count; i++) {
+      players.push(this.generatePlayer(position, targetOVR));
+    }
+
+    return players;
+  }
+}
+
+/**
+ * Factory function
+ */
+export function createPlayerGeneratorService(): PlayerGeneratorService {
+  return new PlayerGeneratorService();
+}
+
+/**
+ * Default singleton instance
+ */
+export const playerGeneratorService = new PlayerGeneratorService();

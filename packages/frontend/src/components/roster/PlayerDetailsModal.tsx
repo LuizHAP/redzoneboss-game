@@ -17,12 +17,18 @@ import {
   ShieldAlert,
   Users,
   Loader2,
+  TrendingUp,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { cn } from '@/lib/utils';
 import type { Player } from './PlayerCard';
+import { OVRBreakdown } from '@/components/roster/OVRBreakdown';
+import { DevelopmentProjection } from '@/components/roster/DevelopmentProjection';
+import { calculateOVR, predictDevelopment, calculatePotential } from '@/services/ovrService';
+import type { OVRCalculationResult, DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
 
 interface PlayerDetailsModalProps {
   player: Player | null;
@@ -182,6 +188,58 @@ export function PlayerDetailsModal({
 }: PlayerDetailsModalProps) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [activeTab, setActiveTab] = React.useState<'details' | 'ovr'>('details');
+
+  // OVR Data
+  const [ovrBreakdown, setOvrBreakdown] = React.useState<OVRCalculationResult | null>(null);
+  const [developmentPredictions, setDevelopmentPredictions] = React.useState<DevelopmentPrediction[] | null>(null);
+  const [playerPotential, setPlayerPotential] = React.useState<PlayerPotential | null>(null);
+  const [isLoadingOVR, setIsLoadingOVR] = React.useState(false);
+
+  // Fetch OVR data when modal opens
+  React.useEffect(() => {
+    if (!player || !isOpen) return;
+
+    const fetchOVRData = async () => {
+      setIsLoadingOVR(true);
+      try {
+        // For now, we'll use mock attributes since we don't have them from the API
+        // In a real scenario, you'd fetch the full player attributes from the API
+        const mockAttributes: Record<string, number> = {
+          speed: 75 + Math.floor(Math.random() * 15),
+          strength: 70 + Math.floor(Math.random() * 20),
+          agility: 75 + Math.floor(Math.random() * 15),
+          awareness: 70 + Math.floor(Math.random() * 20),
+        };
+
+        const playerData = {
+          id: player.id,
+          name: `${player.firstName} ${player.lastName}`,
+          position: player.position,
+          age: player.age,
+          experience: player.experience,
+          overallRating: player.overallRating,
+          attributes: mockAttributes,
+        };
+
+        const [breakdown, predictions, potential] = await Promise.all([
+          calculateOVR(player.position, mockAttributes),
+          predictDevelopment(playerData, 5),
+          calculatePotential(playerData),
+        ]);
+
+        setOvrBreakdown(breakdown);
+        setDevelopmentPredictions(predictions);
+        setPlayerPotential(potential);
+      } catch (err) {
+        console.error('Error fetching OVR data:', err);
+      } finally {
+        setIsLoadingOVR(false);
+      }
+    };
+
+    fetchOVRData();
+  }, [player, isOpen]);
 
   if (!player) return null;
 
@@ -274,8 +332,20 @@ export function PlayerDetailsModal({
           </div>
         </div>
 
-        {/* Player Details Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {/* Content Tabs */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'details' | 'ovr')} className="mb-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="details">Player Details</TabsTrigger>
+            <TabsTrigger value="ovr" className="flex items-center gap-1">
+              <TrendingUp className="h-3.5 w-3.5" />
+              OVR Analysis
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Details Tab */}
+          <TabsContent value="details" className="mt-4">
+            {/* Player Details Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Physical Attributes */}
           <div className="rounded-lg border bg-card p-4">
             <h4 className="flex items-center gap-2 font-semibold mb-3">
@@ -387,7 +457,34 @@ export function PlayerDetailsModal({
               </div>
             </div>
           </div>
-        </div>
+            </div>
+          </TabsContent>
+
+          {/* OVR Analysis Tab */}
+          <TabsContent value="ovr" className="mt-4">
+            {isLoadingOVR ? (
+              <div className="flex justify-center py-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* OVR Breakdown */}
+                {ovrBreakdown && (
+                  <OVRBreakdown breakdown={ovrBreakdown} />
+                )}
+
+                {/* Development Projection */}
+                {developmentPredictions && playerPotential && (
+                  <DevelopmentProjection
+                    predictions={developmentPredictions}
+                    potential={playerPotential}
+                    currentAge={player.age}
+                  />
+                )}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
 
         {/* Actions */}
         {availableActions.length > 0 && (

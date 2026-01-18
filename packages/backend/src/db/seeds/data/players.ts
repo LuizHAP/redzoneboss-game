@@ -1,5 +1,6 @@
 import type { NewPlayer } from '../../schema';
 import type { positions } from '../../schema/players';
+import { playerGeneratorService } from '../../../services/playerGenerator';
 
 type Position = typeof positions[number];
 
@@ -142,6 +143,17 @@ const rosterTemplate: { position: Position; count: number }[] = [
 function generatePlayer(teamId: string, position: Position, playerIndex: number, jerseyNumber: number): NewPlayer {
   const attrs = positionAttributes[position];
   const experience = randomInt(0, 15);
+  const age = 22 + experience + randomInt(-1, 3);
+
+  // Generate player with realistic attributes and calculated OVR
+  let generatedPlayer;
+  if (experience === 0 || age <= 23) {
+    generatedPlayer = playerGeneratorService.generateRookiePlayer(position as any);
+  } else if (experience >= 8 && age >= 28) {
+    generatedPlayer = playerGeneratorService.generateVeteranPlayer(position as any);
+  } else {
+    generatedPlayer = playerGeneratorService.generatePlayer(position as any);
+  }
 
   return {
     id: generatePlayerId(teamId, playerIndex),
@@ -150,12 +162,12 @@ function generatePlayer(teamId: string, position: Position, playerIndex: number,
     position,
     teamId,
     number: jerseyNumber,
-    age: 22 + experience + randomInt(-1, 3),
+    age,
     height: randomInt(attrs.heightMin, attrs.heightMax),
     weight: randomInt(attrs.weightMin, attrs.weightMax),
     college: randomFrom(colleges),
     experience,
-    overallRating: randomInt(60, 99),
+    overallRating: generatedPlayer.overallRating, // Now calculated based on attributes!
     salary: randomInt(attrs.salaryMin, attrs.salaryMax),
     contractYears: randomInt(1, 5),
   };

@@ -4,6 +4,7 @@
 export * from './stadiums';
 export * from './teams';
 export * from './players';
+export * from './playerAttributes';
 export * from './playerStats';
 export * from './seasons';
 export * from './games';

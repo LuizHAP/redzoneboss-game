@@ -2,6 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## CRITICAL: Development Environment
+
+**NEVER attempt to start the frontend or backend servers.** They are always running during development:
+- Frontend: http://localhost:5173
+- Backend: http://localhost:3001
+
+Do not run `npm run dev`, `npm run dev:frontend`, or `npm run dev:backend`. Only test endpoints and UI directly.
+
 ## IMPORTANT: Code Style Requirements
 
 **Before writing ANY code, read `STYLE_GUIDE.md` in the root directory.**
