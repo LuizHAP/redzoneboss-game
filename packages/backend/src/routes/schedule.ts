@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ScheduleController } from '../controllers/scheduleController';
+import { ScheduleController } from '@/controllers/scheduleController';
 
 const router = Router();
 

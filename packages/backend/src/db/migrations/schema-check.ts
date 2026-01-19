@@ -9,8 +9,8 @@
  *   npx tsx src/db/migrations/schema-check.ts
  */
 
-import { initDatabase, getSqlite, closeDatabase } from '../connection';
-import * as schema from '../schema';
+import { initDatabase, getSqlite, closeDatabase } from '@/db/connection';
+import * as schema from '@/db/schema';
 
 interface TableInfo {
   cid: number;

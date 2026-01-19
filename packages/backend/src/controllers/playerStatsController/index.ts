@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { playerStatsTrackerService } from '../services/playerStatsTracker';
-import { NotFoundError } from '../middleware/errorHandler';
+import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+import { NotFoundError } from '@/middleware/errorHandler';
 
 /**
  * Player Stats Controller

@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, desc, and, sql } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { teams, teamStats, seasons, games, teamGameStats, players, playerStats } from '../db/schema';
-import { NotFoundError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { teams, teamStats, seasons, games, teamGameStats, players, playerStats } from '@/db/schema';
+import { NotFoundError } from '@/middleware/errorHandler';
 
 /**
  * Standings Controller
@@ -126,7 +126,7 @@ export class StandingsController {
 
       const seasonId = currentSeason[0]?.id;
 
-      let query = db
+      const query = db
         .select({
           teamId: teams.id,
           teamName: teams.name,
@@ -274,7 +274,7 @@ export class StandingsController {
 
       // Get team's game stats (aggregated from games in the specified season)
       // Join with games table to filter by seasonId
-      let gameStatsQuery = db
+      const gameStatsQuery = db
         .select({
           totalYards: sql<number>`COALESCE(SUM(${teamGameStats.totalYards}), 0)`,
           passingYards: sql<number>`COALESCE(SUM(${teamGameStats.passingYards}), 0)`,
@@ -443,7 +443,7 @@ export class StandingsController {
         .limit(maxPlayers);
 
       // Sort by specific stat if requested
-      let sortedData = [...playerData];
+      const sortedData = [...playerData];
       if (sortBy) {
         sortedData.sort((a, b) => {
           const aVal = (a as Record<string, unknown>)[sortBy as string] as number || 0;

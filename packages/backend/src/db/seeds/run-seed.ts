@@ -12,7 +12,7 @@
  */
 
 import { seedAll, verifySeedData, clearAllData } from './seeder';
-import { initDatabase, closeDatabase } from '../connection';
+import { initDatabase, closeDatabase } from '@/db/connection';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

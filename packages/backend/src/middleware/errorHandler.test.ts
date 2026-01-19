@@ -15,14 +15,14 @@ import {
   errorHandler,
   notFoundHandler,
 } from './errorHandler';
-import { createMockContext } from '../__tests__/helpers';
+import { createMockContext } from '@/tests/helpers';
 
 describe('Error Handler Middleware', () => {
   const originalNodeEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => { });
   });
 
   afterEach(() => {

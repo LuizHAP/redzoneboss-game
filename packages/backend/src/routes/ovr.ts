@@ -8,7 +8,7 @@ import {
   processSeasonDevelopment,
   predictDevelopment,
   calculatePotential,
-} from '../controllers/ovrController';
+} from '@/controllers/ovrController';
 
 export const ovrRouter = Router();
 

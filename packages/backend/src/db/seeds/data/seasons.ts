@@ -1,4 +1,4 @@
-import type { NewSeason, NewTeamStats } from '../../schema';
+import type { NewSeason, NewTeamStats } from '@/db/schema';
 import { teamIds } from './players';
 
 /**

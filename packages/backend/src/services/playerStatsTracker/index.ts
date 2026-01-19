@@ -1,5 +1,5 @@
-import { getDatabase } from '../../db/connection';
-import { playerStats, players, teams } from '../../db/schema';
+import { getDatabase } from '@/db/connection';
+import { playerStats, players, teams } from '@/db/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import type { PlayerSeasonStats, TopStatLeaders, StatImpact, StatType } from './types';
 

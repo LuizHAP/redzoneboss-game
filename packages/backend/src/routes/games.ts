@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getGameById, getGameDetails, getGamePlays } from '../controllers/gamesController';
+import { getGameById, getGameDetails, getGamePlays } from '@/controllers/gamesController';
 
 const router = Router();
 

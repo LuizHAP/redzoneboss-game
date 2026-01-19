@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq } from 'drizzle-orm';
 import crypto from 'crypto';
-import { getDatabase, initDatabase } from '../db/connection';
-import { users, teams, stadiums } from '../db/schema';
-import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
-import { ensureLocalUser, isUsernameAvailable } from '../services/userSyncService';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { users, teams, stadiums } from '@/db/schema';
+import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { ensureLocalUser, isUsernameAvailable } from '@/services/userSyncService';
 
 /**
  * Generate a unique ID using crypto

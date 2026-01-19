@@ -1,8 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { eq, asc } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, stadiums, plays } from '../db/schema';
-import { NotFoundError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { games, teams, stadiums, plays } from '@/db/schema';
+import { NotFoundError } from '@/middleware/errorHandler';
 
 /**
  * Get game by ID

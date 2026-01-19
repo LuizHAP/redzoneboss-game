@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { initDatabase, getSqlite, closeDatabase, executeRaw } from '../connection';
+import { initDatabase, getSqlite, closeDatabase, executeRaw } from '@/db/connection';
 
 interface Migration {
   id: number;

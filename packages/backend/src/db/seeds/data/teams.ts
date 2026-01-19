@@ -1,4 +1,4 @@
-import type { NewTeam } from '../../schema';
+import type { NewTeam } from '@/db/schema';
 
 /**
  * NFL Team data for all 32 teams

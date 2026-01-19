@@ -31,43 +31,45 @@ export function createMockResponse(): Response & {
   _json: unknown;
   _status: number;
 } {
-  const res = {
+  type MockResponse = Response & { _json: unknown; _status: number };
+
+  const res: Partial<MockResponse> = {
     _json: undefined as unknown,
     _status: 200,
-    json: function (data: unknown) {
+    json: function (this: MockResponse, data: unknown) {
       this._json = data;
       return this;
     },
-    status: function (code: number) {
+    status: function (this: MockResponse, code: number) {
       this._status = code;
       return this;
     },
-    send: function (data: unknown) {
+    send: function (this: MockResponse, data: unknown) {
       this._json = data;
       return this;
     },
-    sendStatus: function (code: number) {
+    sendStatus: function (this: MockResponse, code: number) {
       this._status = code;
       return this;
     },
-    set: function () {
+    set: function (this: MockResponse) {
       return this;
     },
-    header: function () {
+    header: function (this: MockResponse) {
       return this;
     },
-    type: function () {
+    type: function (this: MockResponse) {
       return this;
     },
-    redirect: function () {
+    redirect: function (this: MockResponse) {
       return this;
     },
-    render: function () {
+    render: function (this: MockResponse) {
       return this;
     },
-  } as Response & { _json: unknown; _status: number };
+  };
 
-  return res;
+  return res as MockResponse;
 }
 
 /**

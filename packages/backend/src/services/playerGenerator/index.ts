@@ -1,6 +1,6 @@
-import { playerOVRService } from '../playerOverallRating';
-import { POSITION_WEIGHTS } from '../playerOverallRating/config';
-import type { Position } from '../playerOverallRating/types';
+import { playerOVRService } from '@/services/playerOverallRating';
+import { POSITION_WEIGHTS } from '@/services/playerOverallRating/config';
+import type { Position } from '@/services/playerOverallRating/types';
 import type { GeneratedPlayer } from './types';
 
 /**

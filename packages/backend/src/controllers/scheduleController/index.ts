@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats, playerStats } from '../db/schema';
-import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats, playerStats } from '@/db/schema';
+import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
-import { backgroundGameSimulation, type SimulationSpeed } from '../services/backgroundGameSimulation';
-import { simulateGameQuick, recalculateSeasonStats } from '../simulation/SimulationService';
+import { backgroundGameSimulation, type SimulationSpeed } from '@/services/backgroundGameSimulation';
+import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 /**
  * Schedule Controller

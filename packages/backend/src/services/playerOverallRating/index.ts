@@ -61,7 +61,7 @@ export class PlayerOverallRatingService {
 
     return {
       overallRating: finalOVR,
-      breakdown,
+      breakdown: breakdown.sort((a, b) => b.contribution - a.contribution).slice(0, 6),
     };
   }
 
@@ -107,10 +107,12 @@ export class PlayerOverallRatingService {
     weight: number;
   }> {
     const weights = this.getPositionWeights(position);
+    const total = Object.values(weights).reduce((a, b) => a + b, 0);
 
     return Object.entries(weights)
-      .map(([attribute, weight]) => ({ attribute, weight }))
-      .sort((a, b) => b.weight - a.weight);
+      .map(([attribute, weight]) => ({ attribute, weight: weight / total }))
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 6);
   }
 }
 

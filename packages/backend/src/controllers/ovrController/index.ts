@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
-import { playerOVRService } from '../services/playerOverallRating';
-import { playerMatchupService } from '../services/playerMatchup';
-import { depthChartService } from '../services/depthChart';
-import { playerDevelopmentService } from '../services/playerDevelopment';
-import type { Position } from '../services/playerOverallRating/types';
+import { playerOVRService } from '@/services/playerOverallRating';
+import { playerMatchupService } from '@/services/playerMatchup';
+import { depthChartService } from '@/services/depthChart';
+import { playerDevelopmentService } from '@/services/playerDevelopment';
+import type { Position } from '@/services/playerOverallRating/types';
 
 /**
  * Calculate OVR for player attributes
@@ -175,7 +175,7 @@ export async function processSeasonDevelopment(req: Request, res: Response) {
       });
     }
 
-    const result = playerDevelopmentService.processPlayerSeasonDevelopment(
+    const result = playerDevelopmentService.processSeasonDevelopment(
       player,
       performance
     );

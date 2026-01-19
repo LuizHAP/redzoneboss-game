@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { playerDevelopmentService } from '../services/playerDevelopment';
+import { playerDevelopmentService } from '@/services/playerDevelopment';
 
 /**
  * Player Development Controller
@@ -18,7 +18,7 @@ export class PlayerDevelopmentController {
     try {
       const { seasonId } = req.params;
 
-      const summary = await playerDevelopmentService.processSeasonDevelopment(seasonId);
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(seasonId);
 
       res.json({
         success: true,

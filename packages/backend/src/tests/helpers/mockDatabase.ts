@@ -129,7 +129,7 @@ export function createMockDatabase() {
 export function mockDatabaseConnection() {
   const mockDb = createMockDatabase();
 
-  vi.mock('../db/connection', () => ({
+  vi.mock('@/db/connection', () => ({
     getDatabase: vi.fn(() => mockDb),
     initDatabase: vi.fn(),
   }));

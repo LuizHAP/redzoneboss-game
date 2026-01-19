@@ -1,8 +1,8 @@
-import { getDatabase } from '../../db/connection';
-import { players } from '../../db/schema';
+import { getDatabase } from '@/db/connection';
+import { players } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
-import { playerStatsTrackerService } from '../playerStatsTracker';
-import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis } from './types';
+import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis, DevelopmentPlayer, SeasonPerformance } from './types';
 
 /**
  * Player Development Service
@@ -11,9 +11,9 @@ import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction
  */
 export class PlayerDevelopmentService {
   /**
-   * Process end-of-season development for all players
-   */
-  async processSeasonDevelopment(seasonId: string): Promise<SeasonDevelopmentSummary> {
+    * Process end-of-season development for all players
+    */
+  async processAllPlayersSeasonDevelopment(seasonId: string): Promise<SeasonDevelopmentSummary> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
@@ -218,34 +218,42 @@ export class PlayerDevelopmentService {
     return results;
   }
 
+
+
   /**
    * Process season development for a single player
    */
-  processPlayerSeasonDevelopment(
-    player: any,
-    performance?: { gamesPlayed: number; statPerformance: number; teamSuccess: number }
-  ): DevelopmentResult {
+  processSeasonDevelopment(
+    player: DevelopmentPlayer,
+    performance?: SeasonPerformance
+  ) {
     // Calculate performance impact
     const performanceRating = performance
       ? this.calculatePerformanceRating(performance)
       : 0.5;
 
     // Determine development stage
-    const stage = this.determineDevelopmentStage(player.age, player.experience);
+    const developmentStage = this.getDevelopmentStage(player.age, player.experience);
 
     // Calculate OVR change
-    const ovrChange = this.estimateOVRChange(player.overallRating, stage, performanceRating);
+    const ovrChange = this.estimateOVRChange(player.overallRating, developmentStage, performanceRating);
+
+    const newOVR = Math.min(99, Math.max(40, player.overallRating + ovrChange));
+    const oldOVR = player.overallRating;
+
+    // Simulate attribute changes
+    const attributeChanges = player.attributes ? Object.keys(player.attributes).map(attr => ({
+      attribute: attr,
+      oldValue: player.attributes![attr],
+      newValue: Math.min(99, Math.max(1, player.attributes![attr] + Math.floor(ovrChange / 2))),
+      change: Math.floor(ovrChange / 2)
+    })) : [];
 
     return {
-      playerId: player.id,
-      playerName: `${player.firstName} ${player.lastName}`,
-      position: player.position,
-      oldOVR: player.overallRating,
-      newOVR: Math.min(99, Math.max(40, player.overallRating + ovrChange)),
-      ovrChange,
-      performanceRating,
-      gamesPlayed: performance?.gamesPlayed || 0,
-      reason: stage,
+      developmentStage,
+      attributeChanges,
+      newOVR,
+      oldOVR,
     };
   }
 
@@ -264,7 +272,7 @@ export class PlayerDevelopmentService {
 
       // Simulate average performance
       const performanceRating = 0.6;
-      const stage = this.determineDevelopmentStage(currentAge, currentExp);
+      const stage = this.getDevelopmentStage(currentAge, currentExp);
       const ovrChange = this.estimateOVRChange(currentOVR, stage, performanceRating);
 
       currentOVR = Math.min(99, Math.max(40, currentOVR + ovrChange));
@@ -275,6 +283,7 @@ export class PlayerDevelopmentService {
         experience: currentExp,
         projectedOVR: currentOVR,
         developmentStage: stage,
+        stage,
         confidence: this.calculateConfidence(currentAge, currentExp),
       });
     }
@@ -287,8 +296,19 @@ export class PlayerDevelopmentService {
    */
   calculatePotential(player: any): PotentialAnalysis {
     const basePotential = this.calculateBasePotential(player.position, player.overallRating, player.age);
-    const experienceMultiplier = Math.min(1, player.experience / 5);
-    const ceiling = Math.min(99, basePotential * (0.8 + experienceMultiplier * 0.4));
+
+    // Young players have higher potential, older players have lower
+    // Age penalty increases significantly for players over 28
+    const agePenalty = player.age > 28 ? (player.age - 28) * 3 : 0;
+    let ceiling = basePotential - agePenalty;
+
+    // For young players, ensure ceiling is at least their current OVR (room to grow)
+    // For older players, ceiling can be below current OVR (they're declining)
+    if (player.age < 28) {
+      ceiling = Math.max(player.overallRating, ceiling);
+    }
+
+    ceiling = Math.min(99, Math.max(40, ceiling));
 
     return {
       currentOVR: player.overallRating,
@@ -305,12 +325,39 @@ export class PlayerDevelopmentService {
     return (statPerformance * 0.5 + teamSuccess * 0.3 + gamesFactor * 0.2);
   }
 
-  private determineDevelopmentStage(age: number, experience: number): string {
+  getDevelopmentStage(age: number, experience: number): string {
     if (experience === 0) return 'rookie';
     if (age <= 25) return 'developing';
     if (age <= 28) return 'prime';
     if (age <= 32) return 'established';
     return 'veteran';
+  }
+
+  getDevelopmentCurve(stage: string) {
+    const curves = {
+      rookie: { growthPotential: 15, declineRate: 0, peakAge: 26, totalPotential: 90 },
+      developing: { growthPotential: 8, declineRate: 0.2, peakAge: 26, totalPotential: 88 },
+      prime: { growthPotential: 2, declineRate: 0.3, peakAge: 28, totalPotential: 85 },
+      established: { growthPotential: 0, declineRate: 0.5, peakAge: 30, totalPotential: 82 },
+      declining: { growthPotential: -5, declineRate: 0.8, peakAge: 32, totalPotential: 75 },
+      veteran: { growthPotential: -8, declineRate: 0.9, peakAge: 35, totalPotential: 70 },
+    };
+    return curves[stage as keyof typeof curves] || curves.prime;
+  }
+
+  getAttributeImportance(position: string) {
+    const attributeWeights: Record<string, Record<string, number>> = {
+      QB: { armStrength: 25, accuracy: 20, vision: 15, composure: 10, scrambling: 10, decisionMaking: 10, speed: 5, awareness: 5 },
+      RB: { speed: 25, power: 20, elusiveness: 15, vision: 10, strength: 10, agility: 10, catching: 5, blocking: 5 },
+      WR: { speed: 25, catching: 20, agility: 15, routeRunning: 10, strength: 10, jumping: 10, awareness: 5, blocking: 5 },
+      TE: { catching: 20, blocking: 20, strength: 15, speed: 10, agility: 10, awareness: 10, routeRunning: 10, toughness: 5 },
+      OL: { strength: 25, blocking: 20, awareness: 15, agility: 10, speed: 10, toughness: 10, technique: 5, endurance: 5 },
+      DL: { strength: 25, power: 20, speed: 15, agility: 10, awareness: 10, tackling: 10, endurance: 5, technique: 5 },
+      LB: { speed: 20, agility: 15, awareness: 15, tackling: 15, strength: 10, vision: 10, coverage: 10, endurance: 5 },
+      DB: { speed: 25, agility: 20, awareness: 15, coverage: 15, tackling: 10, strength: 5, jumping: 5, endurance: 5 },
+    };
+    const weights = attributeWeights[position] || {};
+    return Object.entries(weights).map(([attribute, weight]) => ({ attribute, weight })).sort((a, b) => b.weight - a.weight).slice(0, 6);
   }
 
   private estimateOVRChange(_currentOVR: number, stage: string, performanceRating: number): number {
@@ -336,7 +383,14 @@ export class PlayerDevelopmentService {
       QB: 95, RB: 88, WR: 92, TE: 85, OL: 80, DL: 88, LB: 85, DB: 90, K: 75, P: 75,
     };
     const baseCeiling = positionCeilings[position] || 85;
-    const ageDecline = Math.max(0, (age - 22) * 0.3);
+    const ageDecline = Math.max(0, (age - 22) * 0.5);
+
+    // For young players, use the higher of current + growth or ceiling
+    // For older players (30+), cap at current OVR as they've likely peaked
+    if (age >= 30) {
+      return Math.max(currentOVR, baseCeiling - ageDecline);
+    }
+
     return Math.max(currentOVR + 5, baseCeiling - ageDecline);
   }
 
@@ -362,6 +416,11 @@ export class PlayerDevelopmentService {
 
 // Export singleton instance
 export const playerDevelopmentService = new PlayerDevelopmentService();
+
+// Factory function for testing
+export function createPlayerDevelopmentService() {
+  return playerDevelopmentService;
+}
 
 // Export types
 export * from './types';

@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, sql, ne } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { teams, players, playerStatuses } from '../db/schema';
-import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { teams, players, playerStatuses } from '@/db/schema';
+import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 
 // NFL Salary Cap constants (2024 season)
 const SALARY_CAP = {
@@ -849,7 +849,7 @@ export class RosterController {
       const { position } = req.query;
 
       // Get all free agents (players with no team or free_agent status)
-      let query = db
+      const query = db
         .select()
         .from(players)
         .where(

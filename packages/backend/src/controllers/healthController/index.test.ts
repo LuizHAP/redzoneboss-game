@@ -5,8 +5,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getHealth, getReadiness, getLiveness } from './healthController';
-import { createMockContext } from '../__tests__/helpers';
+import { getHealth, getReadiness, getLiveness } from './';
+import { createMockContext } from '../../tests/helpers';
 
 // Mock the shared package
 vi.mock('@endzone/shared/constants/app', () => ({

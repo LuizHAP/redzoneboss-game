@@ -5,35 +5,35 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { GameSettingsController } from './gameSettingsController';
-import { createMockContext } from '../__tests__/helpers';
+import { createMockContext } from '@/tests/helpers';
 
 // Mock the database connection
-vi.mock('../db/connection', () => ({
+vi.mock('@/db/connection', () => ({
   getDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 
 // Mock the schema
-vi.mock('../db/schema', () => ({
+vi.mock('@/db/schema', () => ({
   gameSettings: { id: 'id', selectedFranchiseId: 'selected_franchise_id' },
   teams: { id: 'id', name: 'name', city: 'city' },
 }));
 
 // Import after mocking
-import { getDatabase, initDatabase } from '../db/connection';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { GameSettingsController } from './';
 
-// Mock test data
 const mockTeam = {
   id: 'team-test-1',
   name: 'Test Team',
   city: 'Test City',
-  abbreviation: 'TST',
-  conference: 'AFC',
+  abbreviation: 'TT',
+  conference: 'NFC',
   division: 'North',
-  primaryColor: '#FF0000',
+  primaryColor: '#000000',
   secondaryColor: '#FFFFFF',
-  logoUrl: 'https://example.com/logo.png',
+  logoUrl: null,
+  stadiumId: 'stadium-1',
 };
 
 const mockSettings = {
@@ -41,27 +41,16 @@ const mockSettings = {
   selectedFranchiseId: 'team-test-1',
   selectedFranchiseData: JSON.stringify(mockTeam),
   localStorageMigrated: true,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
 };
 
 describe('GameSettingsController', () => {
-  let mockDb: {
-    select: Mock;
-    from: Mock;
-    where: Mock;
-    limit: Mock;
-    insert: Mock;
-    values: Mock;
-    update: Mock;
-    set: Mock;
-  };
+  let dbMock: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     // Create fresh mock database for each test
-    mockDb = {
+    dbMock = {
       select: vi.fn().mockReturnThis(),
       from: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
@@ -72,7 +61,8 @@ describe('GameSettingsController', () => {
       set: vi.fn().mockReturnThis(),
     };
 
-    (getDatabase as Mock).mockReturnValue(mockDb);
+    (getDatabase as Mock).mockReturnValue(dbMock);
+    (initDatabase as Mock).mockImplementation(() => {});
   });
 
   describe('getSettings', () => {
@@ -80,9 +70,9 @@ describe('GameSettingsController', () => {
       const { req, res, next } = createMockContext();
 
       // First call: settings don't exist
-      mockDb.limit.mockResolvedValueOnce([]);
+      dbMock.limit.mockResolvedValueOnce([]);
       // After insert, settings exist
-      mockDb.limit.mockResolvedValueOnce([{
+      dbMock.limit.mockResolvedValueOnce([{
         id: 'default',
         selectedFranchiseId: null,
         selectedFranchiseData: null,
@@ -111,7 +101,7 @@ describe('GameSettingsController', () => {
     it('should return settings with selected franchise from cache', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.limit.mockResolvedValueOnce([mockSettings]);
+      dbMock.limit.mockResolvedValueOnce([mockSettings]);
 
       await GameSettingsController.getSettings(req, res, next);
 
@@ -146,7 +136,7 @@ describe('GameSettingsController', () => {
     it('should return null when no franchise is selected', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.limit.mockResolvedValueOnce([]);
+      dbMock.limit.mockResolvedValueOnce([]);
 
       await GameSettingsController.getFranchise(req, res, next);
 
@@ -164,7 +154,7 @@ describe('GameSettingsController', () => {
     it('should return franchise data from cache', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.limit.mockResolvedValueOnce([mockSettings]);
+      dbMock.limit.mockResolvedValueOnce([mockSettings]);
 
       await GameSettingsController.getFranchise(req, res, next);
 
@@ -197,7 +187,7 @@ describe('GameSettingsController', () => {
         body: { franchiseId: 'non-existent-team' },
       });
 
-      mockDb.limit.mockResolvedValueOnce([]);
+      dbMock.limit.mockResolvedValueOnce([]);
 
       await GameSettingsController.setFranchise(req, res, next);
 
@@ -211,17 +201,17 @@ describe('GameSettingsController', () => {
       });
 
       // Team exists
-      mockDb.limit.mockResolvedValueOnce([mockTeam]);
+      dbMock.limit.mockResolvedValueOnce([mockTeam]);
       // Settings exist
-      mockDb.limit.mockResolvedValueOnce([{ id: 'default' }]);
+      dbMock.limit.mockResolvedValueOnce([{ id: 'default' }]);
 
       await GameSettingsController.setFranchise(req, res, next);
 
       // Verify database methods were called
-      expect(mockDb.select).toHaveBeenCalled();
-      expect(mockDb.from).toHaveBeenCalled();
-      expect(mockDb.where).toHaveBeenCalled();
-      expect(mockDb.update).toHaveBeenCalled();
+      expect(dbMock.select).toHaveBeenCalled();
+      expect(dbMock.from).toHaveBeenCalled();
+      expect(dbMock.where).toHaveBeenCalled();
+      expect(dbMock.update).toHaveBeenCalled();
     });
   });
 
@@ -229,7 +219,7 @@ describe('GameSettingsController', () => {
     it('should clear selected franchise', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.where.mockResolvedValueOnce(undefined);
+      dbMock.where.mockResolvedValueOnce(undefined);
 
       await GameSettingsController.clearFranchise(req, res, next);
 
@@ -255,7 +245,7 @@ describe('GameSettingsController', () => {
       });
 
       // Settings don't exist
-      mockDb.limit.mockResolvedValueOnce([]);
+      dbMock.limit.mockResolvedValueOnce([]);
 
       await GameSettingsController.migrateFromLocalStorage(req, res, next);
 
@@ -281,7 +271,7 @@ describe('GameSettingsController', () => {
       });
 
       // Settings exist with migration flag set
-      mockDb.limit.mockResolvedValueOnce([{
+      dbMock.limit.mockResolvedValueOnce([{
         id: 'default',
         localStorageMigrated: true,
         selectedFranchiseId: 'team-test-1',
@@ -310,21 +300,21 @@ describe('GameSettingsController', () => {
       });
 
       // Settings exist but not migrated
-      mockDb.limit.mockResolvedValueOnce([{
+      dbMock.limit.mockResolvedValueOnce([{
         id: 'default',
         localStorageMigrated: false,
         selectedFranchiseId: null,
       }]);
       // Team exists
-      mockDb.limit.mockResolvedValueOnce([{ id: 'team-test-1' }]);
+      dbMock.limit.mockResolvedValueOnce([{ id: 'team-test-1' }]);
 
       await GameSettingsController.migrateFromLocalStorage(req, res, next);
 
       // Verify database methods were called
-      expect(mockDb.select).toHaveBeenCalled();
-      expect(mockDb.from).toHaveBeenCalled();
-      expect(mockDb.where).toHaveBeenCalled();
-      expect(mockDb.update).toHaveBeenCalled();
+      expect(dbMock.select).toHaveBeenCalled();
+      expect(dbMock.from).toHaveBeenCalled();
+      expect(dbMock.where).toHaveBeenCalled();
+      expect(dbMock.update).toHaveBeenCalled();
     });
   });
 
@@ -332,7 +322,7 @@ describe('GameSettingsController', () => {
     it('should return not migrated when no settings exist', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.limit.mockResolvedValueOnce([]);
+      dbMock.limit.mockResolvedValueOnce([]);
 
       await GameSettingsController.getMigrationStatus(req, res, next);
 
@@ -354,7 +344,7 @@ describe('GameSettingsController', () => {
     it('should return correct migration status', async () => {
       const { req, res, next } = createMockContext();
 
-      mockDb.limit.mockResolvedValueOnce([{
+      dbMock.limit.mockResolvedValueOnce([{
         localStorageMigrated: true,
         hasSelectedFranchise: 'team-test-1',
       }]);

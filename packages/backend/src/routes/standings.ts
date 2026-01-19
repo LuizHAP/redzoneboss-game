@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { StandingsController } from '../controllers/standingsController';
+import { StandingsController } from '@/controllers/standingsController';
 
 export const standingsRouter = Router();
 

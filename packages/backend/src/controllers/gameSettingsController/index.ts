@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { gameSettings, teams } from '../db/schema';
-import { BadRequestError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { gameSettings, teams } from '@/db/schema';
+import { BadRequestError } from '@/middleware/errorHandler';
 
 /**
  * Selected franchise data structure
@@ -36,7 +36,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -134,7 +134,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -220,7 +220,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -312,7 +312,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -354,7 +354,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -492,7 +492,7 @@ export class GameSettingsController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { PlayerDevelopmentController } from '../controllers/playerDevelopmentController';
+import { PlayerDevelopmentController } from '@/controllers/playerDevelopmentController';
 
 const router = Router();
 

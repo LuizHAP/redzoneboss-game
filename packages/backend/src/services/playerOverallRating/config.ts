@@ -15,16 +15,16 @@ export const DEFAULT_OVR_CONFIG: OVRConfig = {
  */
 export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
   // Quarterback: Emphasizes passing abilities
-  QB: {
-    armStrength: 0.14,
-    accuracy: 0.28,
-    vision: 0.18,
-    composure: 0.14,
-    scrambling: 0.09,
-    decisionMaking: 0.09,
-    changeOfDirection: 0.03,
-    injury: 0.05,
-  },
+   QB: {
+     armStrength: 0.14,
+     accuracy: 0.30,
+     vision: 0.20,
+     composure: 0.10,
+     scrambling: 0.09,
+     decisionMaking: 0.09,
+     changeOfDirection: 0.03,
+     injury: 0.05,
+   },
 
   // Running Back: Balanced between rushing and receiving (COD crucial for cuts)
   RB: {
@@ -210,12 +210,12 @@ export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
   },
 
   // Special Teams
-  K: {
-    kickPower: 0.33,
-    accuracy: 0.47,
-    clutch: 0.15,
-    injury: 0.05,
-  },
+   K: {
+     kickPower: 0.30,
+     accuracy: 0.50,
+     clutch: 0.15,
+     injury: 0.05,
+   },
 
   P: {
     kickPower: 0.38,

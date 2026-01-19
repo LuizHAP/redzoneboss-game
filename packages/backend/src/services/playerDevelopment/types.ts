@@ -36,6 +36,7 @@ export interface DevelopmentPrediction {
   experience: number;
   projectedOVR: number;
   developmentStage: string;
+  stage: string;
   confidence: number;
 }
 
@@ -45,4 +46,20 @@ export interface PotentialAnalysis {
   potentialGrade: string;
   yearsToPeak: number;
   developmentRisk: number;
+}
+
+export interface DevelopmentPlayer {
+  id: string;
+  name: string;
+  position: string;
+  age: number;
+  overallRating: number;
+  experience: number;
+  attributes?: Record<string, number>;
+}
+
+export interface SeasonPerformance {
+  gamesPlayed: number;
+  statPerformance: number;
+  teamSuccess: number;
 }

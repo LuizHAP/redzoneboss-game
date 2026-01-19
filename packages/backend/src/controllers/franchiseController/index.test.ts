@@ -5,6 +5,23 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import { createMockContext, mockTeams, mockStadiums, mockPlayers } from '@/tests/helpers';
+
+// Mock the database connection
+vi.mock('@/db/connection', () => ({
+  getDatabase: vi.fn(),
+  initDatabase: vi.fn(),
+}));
+
+// Mock the schema
+vi.mock('@/db/schema', () => ({
+  teams: { id: 'id', name: 'name', city: 'city' },
+  stadiums: { id: 'id', name: 'name' },
+  players: { id: 'id', teamId: 'teamId' },
+}));
+
+// Import after mocking
+import { getDatabase, initDatabase } from '@/db/connection';
 import {
   getAllFranchises,
   getFranchiseById,
@@ -12,24 +29,7 @@ import {
   getFranchiseRoster,
   getAllStadiums,
   getStadiumById,
-} from './franchiseController';
-import { createMockContext, mockTeams, mockStadiums, mockPlayers } from '../__tests__/helpers';
-
-// Mock the database connection
-vi.mock('../db/connection', () => ({
-  getDatabase: vi.fn(),
-  initDatabase: vi.fn(),
-}));
-
-// Mock the schema
-vi.mock('../db/schema', () => ({
-  teams: { id: 'id', name: 'name', city: 'city' },
-  stadiums: { id: 'id', name: 'name' },
-  players: { id: 'id', teamId: 'teamId' },
-}));
-
-// Import after mocking
-import { getDatabase, initDatabase } from '../db/connection';
+} from './';
 
 describe('franchiseController', () => {
   let mockDb: {
@@ -44,17 +44,32 @@ describe('franchiseController', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    // Create fresh mock database for each test
-    mockDb = {
-      select: vi.fn().mockReturnThis(),
-      from: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
-      leftJoin: vi.fn().mockReturnThis(),
-      orderBy: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
+    // Create fresh mock database for each test with proper chaining
+    const createMockDb = () => {
+      const mock: any = {
+        select: vi.fn(),
+        from: vi.fn(),
+        where: vi.fn(),
+        leftJoin: vi.fn(),
+        orderBy: vi.fn(),
+        limit: vi.fn(),
+      };
+
+      // Make all methods return the mock for chaining
+      mock.select.mockReturnValue(mock);
+      mock.from.mockReturnValue(mock);
+      mock.where.mockReturnValue(mock);
+      mock.leftJoin.mockReturnValue(mock);
+      mock.orderBy.mockReturnValue(mock);
+      mock.limit.mockReturnValue(mock);
+
+      return mock;
     };
 
+    mockDb = createMockDb();
+
     (getDatabase as Mock).mockReturnValue(mockDb);
+    (initDatabase as Mock).mockImplementation(() => {});
   });
 
   describe('getAllFranchises', () => {

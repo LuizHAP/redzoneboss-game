@@ -5,8 +5,8 @@
  * including stadiums, teams, players, seasons, and team stats.
  */
 
-import { initDatabase, getDatabase, getSqlite } from '../connection';
-import { stadiums, teams, players, seasons, teamStats } from '../schema';
+import { initDatabase, getDatabase, getSqlite } from '@/db/connection';
+import { stadiums, teams, players, seasons, teamStats } from '@/db/schema';
 import {
   stadiumsData,
   teamsData,

@@ -5,7 +5,7 @@
  */
 
 import { Router, Request, Response } from 'express';
-import { simulationService, recalculateSeasonStats } from '../simulation/SimulationService';
+import { simulationService, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 const router = Router();
 

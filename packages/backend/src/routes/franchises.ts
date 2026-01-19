@@ -4,7 +4,7 @@ import {
   getFranchiseById,
   getFranchiseStadium,
   getFranchiseRoster,
-} from '../controllers/franchiseController';
+} from '@/controllers/franchiseController';
 
 export const franchisesRouter = Router();
 

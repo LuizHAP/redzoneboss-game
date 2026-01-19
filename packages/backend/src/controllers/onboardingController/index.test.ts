@@ -5,17 +5,16 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { OnboardingController } from './onboardingController';
-import { createMockContext } from '../__tests__/helpers';
+import { createMockContext } from '@/tests/helpers';
 
 // Mock the database connection
-vi.mock('../db/connection', () => ({
+vi.mock('@/db/connection', () => ({
   getDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 
 // Mock the schema
-vi.mock('../db/schema', () => ({
+vi.mock('@/db/schema', () => ({
   users: { id: 'id' },
   userSettings: {
     id: 'id',
@@ -28,7 +27,7 @@ vi.mock('../db/schema', () => ({
 }));
 
 // Mock error handlers
-vi.mock('../middleware/errorHandler', () => ({
+vi.mock('@/middleware/errorHandler', () => ({
   NotFoundError: (message: string) => {
     const error = new Error(message);
     error.name = 'NotFoundError';
@@ -42,7 +41,8 @@ vi.mock('../middleware/errorHandler', () => ({
 }));
 
 // Import after mocking
-import { getDatabase, initDatabase } from '../db/connection';
+import { getDatabase, initDatabase } from '../../db/connection';
+import { OnboardingController } from './';
 
 describe('OnboardingController', () => {
   let mockDb: {
@@ -68,6 +68,7 @@ describe('OnboardingController', () => {
     };
 
     (getDatabase as Mock).mockReturnValue(mockDb);
+    (initDatabase as Mock).mockImplementation(() => {});
   });
 
   describe('getOnboardingStatus', () => {

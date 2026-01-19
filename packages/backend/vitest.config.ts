@@ -25,7 +25,7 @@ export default defineConfig({
         lines: 80,
       },
     },
-    setupFiles: ['./src/__tests__/setup.ts'],
+    setupFiles: ['./src/tests/setup.ts'],
   },
   resolve: {
     alias: {

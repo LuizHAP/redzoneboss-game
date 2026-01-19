@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq } from 'drizzle-orm';
-import { getDatabase, initDatabase } from '../db/connection';
-import { users, userSettings } from '../db/schema';
-import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
+import { getDatabase, initDatabase } from '@/db/connection';
+import { users, userSettings } from '@/db/schema';
+import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 
 /**
  * Onboarding Controller
@@ -20,7 +20,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -100,7 +100,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -218,7 +218,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase();
+      const db = getDatabase() as any;
 
       if (!db) {
         throw new Error('Database not initialized');
