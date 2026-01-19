@@ -5,7 +5,7 @@
  */
 
 import { Router, Request, Response } from 'express';
-import { simulationService } from '../simulation/SimulationService';
+import { simulationService, recalculateSeasonStats } from '../simulation/SimulationService';
 
 const router = Router();
 
@@ -151,6 +151,38 @@ router.get('/preview/:gameId', async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Preview failed',
+    });
+  }
+});
+
+/**
+ * POST /api/simulation/recalculate-stats
+ * Recalculate season team stats based on completed games
+ */
+router.post('/recalculate-stats', async (req: Request, res: Response) => {
+  try {
+    const { seasonId } = req.body;
+
+    if (!seasonId) {
+      return res.status(400).json({
+        success: false,
+        error: 'seasonId is required',
+      });
+    }
+
+    await recalculateSeasonStats(seasonId);
+
+    return res.json({
+      success: true,
+      data: {
+        message: `Stats recalculated for season ${seasonId}`,
+      },
+    });
+  } catch (error) {
+    console.error('Recalculate stats error:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Recalculate stats failed',
     });
   }
 });

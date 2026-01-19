@@ -5,7 +5,7 @@ import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGa
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 import { backgroundGameSimulation, type SimulationSpeed } from '../services/backgroundGameSimulation';
-import { simulateGameQuick } from '../simulation/SimulationService';
+import { simulateGameQuick, recalculateSeasonStats } from '../simulation/SimulationService';
 
 /**
  * Schedule Controller
@@ -1597,7 +1597,11 @@ export class ScheduleController {
       const currentWeek = season.currentWeek || 1;
 
       // Stop background simulation for the current week and complete any in-progress games
-      backgroundGameSimulation.stopWeekSimulation(currentWeek);
+      await backgroundGameSimulation.stopWeekSimulation(currentWeek);
+
+      // Recalculate season stats to ensure everything is up-to-date before advancing
+      // This catches any stats that weren't updated during background simulation
+      await recalculateSeasonStats(targetSeasonId);
 
       // Complete any in-progress games from the current week
       const inProgressGames = await db
@@ -2091,7 +2095,7 @@ export class ScheduleController {
         throw BadRequestError('Invalid week number');
       }
 
-      backgroundGameSimulation.stopWeekSimulation(weekNumber);
+      await backgroundGameSimulation.stopWeekSimulation(weekNumber);
 
       res.json({
         success: true,

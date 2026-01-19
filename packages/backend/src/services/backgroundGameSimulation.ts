@@ -7,7 +7,7 @@
 
 import { eq, and } from 'drizzle-orm';
 import { getDatabase } from '../db/connection';
-import { games, teamStats, teams, plays, players } from '../db/schema';
+import { games, teamStats, teams, plays, players, teamGameStats } from '../db/schema';
 import { v4 as uuidv4 } from 'uuid';
 import { playerStatsTrackerService } from './playerStatsTracker';
 
@@ -17,6 +17,7 @@ interface PlayResult {
   points: number;
   playerId?: string;
   description: string;
+  timeElapsed: number;
 }
 
 interface BackgroundGameWorker {
@@ -47,6 +48,31 @@ interface BackgroundGameWorker {
   homeWRs?: string[];
   awayWRs?: string[];
   playersWithStats: Set<string>;
+  // Team game stats tracking
+  homeStats: {
+    totalYards: number;
+    passingYards: number;
+    rushingYards: number;
+    turnovers: number;
+    firstDowns: number;
+    thirdDownConversions: number;
+    thirdDownAttempts: number;
+    penalties: number;
+    penaltyYards: number;
+    timeOfPossessionSeconds: number;
+  };
+  awayStats: {
+    totalYards: number;
+    passingYards: number;
+    rushingYards: number;
+    turnovers: number;
+    firstDowns: number;
+    thirdDownConversions: number;
+    thirdDownAttempts: number;
+    penalties: number;
+    penaltyYards: number;
+    timeOfPossessionSeconds: number;
+  };
 }
 
 interface BackgroundGameStatus {
@@ -116,15 +142,17 @@ class BackgroundGameSimulationService {
       this.weekSimulations.set(week, new Set());
     }
 
-    // Start a worker for each game
-    for (const game of gamesToSimulate) {
+    // Start a worker for each game in parallel for faster initialization
+    const startPromises = gamesToSimulate.map(async (game) => {
       try {
         await this.startGameSimulation(game.id, game.homeTeamId, game.awayTeamId, game.seasonId, week, simulationSpeed);
         this.weekSimulations.get(week)?.add(game.id);
       } catch (error) {
         console.error(`[BackgroundSim] Failed to start simulation for game ${game.id}:`, error);
       }
-    }
+    });
+
+    await Promise.all(startPromises);
   }
 
   /**
@@ -198,6 +226,30 @@ class BackgroundGameSimulationService {
         homeWRs: homePlayers.wrs,
         awayWRs: awayPlayers.wrs,
         playersWithStats: new Set<string>(),
+        homeStats: {
+          totalYards: 0,
+          passingYards: 0,
+          rushingYards: 0,
+          turnovers: 0,
+          firstDowns: 0,
+          thirdDownConversions: 0,
+          thirdDownAttempts: 0,
+          penalties: 0,
+          penaltyYards: 0,
+          timeOfPossessionSeconds: 0,
+        },
+        awayStats: {
+          totalYards: 0,
+          passingYards: 0,
+          rushingYards: 0,
+          turnovers: 0,
+          firstDowns: 0,
+          thirdDownConversions: 0,
+          thirdDownAttempts: 0,
+          penalties: 0,
+          penaltyYards: 0,
+          timeOfPossessionSeconds: 0,
+        },
       };
 
       // If away team has first possession, they start at home's 20 (yardLine = 80 from home perspective)
@@ -360,6 +412,61 @@ class BackgroundGameSimulationService {
   }
 
   /**
+   * Track team game statistics for a play
+   */
+  private trackTeamStats(
+    worker: BackgroundGameWorker,
+    playType: string,
+    playResult: PlayResult
+  ): void {
+    const isHome = worker.possession === 'home';
+    const teamStats = isHome ? worker.homeStats : worker.awayStats;
+    const previousDown = worker.down;
+    const previousDistance = worker.distance;
+
+    // Track time of possession
+    teamStats.timeOfPossessionSeconds += playResult.timeElapsed;
+
+    // Track yards (excluding punts, field goals, kickoffs)
+    if (playType === 'pass' || playType === 'run') {
+      const yards = Math.max(0, playResult.yards); // Only positive yards count toward total
+
+      if (playType === 'pass' && (playResult.result === 'complete' || playResult.result === 'touchdown')) {
+        teamStats.passingYards += yards;
+        teamStats.totalYards += yards;
+      } else if (playType === 'run' && playResult.result !== 'fumble') {
+        teamStats.rushingYards += yards;
+        teamStats.totalYards += yards;
+      }
+    }
+
+    // Track turnovers
+    if (playResult.result === 'interception' || playResult.result === 'fumble') {
+      teamStats.turnovers += 1;
+    }
+
+    // Track first downs (check if yards gained >= distance needed)
+    if (playResult.yards >= previousDistance && !['punt', 'field_goal', 'kickoff'].includes(playType)) {
+      teamStats.firstDowns += 1;
+    }
+
+    // Track 3rd down conversions
+    if (previousDown === 3) {
+      teamStats.thirdDownAttempts += 1;
+      if (playResult.yards >= previousDistance) {
+        teamStats.thirdDownConversions += 1;
+      }
+    }
+
+    // Random penalty (5% chance)
+    if (Math.random() < 0.05) {
+      teamStats.penalties += 1;
+      const penaltyYards = Math.floor(Math.random() * 3) * 5 + 5; // 5, 10, or 15 yards
+      teamStats.penaltyYards += penaltyYards;
+    }
+  }
+
+  /**
    * Execute a single play for a background game
    *
    * Performance calculation (normal speed):
@@ -397,6 +504,9 @@ class BackgroundGameSimulationService {
       // Determine play type based on down and distance
       const playType = this.determinePlayType(worker.down, worker.distance);
       const playResult = this.executePlay(playType, worker);
+
+      // Track team game stats
+      this.trackTeamStats(worker, playType, playResult);
 
       // Track player stats
       await this.trackPlayerStats(worker, playType, playResult);
@@ -668,7 +778,7 @@ class BackgroundGameSimulationService {
     // Note: yardLine is advanced by the caller (executeBackgroundPlay)
     // to ensure it's only updated once per play
 
-    return { yards, result, points, playerId, description };
+    return { yards, result, points, playerId, description, timeElapsed: timeToAdvance };
   }
 
   /**
@@ -749,6 +859,46 @@ class BackgroundGameSimulationService {
         })
         .where(eq(games.id, gameId));
 
+      // Save team game stats
+      const formatSeconds = (seconds: number): string => {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      };
+
+      await db.insert(teamGameStats).values([
+        {
+          id: uuidv4(),
+          gameId: worker.gameId,
+          teamId: worker.homeTeamId,
+          totalYards: worker.homeStats.totalYards,
+          passingYards: worker.homeStats.passingYards,
+          rushingYards: worker.homeStats.rushingYards,
+          turnovers: worker.homeStats.turnovers,
+          timeOfPossession: formatSeconds(worker.homeStats.timeOfPossessionSeconds),
+          firstDowns: worker.homeStats.firstDowns,
+          thirdDownConversions: worker.homeStats.thirdDownConversions,
+          thirdDownAttempts: worker.homeStats.thirdDownAttempts,
+          penalties: worker.homeStats.penalties,
+          penaltyYards: worker.homeStats.penaltyYards,
+        },
+        {
+          id: uuidv4(),
+          gameId: worker.gameId,
+          teamId: worker.awayTeamId,
+          totalYards: worker.awayStats.totalYards,
+          passingYards: worker.awayStats.passingYards,
+          rushingYards: worker.awayStats.rushingYards,
+          turnovers: worker.awayStats.turnovers,
+          timeOfPossession: formatSeconds(worker.awayStats.timeOfPossessionSeconds),
+          firstDowns: worker.awayStats.firstDowns,
+          thirdDownConversions: worker.awayStats.thirdDownConversions,
+          thirdDownAttempts: worker.awayStats.thirdDownAttempts,
+          penalties: worker.awayStats.penalties,
+          penaltyYards: worker.awayStats.penaltyYards,
+        },
+      ]);
+
       // Update team stats
       const homeWon = homeScore > awayScore;
       const awayWon = awayScore > homeScore;
@@ -763,6 +913,7 @@ class BackgroundGameSimulationService {
 
       if (homeStatsResult.length > 0) {
         const stats = homeStatsResult[0];
+        console.log(`[BackgroundSim] Updating stats for ${homeTeamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (homeWon ? 1 : 0)}-${stats.losses + (awayWon ? 1 : 0)}`);
         await db
           .update(teamStats)
           .set({
@@ -774,6 +925,8 @@ class BackgroundGameSimulationService {
             updatedAt: new Date().toISOString(),
           })
           .where(and(eq(teamStats.teamId, homeTeamId), eq(teamStats.seasonId, seasonId)));
+      } else {
+        console.warn(`[BackgroundSim] No stats found for home team ${homeTeamId} in season ${seasonId}`);
       }
 
       // Away team stats
@@ -785,6 +938,7 @@ class BackgroundGameSimulationService {
 
       if (awayStatsResult.length > 0) {
         const stats = awayStatsResult[0];
+        console.log(`[BackgroundSim] Updating stats for ${awayTeamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (awayWon ? 1 : 0)}-${stats.losses + (homeWon ? 1 : 0)}`);
         await db
           .update(teamStats)
           .set({
@@ -796,6 +950,8 @@ class BackgroundGameSimulationService {
             updatedAt: new Date().toISOString(),
           })
           .where(and(eq(teamStats.teamId, awayTeamId), eq(teamStats.seasonId, seasonId)));
+      } else {
+        console.warn(`[BackgroundSim] No stats found for away team ${awayTeamId} in season ${seasonId}`);
       }
 
       // Increment games_played for all players who had stats
@@ -845,8 +1001,9 @@ class BackgroundGameSimulationService {
 
   /**
    * Stop all simulations for a week
+   * Completes any in-progress games before stopping
    */
-  stopWeekSimulation(week: number): void {
+  async stopWeekSimulation(week: number): Promise<void> {
     console.log(`[BackgroundSim] Stopping all simulations for week ${week}`);
 
     const gameIds = this.weekSimulations.get(week);
@@ -854,9 +1011,20 @@ class BackgroundGameSimulationService {
       return;
     }
 
+    // Complete any in-progress games first to save stats
+    const completionPromises: Promise<void>[] = [];
     for (const gameId of gameIds) {
-      this.stopGameSimulation(gameId);
+      const worker = this.workers.get(gameId);
+      if (worker && !worker.isCompleted) {
+        console.log(`[BackgroundSim] Auto-completing in-progress game ${gameId} for week ${week}`);
+        completionPromises.push(this.completeGame(gameId));
+      } else {
+        this.stopGameSimulation(gameId);
+      }
     }
+
+    // Wait for all games to complete
+    await Promise.all(completionPromises);
 
     this.weekSimulations.delete(week);
   }
@@ -997,13 +1165,23 @@ class BackgroundGameSimulationService {
 
   /**
    * Stop all simulations (cleanup)
+   * Completes any in-progress games before stopping
    */
-  stopAll(): void {
+  async stopAll(): Promise<void> {
     console.log('[BackgroundSim] Stopping all simulations');
 
+    const completionPromises: Promise<void>[] = [];
     for (const gameId of this.workers.keys()) {
-      this.stopGameSimulation(gameId);
+      const worker = this.workers.get(gameId);
+      if (worker && !worker.isCompleted) {
+        console.log(`[BackgroundSim] Auto-completing in-progress game ${gameId}`);
+        completionPromises.push(this.completeGame(gameId));
+      } else {
+        this.stopGameSimulation(gameId);
+      }
     }
+
+    await Promise.all(completionPromises);
 
     this.workers.clear();
     this.weekSimulations.clear();

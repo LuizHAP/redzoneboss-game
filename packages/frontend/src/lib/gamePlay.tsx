@@ -1280,18 +1280,6 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       const nextPossessionTeamId = nextIsPossessionHome ? prev.homeTeam?.id : prev.awayTeam?.id;
       const isNextUserTeamPossession = nextPossessionTeamId === prev.userTeamId;
 
-      // DEBUG: Log possession check
-      console.log('[GamePlay] 4th down possession check:', {
-        nextDown,
-        isNextFourthDown,
-        nextIsPossessionHome,
-        nextPossessionTeamId,
-        userTeamId: prev.userTeamId,
-        isNextUserTeamPossession,
-        homeTeamId: prev.homeTeam?.id,
-        awayTeamId: prev.awayTeam?.id,
-      });
-
       // Check if next play will need a decision
       const nextYardsToEndzone = nextIsPossessionHome ? 100 - nextYardLine : nextYardLine;
 
@@ -1311,7 +1299,6 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       // 3. Not in an obvious punt situation (in FG range, short yardage, or opponent territory)
       // 4. NOT simulating instantly (auto-decide during instant simulation)
       if (isNextFourthDown && isNextUserTeamPossession && !willAutoPunt && !prev.isSimulatingInstantly) {
-        console.log('[GamePlay] ✓ Showing 4th down prompt - all conditions met');
         shouldShowPrompt = true;
 
         // Calculate field goal distance (yards to endzone + 17 for snap/holder)
@@ -1330,12 +1317,6 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             }] : []),
           ],
         };
-      } else if (isNextFourthDown) {
-        console.log('[GamePlay] ✗ NOT showing 4th down prompt:', {
-          isNextUserTeamPossession,
-          willAutoPunt,
-          isSimulatingInstantly: prev.isSimulatingInstantly,
-        });
       }
 
       return {

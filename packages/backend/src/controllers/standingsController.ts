@@ -71,7 +71,7 @@ export class StandingsController {
             targetSeasonId ? eq(teamStats.seasonId, targetSeasonId) : sql`1=1`
           )
         )
-        .orderBy(teams.conference, teams.division, desc(teamStats.wins));
+        .orderBy(teams.conference, teams.division, desc(teamStats.wins), teamStats.losses, desc(teamStats.pointsFor));
 
       // Group by conference and division
       const grouped: Record<string, Record<string, typeof standingsData>> = {
@@ -152,7 +152,7 @@ export class StandingsController {
             seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`
           )
         )
-        .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor))
+        .orderBy(desc(teamStats.wins), teamStats.losses, desc(teamStats.pointsFor))
         .limit(maxTeams);
 
       const rankings = await query;
@@ -206,7 +206,7 @@ export class StandingsController {
       }
 
       const { teamId } = req.params;
-      const { seasonId } = req.query;
+      const { seasonId, all } = req.query;
 
       // Get team info
       const team = await db
@@ -219,28 +219,62 @@ export class StandingsController {
         throw NotFoundError(`Team with ID '${teamId}' not found`);
       }
 
-      // Get team's season stats
-      let statsQuery = db
-        .select()
-        .from(teamStats)
-        .where(eq(teamStats.teamId, teamId));
+      // Determine target seasonId
+      let targetSeasonId = seasonId as string | undefined;
 
-      if (seasonId) {
+      // If no seasonId provided and not requesting all seasons, use current season
+      if (!targetSeasonId && all !== 'true') {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      // Get team's season stats
+      let statsQuery;
+      if (all === 'true') {
+        // Return all seasons if explicitly requested
+        statsQuery = db
+          .select()
+          .from(teamStats)
+          .where(eq(teamStats.teamId, teamId))
+          .orderBy(desc(teamStats.seasonId));
+      } else if (targetSeasonId) {
+        // Return only the specified season
         statsQuery = db
           .select()
           .from(teamStats)
           .where(
             and(
               eq(teamStats.teamId, teamId),
-              eq(teamStats.seasonId, seasonId as string)
+              eq(teamStats.seasonId, targetSeasonId)
             )
           );
+      } else {
+        // Fallback to all seasons if no current season found
+        statsQuery = db
+          .select()
+          .from(teamStats)
+          .where(eq(teamStats.teamId, teamId))
+          .orderBy(desc(teamStats.seasonId));
       }
 
       const stats = await statsQuery;
 
-      // Get team's game stats (aggregated from all games)
-      const gameStatsData = await db
+      // Use the targetSeasonId we already determined for aggregate stats
+      // If not set and we have stats, use the most recent season from the stats
+      if (!targetSeasonId && stats.length > 0) {
+        targetSeasonId = stats[0].seasonId; // First element is most recent due to orderBy desc
+      }
+
+      // Get team's game stats (aggregated from games in the specified season)
+      // Join with games table to filter by seasonId
+      let gameStatsQuery = db
         .select({
           totalYards: sql<number>`COALESCE(SUM(${teamGameStats.totalYards}), 0)`,
           passingYards: sql<number>`COALESCE(SUM(${teamGameStats.passingYards}), 0)`,
@@ -251,28 +285,63 @@ export class StandingsController {
           thirdDownAttempts: sql<number>`COALESCE(SUM(${teamGameStats.thirdDownAttempts}), 0)`,
           penalties: sql<number>`COALESCE(SUM(${teamGameStats.penalties}), 0)`,
           penaltyYards: sql<number>`COALESCE(SUM(${teamGameStats.penaltyYards}), 0)`,
-          gamesPlayed: sql<number>`COUNT(${teamGameStats.gameId})`,
+          gamesPlayed: sql<number>`COUNT(DISTINCT ${teamGameStats.gameId})`,
         })
         .from(teamGameStats)
-        .where(eq(teamGameStats.teamId, teamId));
+        .innerJoin(games, eq(teamGameStats.gameId, games.id))
+        .where(
+          targetSeasonId
+            ? and(
+                eq(teamGameStats.teamId, teamId),
+                eq(games.seasonId, targetSeasonId)
+              )
+            : eq(teamGameStats.teamId, teamId)
+        );
+
+      const gameStatsData = await gameStatsQuery;
+
+      const aggregateStats = gameStatsData[0] || {
+        totalYards: 0,
+        passingYards: 0,
+        rushingYards: 0,
+        turnovers: 0,
+        firstDowns: 0,
+        thirdDownConversions: 0,
+        thirdDownAttempts: 0,
+        penalties: 0,
+        penaltyYards: 0,
+        gamesPlayed: 0,
+      };
+
+      // Check if there are completed games but no stats
+      const completedGamesForSeason = targetSeasonId
+        ? await db
+            .select({ count: sql<number>`COUNT(*)` })
+            .from(games)
+            .where(
+              and(
+                eq(games.seasonId, targetSeasonId),
+                eq(games.status, 'completed'),
+                sql`(${games.homeTeamId} = ${teamId} OR ${games.awayTeamId} = ${teamId})`
+              )
+            )
+        : [{ count: 0 }];
+
+      const completedGamesCount = Number(completedGamesForSeason[0]?.count || 0);
+      const hasCompletedGamesButNoStats = completedGamesCount > 0 && aggregateStats.gamesPlayed === 0;
 
       res.json({
         success: true,
         data: {
           team: team[0],
           seasonStats: stats,
-          aggregateStats: gameStatsData[0] || {
-            totalYards: 0,
-            passingYards: 0,
-            rushingYards: 0,
-            turnovers: 0,
-            firstDowns: 0,
-            thirdDownConversions: 0,
-            thirdDownAttempts: 0,
-            penalties: 0,
-            penaltyYards: 0,
-            gamesPlayed: 0,
-          },
+          aggregateStats,
+          seasonId: targetSeasonId, // Include which season is being displayed
+          note: hasCompletedGamesButNoStats
+            ? `Team has ${completedGamesCount} completed game(s), but detailed stats are only tracked for games simulated after the latest update. New games will have full statistics.`
+            : aggregateStats.gamesPlayed === 0
+            ? 'No games played yet this season'
+            : undefined,
         },
       });
     } catch (error) {
