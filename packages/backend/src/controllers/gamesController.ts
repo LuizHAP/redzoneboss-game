@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
-import { eq } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, stadiums } from '../db/schema';
+import { games, teams, stadiums, plays } from '../db/schema';
 import { NotFoundError } from '../middleware/errorHandler';
 
 /**
@@ -120,6 +120,66 @@ export async function getGameDetails(
       homeTeam: homeTeam[0] || null,
       awayTeam: awayTeam[0] || null,
       stadium: stadium[0] || null,
+    },
+  });
+}
+
+/**
+ * Get play-by-play for a game
+ * @route GET /api/games/:gameId/plays
+ */
+export async function getGamePlays(
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): Promise<void> {
+  initDatabase();
+  const db = getDatabase();
+
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+
+  const { gameId } = req.params;
+
+  // Verify game exists
+  const gameResult = await db
+    .select()
+    .from(games)
+    .where(eq(games.id, gameId))
+    .limit(1);
+
+  if (gameResult.length === 0) {
+    throw NotFoundError(`Game with ID '${gameId}' not found`);
+  }
+
+  // Get all plays for the game, ordered by quarter and time
+  const gamePlays = await db
+    .select({
+      id: plays.id,
+      quarter: plays.quarter,
+      time: plays.time,
+      down: plays.down,
+      distance: plays.distance,
+      yardLine: plays.yardLine,
+      playType: plays.playType,
+      result: plays.result,
+      yardsGained: plays.yardsGained,
+      playerId: plays.playerId,
+      description: plays.description,
+      teamId: plays.teamId,
+      isScoring: plays.isScoring,
+    })
+    .from(plays)
+    .where(eq(plays.gameId, gameId))
+    .orderBy(asc(plays.quarter), asc(plays.time));
+
+  res.json({
+    success: true,
+    data: {
+      gameId,
+      plays: gamePlays,
+      totalPlays: gamePlays.length,
     },
   });
 }

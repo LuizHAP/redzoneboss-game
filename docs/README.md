@@ -1,0 +1,42 @@
+# Documentação do Projeto Endzone Simulator
+
+Esta pasta contém toda a documentação técnica e de processos do projeto Endzone Simulator.
+
+## 📋 Índice da Documentação
+
+### 🏗️ Arquitetura e Estrutura
+- **[FILE_STRUCTURE.md](FILE_STRUCTURE.md)** - Organização dos arquivos e estrutura do projeto
+- **[LOCAL_DATABASE_ARCHITECTURE.md](LOCAL_DATABASE_ARCHITECTURE.md)** - Arquitetura do banco de dados local
+- **[ELECTRON_DATABASE_SETUP.md](ELECTRON_DATABASE_SETUP.md)** - Configuração do banco no Electron
+- **[DATABASE_MIGRATIONS.md](DATABASE_MIGRATIONS.md)** - Migrações e mudanças no banco
+
+### 🎮 Sistema de Jogo
+- **[GAME_GENERATION_PROCESSES.md](GAME_GENERATION_PROCESSES.md)** - Processos de geração e simulação de jogos
+- **[BACKGROUND_GAMES_SIMULATION.md](BACKGROUND_GAMES_SIMULATION.md)** - Simulação de jogos em segundo plano
+- **[SEASON_SETUP_GUIDE.md](SEASON_SETUP_GUIDE.md)** - Guia de configuração de temporada
+
+### 👥 Sistema de Jogadores
+- **[PLAYER_STATS_SYSTEM.md](PLAYER_STATS_SYSTEM.md)** - Sistema de estatísticas dos jogadores
+- **[OVR_SYSTEM_IMPLEMENTATION.md](OVR_SYSTEM_IMPLEMENTATION.md)** - Sistema de Overall Rating (OVR)
+
+### 🐛 Correções e Bugs
+- **[BUG_FIX_SCORING_INFLATION.md](BUG_FIX_SCORING_INFLATION.md)** - Correção da inflação de pontuação
+
+### 💻 Desenvolvimento
+- **[STYLE_GUIDE.md](STYLE_GUIDE.md)** - Guia de estilo e boas práticas de código
+- **[clean-code.md](clean-code.md)** - Princípios de código limpo
+- **[TESTING.md](TESTING.md)** - Estratégias e guias de testes
+- **[REFACTORING_PROGRESS.md](REFACTORING_PROGRESS.md)** - Progresso das refatorações
+
+## 📝 Notas Importantes
+
+- Esta documentação é mantida atualizada com as mudanças do código
+- Os arquivos seguem convenções de nomenclatura em inglês
+- Novos documentos devem ser adicionados nesta pasta
+- Apenas `AGENTS.md` e `CLAUDE.md` permanecem na raiz do projeto
+
+## 🔗 Referências Cruzadas
+
+Para uma visão geral das funcionalidades do projeto, consulte:
+- `AGENTS.md` - Guia para assistentes de IA e configurações
+- `CLAUDE.md` - Configurações específicas do Claude

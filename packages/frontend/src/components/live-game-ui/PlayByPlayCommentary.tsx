@@ -78,6 +78,11 @@ interface PlayEventProps {
 function PlayEvent({ event, homeTeamName }: PlayEventProps) {
   const { eventType, quarter, time, description, details } = event;
 
+  // Extract team visual information from play outcome
+  const outcome = details?.outcome as any;
+  const teamColor = outcome?.offenseTeamPrimaryColor;
+  const teamAbbr = outcome?.offenseTeamAbbreviation;
+
   const getEventStyle = (type: SimulationEventType) => {
     switch (type) {
       case 'scoring':
@@ -138,63 +143,110 @@ function PlayEvent({ event, homeTeamName }: PlayEventProps) {
   const isTouchdown = description.includes('TOUCHDOWN');
   const isTurnover = eventType === 'turnover' || description.toLowerCase().includes('interception') || description.toLowerCase().includes('fumble');
 
+  // Helper function to get contrasting text color
+  const getTextColor = (bgColor: string | undefined) => {
+    if (!bgColor) return 'text-white';
+    // Remove # if present
+    const hex = bgColor.replace('#', '');
+    // Convert to RGB
+    const r = Number.parseInt(hex.substring(0, 2), 16);
+    const g = Number.parseInt(hex.substring(2, 4), 16);
+    const b = Number.parseInt(hex.substring(4, 6), 16);
+    // Calculate luminance
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.5 ? 'text-black' : 'text-white';
+  };
+
+  const textColorClass = getTextColor(teamColor);
+
   return (
     <div
       className={cn(
-        'rounded-lg p-3 border transition-all',
+        'rounded-lg border transition-all overflow-hidden',
         style.bg,
         style.border,
         isTouchdown && 'ring-2 ring-green-500 ring-offset-2 ring-offset-black',
         isTurnover && 'ring-2 ring-red-500 ring-offset-2 ring-offset-black'
       )}
+      style={{
+        background: teamColor
+          ? `linear-gradient(to right, ${teamColor}15 0%, transparent 100%)`
+          : undefined,
+      }}
+      data-team-color={teamColor}
     >
-      <div className="flex items-start gap-3">
-        <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
-          <Icon className="h-4 w-4" />
-        </div>
+      <div className="flex items-start gap-0">
+        {/* Team color accent bar */}
+        {teamColor && (
+          <div
+            className="w-1 shrink-0"
+            style={{
+              backgroundColor: teamColor,
+              minHeight: '100%',
+            }}
+          />
+        )}
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-            <span className="font-medium text-primary">Q{quarter}</span>
-            <span>{time}</span>
-            {(details?.down as number) && (
-              <span className="text-white/70">
-                {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
-                {getOrdinalSuffix(details.distance as number)}
-                {typeof details?.fieldPosition === 'string' && (
-                  <span className="ml-1">
-                    at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
-                  </span>
-                )}
-              </span>
-            )}
+        <div className="flex items-start gap-3 p-3 flex-1">
+          {/* Team abbreviation badge */}
+          {teamAbbr && (
+            <div
+              className={cn('shrink-0 px-2 py-1 rounded text-xs font-bold', textColorClass)}
+              style={{
+                backgroundColor: teamColor || '#666',
+              }}
+            >
+              {teamAbbr}
+            </div>
+          )}
+
+          <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
+            <Icon className="h-4 w-4" />
           </div>
 
-          <p className="text-sm text-white break-words">
-            {description}
-          </p>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+              <span className="font-medium text-primary">Q{quarter}</span>
+              <span>{time}</span>
+              {(details?.down as number) && (
+                <span className="text-white/70">
+                  {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
+                  {getOrdinalSuffix(details.distance as number)}
+                  {typeof details?.fieldPosition === 'string' && (
+                    <span className="ml-1">
+                      at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
 
-          <div className="flex flex-wrap gap-1 mt-2">
-            {yardsGained !== 0 && (
-              <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
-                {yardsGained > 0 ? '+' : ''}{yardsGained} yds
-              </span>
-            )}
-            {isFirstDown && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400">
-                1st Down
-              </span>
-            )}
-            {isTouchdown && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
-                TD!
-              </span>
-            )}
-            {isTurnover && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-400">
-                Turnover
-              </span>
-            )}
+            <p className="text-sm text-white break-words">
+              {description}
+            </p>
+
+            <div className="flex flex-wrap gap-1 mt-2">
+              {yardsGained !== 0 && (
+                <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
+                  {yardsGained > 0 ? '+' : ''}{yardsGained} yds
+                </span>
+              )}
+              {isFirstDown && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400">
+                  1st Down
+                </span>
+              )}
+              {isTouchdown && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
+                  TD!
+                </span>
+              )}
+              {isTurnover && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-400">
+                  Turnover
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>

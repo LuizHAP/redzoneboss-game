@@ -8,8 +8,8 @@ export function generateSeasons(): NewSeason[] {
   const currentYear = new Date().getFullYear();
   const seasons: NewSeason[] = [];
 
-  // Generate seasons for the past 5 years plus upcoming season
-  for (let year = currentYear - 4; year <= currentYear + 1; year++) {
+  // Generate seasons for the past 5 years plus current season only
+  for (let year = currentYear - 4; year <= currentYear; year++) {
     let status: 'upcoming' | 'preseason' | 'regular' | 'playoffs' | 'completed';
 
     if (year < currentYear) {
@@ -27,7 +27,7 @@ export function generateSeasons(): NewSeason[] {
       status,
       startDate: `${year}-09-07`,
       endDate: `${year + 1}-02-09`,
-      currentWeek: status === 'completed' ? 18 : (status === 'regular' ? 10 : 0),
+      currentWeek: status === 'completed' ? 18 : (status === 'regular' ? 1 : 0),
       totalWeeks: 18,
     });
   }

@@ -146,13 +146,27 @@ function generatePlayer(teamId: string, position: Position, playerIndex: number,
   const age = 22 + experience + randomInt(-1, 3);
 
   // Generate player with realistic attributes and calculated OVR
+  // Madden-style distribution:
+  // - Rookies (0-1 exp): 60-75 OVR
+  // - Regular players (2-7 exp): 70-82 OVR
+  // - Veterans (8+ exp): 75-88 OVR
+  // - Elite players (5% chance for starters): 85-95 OVR
   let generatedPlayer;
-  if (experience === 0 || age <= 23) {
+
+  // 5% chance for first player in position group to be elite
+  const isElite = playerIndex % 10 === 0 && Math.random() < 0.05;
+
+  if (isElite) {
+    generatedPlayer = playerGeneratorService.generateStarPlayer(position as any);
+  } else if (experience <= 1 || age <= 23) {
+    // Rookies and young players
     generatedPlayer = playerGeneratorService.generateRookiePlayer(position as any);
-  } else if (experience >= 8 && age >= 28) {
+  } else if (experience >= 8 && age >= 29) {
+    // Veterans
     generatedPlayer = playerGeneratorService.generateVeteranPlayer(position as any);
   } else {
-    generatedPlayer = playerGeneratorService.generatePlayer(position as any);
+    // Regular NFL players (most common)
+    generatedPlayer = playerGeneratorService.generateRegularPlayer(position as any);
   }
 
   return {

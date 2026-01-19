@@ -969,6 +969,12 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           playIntervalRef.current = null;
         }
 
+        // Stop the live status polling when game is over
+        if (liveStatusIntervalRef.current) {
+          clearInterval(liveStatusIntervalRef.current);
+          liveStatusIntervalRef.current = null;
+        }
+
         // Log current state of all background games
         console.log('=== GAME OVER - BACKGROUND GAMES STATUS ===');
         console.log(`User's game finished. Week ${prev.currentWeek}`);
@@ -978,19 +984,20 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         });
         console.log('==========================================');
 
-        // Stop background simulation
+        // Accelerate background simulation to finish quickly
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
         if (prev.currentWeek > 0) {
-          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/stop-background-simulation`, {
+          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/accelerate-background-simulation`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ simulationSpeed: 'fast' }),
           })
             .then(res => res.json())
             .then(data => {
-              console.log('[GamePlay] Background simulation stopped:', data);
+              console.log('[GamePlay] Background simulation accelerated to fast speed:', data);
             })
             .catch(err => {
-              console.error('[GamePlay] Failed to stop background simulation:', err);
+              console.error('[GamePlay] Failed to accelerate background simulation:', err);
             });
         }
 
@@ -1273,6 +1280,18 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       const nextPossessionTeamId = nextIsPossessionHome ? prev.homeTeam?.id : prev.awayTeam?.id;
       const isNextUserTeamPossession = nextPossessionTeamId === prev.userTeamId;
 
+      // DEBUG: Log possession check
+      console.log('[GamePlay] 4th down possession check:', {
+        nextDown,
+        isNextFourthDown,
+        nextIsPossessionHome,
+        nextPossessionTeamId,
+        userTeamId: prev.userTeamId,
+        isNextUserTeamPossession,
+        homeTeamId: prev.homeTeam?.id,
+        awayTeamId: prev.awayTeam?.id,
+      });
+
       // Check if next play will need a decision
       const nextYardsToEndzone = nextIsPossessionHome ? 100 - nextYardLine : nextYardLine;
 
@@ -1292,6 +1311,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       // 3. Not in an obvious punt situation (in FG range, short yardage, or opponent territory)
       // 4. NOT simulating instantly (auto-decide during instant simulation)
       if (isNextFourthDown && isNextUserTeamPossession && !willAutoPunt && !prev.isSimulatingInstantly) {
+        console.log('[GamePlay] ✓ Showing 4th down prompt - all conditions met');
         shouldShowPrompt = true;
 
         // Calculate field goal distance (yards to endzone + 17 for snap/holder)
@@ -1310,6 +1330,12 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             }] : []),
           ],
         };
+      } else if (isNextFourthDown) {
+        console.log('[GamePlay] ✗ NOT showing 4th down prompt:', {
+          isNextUserTeamPossession,
+          willAutoPunt,
+          isSimulatingInstantly: prev.isSimulatingInstantly,
+        });
       }
 
       return {
@@ -1700,7 +1726,9 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
           const gameState = prev.gameState;
           const isPossessionHome = gameState.possession?.isHome ?? true;
-          const offenseTeamId = isPossessionHome ? prev.homeTeam?.id ?? '' : prev.awayTeam?.id ?? '';
+          const offenseTeam = isPossessionHome ? prev.homeTeam : prev.awayTeam;
+          const offenseTeamId = offenseTeam?.id ?? '';
+          const offenseTeamName = offenseTeam?.abbreviation ?? offenseTeamId;
 
           const newScore = { ...gameState.score };
           let event: SimulationEvent;
@@ -1729,7 +1757,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 quarter: gameState.clock.quarter,
                 time: formatTime(gameState.clock.timeRemaining),
                 eventType: 'scoring',
-                description: `${offenseTeamId} field goal is GOOD! ${distance} yards.`,
+                description: `${offenseTeamName} field goal is GOOD! ${distance} yards.`,
                 details: { points: 3, distance },
               };
 
@@ -1753,7 +1781,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 quarter: gameState.clock.quarter,
                 time: formatTime(gameState.clock.timeRemaining),
                 eventType: 'play',
-                description: `${offenseTeamId} field goal is NO GOOD. ${distance} yards.`,
+                description: `${offenseTeamName} field goal is NO GOOD. ${distance} yards.`,
                 details: { distance },
               };
 
@@ -1784,7 +1812,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
               quarter: gameState.clock.quarter,
               time: formatTime(gameState.clock.timeRemaining),
               eventType: 'play',
-              description: `${offenseTeamId} punts ${puntDistance} yards to the ${startingYardLine} yard line.`,
+              description: `${offenseTeamName} punts ${puntDistance} yards to the ${startingYardLine} yard line.`,
               details: { puntDistance, startingYardLine },
             };
 

@@ -7,7 +7,17 @@
 
 import { eq, and } from 'drizzle-orm';
 import { getDatabase } from '../db/connection';
-import { games, teamStats, teams } from '../db/schema';
+import { games, teamStats, teams, plays, players } from '../db/schema';
+import { v4 as uuidv4 } from 'uuid';
+import { playerStatsTrackerService } from './playerStatsTracker';
+
+interface PlayResult {
+  yards: number;
+  result: string;
+  points: number;
+  playerId?: string;
+  description: string;
+}
 
 interface BackgroundGameWorker {
   gameId: string;
@@ -19,13 +29,24 @@ interface BackgroundGameWorker {
   homeScore: number;
   awayScore: number;
   quarter: number;
-  timeRemaining: number; // seconds remaining in quarter
+  timeRemaining: number;
+  down: number;
+  distance: number;
+  yardLine: number;
+  possession: 'home' | 'away';
   isCompleted: boolean;
   playCount: number;
   lastUpdate: Date;
   lastPlayDescription?: string;
   lastScoringTeam?: 'home' | 'away';
   lastScoringTimestamp?: Date;
+  homeQB?: string;
+  awayQB?: string;
+  homeRBs?: string[];
+  awayRBs?: string[];
+  homeWRs?: string[];
+  awayWRs?: string[];
+  playersWithStats: Set<string>;
 }
 
 interface BackgroundGameStatus {
@@ -143,10 +164,18 @@ class BackgroundGameSimulationService {
           .where(eq(games.id, gameId));
       }
 
+      // Load key players for both teams
+      const [homePlayers, awayPlayers] = await Promise.all([
+        this.loadTeamPlayers(homeTeamId),
+        this.loadTeamPlayers(awayTeamId),
+      ]);
+
       // Create worker with initial game state
+      // Home team starts at their own 20 yard line (yardLine = 20)
+      // Away team will have possession first or second, but yardLine tracks position from home end zone
       const worker: BackgroundGameWorker = {
         gameId,
-        intervalId: null as any, // Will be set below
+        intervalId: null as unknown as NodeJS.Timeout,
         homeTeamId,
         awayTeamId,
         seasonId,
@@ -154,11 +183,27 @@ class BackgroundGameSimulationService {
         homeScore: 0,
         awayScore: 0,
         quarter: 1,
-        timeRemaining: 900, // 15 minutes in seconds
+        timeRemaining: 900,
+        down: 1,
+        distance: 10,
+        yardLine: 20, // Home team starts at their own 20
+        possession: Math.random() < 0.5 ? 'home' : 'away',
         isCompleted: false,
         playCount: 0,
         lastUpdate: new Date(),
+        homeQB: homePlayers.qb,
+        awayQB: awayPlayers.qb,
+        homeRBs: homePlayers.rbs,
+        awayRBs: awayPlayers.rbs,
+        homeWRs: homePlayers.wrs,
+        awayWRs: awayPlayers.wrs,
+        playersWithStats: new Set<string>(),
       };
+
+      // If away team has first possession, they start at home's 20 (yardLine = 80 from home perspective)
+      if (worker.possession === 'away') {
+        worker.yardLine = 80;
+      }
 
       // Start interval for play execution
       const intervalId = setInterval(async () => {
@@ -202,16 +247,126 @@ class BackgroundGameSimulationService {
   }
 
   /**
+   * Load key players for a team (QB, RBs, WRs) for stat tracking
+   */
+  private async loadTeamPlayers(teamId: string): Promise<{
+    qb?: string;
+    rbs: string[];
+    wrs: string[];
+  }> {
+    try {
+      const db = getDatabase();
+      if (!db) return { rbs: [], wrs: [] };
+
+      const teamPlayers = await db
+        .select()
+        .from(players)
+        .where(eq(players.teamId, teamId));
+
+      const qb = teamPlayers.find(p => p.position === 'QB')?.id;
+      const rbs = teamPlayers.filter(p => p.position === 'RB').map(p => p.id).slice(0, 3);
+      const wrs = teamPlayers.filter(p => p.position === 'WR').map(p => p.id).slice(0, 5);
+
+      return { qb, rbs, wrs };
+    } catch (error) {
+      console.error(`[BackgroundSim] Error loading players for team ${teamId}:`, error);
+      return { rbs: [], wrs: [] };
+    }
+  }
+
+  /**
+   * Track player statistics for a play
+   */
+  private async trackPlayerStats(
+    worker: BackgroundGameWorker,
+    playType: string,
+    playResult: PlayResult
+  ): Promise<void> {
+    try {
+      const isHome = worker.possession === 'home';
+      const qb = isHome ? worker.homeQB : worker.awayQB;
+      const rbs = isHome ? worker.homeRBs : worker.awayRBs;
+      const wrs = isHome ? worker.homeWRs : worker.awayWRs;
+
+      // Passing plays
+      if (playType === 'pass' && qb) {
+        const updates: Record<string, number> = { attempts: 1 };
+
+        if (playResult.result === 'complete' || playResult.result === 'touchdown') {
+          updates.completions = 1;
+          updates.passingYards = playResult.yards;
+
+          // Track receiver stats
+          if (wrs && wrs.length > 0) {
+            const receiverId = wrs[Math.floor(Math.random() * wrs.length)];
+            const receiverUpdates: Record<string, number> = {
+              receptions: 1,
+              receivingYards: playResult.yards,
+              targets: 1,
+            };
+            if (playResult.result === 'touchdown') {
+              receiverUpdates.receivingTouchdowns = 1;
+              updates.passingTouchdowns = 1;
+            }
+            await playerStatsTrackerService.batchUpdateStats(receiverId, worker.seasonId, receiverUpdates);
+            worker.playersWithStats.add(receiverId);
+          }
+        } else if (playResult.result === 'incomplete') {
+          // Track incomplete target to a receiver
+          if (wrs && wrs.length > 0) {
+            const receiverId = wrs[Math.floor(Math.random() * wrs.length)];
+            await playerStatsTrackerService.batchUpdateStats(receiverId, worker.seasonId, { targets: 1 });
+            worker.playersWithStats.add(receiverId);
+          }
+        } else if (playResult.result === 'interception') {
+          updates.interceptions = 1;
+        } else if (playResult.result === 'sack') {
+          updates.passingYards = playResult.yards; // Negative yards
+        }
+
+        await playerStatsTrackerService.batchUpdateStats(qb, worker.seasonId, updates);
+        worker.playersWithStats.add(qb);
+      }
+
+      // Rushing plays
+      if (playType === 'run' && rbs && rbs.length > 0) {
+        const runnerId = rbs[Math.floor(Math.random() * rbs.length)];
+        const updates: Record<string, number> = {
+          carries: 1,
+          rushingYards: playResult.yards,
+        };
+        if (playResult.result === 'touchdown') {
+          updates.rushingTouchdowns = 1;
+        }
+        await playerStatsTrackerService.batchUpdateStats(runnerId, worker.seasonId, updates);
+        worker.playersWithStats.add(runnerId);
+      }
+
+      // Field goals - track to a kicker (use QB as placeholder for now)
+      if (playType === 'field_goal' && qb) {
+        const updates: Record<string, number> = {
+          fieldGoalsAttempted: 1,
+        };
+        if (playResult.result === 'field_goal') {
+          updates.fieldGoalsMade = 1;
+        }
+        await playerStatsTrackerService.batchUpdateStats(qb, worker.seasonId, updates);
+        worker.playersWithStats.add(qb);
+      }
+    } catch (error) {
+      console.error(`[BackgroundSim] Error tracking player stats for game ${worker.gameId}:`, error);
+      // Don't throw - stats tracking shouldn't break game simulation
+    }
+  }
+
+  /**
    * Execute a single play for a background game
    *
    * Performance calculation (normal speed):
    * - 1 play every 0.6 seconds
    * - Each play advances 28-42 seconds of game time (avg 35s)
    * - Full game: 3600 seconds / 35s per play = ~103 plays
-   * - Real time: 103 plays × 0.6s = ~62 seconds = 1 minute
-   *
-   * This ensures background games finish right around when user's game ends,
-   * giving a realistic "all games finishing around the same time" feeling.
+   * - Real time: 103 plays × 0.6s = 62 seconds = 1 minute
    */
   private async executeBackgroundPlay(gameId: string): Promise<void> {
     const worker = this.workers.get(gameId);
@@ -224,6 +379,9 @@ class BackgroundGameSimulationService {
       return;
     }
 
+    const db = getDatabase();
+    if (!db) return;
+
     try {
       // Check if game is over (4th quarter, time expired)
       if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
@@ -231,48 +389,286 @@ class BackgroundGameSimulationService {
         return;
       }
 
-      // Advance time by 28-42 seconds per play (balanced pace)
-      // This ensures background games finish around same time as user's game
-      const timeToAdvance = Math.floor(Math.random() * 15) + 28; // 28-42 seconds
-      worker.timeRemaining -= timeToAdvance;
+      // Format time for play description
+      const minutes = Math.floor(worker.timeRemaining / 60);
+      const seconds = worker.timeRemaining % 60;
+      const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
-      // Check if quarter ended
-      if (worker.timeRemaining <= 0 && worker.quarter < 4) {
-        worker.quarter++;
-        worker.timeRemaining = 900; // 15 minutes in new quarter
+      // Determine play type based on down and distance
+      const playType = this.determinePlayType(worker.down, worker.distance);
+      const playResult = this.executePlay(playType, worker);
+
+      // Track player stats
+      await this.trackPlayerStats(worker, playType, playResult);
+
+      // Save play to database
+      const isScoring = playResult.points > 0;
+      const isTurnover = playResult.result === 'turnover' || playResult.result === 'interception' || playResult.result === 'fumble';
+
+      await db.insert(plays).values({
+        id: uuidv4(),
+        gameId: worker.gameId,
+        quarter: worker.quarter,
+        time: timeStr,
+        down: worker.down,
+        distance: worker.distance,
+        yardLine: worker.yardLine,
+        playType: playType as 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' | 'extra_point' | 'two_point_conversion' | 'kneel' | 'spike',
+        result: playResult.result,
+        yardsGained: playResult.yards,
+        playerId: playResult.playerId || null,
+        description: playResult.description,
+        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        isScoring,
+      });
+
+      // Update possession and downs
+      if (isTurnover) {
+        // Turnover - flip possession
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
+      } else if (playResult.yards >= worker.distance) {
+        // First down
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
+      } else {
+        // Didn't get first down
+        worker.down++;
+        worker.distance -= playResult.yards;
+        worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
       }
 
-      // Realistic scoring: NFL average is ~45 points combined per game
-      // With ~103 plays total, we need ~6-7 scores total
-      // That's about 6.5% chance per play, balanced between teams
-      const scoringRoll = Math.random();
-      if (scoringRoll < 0.065) { // 6.5% chance of scoring per play
-        const scoringTeam = Math.random() < 0.5 ? 'home' : 'away';
-        const points = Math.random() < 0.65 ? 7 : 3; // 65% TD, 35% FG
-
-        if (scoringTeam === 'home') {
-          worker.homeScore += points;
-          worker.lastScoringTeam = 'home';
+      // Handle field goals (points from executePlay)
+      if (playResult.points > 0) {
+        if (worker.possession === 'home') {
+          worker.homeScore += playResult.points;
         } else {
-          worker.awayScore += points;
-          worker.lastScoringTeam = 'away';
+          worker.awayScore += playResult.points;
         }
+        worker.lastScoringTeam = worker.possession;
+      }
 
-        worker.lastScoringTimestamp = new Date();
-        worker.lastPlayDescription = `${scoringTeam === 'home' ? 'Home' : 'Away'} scores ${points} points`;
+      // Handle safety (2 points for other team)
+      if (playResult.result === 'safety') {
+        if (worker.possession === 'home') {
+          worker.awayScore += 2;
+        } else {
+          worker.homeScore += 2;
+        }
+        worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
+      }
+
+      // Check if yardLine reached 100 (touchdown)
+      if (worker.yardLine >= 100) {
+        // Touchdown - 7 points
+        if (worker.possession === 'home') {
+          worker.homeScore += 7;
+        } else {
+          worker.awayScore += 7;
+        }
+        worker.lastScoringTeam = worker.possession;
+
+        // Reset for next possession (kickoff)
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
+      }
+
+      // Check for turnover on downs
+      if (worker.down > 4) {
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
+      }
+
+      // Punt or field goal on 4th down
+      if (worker.down === 4 && !isTurnover && worker.yardLine < 50) {
+        if (Math.random() < 0.3) {
+          // Punt
+          worker.possession = worker.possession === 'home' ? 'away' : 'home';
+          worker.down = 1;
+          worker.distance = 10;
+          worker.yardLine = 20;
+        }
+      }
+
+      // Handle end of quarter
+      if (worker.timeRemaining <= 0 && worker.quarter < 4) {
+        worker.quarter++;
+        worker.timeRemaining = 900;
+        // Flip possession at end of quarter
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
       }
 
       worker.playCount++;
       worker.lastUpdate = new Date();
 
-      // Update database every 5 plays or when scoring (more frequent due to faster pace)
-      if (worker.playCount % 5 === 0 || worker.lastScoringTeam) {
-        await this.updateGameInDatabase(gameId);
-        worker.lastScoringTeam = undefined; // Clear after updating
-      }
+      // Update database
+      await this.updateGameInDatabase(gameId);
     } catch (error) {
       console.error(`[BackgroundSim] Error executing play for game ${gameId}:`, error);
     }
+  }
+
+  private determinePlayType(down: number, distance: number): string {
+    const roll = Math.random();
+
+    if (distance > 8 && down <= 2) {
+      // Heavy run on early downs
+      if (roll < 0.6) return 'run';
+      return 'pass';
+    }
+
+    if (down === 4) {
+      if (distance < 5) {
+        // Go for it sometimes
+        if (roll < 0.4) return 'pass';
+        return 'run';
+      }
+      // Punt or field goal
+      if (distance > 50) {
+        return 'punt';
+      }
+      if (distance < 35) {
+        return 'field_goal';
+      }
+      return 'punt';
+    }
+
+    // Standard play calling
+    if (roll < 0.45) return 'run';
+    return 'pass';
+  }
+
+  private executePlay(playType: string, worker: BackgroundGameWorker): PlayResult {
+    const roll = Math.random();
+    let yards = 0;
+    let result = '';
+    let points = 0;
+    let playerId: string | undefined;
+    let description = '';
+
+    const teamAbbr = worker.possession === 'home' ? 'Home' : 'Away';
+    const defenseAbbr = worker.possession === 'home' ? 'Away' : 'Home';
+
+    switch (playType) {
+      case 'run':
+        if (roll < 0.015) {
+          // Fumble (1.5%)
+          result = 'fumble';
+          description = `${defenseAbbr} team recovers fumble!`;
+        } else if (roll < 0.07) {
+          // Loss (5.5%)
+          yards = -(Math.floor(Math.random() * 3) + 1);
+          result = 'run';
+          description = `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
+        } else if (roll < 0.94) {
+          // Normal run (87% - most runs are short gains)
+          // 1-7 yards (slightly increased range)
+          yards = Math.floor(Math.random() * 7) + 1;
+          result = 'run';
+          description = `${teamAbbr} runs for ${yards} yards.`;
+        } else {
+          // Big run (6% - breakaway plays are rare)
+          // 10-22 yards (reduced from 10-25)
+          yards = Math.floor(Math.random() * 13) + 10;
+          result = 'run';
+          description = `${teamAbbr} breaks free for a ${yards} yard run!`;
+        }
+        break;
+
+      case 'pass':
+        if (roll < 0.025) {
+          // Interception (2.5%)
+          result = 'interception';
+          description = `${defenseAbbr} intercepts the pass!`;
+        } else if (roll < 0.38) {
+          // Incomplete (35.5% - realistic NFL incompletion rate)
+          yards = 0;
+          result = 'incomplete';
+          description = `${teamAbbr} pass is incomplete.`;
+        } else if (roll < 0.41) {
+          // Sack (3%)
+          yards = -(Math.floor(Math.random() * 6) + 2);
+          result = 'sack';
+          description = `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
+        } else if (roll < 0.89) {
+          // Short completion (48% - most completions are short)
+          // 4-11 yards
+          yards = Math.floor(Math.random() * 8) + 4;
+          result = 'complete';
+          description = `${teamAbbr} pass complete for ${yards} yards.`;
+        } else if (roll < 0.97) {
+          // Medium completion (8% - intermediate routes)
+          // 12-22 yards
+          yards = Math.floor(Math.random() * 11) + 12;
+          result = 'complete';
+          description = `${teamAbbr} pass complete for ${yards} yards.`;
+        } else {
+          // Deep ball (3% - rare big plays)
+          // 23-38 yards
+          yards = Math.floor(Math.random() * 16) + 23;
+          result = 'complete';
+          description = `${teamAbbr} connects deep for ${yards} yards!`;
+        }
+        break;
+
+      case 'punt': {
+        result = 'punt';
+        const puntDistance = Math.floor(Math.random() * 15) + 35;
+        const returnYards = Math.floor(Math.random() * 20) + 5; // 5-25 yard return
+        const netYards = puntDistance - returnYards;
+        // Calculate new yard line from current position
+        const newYardLine = worker.yardLine + netYards;
+        yards = Math.max(1, Math.min(99, newYardLine)) - worker.yardLine; // Clamp to 1-99
+        description = `${teamAbbr} punts ${puntDistance} yards, ${defenseAbbr} returns for ${returnYards} yards.`;
+        break;
+      }
+
+      case 'field_goal': {
+        // Success rate based on distance (NFL: ~95% from <40yds, ~80% from 40-49, ~50% from 50+)
+        const yardDistance = 100 - worker.yardLine;
+        const fgDistance = yardDistance + 17; // Add 17 yards for snap + hold
+        let fgSuccessRate = 0.95;
+        if (fgDistance >= 50) fgSuccessRate = 0.5;
+        else if (fgDistance >= 40) fgSuccessRate = 0.8;
+        else if (fgDistance >= 35) fgSuccessRate = 0.9;
+
+        if (roll < fgSuccessRate) {
+          result = 'field_goal';
+          points = 3;
+          description = `${teamAbbr} field goal is GOOD from ${fgDistance} yards!`;
+        } else {
+          result = 'missed';
+          description = `${teamAbbr} field goal from ${fgDistance} yards is NO GOOD - wide left.`;
+        }
+        // For field goals, possession always changes, no yard advancement
+        yards = 0;
+        break;
+      }
+
+      default:
+        result = 'run';
+        yards = Math.floor(Math.random() * 5) + 1;
+        description = `${teamAbbr} runs for ${yards} yards.`;
+    }
+
+    // Advance time
+    const timeToAdvance = Math.floor(Math.random() * 20) + 15;
+    worker.timeRemaining -= timeToAdvance;
+
+    // Note: yardLine is advanced by the caller (executeBackgroundPlay)
+    // to ensure it's only updated once per play
+
+    return { yards, result, points, playerId, description };
   }
 
   /**
@@ -402,11 +798,17 @@ class BackgroundGameSimulationService {
           .where(and(eq(teamStats.teamId, awayTeamId), eq(teamStats.seasonId, seasonId)));
       }
 
+      // Increment games_played for all players who had stats
+      const gamesPlayedPromises = Array.from(worker.playersWithStats).map((playerId) =>
+        playerStatsTrackerService.incrementGamesPlayed(playerId, seasonId)
+      );
+      await Promise.all(gamesPlayedPromises);
+
       // Log completion with team names
       const homeTeamAbbr = await this.getTeamAbbreviation(homeTeamId);
       const awayTeamAbbr = await this.getTeamAbbreviation(awayTeamId);
       const winner = homeWon ? homeTeamAbbr : (awayWon ? awayTeamAbbr : 'TIE');
-      console.log(`[BackgroundSim] FINAL: ${awayTeamAbbr} ${awayScore} @ ${homeTeamAbbr} ${homeScore} (Winner: ${winner})`);
+      console.log(`[BackgroundSim] FINAL: ${awayTeamAbbr} ${awayScore} @ ${homeTeamAbbr} ${homeScore} (Winner: ${winner}) - ${worker.playersWithStats.size} players tracked`);
     } catch (error) {
       console.error(`[BackgroundSim] Error completing game ${gameId}:`, error);
     } finally {
@@ -526,9 +928,9 @@ class BackgroundGameSimulationService {
 
     for (const gameId of gameIds) {
       const worker = this.workers.get(gameId);
-      if (worker && worker.intervalId) {
+      if (worker?.intervalId) {
         clearInterval(worker.intervalId);
-        worker.intervalId = null as any;
+        worker.intervalId = null as unknown as NodeJS.Timeout;
       }
     }
   }
@@ -558,10 +960,46 @@ class BackgroundGameSimulationService {
   }
 
   /**
+   * Accelerate all simulations for a week to finish quickly
+   * Useful when user's game finishes and we want background games to catch up
+   */
+  accelerateWeekSimulation(week: number, acceleratedSpeed: SimulationSpeed = 'fast'): void {
+    console.log(`[BackgroundSim] Accelerating all simulations for week ${week} to ${acceleratedSpeed} speed`);
+
+    const gameIds = this.weekSimulations.get(week);
+    if (!gameIds) {
+      console.log(`[BackgroundSim] No simulations found for week ${week}`);
+      return;
+    }
+
+    const playInterval = this.getPlayInterval(acceleratedSpeed);
+
+    let acceleratedCount = 0;
+    for (const gameId of gameIds) {
+      const worker = this.workers.get(gameId);
+      if (worker && !worker.isCompleted) {
+        // Clear existing interval
+        if (worker.intervalId) {
+          clearInterval(worker.intervalId);
+        }
+
+        // Start new interval with faster speed
+        const intervalId = setInterval(async () => {
+          await this.executeBackgroundPlay(gameId);
+        }, playInterval);
+        worker.intervalId = intervalId;
+        acceleratedCount++;
+      }
+    }
+
+    console.log(`[BackgroundSim] Accelerated ${acceleratedCount} games to ${playInterval}ms per play`);
+  }
+
+  /**
    * Stop all simulations (cleanup)
    */
   stopAll(): void {
-    console.log(`[BackgroundSim] Stopping all simulations`);
+    console.log('[BackgroundSim] Stopping all simulations');
 
     for (const gameId of this.workers.keys()) {
       this.stopGameSimulation(gameId);

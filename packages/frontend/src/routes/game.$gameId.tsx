@@ -27,6 +27,7 @@ function GamePage() {
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [homeTeam, setHomeTeam] = React.useState<TeamInfo | null>(null);
   const [awayTeam, setAwayTeam] = React.useState<TeamInfo | null>(null);
+  const [stadium, setStadium] = React.useState<{ id: string; name: string; city: string } | null>(null);
   const [userTeamId, setUserTeamId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -72,6 +73,15 @@ function GamePage() {
         if (gameResponse.ok) {
           const gameData = await gameResponse.json();
           if (gameData.success && gameData.data) {
+            // Set stadium info
+            if (gameData.data.stadium) {
+              setStadium({
+                id: gameData.data.stadium.id,
+                name: gameData.data.stadium.name,
+                city: gameData.data.stadium.city,
+              });
+            }
+
             // Fetch team data
             const [homeTeamRes, awayTeamRes] = await Promise.all([
               fetch(`${apiUrl}/franchises/${gameData.data.homeTeamId}`),
@@ -171,6 +181,7 @@ function GamePage() {
       gameId={gameId}
       homeTeam={homeTeam}
       awayTeam={awayTeam}
+      stadium={stadium}
       userTeamId={userTeamId}
       backUrl="/schedule"
     />

@@ -1,20 +1,26 @@
-export interface DevelopmentPlayer {
-  id: string;
-  name: string;
-  position: string;
-  age: number;
-  overallRating: number;
-  experience: number;
-  attributes: Record<string, number>;
-}
+/**
+ * Player Development Types
+ */
 
 export interface DevelopmentResult {
   playerId: string;
+  playerName: string;
+  position: string;
   oldOVR: number;
   newOVR: number;
-  change: number;
-  attributeChanges: AttributeChange[];
-  developmentStage: DevelopmentStage;
+  ovrChange: number;
+  performanceRating: number;
+  gamesPlayed: number;
+  reason: string;
+}
+
+export interface SeasonDevelopmentSummary {
+  seasonId: string;
+  playersProcessed: number;
+  playersImproved: number;
+  playersDeclined: number;
+  playersStagnant: number;
+  results: DevelopmentResult[];
 }
 
 export interface AttributeChange {
@@ -24,31 +30,19 @@ export interface AttributeChange {
   change: number;
 }
 
-export type DevelopmentStage =
-  | 'rookie'
-  | 'developing'
-  | 'prime'
-  | 'veteran'
-  | 'declining';
-
-export interface DevelopmentConfig {
-  minAttributeChange: number;
-  maxAttributeChange: number;
-  primeAgeStart: number;
-  primeAgeEnd: number;
-  declineAgeStart: number;
-  performanceImpactMultiplier: number;
+export interface DevelopmentPrediction {
+  year: number;
+  age: number;
+  experience: number;
+  projectedOVR: number;
+  developmentStage: string;
+  confidence: number;
 }
 
-export interface SeasonPerformance {
-  gamesPlayed: number;
-  statPerformance: number;
-  teamSuccess: number;
-}
-
-export interface DevelopmentCurve {
-  stage: DevelopmentStage;
-  growthPotential: number;
-  declineRate: number;
-  volatility: number;
+export interface PotentialAnalysis {
+  currentOVR: number;
+  potentialCeiling: number;
+  potentialGrade: string;
+  yearsToPeak: number;
+  developmentRisk: number;
 }

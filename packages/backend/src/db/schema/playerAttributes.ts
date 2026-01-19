@@ -15,6 +15,8 @@ export const playerAttributes = sqliteTable('player_attributes', {
   strength: integer('strength').notNull().default(50),
   agility: integer('agility').notNull().default(50),
   stamina: integer('stamina').notNull().default(50),
+  changeOfDirection: integer('change_of_direction').notNull().default(50), // COD - Madden attribute
+  injury: integer('injury').notNull().default(50), // INJ - Injury/Durability
 
   // QB attributes
   armStrength: integer('arm_strength'),

@@ -185,7 +185,13 @@ Located in `packages/backend/src/simulation/`:
 - Simulation speeds: instant, fast, normal, detailed
 
 ## Documentation References
+- `docs/README.md` - Documentation index and overview
 - `docs/FILE_STRUCTURE.md` - File organization
 - `docs/TESTING.md` - Testing strategies
 - `docs/clean-code.md` - Clean code principles
 - `docs/DATABASE_MIGRATIONS.md` - Database guidelines
+- `docs/GAME_GENERATION_PROCESSES.md` - Game generation and simulation processes
+- `docs/BUG_FIX_SCORING_INFLATION.md` - Bug fix for scoring inflation in background games
+- `docs/PLAYER_STATS_SYSTEM.md` - Player statistics system documentation
+- `docs/OVR_SYSTEM_IMPLEMENTATION.md` - Overall Rating system implementation
+- `docs/STYLE_GUIDE.md` - Code style and development guidelines

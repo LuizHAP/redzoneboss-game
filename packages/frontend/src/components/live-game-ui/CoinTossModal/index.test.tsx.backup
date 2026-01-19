@@ -1,0 +1,365 @@
+/**
+ * CoinTossModal Component Tests
+ *
+ * Unit tests for the CoinTossModal component to ensure the coin animation
+ * and result display accurately reflect the actual coin toss outcome.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { CoinTossModal } from './index';
+import type { TeamInfo } from '@/lib/gamePlay';
+
+// Mock teams for testing
+const mockHomeTeam: TeamInfo = {
+  id: 'home-team',
+  name: 'Eagles',
+  city: 'Philadelphia',
+  abbreviation: 'PHI',
+  primaryColor: '#004C54',
+  secondaryColor: '#A5ACAF',
+  logoUrl: 'https://example.com/logo.png',
+};
+
+const mockAwayTeam: TeamInfo = {
+  id: 'away-team',
+  name: 'Cowboys',
+  city: 'Dallas',
+  abbreviation: 'DAL',
+  primaryColor: '#003594',
+  secondaryColor: '#869397',
+  logoUrl: 'https://example.com/logo2.png',
+};
+
+const mockCoinTossResult = {
+  winningTeamId: 'home-team',
+  homeWins: true,
+  decision: 'receive' as const,
+  receivingTeamId: 'home-team',
+  kickingTeamId: 'away-team',
+};
+
+describe('CoinTossModal Component', () => {
+  const mockOnContinue = vi.fn();
+  const mockOnChoicesMade = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Mock Math.random to ensure consistent test results
+    vi.spyOn(Math, 'random').mockReturnValue(0.3); // Will result in 'heads'
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('Coin Toss Logic Validation', () => {
+    it('should display the correct coin result matching the actual outcome', async () => {
+      // Mock Math.random to return 0.7, which will result in 'tails'
+      vi.mocked(Math.random).mockReturnValue(0.7);
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Click HEADS (user calls heads)
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for the flipping animation and result to show
+      await waitFor(() => {
+        expect(screen.getByText(/the coin is in the air/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Wait for the result phase
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Verify the coin shows TAILS (since Math.random returned 0.7 > 0.5)
+      const resultText = screen.getByText(/result:/i);
+      expect(resultText).toHaveTextContent(/TAILS/);
+
+      // Verify the user lost the toss (called HEADS, got TAILS)
+      expect(screen.getByText(/opponent won the toss/i)).toBeInTheDocument();
+    });
+
+    it('should display HEADS when coin lands on heads', async () => {
+      // Math.random returns 0.3, which results in 'heads'
+      vi.mocked(Math.random).mockReturnValue(0.3);
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Click TAILS (user calls tails)
+      fireEvent.click(screen.getByRole('button', { name: /tails/i }));
+
+      // Wait for result
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Verify the coin shows HEADS (since Math.random returned 0.3 < 0.5)
+      const resultText = screen.getByText(/result:/i);
+      expect(resultText).toHaveTextContent(/HEADS/);
+
+      // Verify the user won the toss (called TAILS, got HEADS - wait, this is wrong logic)
+      // Actually, user called TAILS but got HEADS, so user should lose
+      expect(screen.getByText(/opponent won the toss/i)).toBeInTheDocument();
+    });
+
+    it('should correctly determine toss winner based on call vs result', async () => {
+      // Test case: User calls HEADS, coin lands on HEADS (user wins)
+      vi.mocked(Math.random).mockReturnValue(0.3); // heads
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Click HEADS
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for result
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Should show user won
+      expect(screen.getByText(/you won the toss/i)).toBeInTheDocument();
+      expect(screen.getByText(/choose your decision/i)).toBeInTheDocument();
+
+      // Verify onChoicesMade was called with correct data
+      await waitFor(() => {
+        expect(mockOnChoicesMade).toHaveBeenCalledWith({
+          userCall: 'heads',
+          actualResult: 'heads',
+          userWonToss: true,
+          decision: expect.any(String), // Will be set later when user chooses
+        });
+      });
+    });
+
+    it('should handle opponent winning the toss correctly', async () => {
+      // User calls HEADS, coin lands on TAILS (user loses)
+      vi.mocked(Math.random).mockReturnValue(0.7); // tails
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Click HEADS
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for result
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Should show opponent won
+      expect(screen.getByText(/opponent won the toss/i)).toBeInTheDocument();
+      expect(screen.getByText(/they are choosing/i)).toBeInTheDocument();
+
+      // Verify onChoicesMade was called with userWonToss: false
+      await waitFor(() => {
+        expect(mockOnChoicesMade).toHaveBeenCalledWith({
+          userCall: 'heads',
+          actualResult: 'tails',
+          userWonToss: false,
+          decision: expect.any(String), // AI choice
+        });
+      });
+    });
+  });
+
+  describe('Coin Animation Consistency', () => {
+    it('should show flipping animation during coin toss', async () => {
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Click HEADS to start toss
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Should show flipping animation
+      expect(screen.getByText(/the coin is in the air/i)).toBeInTheDocument();
+
+      // Wait for animation to complete and result to show
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+    });
+
+    it('should display result text matching the coin animation', async () => {
+      vi.mocked(Math.random).mockReturnValue(0.3); // heads
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Both the text and the coin animation should show the same result
+      const resultText = screen.getByText(/result:/i);
+      expect(resultText).toHaveTextContent(/HEADS/);
+    });
+  });
+
+  describe('Result Display Validation', () => {
+    it('should show correct winner information in result phase', async () => {
+      vi.mocked(Math.random).mockReturnValue(0.3); // heads
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/wins the toss/i)).toBeInTheDocument();
+      }, { timeout: 3000 });
+
+      // Should show Philadelphia Eagles (user team) won
+      expect(screen.getByText(/Philadelphia Eagles wins the toss/i)).toBeInTheDocument();
+    });
+
+    it('should handle pre-existing result correctly', () => {
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          result={mockCoinTossResult}
+          userTeamId="home-team"
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      // Should show final result directly
+      expect(screen.getByText(/Philadelphia Eagles wins the toss/i)).toBeInTheDocument();
+      expect(screen.getByText(/elects to receive/i)).toBeInTheDocument();
+      expect(screen.getByText(/continue to kickoff/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('Decision Making', () => {
+    it('should allow user to choose receive/defer when they win toss', async () => {
+      vi.mocked(Math.random).mockReturnValue(0.3); // heads, user wins
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for decision phase
+      await waitFor(() => {
+        expect(screen.getByText(/choose your decision/i)).toBeInTheDocument();
+      }, { timeout: 5000 });
+
+      // Click RECEIVE
+      fireEvent.click(screen.getByRole('button', { name: /receive/i }));
+
+      // Verify decision was recorded
+      await waitFor(() => {
+        expect(mockOnChoicesMade).toHaveBeenCalledWith({
+          userCall: 'heads',
+          actualResult: 'heads',
+          userWonToss: true,
+          decision: 'receive',
+        });
+      });
+    });
+
+    it('should auto-decide for opponent when they win toss', async () => {
+      vi.mocked(Math.random).mockReturnValue(0.7); // tails, user loses
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          onContinue={mockOnContinue}
+          onChoicesMade={mockOnChoicesMade}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for auto-decision
+      await waitFor(() => {
+        expect(mockOnChoicesMade).toHaveBeenCalled();
+      }, { timeout: 5000 });
+
+      const call = mockOnChoicesMade.mock.calls[0][0];
+      expect(call.userWonToss).toBe(false);
+      expect(call.decision).toMatch(/receive|defer/);
+    });
+  });
+});

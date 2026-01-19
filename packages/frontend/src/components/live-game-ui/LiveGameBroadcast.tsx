@@ -26,6 +26,8 @@ interface LiveGameBroadcastProps {
   homeTeam: TeamInfo;
   /** Away team info */
   awayTeam: TeamInfo;
+  /** Stadium info */
+  stadium?: { id: string; name: string; city: string } | null;
   /** User's team ID (to determine which team the user controls) */
   userTeamId: string | null;
   /** Optional back URL */
@@ -41,6 +43,7 @@ function LiveGameBroadcastInner({
   gameId,
   homeTeam,
   awayTeam,
+  stadium,
   userTeamId,
   backUrl: _backUrl = '/schedule',
   className,
@@ -475,17 +478,29 @@ function LiveGameBroadcastInner({
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* Score Display */}
-        <ScoreDisplay
-          homeTeam={homeTeam}
-          awayTeam={awayTeam}
-          score={gameState?.score ?? null}
-          clock={gameState?.clock ?? null}
-          homeTimeouts={gameState?.homeTimeouts ?? 3}
-          awayTimeouts={gameState?.awayTimeouts ?? 3}
-          isHomePossession={isHomePossession}
-        />
+       <main className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+         {/* Score Display */}
+         <ScoreDisplay
+           homeTeam={homeTeam}
+           awayTeam={awayTeam}
+           score={gameState?.score ?? null}
+           clock={gameState?.clock ?? null}
+           homeTimeouts={gameState?.homeTimeouts ?? 3}
+           awayTimeouts={gameState?.awayTimeouts ?? 3}
+           isHomePossession={isHomePossession}
+         />
+
+         {/* Stadium Display */}
+         {stadium && (
+           <div className="text-center p-4 border border-white/10 rounded-lg bg-gradient-to-r from-zinc-800/50 to-zinc-900/50">
+             <div className="flex items-center justify-center gap-2 text-muted-foreground">
+               <div className="w-4 h-4 rounded-full bg-green-600"></div>
+               <span className="text-sm font-medium">
+                 {stadium.name} - {stadium.city}
+               </span>
+             </div>
+           </div>
+         )}
 
         {/* Field Visualization - Only show after coin toss and when toggled on */}
         {ceremonyPhase === 'none' && showField && (

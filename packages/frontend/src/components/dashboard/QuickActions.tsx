@@ -7,7 +7,6 @@ import {
   Settings,
   FileText,
   Shuffle,
-  RotateCcw,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -62,7 +61,6 @@ export function QuickActions({
   onViewContracts,
   onTrade,
   onSettings,
-  onResetSeason,
   nextGame,
   opponent,
   isHome,

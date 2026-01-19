@@ -206,6 +206,12 @@ export interface PlayOutcome {
   description: string;
   timeElapsed: number; // Seconds elapsed during play
   penalties?: PenaltyOutcome[];
+  // Team visual information for UI
+  offenseTeamId?: string;
+  offenseTeamAbbreviation?: string;
+  offenseTeamPrimaryColor?: string;
+  offenseTeamSecondaryColor?: string;
+  offenseTeamLogoUrl?: string;
 }
 
 export interface PenaltyOutcome {
@@ -286,6 +292,12 @@ export interface SimulationGameState {
 
 export interface SimulationTeamRoster {
   teamId: string;
+  teamName: string;
+  teamCity: string;
+  teamAbbreviation: string;
+  teamLogoUrl?: string;
+  teamPrimaryColor: string;
+  teamSecondaryColor: string;
   players: SimulationPlayer[];
   starters: {
     offense: OffensiveStarters;

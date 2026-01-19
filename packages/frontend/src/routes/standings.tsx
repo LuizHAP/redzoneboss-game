@@ -139,9 +139,10 @@ function StandingsPage() {
   // Game records
   const [games, setGames] = React.useState<Game[]>([]);
   const [isLoadingGames, setIsLoadingGames] = React.useState(false);
-  const [gameStatusFilter, setGameStatusFilter] = React.useState('all');
+  const [gameStatusFilter, setGameStatusFilter] = React.useState('completed');
   const [gameWeekFilter, setGameWeekFilter] = React.useState<number | null>(null);
   const [gamePagination, setGamePagination] = React.useState({ limit: 10, offset: 0 });
+  const [, setCurrentWeek] = React.useState<number | null>(null);
 
   // Team comparison
   const [selectedTeam1, setSelectedTeam1] = React.useState<string | null>(null);
@@ -175,9 +176,10 @@ function StandingsPage() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [standingsRes, rankingsRes] = await Promise.all([
+        const [standingsRes, rankingsRes, seasonRes] = await Promise.all([
           fetch(`${API_BASE_URL}/standings`),
           fetch(`${API_BASE_URL}/standings/rankings`),
+          fetch(`${API_BASE_URL}/seasons/current`),
         ]);
 
         if (standingsRes.ok) {
@@ -212,6 +214,14 @@ function StandingsPage() {
           const data = await rankingsRes.json();
           if (data.success) {
             setRankings(data.data.rankings);
+          }
+        }
+
+        if (seasonRes.ok) {
+          const data = await seasonRes.json();
+          if (data.success && data.data.currentWeek) {
+            setCurrentWeek(data.data.currentWeek);
+            setGameWeekFilter(data.data.currentWeek);
           }
         }
       } catch (error) {

@@ -54,26 +54,38 @@ export class PlayerGeneratorService {
 
   /**
    * Generate attributes for rookie (lower ratings with growth potential)
+   * Madden-style distribution: 60-75 OVR for rookies
    */
   public generateRookiePlayer(position: Position): GeneratedPlayer {
-    const rookieTarget = this.randomInt(65, 78);
+    const rookieTarget = this.randomInt(60, 75);
     return this.generatePlayer(position, rookieTarget);
   }
 
   /**
    * Generate attributes for veteran (higher ratings, consistent)
+   * Madden-style distribution: 75-88 OVR for veterans (most NFL players)
    */
   public generateVeteranPlayer(position: Position): GeneratedPlayer {
-    const veteranTarget = this.randomInt(75, 92);
+    const veteranTarget = this.randomInt(75, 88);
     return this.generatePlayer(position, veteranTarget);
   }
 
   /**
-   * Generate attributes for star player (elite ratings)
+   * Generate attributes for star player (elite ratings - rare)
+   * Madden-style distribution: 85-95 OVR for elite players
    */
   public generateStarPlayer(position: Position): GeneratedPlayer {
-    const starTarget = this.randomInt(88, 96);
+    const starTarget = this.randomInt(85, 95);
     return this.generatePlayer(position, starTarget);
+  }
+
+  /**
+   * Generate attributes for average NFL player
+   * Madden-style distribution: 70-82 OVR for regular starters/backups
+   */
+  public generateRegularPlayer(position: Position): GeneratedPlayer {
+    const regularTarget = this.randomInt(70, 82);
+    return this.generatePlayer(position, regularTarget);
   }
 
   /**

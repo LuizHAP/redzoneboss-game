@@ -1,10 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '../db/connection';
-import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats } from '../db/schema';
+import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats, playerStats } from '../db/schema';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 import { backgroundGameSimulation, type SimulationSpeed } from '../services/backgroundGameSimulation';
+import { simulateGameQuick } from '../simulation/SimulationService';
 
 /**
  * Schedule Controller
@@ -1172,11 +1173,25 @@ export class ScheduleController {
         .from(teamStats)
         .where(eq(teamStats.seasonId, currentSeason.id));
 
+      // Get current week based on completed games
+      const completedGames = await db
+        .select({ week: games.week })
+        .from(games)
+        .where(and(
+          eq(games.seasonId, currentSeason.id),
+          eq(games.status, 'completed')
+        ))
+        .orderBy(desc(games.week))
+        .limit(1);
+
+      const currentWeek = completedGames.length > 0 ? completedGames[0].week : 1;
+
       res.json({
         success: true,
         data: {
           season: currentSeason,
           teamStats: seasonTeamStats,
+          currentWeek,
         },
       });
     } catch (error) {
@@ -1579,7 +1594,105 @@ export class ScheduleController {
       }
 
       const season = seasonResult[0];
-      const nextWeek = (season.currentWeek || 0) + 1;
+      const currentWeek = season.currentWeek || 1;
+
+      // Stop background simulation for the current week and complete any in-progress games
+      backgroundGameSimulation.stopWeekSimulation(currentWeek);
+
+      // Complete any in-progress games from the current week
+      const inProgressGames = await db
+        .select()
+        .from(games)
+        .where(
+          and(
+            eq(games.seasonId, targetSeasonId),
+            eq(games.week, currentWeek),
+            eq(games.status, 'in_progress')
+          )
+        );
+
+      for (const game of inProgressGames) {
+        // Get final scores from the worker if available
+        const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
+        const worker = workerStatus.find(w => w.gameId === game.id);
+
+        if (worker) {
+          // Use the final scores from the simulation
+          await db
+            .update(games)
+            .set({
+              status: 'completed',
+              homeScore: worker.homeScore,
+              awayScore: worker.awayScore,
+              quarter: 4,
+              timeRemaining: '00:00',
+              updatedAt: new Date().toISOString(),
+            })
+            .where(eq(games.id, game.id));
+
+          // Update team stats
+          const homeWon = worker.homeScore > worker.awayScore;
+          const awayWon = worker.awayScore > worker.homeScore;
+          const tie = worker.homeScore === worker.awayScore;
+
+          // Home team stats
+          const homeStatsResult = await db
+            .select()
+            .from(teamStats)
+            .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
+            .limit(1);
+
+          if (homeStatsResult.length > 0) {
+            const stats = homeStatsResult[0];
+            await db
+              .update(teamStats)
+              .set({
+                wins: stats.wins + (homeWon ? 1 : 0),
+                losses: stats.losses + (awayWon ? 1 : 0),
+                ties: stats.ties + (tie ? 1 : 0),
+                pointsFor: stats.pointsFor + worker.homeScore,
+                pointsAgainst: stats.pointsAgainst + worker.awayScore,
+                updatedAt: new Date().toISOString(),
+              })
+              .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)));
+          }
+
+          // Away team stats
+          const awayStatsResult = await db
+            .select()
+            .from(teamStats)
+            .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
+            .limit(1);
+
+          if (awayStatsResult.length > 0) {
+            const stats = awayStatsResult[0];
+            await db
+              .update(teamStats)
+              .set({
+                wins: stats.wins + (awayWon ? 1 : 0),
+                losses: stats.losses + (homeWon ? 1 : 0),
+                ties: stats.ties + (tie ? 1 : 0),
+                pointsFor: stats.pointsFor + worker.awayScore,
+                pointsAgainst: stats.pointsAgainst + worker.homeScore,
+                updatedAt: new Date().toISOString(),
+              })
+              .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)));
+          }
+        } else {
+          // No worker found - complete with current scores
+          await db
+            .update(games)
+            .set({
+              status: 'completed',
+              quarter: 4,
+              timeRemaining: '00:00',
+              updatedAt: new Date().toISOString(),
+            })
+            .where(eq(games.id, game.id));
+        }
+      }
+
+      const nextWeek = currentWeek + 1;
 
       // Update season week
       await db
@@ -1593,9 +1706,10 @@ export class ScheduleController {
       res.json({
         success: true,
         data: {
-          previousWeek: season.currentWeek,
+          previousWeek: currentWeek,
           currentWeek: nextWeek,
           seasonId: targetSeasonId,
+          completedGames: inProgressGames.length,
         },
       });
     } catch (error) {
@@ -1679,6 +1793,9 @@ export class ScheduleController {
 
       // 4. Delete team stats for this season
       await db.delete(teamStats).where(eq(teamStats.seasonId, targetSeasonId));
+
+      // 5. Delete player stats for this season
+      await db.delete(playerStats).where(eq(playerStats.seasonId, targetSeasonId));
 
       // Recreate team stats with zeros for this season
       const allTeams = await db.select().from(teams);
@@ -1796,102 +1913,29 @@ export class ScheduleController {
         return;
       }
 
-      // Simulate each game instantly (no play-by-play, just final scores)
+      // Simulate each game using the simulation engine
       const simulatedGames = [];
 
       for (const game of gamesToSimulate) {
-        // Generate realistic final scores (17-35 points range)
-        const homeScore = Math.floor(Math.random() * 18) + 17; // 17-34
-        const awayScore = Math.floor(Math.random() * 18) + 17; // 17-34
+        try {
+          // Use the simulation service to actually simulate the game
+          const result = await simulateGameQuick(game.id);
 
-        const now = new Date().toISOString();
-
-        // Update game with final score
-        await db
-          .update(games)
-          .set({
+          simulatedGames.push({
+            id: game.id,
+            homeTeamId: game.homeTeamId,
+            awayTeamId: game.awayTeamId,
+            homeScore: result.finalScore.home,
+            awayScore: result.finalScore.away,
             status: 'completed',
-            homeScore,
-            awayScore,
-            quarter: 4,
-            timeRemaining: '0:00',
-            updatedAt: now,
-          })
-          .where(eq(games.id, game.id));
-
-        simulatedGames.push({
-          id: game.id,
-          homeTeamId: game.homeTeamId,
-          awayTeamId: game.awayTeamId,
-          homeScore,
-          awayScore,
-          status: 'completed',
-        });
-
-        // Update team stats for both teams
-        // Home team
-        const homeStatsResult = await db
-          .select()
-          .from(teamStats)
-          .where(and(
-            eq(teamStats.seasonId, seasonId),
-            eq(teamStats.teamId, game.homeTeamId)
-          ))
-          .limit(1);
-
-        const homeWon = homeScore > awayScore;
-        const homeLost = awayScore > homeScore;
-        const tied = homeScore === awayScore;
-
-        if (homeStatsResult.length > 0) {
-          const currentStats = homeStatsResult[0];
-          await db
-            .update(teamStats)
-            .set({
-              wins: currentStats.wins + (homeWon ? 1 : 0),
-              losses: currentStats.losses + (homeLost ? 1 : 0),
-              ties: currentStats.ties + (tied ? 1 : 0),
-              pointsFor: currentStats.pointsFor + homeScore,
-              pointsAgainst: currentStats.pointsAgainst + awayScore,
-              updatedAt: now,
-            })
-            .where(and(
-              eq(teamStats.teamId, currentStats.teamId),
-              eq(teamStats.seasonId, currentStats.seasonId)
-            ));
-        }
-
-        // Away team
-        const awayStatsResult = await db
-          .select()
-          .from(teamStats)
-          .where(and(
-            eq(teamStats.seasonId, seasonId),
-            eq(teamStats.teamId, game.awayTeamId)
-          ))
-          .limit(1);
-
-        const awayWon = awayScore > homeScore;
-        const awayLost = homeScore > awayScore;
-
-        if (awayStatsResult.length > 0) {
-          const currentStats = awayStatsResult[0];
-          await db
-            .update(teamStats)
-            .set({
-              wins: currentStats.wins + (awayWon ? 1 : 0),
-              losses: currentStats.losses + (awayLost ? 1 : 0),
-              ties: currentStats.ties + (tied ? 1 : 0),
-              pointsFor: currentStats.pointsFor + awayScore,
-              pointsAgainst: currentStats.pointsAgainst + homeScore,
-              updatedAt: now,
-            })
-            .where(and(
-              eq(teamStats.teamId, currentStats.teamId),
-              eq(teamStats.seasonId, currentStats.seasonId)
-            ));
+          });
+        } catch (error) {
+          console.error(`Error simulating game ${game.id}:`, error);
+          // Continue with other games even if one fails
         }
       }
+
+      // Team stats are already updated by simulateGameQuick
 
       res.json({
         success: true,
@@ -2054,6 +2098,40 @@ export class ScheduleController {
         data: {
           message: `Background simulation stopped for week ${weekNumber}`,
           week: weekNumber,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Accelerate background simulation for a week to finish quickly
+   * @route POST /api/schedule/week/:week/accelerate-background-simulation
+   */
+  static accelerateBackgroundSimulation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber)) {
+        throw BadRequestError('Invalid week number');
+      }
+
+      const { simulationSpeed = 'fast' } = req.body;
+
+      backgroundGameSimulation.accelerateWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
+
+      res.json({
+        success: true,
+        data: {
+          message: `Background simulation accelerated for week ${weekNumber}`,
+          week: weekNumber,
+          speed: simulationSpeed,
         },
       });
     } catch (error) {

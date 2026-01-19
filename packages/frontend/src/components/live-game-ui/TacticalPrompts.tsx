@@ -5,7 +5,6 @@
  * allowing users to make strategic choices.
  */
 
-import * as React from 'react';
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';

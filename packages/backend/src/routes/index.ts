@@ -11,6 +11,8 @@ import { scheduleRouter } from './schedule';
 import { gamesRouter } from './games';
 import simulationRouter from './simulation';
 import { ovrRouter } from './ovr';
+import { playerStatsRouter } from './playerStats';
+import { playerDevelopmentRouter } from './playerDevelopment';
 
 const router = Router();
 
@@ -28,6 +30,8 @@ router.use('/seasons', scheduleRouter); // Alias for dashboard compatibility
 router.use('/games', gamesRouter);
 router.use('/simulation', simulationRouter);
 router.use('/ovr', ovrRouter);
+router.use('/player-stats', playerStatsRouter);
+router.use('/player-development', playerDevelopmentRouter);
 
 // Add more routes here as the application grows:
 // router.use('/players', playersRouter);

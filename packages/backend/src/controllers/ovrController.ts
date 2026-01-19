@@ -175,7 +175,7 @@ export async function processSeasonDevelopment(req: Request, res: Response) {
       });
     }
 
-    const result = playerDevelopmentService.processSeasonDevelopment(
+    const result = playerDevelopmentService.processPlayerSeasonDevelopment(
       player,
       performance
     );
@@ -248,7 +248,7 @@ export async function calculatePotential(req: Request, res: Response) {
       data: {
         currentOVR: player.overallRating,
         potential,
-        roomToGrow: potential - player.overallRating,
+        roomToGrow: potential.potentialCeiling - player.overallRating,
       },
     });
   } catch (error) {

@@ -34,6 +34,7 @@ router.post('/advance-week', ScheduleController.advanceWeek);
 // Background simulation (gradual play-by-play)
 router.post('/week/:week/start-background-simulation', ScheduleController.startBackgroundSimulation);
 router.post('/week/:week/stop-background-simulation', ScheduleController.stopBackgroundSimulation);
+router.post('/week/:week/accelerate-background-simulation', ScheduleController.accelerateBackgroundSimulation);
 router.post('/week/:week/pause-background-simulation', ScheduleController.pauseBackgroundSimulation);
 router.post('/week/:week/resume-background-simulation', ScheduleController.resumeBackgroundSimulation);
 
