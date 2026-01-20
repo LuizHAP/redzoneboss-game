@@ -289,8 +289,8 @@ describe('TutorialTooltip Component', () => {
       render(<TutorialTooltip {...defaultProps} />);
 
       const tooltip = screen.getByRole('tooltip');
-      expect(tooltip).toHaveClass('transition-all');
-      expect(tooltip).toHaveClass('duration-250');
+      // Component uses custom animation class
+      expect(tooltip).toHaveClass('tutorial-transition-all');
     });
 
     it('should not apply animation classes when animate is false', () => {
