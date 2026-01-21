@@ -1395,158 +1395,38 @@ export class ScheduleController {
    * Simulate game result
    * @route POST /api/schedule/game/:gameId/simulate
    */
-  static simulateGame = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      initDatabase();
-      const db = getDatabase();
+   static simulateGame = async (
+     req: Request,
+     res: Response,
+     next: NextFunction
+   ): Promise<void> => {
+     try {
+       const { gameId } = req.params;
 
-      if (!db) {
-        throw new Error('Database not initialized');
-      }
+       const result = await simulateGameQuick(gameId);
 
-      const { gameId } = req.params;
-
-      // Get the game
-      const gameResult = await db
-        .select()
-        .from(games)
-        .where(eq(games.id, gameId))
-        .limit(1);
-
-      if (gameResult.length === 0) {
-        throw NotFoundError(`Game with ID '${gameId}' not found`);
-      }
-
-      const game = gameResult[0];
-
-      if (game.status === 'completed') {
-        throw BadRequestError('Game has already been completed');
-      }
-
-      // Use provided scores if available (from played game), otherwise simulate randomly
-      const {
-        homeScore: providedHomeScore,
-        awayScore: providedAwayScore,
-        homeTeamStats: providedHomeTeamStats,
-        awayTeamStats: providedAwayTeamStats,
-        plays: providedPlays,
-      } = req.body;
-
-      const homeScore =
-        typeof providedHomeScore === 'number' && providedHomeScore >= 0
-          ? Math.floor(providedHomeScore)
-          : Math.floor(Math.random() * 35) + 7;
-      const awayScore =
-        typeof providedAwayScore === 'number' && providedAwayScore >= 0
-          ? Math.floor(providedAwayScore)
-          : Math.floor(Math.random() * 35) + 7;
-
-      const now = new Date().toISOString();
-
-      // Update game
-      await db
-        .update(games)
-        .set({
-          homeScore,
-          awayScore,
-          status: 'completed',
-          quarter: 4,
-          timeRemaining: '00:00',
-          updatedAt: now,
-        })
-        .where(eq(games.id, gameId));
-
-      // Update team stats
-      const homeWon = homeScore > awayScore;
-      const awayWon = awayScore > homeScore;
-      const tie = homeScore === awayScore;
-
-      // Update home team stats
-      await db
-        .update(teamStats)
-        .set({
-          wins: sql`${teamStats.wins} + ${homeWon ? 1 : 0}`,
-          losses: sql`${teamStats.losses} + ${awayWon ? 1 : 0}`,
-          ties: sql`${teamStats.ties} + ${tie ? 1 : 0}`,
-          pointsFor: sql`${teamStats.pointsFor} + ${homeScore}`,
-          pointsAgainst: sql`${teamStats.pointsAgainst} + ${awayScore}`,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(teamStats.teamId, game.homeTeamId),
-            eq(teamStats.seasonId, game.seasonId)
-          )
-        );
-
-      // Update away team stats
-      await db
-        .update(teamStats)
-        .set({
-          wins: sql`${teamStats.wins} + ${awayWon ? 1 : 0}`,
-          losses: sql`${teamStats.losses} + ${homeWon ? 1 : 0}`,
-          ties: sql`${teamStats.ties} + ${tie ? 1 : 0}`,
-          pointsFor: sql`${teamStats.pointsFor} + ${awayScore}`,
-          pointsAgainst: sql`${teamStats.pointsAgainst} + ${homeScore}`,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(teamStats.teamId, game.awayTeamId),
-            eq(teamStats.seasonId, game.seasonId)
-          )
-        );
-
-      // Save team game stats if provided
-      if (providedHomeTeamStats && typeof providedHomeTeamStats === 'object') {
-        await ScheduleController.saveTeamGameStatsFromFrontend(
-          db,
-          providedHomeTeamStats,
-          gameId,
-          game.homeTeamId
-        );
-      }
-
-      if (providedAwayTeamStats && typeof providedAwayTeamStats === 'object') {
-        await ScheduleController.saveTeamGameStatsFromFrontend(
-          db,
-          providedAwayTeamStats,
-          gameId,
-          game.awayTeamId
-        );
-      }
-
-      // Save plays if provided (only scoring plays to save space)
-      if (Array.isArray(providedPlays) && providedPlays.length > 0) {
-        await ScheduleController.savePlaysFromFrontend(db, providedPlays, gameId, game.homeTeamId, game.awayTeamId);
-      }
-
-      // Get updated game
-      const updatedGame = await db
-        .select()
-        .from(games)
-        .where(eq(games.id, gameId))
-        .limit(1);
-
-      res.json({
-        success: true,
-        data: {
-          game: updatedGame[0],
-          result: {
-            homeScore,
-            awayScore,
-            winner: tie ? 'tie' : homeWon ? 'home' : 'away',
-          },
-        },
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+       res.json({
+         success: true,
+         data: {
+           game: {
+             id: gameId,
+             status: 'completed',
+             homeScore: result.finalScore.home,
+             awayScore: result.finalScore.away,
+             quarter: 4,
+             timeRemaining: '00:00',
+           },
+           result: {
+             homeScore: result.finalScore.home,
+             awayScore: result.finalScore.away,
+             winner: result.finalScore.home > result.finalScore.away ? 'home' : result.finalScore.away > result.finalScore.home ? 'away' : 'tie',
+           },
+         },
+       });
+     } catch (error) {
+       next(error);
+     }
+   };
 
   /**
    * Advance season to next week

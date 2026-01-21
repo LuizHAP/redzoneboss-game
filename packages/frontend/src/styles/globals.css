@@ -1,7 +1,8 @@
 /**
  * Tailwind CSS Global Styles for Redzone Boss
  *
- * This file contains Tailwind CSS styles and shadcn/ui CSS variables.
+ * Design System: shadcn/ui with neutral base color and red primary (#dc2626)
+ * Following docs/DESIGN_SYSTEM.md specifications
  */
 
 @tailwind base;
@@ -10,72 +11,77 @@
 
 @layer base {
   :root {
-    --background: 0 60% 5%;
-    --foreground: 60 100% 97%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
 
-    --card: 0 60% 7%;
-    --card-foreground: 60 100% 97%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
 
-    --popover: 0 60% 7%;
-    --popover-foreground: 60 100% 97%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
 
-    --primary: 0 85% 55%;
-    --primary-foreground: 60 100% 97%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 45 80% 15%;
-    --secondary-foreground: 60 100% 97%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 9%;
 
-    --muted: 45 80% 15%;
-    --muted-foreground: 45 30% 70%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 40%;
 
-    --accent: 45 95% 50%;
-    --accent-foreground: 0 60% 10%;
+    --accent: 0 0% 90%;
+    --accent-foreground: 0 0% 9%;
 
-    --destructive: 0 85% 55%;
-    --destructive-foreground: 60 100% 97%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 45 40% 25%;
-    --input: 45 40% 25%;
-    --ring: 0 85% 55%;
+    --border: 0 0% 86%;
+    --input: 0 0% 86%;
+    --ring: 0 72% 51%;
 
     --radius: 0.5rem;
 
-    /* Chart colors for data visualization */
-    --chart-1: 0 85% 55%;
-    --chart-2: 45 95% 50%;
-    --chart-3: 30 70% 45%;
-    --chart-4: 15 80% 50%;
+    --chart-1: 0 72% 51%;
+    --chart-2: 25 95% 53%;
+    --chart-3: 142 71% 45%;
+    --chart-4: 220 70% 50%;
     --chart-5: 280 65% 60%;
   }
 
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 0 60% 5%;
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 60% 5%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 60% 5%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 0 75% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 45 30% 92%;
-    --secondary-foreground: 0 60% 10%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 45 30% 92%;
-    --muted-foreground: 45 15% 40%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
 
-    --accent: 45 95% 45%;
-    --accent-foreground: 0 60% 10%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 75% 50%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 45 20% 85%;
-    --input: 45 20% 85%;
-    --ring: 0 75% 50%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 72% 51%;
+
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
   }
 }
 
@@ -91,7 +97,6 @@
 
   body {
     @apply bg-background text-foreground min-h-screen;
-    background: linear-gradient(135deg, hsl(var(--background)) 0%, #2a0a0a 50%, #1a0a0a 100%);
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -100,14 +105,11 @@
   }
 }
 
-/* Custom component styles using Tailwind utilities */
 @layer components {
-  /* Main container */
   .main-container {
     @apply flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 md:p-8;
   }
 
-  /* Hero section */
   .hero {
     @apply text-center max-w-[900px] w-full;
   }
@@ -128,7 +130,6 @@
     @apply text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed mb-8 sm:mb-12;
   }
 
-  /* Feature cards grid */
   .features {
     @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-6 sm:mt-8;
   }
@@ -146,7 +147,6 @@
     @apply text-sm text-muted-foreground;
   }
 
-  /* Navigation styles */
   .nav {
     @apply flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-8;
   }
@@ -159,7 +159,6 @@
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
 
-  /* Page layout */
   .page {
     @apply flex-1 flex flex-col min-h-screen;
   }
@@ -176,7 +175,6 @@
     @apply flex-1 p-4 sm:p-6 md:p-8;
   }
 
-  /* Loading states */
   .loading {
     @apply flex items-center justify-center min-h-[200px];
   }
@@ -185,18 +183,15 @@
     @apply w-8 h-8 sm:w-10 sm:h-10 border-[3px] border-primary/20 border-t-primary rounded-full animate-spin;
   }
 
-  /* Error states */
   .error {
     @apply text-destructive p-3 sm:p-4 bg-destructive/10 border border-destructive/30 rounded-lg text-sm sm:text-base;
   }
 
-  /* Success states */
   .success {
     @apply text-accent p-3 sm:p-4 bg-accent/10 border border-accent/30 rounded-lg text-sm sm:text-base;
   }
 }
 
-/* Utility classes for gradients */
 @layer utilities {
   .gradient-text {
     background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
@@ -206,7 +201,7 @@
   }
 
   .gradient-bg {
-    background: linear-gradient(135deg, hsl(var(--background)) 0%, #2a0a0a 50%, #1a0a0a 100%);
+    background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
   }
 
   .glass {
@@ -218,9 +213,7 @@
   }
 }
 
-/* Tutorial / Onboarding Animations */
 @layer utilities {
-  /* Overlay fade-in/out animation */
   @keyframes tutorial-overlay-fade-in {
     from {
       opacity: 0;
@@ -239,7 +232,6 @@
     }
   }
 
-  /* Spotlight pulse animation for highlighted elements */
   @keyframes tutorial-spotlight-pulse {
     0%, 100% {
       box-shadow: 0 0 20px 5px hsl(var(--primary) / 0.5);
@@ -249,7 +241,6 @@
     }
   }
 
-  /* Tooltip slide-in animations from different directions */
   @keyframes tutorial-tooltip-slide-from-top {
     from {
       opacity: 0;
@@ -305,7 +296,6 @@
     }
   }
 
-  /* Contextual tooltip gentle bounce */
   @keyframes tutorial-contextual-bounce {
     0%, 100% {
       transform: translateY(0);
@@ -315,7 +305,6 @@
     }
   }
 
-  /* Apply animations with classes */
   .tutorial-overlay-enter {
     animation: tutorial-overlay-fade-in 300ms ease-out;
   }
@@ -352,7 +341,6 @@
     animation: tutorial-contextual-bounce 0.5s ease-in-out;
   }
 
-  /* Smooth transitions for tutorial elements */
   .tutorial-transition-all {
     transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -365,22 +353,18 @@
     transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* Spotlight smooth movement */
   .tutorial-spotlight-move {
     transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-/* Accessibility: Enhanced focus indicators for onboarding components */
 @layer base {
-  /* Visible focus indicators for tutorial and tooltip interactive elements */
   [role="dialog"] button:focus-visible,
   [role="tooltip"] button:focus-visible,
   [role="status"] button:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
-  /* Ensure all interactive elements in dialogs/tooltips have visible focus */
   [role="dialog"] a:focus-visible,
   [role="dialog"] [tabindex]:not([tabindex="-1"]):focus-visible,
   [role="tooltip"] a:focus-visible,
@@ -388,7 +372,6 @@
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
-  /* Skip links for screen readers */
   .sr-only {
     @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
     clip: rect(0, 0, 0, 0);

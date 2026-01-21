@@ -668,6 +668,10 @@ class BackgroundGameSimulationService {
 
     const teamAbbr = worker.possession === 'home' ? 'Home' : 'Away';
     const defenseAbbr = worker.possession === 'home' ? 'Away' : 'Home';
+    const isHome = worker.possession === 'home';
+    const qb = isHome ? worker.homeQB : worker.awayQB;
+    const rbs = isHome ? worker.homeRBs : worker.awayRBs;
+    const wrs = isHome ? worker.homeWRs : worker.awayWRs;
 
     switch (playType) {
       case 'run':
@@ -692,6 +696,22 @@ class BackgroundGameSimulationService {
           yards = Math.floor(Math.random() * 13) + 10;
           result = 'run';
           description = `${teamAbbr} breaks free for a ${yards} yard run!`;
+        }
+
+        // Check for touchdown on runs (rare, only if in red zone and excellent roll)
+        if (worker.yardLine >= 90 && roll > 0.97 && rbs && rbs.length > 0) {
+          yards = 100 - worker.yardLine;
+          result = 'touchdown';
+          points = 6;
+          playerId = rbs[Math.floor(Math.random() * rbs.length)];
+          description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
+        } else if (worker.yardLine >= 90 && roll > 0.97 && qb) {
+          // QB keeper for touchdown
+          yards = 100 - worker.yardLine;
+          result = 'touchdown';
+          points = 6;
+          playerId = qb;
+          description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
         }
         break;
 
@@ -721,13 +741,22 @@ class BackgroundGameSimulationService {
           // 12-22 yards
           yards = Math.floor(Math.random() * 11) + 12;
           result = 'complete';
-          description = `${teamAbbr} pass complete for ${yards} yards.`;
+          description = `${teamAbbr} connects for ${yards} yards.`;
         } else {
           // Deep ball (3% - rare big plays)
           // 23-38 yards
           yards = Math.floor(Math.random() * 16) + 23;
           result = 'complete';
           description = `${teamAbbr} connects deep for ${yards} yards!`;
+        }
+
+        // Check for touchdown on completions (rare, only if in red zone and excellent roll)
+        if (worker.yardLine >= 85 && roll > 0.97 && wrs && wrs.length > 0) {
+          yards = 100 - worker.yardLine;
+          result = 'touchdown';
+          points = 6;
+          playerId = wrs[Math.floor(Math.random() * wrs.length)];
+          description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
         }
         break;
 

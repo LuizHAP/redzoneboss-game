@@ -14,6 +14,9 @@ import { FranchiseProvider } from './lib/franchise';
 // Import onboarding provider
 import { OnboardingProvider } from './lib/onboarding';
 
+// Import theme provider
+import { ThemeProvider } from './components/ThemeProvider';
+
 // Import global styles
 import './styles/globals.css';
 
@@ -28,18 +31,20 @@ declare module '@tanstack/react-router' {
 }
 
 // Render the app
-const rootElement = document.getElementById('root')!;
-if (!rootElement.innerHTML) {
+const rootElement = document.getElementById('root');
+if (rootElement && !rootElement.innerHTML) {
   const root = createRoot(rootElement);
   root.render(
     <StrictMode>
-      <AuthProvider>
-        <FranchiseProvider>
-          <OnboardingProvider>
-            <RouterProvider router={router} />
-          </OnboardingProvider>
-        </FranchiseProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <FranchiseProvider>
+            <OnboardingProvider>
+              <RouterProvider router={router} />
+            </OnboardingProvider>
+          </FranchiseProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </StrictMode>
   );
 }
