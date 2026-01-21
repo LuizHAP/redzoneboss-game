@@ -43,6 +43,8 @@ export interface TeamGameStats {
   totalYards: number;
   passingYards: number;
   rushingYards: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
   turnovers: number;
   firstDowns: number;
   thirdDownConversions: number;

@@ -293,10 +293,11 @@ function LiveGameBroadcastInner({
         e.preventDefault();
 
         if (showPauseModal) {
-          // Close modal but keep game paused
-          console.log('[LiveGame] ESC pressed - closing modal, game stays paused');
+          // Close modal and resume game automatically
+          console.log('[LiveGame] ESC pressed - closing modal and resuming game');
           setShowPauseModal(false);
           setPendingPauseModal(false);
+          if (isPaused) resumeGame();
         } else if (isPaused) {
           // Game is paused but modal is not open - show modal
           setPendingPauseModal(true);

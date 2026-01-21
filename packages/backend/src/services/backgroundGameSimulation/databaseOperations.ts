@@ -112,38 +112,53 @@ export async function insertTeamGameStats(
   const db = getDatabase();
   if (!db) return;
 
-  await db.insert(teamGameStats).values([
-    {
-      id: uuidv4(),
-      gameId: worker.gameId,
-      teamId: worker.homeTeamId,
-      totalYards: worker.homeStats.totalYards,
-      passingYards: worker.homeStats.passingYards,
-      rushingYards: worker.homeStats.rushingYards,
-      turnovers: worker.homeStats.turnovers,
-      timeOfPossession: formatSeconds(worker.homeStats.timeOfPossessionSeconds),
-      firstDowns: worker.homeStats.firstDowns,
-      thirdDownConversions: worker.homeStats.thirdDownConversions,
-      thirdDownAttempts: worker.homeStats.thirdDownAttempts,
-      penalties: worker.homeStats.penalties,
-      penaltyYards: worker.homeStats.penaltyYards,
-    },
-    {
-      id: uuidv4(),
-      gameId: worker.gameId,
-      teamId: worker.awayTeamId,
-      totalYards: worker.awayStats.totalYards,
-      passingYards: worker.awayStats.passingYards,
-      rushingYards: worker.awayStats.rushingYards,
-      turnovers: worker.awayStats.turnovers,
-      timeOfPossession: formatSeconds(worker.awayStats.timeOfPossessionSeconds),
-      firstDowns: worker.awayStats.firstDowns,
-      thirdDownConversions: worker.awayStats.thirdDownConversions,
-      thirdDownAttempts: worker.awayStats.thirdDownAttempts,
-      penalties: worker.awayStats.penalties,
-      penaltyYards: worker.awayStats.penaltyYards,
-    },
-  ]);
+  const homeStatsWithFG = {
+    id: uuidv4(),
+    gameId: worker.gameId,
+    teamId: worker.homeTeamId,
+    totalYards: worker.homeStats.totalYards,
+    passingYards: worker.homeStats.passingYards,
+    rushingYards: worker.homeStats.rushingYards,
+    passingTouchdowns: 0,
+    rushingTouchdowns: 0,
+    receivingTouchdowns: 0,
+    fieldGoalsMade: worker.homeStats.fieldGoalsMade as any,
+    fieldGoalsAttempted: worker.homeStats.fieldGoalsAttempted as any,
+    turnovers: worker.homeStats.turnovers,
+    timeOfPossession: formatSeconds(worker.homeStats.timeOfPossessionSeconds),
+    firstDowns: worker.homeStats.firstDowns,
+    thirdDownConversions: worker.homeStats.thirdDownConversions,
+    thirdDownAttempts: worker.homeStats.thirdDownAttempts,
+    penalties: worker.homeStats.penalties,
+    penaltyYards: worker.homeStats.penaltyYards,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const awayStatsWithFG = {
+    id: uuidv4(),
+    gameId: worker.gameId,
+    teamId: worker.awayTeamId,
+    totalYards: worker.awayStats.totalYards,
+    passingYards: worker.awayStats.passingYards,
+    rushingYards: worker.awayStats.rushingYards,
+    passingTouchdowns: 0,
+    rushingTouchdowns: 0,
+    receivingTouchdowns: 0,
+    fieldGoalsMade: worker.awayStats.fieldGoalsMade as any,
+    fieldGoalsAttempted: worker.awayStats.fieldGoalsAttempted as any,
+    turnovers: worker.awayStats.turnovers,
+    timeOfPossession: formatSeconds(worker.awayStats.timeOfPossessionSeconds),
+    firstDowns: worker.awayStats.firstDowns,
+    thirdDownConversions: worker.awayStats.thirdDownConversions,
+    thirdDownAttempts: worker.awayStats.thirdDownAttempts,
+    penalties: worker.awayStats.penalties,
+    penaltyYards: worker.awayStats.penaltyYards,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  await db.insert(teamGameStats).values([homeStatsWithFG as any, awayStatsWithFG as any]);
 }
 
 export async function updateTeamStats(

@@ -53,6 +53,8 @@ interface BackgroundGameWorker {
     totalYards: number;
     passingYards: number;
     rushingYards: number;
+    fieldGoalsMade: number;
+    fieldGoalsAttempted: number;
     turnovers: number;
     firstDowns: number;
     thirdDownConversions: number;
@@ -65,6 +67,8 @@ interface BackgroundGameWorker {
     totalYards: number;
     passingYards: number;
     rushingYards: number;
+    fieldGoalsMade: number;
+    fieldGoalsAttempted: number;
     turnovers: number;
     firstDowns: number;
     thirdDownConversions: number;
@@ -230,6 +234,8 @@ class BackgroundGameSimulationService {
           totalYards: 0,
           passingYards: 0,
           rushingYards: 0,
+          fieldGoalsMade: 0,
+          fieldGoalsAttempted: 0,
           turnovers: 0,
           firstDowns: 0,
           thirdDownConversions: 0,
@@ -242,6 +248,8 @@ class BackgroundGameSimulationService {
           totalYards: 0,
           passingYards: 0,
           rushingYards: 0,
+          fieldGoalsMade: 0,
+          fieldGoalsAttempted: 0,
           turnovers: 0,
           firstDowns: 0,
           thirdDownConversions: 0,
@@ -427,8 +435,13 @@ class BackgroundGameSimulationService {
     // Track time of possession
     teamStats.timeOfPossessionSeconds += playResult.timeElapsed;
 
-    // Track yards (excluding punts, field goals, kickoffs)
+    // Track yards (excluding punts, field goals, kickoffs, and touchdowns)
     if (playType === 'pass' || playType === 'run') {
+      // Don't add touchdown yards here - they're already set in executePlay
+      if (playResult.result === 'touchdown') {
+        return;
+      }
+
       const yards = Math.max(0, playResult.yards); // Only positive yards count toward total
 
       if (playType === 'pass' && (playResult.result === 'complete' || playResult.result === 'touchdown')) {
@@ -437,6 +450,14 @@ class BackgroundGameSimulationService {
       } else if (playType === 'run' && playResult.result !== 'fumble') {
         teamStats.rushingYards += yards;
         teamStats.totalYards += yards;
+      }
+    }
+
+    // Track field goals
+    if (playType === 'field_goal') {
+      teamStats.fieldGoalsAttempted += 1;
+      if (playResult.result === 'field_goal') {
+        teamStats.fieldGoalsMade += 1;
       }
     }
 
@@ -539,6 +560,11 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
+      } else if (playResult.result === 'touchdown') {
+        // Touchdown - don't advance yardLine since it's already set in executePlay
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
       } else if (playResult.yards >= worker.distance) {
         // First down
         worker.down = 1;
@@ -551,8 +577,8 @@ class BackgroundGameSimulationService {
         worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
       }
 
-      // Handle field goals (points from executePlay)
-      if (playResult.points > 0) {
+      // Handle touchdown points (from executePlay result)
+      if (playResult.result === 'touchdown' && playResult.points > 0) {
         if (worker.possession === 'home') {
           worker.homeScore += playResult.points;
         } else {
@@ -571,16 +597,8 @@ class BackgroundGameSimulationService {
         worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
       }
 
-      // Check if yardLine reached 100 (touchdown)
-      if (worker.yardLine >= 100) {
-        // Touchdown - 7 points
-        if (worker.possession === 'home') {
-          worker.homeScore += 7;
-        } else {
-          worker.awayScore += 7;
-        }
-        worker.lastScoringTeam = worker.possession;
-
+      // Check if yardLine reached 100 (touchdown) - reset for next possession
+      if (worker.yardLine >= 100 && playResult.result === 'touchdown') {
         // Reset for next possession (kickoff)
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
@@ -638,16 +656,19 @@ class BackgroundGameSimulationService {
     }
 
     if (down === 4) {
-      if (distance < 5) {
-        // Go for it sometimes
-        if (roll < 0.4) return 'pass';
+      // Go for it on 4th & short (less than 3 yards)
+      if (distance < 3) {
+        if (roll < 0.7) return 'pass';
         return 'run';
       }
-      // Punt or field goal
-      if (distance > 50) {
+      // Punt or field goal based on field position
+      if (distance > 55) {
         return 'punt';
       }
-      if (distance < 35) {
+      // Field goal only from reasonable distance (less than 45 yards to endzone)
+      // This means if we're at our own 30 (yardLine 30), distance to go is 10, total is 40
+      // So if distance to first down + (100 - current position) < 45, consider FG
+      if (distance < 40) {
         return 'field_goal';
       }
       return 'punt';
@@ -686,26 +707,26 @@ class BackgroundGameSimulationService {
           description = `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
         } else if (roll < 0.94) {
           // Normal run (87% - most runs are short gains)
-          // 1-7 yards (slightly increased range)
-          yards = Math.floor(Math.random() * 7) + 1;
+          // 2-10 yards
+          yards = Math.floor(Math.random() * 9) + 2;
           result = 'run';
           description = `${teamAbbr} runs for ${yards} yards.`;
         } else {
           // Big run (6% - breakaway plays are rare)
-          // 10-22 yards (reduced from 10-25)
-          yards = Math.floor(Math.random() * 13) + 10;
+          // 11-25 yards
+          yards = Math.floor(Math.random() * 15) + 11;
           result = 'run';
           description = `${teamAbbr} breaks free for a ${yards} yard run!`;
         }
 
-        // Check for touchdown on runs (rare, only if in red zone and excellent roll)
-        if (worker.yardLine >= 90 && roll > 0.97 && rbs && rbs.length > 0) {
+        // Check for touchdown on runs (when in red zone with good roll)
+        if (worker.yardLine >= 80 && roll > 0.93 && rbs && rbs.length > 0) {
           yards = 100 - worker.yardLine;
           result = 'touchdown';
           points = 6;
           playerId = rbs[Math.floor(Math.random() * rbs.length)];
           description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
-        } else if (worker.yardLine >= 90 && roll > 0.97 && qb) {
+        } else if (worker.yardLine >= 80 && roll > 0.93 && qb) {
           // QB keeper for touchdown
           yards = 100 - worker.yardLine;
           result = 'touchdown';
@@ -732,26 +753,26 @@ class BackgroundGameSimulationService {
           description = `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
         } else if (roll < 0.89) {
           // Short completion (48% - most completions are short)
-          // 4-11 yards
-          yards = Math.floor(Math.random() * 8) + 4;
+          // 5-15 yards
+          yards = Math.floor(Math.random() * 11) + 5;
           result = 'complete';
           description = `${teamAbbr} pass complete for ${yards} yards.`;
         } else if (roll < 0.97) {
           // Medium completion (8% - intermediate routes)
-          // 12-22 yards
-          yards = Math.floor(Math.random() * 11) + 12;
+          // 16-28 yards
+          yards = Math.floor(Math.random() * 13) + 16;
           result = 'complete';
           description = `${teamAbbr} connects for ${yards} yards.`;
         } else {
           // Deep ball (3% - rare big plays)
-          // 23-38 yards
-          yards = Math.floor(Math.random() * 16) + 23;
+          // 29-45 yards
+          yards = Math.floor(Math.random() * 17) + 29;
           result = 'complete';
           description = `${teamAbbr} connects deep for ${yards} yards!`;
         }
 
-        // Check for touchdown on completions (rare, only if in red zone and excellent roll)
-        if (worker.yardLine >= 85 && roll > 0.97 && wrs && wrs.length > 0) {
+        // Check for touchdown on completions (when in red zone with good roll)
+        if (worker.yardLine >= 75 && roll > 0.93 && wrs && wrs.length > 0) {
           yards = 100 - worker.yardLine;
           result = 'touchdown';
           points = 6;
@@ -903,6 +924,11 @@ class BackgroundGameSimulationService {
           totalYards: worker.homeStats.totalYards,
           passingYards: worker.homeStats.passingYards,
           rushingYards: worker.homeStats.rushingYards,
+          passingTouchdowns: 0,
+          rushingTouchdowns: 0,
+          receivingTouchdowns: 0,
+          fieldGoalsMade: worker.homeStats.fieldGoalsMade,
+          fieldGoalsAttempted: worker.homeStats.fieldGoalsAttempted,
           turnovers: worker.homeStats.turnovers,
           timeOfPossession: formatSeconds(worker.homeStats.timeOfPossessionSeconds),
           firstDowns: worker.homeStats.firstDowns,
@@ -918,6 +944,11 @@ class BackgroundGameSimulationService {
           totalYards: worker.awayStats.totalYards,
           passingYards: worker.awayStats.passingYards,
           rushingYards: worker.awayStats.rushingYards,
+          passingTouchdowns: 0,
+          rushingTouchdowns: 0,
+          receivingTouchdowns: 0,
+          fieldGoalsMade: worker.awayStats.fieldGoalsMade,
+          fieldGoalsAttempted: worker.awayStats.fieldGoalsAttempted,
           turnovers: worker.awayStats.turnovers,
           timeOfPossession: formatSeconds(worker.awayStats.timeOfPossessionSeconds),
           firstDowns: worker.awayStats.firstDowns,

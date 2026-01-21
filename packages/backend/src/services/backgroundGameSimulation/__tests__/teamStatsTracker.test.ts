@@ -36,6 +36,8 @@ describe('teamStatsTracker', () => {
         totalYards: 0,
         passingYards: 0,
         rushingYards: 0,
+        fieldGoalsMade: 0,
+        fieldGoalsAttempted: 0,
         turnovers: 0,
         firstDowns: 0,
         thirdDownConversions: 0,

@@ -26,6 +26,8 @@ interface AggregateStats {
   totalYards: number;
   passingYards: number;
   rushingYards: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
   turnovers: number;
   firstDowns: number;
   thirdDownConversions: number;
@@ -60,6 +62,14 @@ export function TeamStatistics({
     if (!aggregateStats || aggregateStats.thirdDownAttempts === 0) return '0.0';
     return (
       (aggregateStats.thirdDownConversions / aggregateStats.thirdDownAttempts) *
+      100
+    ).toFixed(1);
+  };
+
+  const getFieldGoalPct = (): string => {
+    if (!aggregateStats || aggregateStats.fieldGoalsAttempted === 0) return '0.0';
+    return (
+      (aggregateStats.fieldGoalsMade / aggregateStats.fieldGoalsAttempted) *
       100
     ).toFixed(1);
   };
@@ -244,6 +254,37 @@ export function TeamStatistics({
                 <p className="text-xs text-muted-foreground mt-1">
                   {aggregateStats?.penaltyYards ?? 0} yards
                 </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Special Teams - Field Goals */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Target
+                className="h-4 w-4"
+                style={{ color: team.primaryColor }}
+              />
+              <span className="text-sm font-medium">Special Teams</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border p-3">
+                <p
+                  className="text-xl font-bold"
+                  style={{ color: team.primaryColor }}
+                >
+                  {aggregateStats?.fieldGoalsMade ?? 0}
+                </p>
+                <p className="text-xs text-muted-foreground">FG Made</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {aggregateStats?.fieldGoalsAttempted ?? 0} ATT
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xl font-bold text-muted-foreground">
+                  {getFieldGoalPct()}%
+                </p>
+                <p className="text-xs text-muted-foreground">FG Percentage</p>
               </div>
             </div>
           </div>

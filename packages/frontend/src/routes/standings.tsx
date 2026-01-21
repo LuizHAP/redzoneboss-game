@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { Loader2, Home, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Button } from '@/components/ui/Button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
@@ -126,6 +126,7 @@ interface HeadToHeadGame {
 function StandingsPage() {
   const [activeTab, setActiveTab] = useState('standings');
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
 
   // Standings data
   const [standings, setStandings] = useState<Record<string, Record<string, TeamStanding[]>>>({});
@@ -372,15 +373,16 @@ function StandingsPage() {
             <p className="text-muted-foreground text-sm mt-1">
               View league standings, player stats, and game records
             </p>
-          </div>
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <Home className="h-4 w-4 mr-1" />
-              Home
-            </Button>
-          </Link>
-        </div>
-      </header>
+           </div>
+           <Button
+             variant="ghost"
+             size="sm"
+             onClick={() => navigate({ to: '/dashboard' })}
+           >
+             Dashboard
+           </Button>
+         </div>
+       </header>
 
       <main className="page-content">
         <Tabs value={activeTab} onValueChange={setActiveTab}>

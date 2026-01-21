@@ -52,18 +52,21 @@ export function PauseModal({
   onDecision,
   stadium,
 }: PauseModalProps) {
-  const [activeTab, setActiveTab] = React.useState<TabType>('play-by-play');
+  const [activeTab, setActiveTab] = React.useState<TabType>('stats');
 
   React.useEffect(() => {
-    if (isOpen && isAwaitingDecision) {
-      setActiveTab('decisions');
+    if (isOpen) {
+      if (isAwaitingDecision) {
+        setActiveTab('decisions');
+      } else {
+        setActiveTab('stats');
+      }
     }
   }, [isOpen, isAwaitingDecision]);
 
   // Handle close and resume automatically
   const handleClose = React.useCallback(() => {
     onClose();
-    // Only resume if there's no pending decision
     if (!isAwaitingDecision) {
       onResume();
     }
@@ -95,9 +98,7 @@ export function PauseModal({
             <div>
               <h2 className="text-xl font-bold">Game Paused</h2>
               <p className="text-sm text-muted-foreground">
-                {isAwaitingDecision
-                  ? 'Make a decision to continue'
-                  : 'Press ESC to resume game'}
+                Press ESC or click outside to resume
               </p>
               {stadium && (
                 <p className="text-xs text-muted-foreground mt-1">
@@ -195,14 +196,11 @@ export function PauseModal({
 
         {/* Footer */}
         <div className="flex items-center justify-center p-6 border-t border-white/10 bg-muted/10">
-          <Button
-            variant="outline"
-            onClick={handleClose}
-            disabled={isAwaitingDecision}
-            title={isAwaitingDecision ? 'Make a decision first' : 'Resume game'}
-          >
-            {isAwaitingDecision ? 'Waiting for Decision' : 'Resume Game (ESC)'}
-          </Button>
+          {isAwaitingDecision && (
+            <p className="text-sm text-muted-foreground">
+              Make a decision to continue
+            </p>
+          )}
         </div>
       </div>
     </div>

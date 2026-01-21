@@ -79,6 +79,7 @@ export interface TopStatLeaders {
   tackles: PlayerSeasonStats[];
   sacks: PlayerSeasonStats[];
   interceptions: PlayerSeasonStats[];
+  fieldGoalsMade: PlayerSeasonStats[];
 }
 
 export interface StatImpact {

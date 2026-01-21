@@ -130,7 +130,12 @@ export class PlayerStatsTrackerService {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
-    const getLeaders = async (statColumn: string) => {
+    const getLeaders = async (statColumn: string, positionFilter?: string) => {
+      const conditions = [eq(playerStats.seasonId, seasonId)];
+      if (positionFilter) {
+        conditions.push(eq(players.position, positionFilter as any));
+      }
+
       return await db
         .select({
           playerId: playerStats.playerId,
@@ -168,7 +173,7 @@ export class PlayerStatsTrackerService {
         .from(playerStats)
         .innerJoin(players, eq(playerStats.playerId, players.id))
         .leftJoin(teams, eq(players.teamId, teams.id))
-        .where(eq(playerStats.seasonId, seasonId))
+        .where(and(...conditions))
         .orderBy(desc(sql.raw(statColumn)))
         .limit(limit);
     };
@@ -183,6 +188,7 @@ export class PlayerStatsTrackerService {
       tacklesLeaders,
       sacksLeaders,
       interceptionsLeaders,
+      fieldGoalsLeaders,
     ] = await Promise.all([
       getLeaders('passing_yards'),
       getLeaders('passing_touchdowns'),
@@ -193,6 +199,7 @@ export class PlayerStatsTrackerService {
       getLeaders('tackles'),
       getLeaders('sacks'),
       getLeaders('defensive_interceptions'),
+      getLeaders('field_goals_made', 'K'),
     ]);
 
     return {
@@ -205,6 +212,7 @@ export class PlayerStatsTrackerService {
       tackles: tacklesLeaders as PlayerSeasonStats[],
       sacks: sacksLeaders as PlayerSeasonStats[],
       interceptions: interceptionsLeaders as PlayerSeasonStats[],
+      fieldGoalsMade: fieldGoalsLeaders as PlayerSeasonStats[],
     };
   }
 

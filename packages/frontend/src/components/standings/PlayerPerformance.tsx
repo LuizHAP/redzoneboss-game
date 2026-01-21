@@ -47,6 +47,7 @@ interface StatLeaders {
   tackles: PlayerSeasonStats[];
   sacks: PlayerSeasonStats[];
   interceptions: PlayerSeasonStats[];
+  fieldGoalsMade: PlayerSeasonStats[];
 }
 
 interface PlayerPerformanceProps {
@@ -99,6 +100,7 @@ export function PlayerPerformance({
     { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
     { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
     { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
+    { key: 'fieldGoalsMade', label: 'Field Goals', icon: <Trophy className="h-4 w-4" />, statKey: 'fieldGoalsMade' },
   ];
 
   if (isLoading) {
@@ -143,7 +145,7 @@ export function PlayerPerformance({
   return (
     <div className="space-y-4">
       {/* Category Tabs */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-2">
         {categories.map((category) => (
           <button
             key={category.key}

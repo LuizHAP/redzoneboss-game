@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Loader2, Home, LogOut, Calendar, Trophy } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Loader2, Home, Calendar, Trophy } from 'lucide-react';
 import { useFranchise } from '@/lib/franchise';
 import { Button } from '@/components/ui/Button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/schedule')({
 
 function SchedulePage() {
   const navigate = useNavigate();
-  const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
+  const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>('schedule');
 
   // Redirect to franchise selection if no franchise selected
@@ -22,11 +22,6 @@ function SchedulePage() {
       navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
-
-  const handleChangeFranchise = async () => {
-    await clearFranchise();
-    navigate({ to: '/franchise', search: { change: true } });
-  };
 
   // Loading state
   if (isFranchiseLoading || !selectedFranchise) {
@@ -102,19 +97,13 @@ function SchedulePage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            <Link to="/dashboard">
-              <Button variant="ghost" size="sm">
-                <Home className="h-4 w-4 mr-1" />
-                Dashboard
-              </Button>
-            </Link>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              onClick={handleChangeFranchise}
+              onClick={() => navigate({ to: '/dashboard' })}
             >
-              <LogOut className="h-4 w-4 mr-1" />
-              Change Team
+              <Home className="h-4 w-4 mr-1" />
+              Dashboard
             </Button>
           </div>
         </div>
