@@ -117,45 +117,6 @@ const STORAGE_KEYS = {
 } as const;
 
 /**
- * Get onboarding data from localStorage (for guest users)
- * NOTE: Currently unused but kept for potential future use
- */
-// @ts-ignore - Unused function kept for potential future use
-function _getLocalOnboardingData(): {
-  hasCompletedTutorial: boolean;
-  tutorialProgress: TutorialProgress | null;
-  lastTutorialStep: string | null;
-} {
-  try {
-    const hasCompleted = localStorage.getItem(STORAGE_KEYS.HAS_COMPLETED_TUTORIAL) === 'true';
-    const progressStr = localStorage.getItem(STORAGE_KEYS.TUTORIAL_PROGRESS);
-    const lastStep = localStorage.getItem(STORAGE_KEYS.LAST_TUTORIAL_STEP);
-
-    let progress: TutorialProgress | null = null;
-    if (progressStr) {
-      try {
-        progress = JSON.parse(progressStr);
-      } catch {
-        progress = null;
-      }
-    }
-
-    return {
-      hasCompletedTutorial: hasCompleted,
-      tutorialProgress: progress,
-      lastTutorialStep: lastStep,
-    };
-  } catch (error) {
-    console.log('[Onboarding] Error reading localStorage:', error);
-    return {
-      hasCompletedTutorial: false,
-      tutorialProgress: null,
-      lastTutorialStep: null,
-    };
-  }
-}
-
-/**
  * Save onboarding data to localStorage (for guest users)
  */
 function saveLocalOnboardingData(
@@ -275,10 +236,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     isAuthenticated: false,
   });
 
-  // Track the last user ID to detect auth changes
-  // NOTE: Currently unused but kept for potential future use
-  // @ts-ignore - Unused ref kept for potential future use
-  const _lastUserIdRef = useRef<string | null>(null);
   // Track pending save operations for optimistic updates
   const pendingSaveRef = useRef<AbortController | null>(null);
 

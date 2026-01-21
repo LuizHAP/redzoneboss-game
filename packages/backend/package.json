@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Express backend API for Endzone Simulator",
   "private": true,
+  "type": "module",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

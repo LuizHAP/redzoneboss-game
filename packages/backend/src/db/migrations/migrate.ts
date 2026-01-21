@@ -1,14 +1,16 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { initDatabase, getSqlite, closeDatabase, executeRaw } from '@/db/connection';
+
+const __filename = fileURLToPath(import.meta.url);
+const MIGRATIONS_DIR = path.dirname(__filename);
 
 interface Migration {
   id: number;
   name: string;
   applied_at: string;
 }
-
-const MIGRATIONS_DIR = __dirname;
 
 /**
  * Create the migrations tracking table if it doesn't exist
@@ -155,7 +157,7 @@ export function rollbackLastMigration(): void {
 }
 
 // CLI support
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   const command = process.argv[2] || 'run';
   const dbPath = process.argv[3];
 

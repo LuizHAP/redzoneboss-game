@@ -71,7 +71,6 @@ export function ScheduleView({
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
-  const [_simulatingGameId, setSimulatingGameId] = React.useState<string | null>(null);
 
   // Fetch season data
   const fetchSeason = React.useCallback(async () => {
@@ -209,36 +208,6 @@ export function ScheduleView({
       console.error('Error creating season:', err);
     } finally {
       setIsGenerating(false);
-    }
-  };
-
-  // NOTE: Currently unused but kept for potential future use
-  // @ts-ignore - Unused function kept for potential future use
-  const _handleSimulateGame = async (gameId: string) => {
-    setSimulatingGameId(gameId);
-    try {
-      const response = await fetch(`${API_BASE_URL}/schedule/game/${gameId}/simulate`, {
-        method: 'POST',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to simulate game');
-      }
-
-      // Refresh games
-      const gamesResponse = await fetch(
-        `${API_BASE_URL}/schedule/week/${selectedWeek}?seasonId=${season?.id}`
-      );
-      if (gamesResponse.ok) {
-        const data = await gamesResponse.json();
-        if (data.success) {
-          setGames(data.data.games || []);
-        }
-      }
-    } catch (err) {
-      console.error('Error simulating game:', err);
-    } finally {
-      setSimulatingGameId(null);
     }
   };
 

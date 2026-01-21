@@ -79,11 +79,11 @@ export class StandingsController {
         NFC: { North: [], South: [], East: [], West: [] },
       };
 
-      standingsData.forEach((team) => {
+      for (const team of standingsData) {
         if (grouped[team.conference] && grouped[team.conference][team.division]) {
           grouped[team.conference][team.division].push(team);
         }
-      });
+      }
 
       res.json({
         success: true,
@@ -115,7 +115,7 @@ export class StandingsController {
       }
 
       const { conference, limit } = req.query;
-      const maxTeams = limit ? parseInt(limit as string, 10) : 32;
+      const maxTeams = limit ? Number.parseInt(limit as string, 10) : 32;
 
       // Get current season
       const currentSeason = await db
@@ -235,34 +235,11 @@ export class StandingsController {
         }
       }
 
-      // Get team's season stats
-      let statsQuery;
-      if (all === 'true') {
-        // Return all seasons if explicitly requested
-        statsQuery = db
-          .select()
-          .from(teamStats)
-          .where(eq(teamStats.teamId, teamId))
-          .orderBy(desc(teamStats.seasonId));
-      } else if (targetSeasonId) {
-        // Return only the specified season
-        statsQuery = db
-          .select()
-          .from(teamStats)
-          .where(
-            and(
-              eq(teamStats.teamId, teamId),
-              eq(teamStats.seasonId, targetSeasonId)
-            )
-          );
-      } else {
-        // Fallback to all seasons if no current season found
-        statsQuery = db
-          .select()
-          .from(teamStats)
-          .where(eq(teamStats.teamId, teamId))
-          .orderBy(desc(teamStats.seasonId));
-      }
+      const statsQuery = db
+        .select()
+        .from(teamStats)
+        .where(eq(teamStats.teamId, teamId))
+        .orderBy(desc(teamStats.seasonId));
 
       const stats = await statsQuery;
 
@@ -367,10 +344,9 @@ export class StandingsController {
       }
 
       const { teamId, position, sortBy, limit } = req.query;
-      const maxPlayers = limit ? parseInt(limit as string, 10) : 50;
+      const maxPlayers = limit ? Number.parseInt(limit as string, 10) : 50;
 
-      // Build base query
-      let baseConditions: ReturnType<typeof eq>[] = [];
+      const baseConditions: ReturnType<typeof eq>[] = [];
 
       if (teamId) {
         baseConditions.push(eq(players.teamId, teamId as string));
@@ -482,17 +458,16 @@ export class StandingsController {
       }
 
       const { teamId, seasonId, week, status, opponentId, limit, offset } = req.query;
-      const maxGames = limit ? parseInt(limit as string, 10) : 20;
-      const skipGames = offset ? parseInt(offset as string, 10) : 0;
+      const maxGames = limit ? Number.parseInt(limit as string, 10) : 20;
+      const skipGames = offset ? Number.parseInt(offset as string, 10) : 0;
 
-      // Build conditions
-      let conditions: ReturnType<typeof eq>[] = [];
+      const conditions: ReturnType<typeof eq>[] = [];
 
       if (seasonId) {
         conditions.push(eq(games.seasonId, seasonId as string));
       }
       if (week) {
-        conditions.push(eq(games.week, parseInt(week as string, 10)));
+        conditions.push(eq(games.week, Number.parseInt(week as string, 10)));
       }
       if (status) {
         conditions.push(eq(games.status, status as 'scheduled' | 'in_progress' | 'completed' | 'postponed'));
@@ -665,7 +640,7 @@ export class StandingsController {
       let team2Wins = 0;
       let ties = 0;
 
-      headToHead.forEach((game) => {
+      for (const game of headToHead) {
         if (game.status === 'completed') {
           if (game.homeScore > game.awayScore) {
             if (game.homeTeamId === teamId1) team1Wins++;
@@ -677,7 +652,7 @@ export class StandingsController {
             ties++;
           }
         }
-      });
+      }
 
       res.json({
         success: true,

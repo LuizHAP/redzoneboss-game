@@ -1,0 +1,72 @@
+export interface PlayResult {
+  yards: number;
+  result: string;
+  points: number;
+  playerId?: string;
+  description: string;
+  timeElapsed: number;
+}
+
+export interface BackgroundGameWorker {
+  gameId: string;
+  intervalId: NodeJS.Timeout;
+  homeTeamId: string;
+  awayTeamId: string;
+  seasonId: string;
+  week: number;
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  timeRemaining: number;
+  down: number;
+  distance: number;
+  yardLine: number;
+  possession: 'home' | 'away';
+  isCompleted: boolean;
+  playCount: number;
+  lastUpdate: Date;
+  lastPlayDescription?: string;
+  lastScoringTeam?: 'home' | 'away';
+  lastScoringTimestamp?: Date;
+  homeQB?: string;
+  awayQB?: string;
+  homeRBs?: string[];
+  awayRBs?: string[];
+  homeWRs?: string[];
+  awayWRs?: string[];
+  playersWithStats: Set<string>;
+  homeStats: TeamGameStats;
+  awayStats: TeamGameStats;
+}
+
+export interface TeamGameStats {
+  totalYards: number;
+  passingYards: number;
+  rushingYards: number;
+  turnovers: number;
+  firstDowns: number;
+  thirdDownConversions: number;
+  thirdDownAttempts: number;
+  penalties: number;
+  penaltyYards: number;
+  timeOfPossessionSeconds: number;
+}
+
+export interface BackgroundGameStatus {
+  gameId: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  timeRemaining: string;
+  status: 'in_progress' | 'completed';
+  lastPlayDescription?: string;
+  lastScoringTeam?: 'home' | 'away';
+}
+
+export type SimulationSpeed = 'fast' | 'normal' | 'slow';
+
+export type PlayType = 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' | 'extra_point';
+
+export type Possession = 'home' | 'away';

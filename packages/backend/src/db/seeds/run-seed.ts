@@ -24,7 +24,7 @@ async function main(): Promise<void> {
 
   try {
     switch (command) {
-      case 'seed':
+      case 'seed': {
         console.log('Running seed (preserving existing data)...\n');
         const seedResult = await seedAll({
           clearExisting: false,
@@ -40,8 +40,9 @@ async function main(): Promise<void> {
           process.exit(1);
         }
         break;
+      }
 
-      case 'fresh':
+      case 'fresh': {
         console.log('Running fresh seed (clearing existing data first)...\n');
         const freshResult = await seedAll({
           clearExisting: true,
@@ -57,8 +58,9 @@ async function main(): Promise<void> {
           process.exit(1);
         }
         break;
+      }
 
-      case 'verify':
+      case 'verify': {
         console.log('Verifying seed data...\n');
         initDatabase();
         const counts = await verifySeedData();
@@ -73,9 +75,9 @@ async function main(): Promise<void> {
         const expected = {
           stadiums: 32,
           teams: 32,
-          players: 32 * 53, // 53-man roster per team
+          players: 32 * 53,
           seasons: 6,
-          teamStats: 6 * 32, // 32 teams per season
+          teamStats: 6 * 32,
         };
 
         console.log('\nExpected counts:');
@@ -85,24 +87,29 @@ async function main(): Promise<void> {
         console.log(`   Seasons:    ${expected.seasons}`);
         console.log(`   Team Stats: ${expected.teamStats}`);
 
-        const isValid =
-          counts.stadiums >= expected.stadiums &&
-          counts.teams >= expected.teams &&
-          counts.players >= expected.players;
+        const isValid = Object.entries(counts).every(([key, value]) => {
+          const expectedValue = expected[key as keyof typeof expected];
+          console.log(`   ${key}: ${value}/${expectedValue} ${value === expectedValue ? '✅' : '❌'}`);
+          return value === expectedValue;
+        });
 
         if (isValid) {
-          console.log('\n✅ Data verification passed!');
+          console.log('\n✅ All data is valid!');
+          process.exit(0);
         } else {
-          console.log('\n⚠️  Some data may be missing. Run db:seed:fresh to reseed.');
+          console.log('\n❌ Data validation failed. Run `npm run db:seed:fresh` to reset.');
+          process.exit(1);
         }
         break;
+      }
 
-      case 'clear':
+      case 'clear': {
         console.log('Clearing all data...\n');
         initDatabase();
         await clearAllData(true);
         console.log('\n✅ All data cleared!');
         break;
+      }
 
       default:
         console.log('Available commands:');

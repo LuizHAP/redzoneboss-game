@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response } from 'express';
 import { eq, asc } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { games, teams, stadiums, plays } from '@/db/schema';
@@ -10,8 +10,7 @@ import { NotFoundError } from '@/middleware/errorHandler';
  */
 export async function getGameById(
   req: Request,
-  res: Response,
-  _next: NextFunction
+  res: Response
 ): Promise<void> {
   initDatabase();
   const db = getDatabase();
@@ -45,8 +44,7 @@ export async function getGameById(
  */
 export async function getGameDetails(
   req: Request,
-  res: Response,
-  _next: NextFunction
+  res: Response
 ): Promise<void> {
   initDatabase();
   const db = getDatabase();
@@ -130,8 +128,7 @@ export async function getGameDetails(
  */
 export async function getGamePlays(
   req: Request,
-  res: Response,
-  _next: NextFunction
+  res: Response
 ): Promise<void> {
   initDatabase();
   const db = getDatabase();

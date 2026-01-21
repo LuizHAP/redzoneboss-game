@@ -13,6 +13,8 @@ import { games, teams, seasons, stadiums } from '@/db/schema';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const __dirname = import.meta.dirname;
+
 async function setupTestDatabase() {
   closeDatabase();
   const timestamp = Date.now();

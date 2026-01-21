@@ -1,10 +1,14 @@
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { stadiums, teams, players, seasons, teamStats } from './schema';
 import { stadiumsData, teamsData, generateAllPlayers, seasonsData, generateTeamStats } from './seeds/data';
 import { APP_VERSION } from '@endzone/shared/constants/app';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export interface ElectronDbConfig {
   userDataPath: string;
