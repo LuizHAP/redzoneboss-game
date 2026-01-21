@@ -1384,6 +1384,8 @@ export class ScheduleController {
         playType,
         result: description,
         yardsGained: typeof details.yardsGained === 'number' ? details.yardsGained : 0,
+        playerId: details.primaryPlayerId as string || null,
+        secondaryPlayerId: details.secondaryPlayerId as string || null,
         description,
         teamId,
         isScoring: true,

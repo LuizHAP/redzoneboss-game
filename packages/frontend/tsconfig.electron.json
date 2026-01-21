@@ -17,8 +17,8 @@
     "noImplicitReturns": true,
     "baseUrl": ".",
     "paths": {
-      "@endzone/backend/*": ["../backend/src/*"],
-      "@endzone/shared/*": ["../shared/src/*"]
+      "@endzone/backend/*": ["../backend/dist/*"],
+      "@endzone/shared/*": ["../shared/dist/*"]
     }
   },
   "include": ["electron/**/*.ts"],

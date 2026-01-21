@@ -92,7 +92,7 @@ interface BackgroundGameStatus {
   lastScoringTeam?: 'home' | 'away';
 }
 
-export type SimulationSpeed = 'fast' | 'normal' | 'slow';
+export type SimulationSpeed = 'very_fast' | 'fast' | 'normal' | 'slow';
 
 /**
  * Background Game Simulation Service
@@ -517,6 +517,13 @@ class BackgroundGameSimulationService {
         return;
       }
 
+      // Safety valve: prevent infinite games (normal games have ~100-120 plays)
+      if (worker.playCount > 200) {
+        console.warn(`[BackgroundSim] Game ${gameId} exceeded max plays (${worker.playCount}), auto-completing to prevent corruption`);
+        await this.completeGame(gameId);
+        return;
+      }
+
       // Format time for play description
       const minutes = Math.floor(worker.timeRemaining / 60);
       const seconds = worker.timeRemaining % 60;
@@ -577,13 +584,23 @@ class BackgroundGameSimulationService {
         worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
       }
 
-      // Handle touchdown points (from executePlay result)
+      // Handle touchdown points (6 points) + extra point (1 point, ~94% success rate in NFL)
       if (playResult.result === 'touchdown' && playResult.points > 0) {
         if (worker.possession === 'home') {
           worker.homeScore += playResult.points;
         } else {
           worker.awayScore += playResult.points;
         }
+
+        // Attempt extra point (~94% success rate)
+        if (Math.random() < 0.94) {
+          if (worker.possession === 'home') {
+            worker.homeScore += 1;
+          } else {
+            worker.awayScore += 1;
+          }
+        }
+
         worker.lastScoringTeam = worker.possession;
       }
 
@@ -634,6 +651,12 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
+      }
+
+      // Check if game is over after play execution (4th quarter, time expired)
+      if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
+        await this.completeGame(gameId);
+        return;
       }
 
       worker.playCount++;
@@ -695,39 +718,32 @@ class BackgroundGameSimulationService {
     const wrs = isHome ? worker.homeWRs : worker.awayWRs;
 
     switch (playType) {
-      case 'run':
+      case 'run': {
         if (roll < 0.015) {
-          // Fumble (1.5%)
           result = 'fumble';
           description = `${defenseAbbr} team recovers fumble!`;
         } else if (roll < 0.07) {
-          // Loss (5.5%)
           yards = -(Math.floor(Math.random() * 3) + 1);
           result = 'run';
           description = `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
         } else if (roll < 0.94) {
-          // Normal run (87% - most runs are short gains)
-          // 2-10 yards
           yards = Math.floor(Math.random() * 9) + 2;
           result = 'run';
           description = `${teamAbbr} runs for ${yards} yards.`;
         } else {
-          // Big run (6% - breakaway plays are rare)
-          // 11-25 yards
           yards = Math.floor(Math.random() * 15) + 11;
           result = 'run';
           description = `${teamAbbr} breaks free for a ${yards} yard run!`;
         }
 
-        // Check for touchdown on runs (when in red zone with good roll)
-        if (worker.yardLine >= 80 && roll > 0.93 && rbs && rbs.length > 0) {
+        const tdRoll = Math.random();
+        if (worker.yardLine >= 80 && tdRoll > 0.90 && rbs && rbs.length > 0) {
           yards = 100 - worker.yardLine;
           result = 'touchdown';
           points = 6;
           playerId = rbs[Math.floor(Math.random() * rbs.length)];
           description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
-        } else if (worker.yardLine >= 80 && roll > 0.93 && qb) {
-          // QB keeper for touchdown
+        } else if (worker.yardLine >= 80 && tdRoll > 0.90 && qb) {
           yards = 100 - worker.yardLine;
           result = 'touchdown';
           points = 6;
@@ -735,44 +751,37 @@ class BackgroundGameSimulationService {
           description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
         }
         break;
+      }
 
-      case 'pass':
-        if (roll < 0.025) {
-          // Interception (2.5%)
+      case 'pass': {
+        const passRoll = Math.random();
+        if (passRoll < 0.025) {
           result = 'interception';
           description = `${defenseAbbr} intercepts the pass!`;
-        } else if (roll < 0.38) {
-          // Incomplete (35.5% - realistic NFL incompletion rate)
+        } else if (passRoll < 0.38) {
           yards = 0;
           result = 'incomplete';
           description = `${teamAbbr} pass is incomplete.`;
-        } else if (roll < 0.41) {
-          // Sack (3%)
+        } else if (passRoll < 0.41) {
           yards = -(Math.floor(Math.random() * 6) + 2);
           result = 'sack';
           description = `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
-        } else if (roll < 0.89) {
-          // Short completion (48% - most completions are short)
-          // 5-15 yards
+        } else if (passRoll < 0.89) {
           yards = Math.floor(Math.random() * 11) + 5;
           result = 'complete';
           description = `${teamAbbr} pass complete for ${yards} yards.`;
-        } else if (roll < 0.97) {
-          // Medium completion (8% - intermediate routes)
-          // 16-28 yards
+        } else if (passRoll < 0.97) {
           yards = Math.floor(Math.random() * 13) + 16;
           result = 'complete';
           description = `${teamAbbr} connects for ${yards} yards.`;
         } else {
-          // Deep ball (3% - rare big plays)
-          // 29-45 yards
           yards = Math.floor(Math.random() * 17) + 29;
           result = 'complete';
           description = `${teamAbbr} connects deep for ${yards} yards!`;
         }
 
-        // Check for touchdown on completions (when in red zone with good roll)
-        if (worker.yardLine >= 75 && roll > 0.93 && wrs && wrs.length > 0) {
+        const tdRoll = Math.random();
+        if (worker.yardLine >= 75 && tdRoll > 0.88 && wrs && wrs.length > 0) {
           yards = 100 - worker.yardLine;
           result = 'touchdown';
           points = 6;
@@ -780,6 +789,7 @@ class BackgroundGameSimulationService {
           description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
         }
         break;
+      }
 
       case 'punt': {
         result = 'punt';
@@ -821,9 +831,9 @@ class BackgroundGameSimulationService {
         description = `${teamAbbr} runs for ${yards} yards.`;
     }
 
-    // Advance time
-    const timeToAdvance = Math.floor(Math.random() * 20) + 15;
-    worker.timeRemaining -= timeToAdvance;
+      // Advance time - clamp to 0 to prevent negative time
+      const timeToAdvance = Math.floor(Math.random() * 20) + 15;
+      worker.timeRemaining = Math.max(0, worker.timeRemaining - timeToAdvance);
 
     // Note: yardLine is advanced by the caller (executeBackgroundPlay)
     // to ensure it's only updated once per play
@@ -1127,13 +1137,15 @@ class BackgroundGameSimulationService {
   }
 
   /**
-   * Get play interval based on simulation speed
-   * Background games run faster to finish around same time as user's game
-   */
+    * Get play interval based on simulation speed
+    * Background games run faster to finish around same time as user's game
+    */
   private getPlayInterval(speed: SimulationSpeed): number {
     switch (speed) {
+      case 'very_fast':
+        return 100; // 10 plays per second (extremely fast for catch-up)
       case 'fast':
-        return 400; // 2.5 plays per second (very fast)
+        return 200; // 5 plays per second (fast catch-up)
       case 'normal':
         return 600; // ~1.67 plays per second (balanced)
       case 'slow':

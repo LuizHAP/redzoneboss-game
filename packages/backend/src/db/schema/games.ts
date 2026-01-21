@@ -37,7 +37,8 @@ export const plays = sqliteTable('plays', {
   playType: text('play_type', { enum: playTypes }).notNull(),
   result: text('result').notNull(),
   yardsGained: integer('yards_gained').notNull().default(0),
-  playerId: text('player_id'),
+  playerId: text('player_id'), // Primary player (QB for passes, rusher for runs, kicker for FGs)
+  secondaryPlayerId: text('secondary_player_id'), // Receiver for passes
   description: text('description').notNull(),
   teamId: text('team_id').notNull().references(() => teams.id),
   isScoring: integer('is_scoring', { mode: 'boolean' }).notNull().default(false),

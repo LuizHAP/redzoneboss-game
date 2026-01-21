@@ -9,7 +9,7 @@ import * as React from 'react';
 import { ScrollText, AlertTriangle, Trophy, Flag, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import type { SimulationEvent, SimulationEventType } from '@endzone/shared/types/simulation';
+import type { SimulationEvent, SimulationEventType, PlayOutcome } from '@endzone/shared/types/simulation';
 
 interface PlayByPlayCommentaryProps {
   plays: SimulationEvent[];
@@ -75,13 +75,87 @@ interface PlayEventProps {
   awayTeamName?: string;
 }
 
-function PlayEvent({ event, homeTeamName }: PlayEventProps) {
+const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = {
+  bal: { abbreviation: 'BAL', name: 'Ravens' },
+  cle: { abbreviation: 'CLE', name: 'Browns' },
+  cin: { abbreviation: 'CIN', name: 'Bengals' },
+  den: { abbreviation: 'DEN', name: 'Broncos' },
+  hou: { abbreviation: 'HOU', name: 'Texans' },
+  ind: { abbreviation: 'IND', name: 'Colts' },
+  jax: { abbreviation: 'JAX', name: 'Jaguars' },
+  kc: { abbreviation: 'KC', name: 'Chiefs' },
+  lv: { abbreviation: 'LV', name: 'Raiders' },
+  lac: { abbreviation: 'LAC', name: 'Chargers' },
+  mia: { abbreviation: 'MIA', name: 'Dolphins' },
+  ne: { abbreviation: 'NE', name: 'Patriots' },
+  nyj: { abbreviation: 'NYJ', name: 'Jets' },
+  pit: { abbreviation: 'PIT', name: 'Steelers' },
+  ten: { abbreviation: 'TEN', name: 'Titans' },
+  buf: { abbreviation: 'BUF', name: 'Bills' },
+  chi: { abbreviation: 'CHI', name: 'Bears' },
+  det: { abbreviation: 'DET', name: 'Lions' },
+  gb: { abbreviation: 'GB', name: 'Packers' },
+  min: { abbreviation: 'MIN', name: 'Vikings' },
+  no: { abbreviation: 'NO', name: 'Saints' },
+  tb: { abbreviation: 'TB', name: 'Buccaneers' },
+  ari: { abbreviation: 'ARI', name: 'Cardinals' },
+  lar: { abbreviation: 'LAR', name: 'Rams' },
+  sf: { abbreviation: 'SF', name: '49ers' },
+  sea: { abbreviation: 'SEA', name: 'Seahawks' },
+  dal: { abbreviation: 'DAL', name: 'Cowboys' },
+  nyg: { abbreviation: 'NYG', name: 'Giants' },
+  phi: { abbreviation: 'PHI', name: 'Eagles' },
+  was: { abbreviation: 'WAS', name: 'Commanders' },
+  atl: { abbreviation: 'ATL', name: 'Falcons' },
+  car: { abbreviation: 'CAR', name: 'Panthers' },
+};
+
+function replaceTeamIdentifiers(text: string, homeTeamName?: string, awayTeamName?: string): string {
+  let result = text;
+
+  result = result.replace(/team-min\b/gi, awayTeamName || 'Vikings');
+  result = result.replace(/team-gb\b/gi, homeTeamName || 'Packers');
+
+  result = result.replace(/\bteam-(\w+)\b/g, (_, teamKey) => {
+    const teamInfo = TEAM_ID_TO_INFO[teamKey.toLowerCase()];
+    if (teamInfo) {
+      return teamInfo.name;
+    }
+    return `team-${teamKey}`;
+  });
+
+  result = result.replace(/\b(opp|own)\s+(\d+)/g, (_, position, yards) => {
+    return `${position === 'opp' ? 'Opponent' : 'Own'} ${yards}`;
+  });
+
+  return result;
+}
+
+function getTextColor(hexColor?: string): string {
+  if (!hexColor) return '#ffffff';
+  const color = hexColor.replace('#', '');
+  const r = Number.parseInt(color.substring(0, 2), 16);
+  const g = Number.parseInt(color.substring(2, 4), 16);
+  const b = Number.parseInt(color.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? '#000000' : '#ffffff';
+}
+
+function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
   const { eventType, quarter, time, description, details } = event;
 
-  // Extract team visual information from play outcome
-  const outcome = details?.outcome as any;
+  const outcome = details?.outcome as PlayOutcome | undefined;
   const teamColor = outcome?.offenseTeamPrimaryColor;
   const teamAbbr = outcome?.offenseTeamAbbreviation;
+
+  const processedDescription = replaceTeamIdentifiers(description, homeTeamName, awayTeamName);
+
+  const yardsGained = outcome?.yardsGained ?? 0;
+  const isFirstDown = outcome?.isFirstDown ?? description.includes('FIRST DOWN');
+  const isTouchdown = outcome?.isScoring ?? description.includes('TOUCHDOWN');
+  const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
+
+  const yardsClass = yardsGained > 0 ? 'text-green-400' : yardsGained < 0 ? 'text-red-400' : 'text-white/70';
 
   const getEventStyle = (type: SimulationEventType) => {
     switch (type) {
@@ -121,7 +195,7 @@ function PlayEvent({ event, homeTeamName }: PlayEventProps) {
           icon: ScrollText,
           bg: 'bg-white/5',
           border: 'border-white/10',
-          iconColor: 'text-muted-foreground',
+          iconColor: 'text-white/70',
         };
     }
   };
@@ -129,124 +203,78 @@ function PlayEvent({ event, homeTeamName }: PlayEventProps) {
   const style = getEventStyle(eventType);
   const Icon = style.icon;
 
-  const yardsGained = (details?.yardsGained as number) ?? 0;
-  const yardsClass =
-    yardsGained > 10
-      ? 'text-green-400'
-      : yardsGained > 0
-      ? 'text-green-300'
-      : yardsGained < 0
-      ? 'text-red-400'
-      : 'text-muted-foreground';
-
-  const isFirstDown = description.includes('FIRST DOWN');
-  const isTouchdown = description.includes('TOUCHDOWN');
-  const isTurnover = eventType === 'turnover' || description.toLowerCase().includes('interception') || description.toLowerCase().includes('fumble');
-
-  // Helper function to get contrasting text color
-  const getTextColor = (bgColor: string | undefined) => {
-    if (!bgColor) return 'text-white';
-    // Remove # if present
-    const hex = bgColor.replace('#', '');
-    // Convert to RGB
-    const r = Number.parseInt(hex.substring(0, 2), 16);
-    const g = Number.parseInt(hex.substring(2, 4), 16);
-    const b = Number.parseInt(hex.substring(4, 6), 16);
-    // Calculate luminance
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.5 ? 'text-black' : 'text-white';
-  };
-
-  const textColorClass = getTextColor(teamColor);
-
   return (
-    <div
-      className={cn(
-        'rounded-lg border transition-all overflow-hidden',
-        style.bg,
-        style.border,
-        isTouchdown && 'ring-2 ring-green-500 ring-offset-2 ring-offset-black',
-        isTurnover && 'ring-2 ring-red-500 ring-offset-2 ring-offset-black'
-      )}
-      style={{
-        background: teamColor
-          ? `linear-gradient(to right, ${teamColor}15 0%, transparent 100%)`
-          : undefined,
-      }}
-      data-team-color={teamColor}
-    >
-      <div className="flex items-start gap-0">
-        {/* Team color accent bar */}
-        {teamColor && (
+    <div className={cn('rounded-lg border p-3', style.bg, style.border)}>
+      <div className="flex gap-3">
+        {teamAbbr && (
           <div
-            className="w-1 shrink-0"
+            className={cn('shrink-0 px-2 py-1 rounded text-xs font-bold', teamColor ? '' : '')}
             style={{
-              backgroundColor: teamColor,
-              minHeight: '100%',
+              backgroundColor: teamColor || '#666',
+              color: getTextColor(teamColor),
             }}
-          />
+          >
+            {teamAbbr}
+          </div>
         )}
 
-        <div className="flex items-start gap-3 p-3 flex-1">
-          {/* Team abbreviation badge */}
-          {teamAbbr && (
-            <div
-              className={cn('shrink-0 px-2 py-1 rounded text-xs font-bold', textColorClass)}
-              style={{
-                backgroundColor: teamColor || '#666',
-              }}
-            >
-              {teamAbbr}
-            </div>
-          )}
+        <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
+          <Icon className="h-4 w-4" />
+        </div>
 
-          <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
-            <Icon className="h-4 w-4" />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1 flex-wrap">
+            <span className="font-medium text-primary">Q{quarter}</span>
+            <span>{time}</span>
+            {(details?.down as number) && (
+              <span className="text-white/70 flex items-center gap-1">
+                {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
+                {getOrdinalSuffix(details.distance as number)}
+                {outcome?.offenseTeamAbbreviation && (
+                  <span
+                    className={cn('px-1.5 py-0.5 rounded text-xs font-bold ml-1')}
+                    style={{
+                      backgroundColor: teamColor || '#666',
+                      color: getTextColor(teamColor),
+                    }}
+                  >
+                    {outcome.offenseTeamAbbreviation}
+                  </span>
+                )}
+                {typeof details?.fieldPosition === 'string' && (
+                  <span className="ml-1">
+                    at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
+                  </span>
+                )}
+              </span>
+            )}
           </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-              <span className="font-medium text-primary">Q{quarter}</span>
-              <span>{time}</span>
-              {(details?.down as number) && (
-                <span className="text-white/70">
-                  {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
-                  {getOrdinalSuffix(details.distance as number)}
-                  {typeof details?.fieldPosition === 'string' && (
-                    <span className="ml-1">
-                      at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
+          <p className="text-sm text-white break-words">
+            {processedDescription}
+          </p>
 
-            <p className="text-sm text-white break-words">
-              {description}
-            </p>
-
-            <div className="flex flex-wrap gap-1 mt-2">
-              {yardsGained !== 0 && (
-                <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
-                  {yardsGained > 0 ? '+' : ''}{yardsGained} yds
-                </span>
-              )}
-              {isFirstDown && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400">
-                  1st Down
-                </span>
-              )}
-              {isTouchdown && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
-                  TD!
-                </span>
-              )}
-              {isTurnover && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-400">
-                  Turnover
-                </span>
-              )}
-            </div>
+          <div className="flex flex-wrap gap-1 mt-2">
+            {yardsGained !== 0 && (
+              <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
+                {yardsGained > 0 ? '+' : ''}{yardsGained} yds
+              </span>
+            )}
+            {isFirstDown && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400">
+                1st Down
+              </span>
+            )}
+            {isTouchdown && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
+                TD!
+              </span>
+            )}
+            {isTurnover && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-400">
+                Turnover
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -266,44 +294,23 @@ interface FieldPositionDisplayProps {
 }
 
 function FieldPositionDisplay({ fieldPosition, homeTeamName }: FieldPositionDisplayProps) {
-  const parts = fieldPosition.split(' ');
-  if (parts.length !== 2) {
-    return <>{fieldPosition}</>;
-  }
+  const match = fieldPosition.match(/^(.+?) (\d+)$/);
+  if (!match) return <span>{fieldPosition}</span>;
 
-  const [teamAbbr, yardline] = parts;
-  const yardlineNum = Number.parseInt(yardline, 10);
+  const [, position, yards] = match;
 
-  if (Number.isNaN(yardlineNum)) {
-    return <>{fieldPosition}</>;
-  }
-
-  const abbrMap: Record<string, string> = {
-    'bal': 'Ravens', 'cle': 'Browns', 'cin': 'Bengals', 'den': 'Broncos',
-    'hou': 'Texans', 'ind': 'Colts', 'jax': 'Jaguars', 'kc': 'Chiefs',
-    'lv': 'Raiders', 'lac': 'Chargers', 'miami': 'Dolphins', 'ne': 'Patriots',
-    'nyj': 'Jets', 'pit': 'Steelers', 'ten': 'Titans', 'buf': 'Bills',
-    'chi': 'Bears', 'det': 'Lions', 'gb': 'Packers', 'min': 'Vikings',
-    'no': 'Saints', 'tb': 'Buccaneers', 'ari': 'Cardinals', 'lar': 'Rams',
-    'sf': '49ers', 'sea': 'Seahawks', 'dal': 'Cowboys', 'nyg': 'Giants',
-    'phi': 'Eagles', 'wsh': 'Commanders',
-  };
-
-  let teamName: string;
-
-  if (teamAbbr === 'own') {
-    teamName = homeTeamName || 'OWN';
-  } else if (teamAbbr === 'opp') {
-    teamName = 'OPP';
-  } else {
-    teamName = abbrMap[teamAbbr.toLowerCase()] || teamAbbr.toUpperCase();
+  if (position === 'Own' || position === 'Opponent') {
+    const actualTeam = position === 'Own' ? homeTeamName : undefined;
+    return (
+      <span className="text-white/90">
+        {actualTeam || position} {yards}
+      </span>
+    );
   }
 
   return (
-    <span className="text-blue-300">
-      at {teamName} {yardlineNum}
+    <span className="text-white/90">
+      {position} {yards}
     </span>
   );
 }
-
-export default PlayByPlayCommentary;

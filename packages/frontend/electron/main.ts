@@ -10,20 +10,18 @@ import {
   Certificate,
   screen,
 } from 'electron';
-import path from 'path';
-import fs from 'fs';
+import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'url';
-
-// ES module equivalent of __dirname
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 import { spawn, ChildProcess } from 'child_process';
 
-// Environment configuration
-const isDev = process.env.NODE_ENV === 'development';
-const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:3000';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// Window state management
+const isDev = process.env.NODE_ENV === 'development';
+const DEV_SERVER_URL = process.env.DEV_SERVER_URL || 'http://localhost:5173';
+const PORT_FILE = '.endzone-port';
+
 interface WindowState {
   width: number;
   height: number;
@@ -34,17 +32,162 @@ interface WindowState {
 
 let mainWindow: BrowserWindow | null = null;
 let viteServerProcess: ChildProcess | null = null;
+let backendServerProcess: ChildProcess | null = null;
+let serverPort: number | null = null;
 
-// Default window configuration
 const DEFAULT_WINDOW_STATE: WindowState = {
   width: 1280,
   height: 800,
   isMaximized: false,
 };
 
-/**
- * Create the main application window
- */
+function readPortFromFile(): number | null {
+  try {
+    const portFilePath = path.resolve(PORT_FILE);
+    if (fs.existsSync(portFilePath)) {
+      const content = fs.readFileSync(portFilePath, 'utf-8').trim();
+      const port = Number.parseInt(content, 10);
+      return Number.isNaN(port) ? null : port;
+    }
+  } catch {
+    // Ignore errors
+  }
+  return null;
+}
+
+async function waitForServer(url: string, maxAttempts: number = 60, interval: number = 1000): Promise<void> {
+  const http = await import('http');
+  const { URL } = await import('url');
+  const parsedUrl = new URL(url);
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: parsedUrl.hostname,
+            port: parsedUrl.port || 80,
+            path: parsedUrl.pathname,
+            method: 'GET',
+            timeout: 2000,
+          },
+          (res) => {
+            res.resume();
+            resolve();
+          }
+        );
+        req.on('error', (error) => {
+          reject(error);
+        });
+        req.on('timeout', () => {
+          req.destroy();
+          reject(new Error('Request timeout'));
+        });
+        req.end();
+      });
+      console.log(`Server is ready after ${attempt} attempt(s)`);
+      return;
+    } catch {
+      if (attempt < maxAttempts) {
+        console.log(`Waiting for server... (attempt ${attempt}/${maxAttempts})`);
+        await new Promise((resolve) => setTimeout(resolve, interval));
+      }
+    }
+  }
+  throw new Error(`Server not ready after ${maxAttempts} attempts`);
+}
+
+async function getBackendPort(): Promise<number> {
+  const savedPort = readPortFromFile();
+  if (savedPort !== null) {
+    try {
+      await waitForServer(`http://localhost:${savedPort}/api/health`, 5, 500);
+      return savedPort;
+    } catch {
+      // Server on saved port is not running, will find new port
+    }
+  }
+
+  const response = await fetch('http://localhost:3001/api/port', {
+    method: 'GET',
+    signal: AbortSignal.timeout(2000),
+  });
+
+  if (response.ok) {
+    const json = await response.json();
+    const data = json as { success?: boolean; data?: { port?: number } };
+    if (data.success && data.data?.port) {
+      return data.data.port;
+    }
+  }
+
+  return 3001;
+}
+
+async function startBackendServer(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const backendPath = path.join(__dirname, '..', '..', '..', 'backend');
+
+    backendServerProcess = spawn('npm', ['run', 'dev'], {
+      cwd: backendPath,
+      shell: true,
+      env: {
+        ...process.env,
+        NODE_ENV: 'development',
+      },
+    });
+
+    let resolved = false;
+
+    backendServerProcess.stdout?.on('data', (data: Buffer) => {
+      const output = data.toString();
+      console.log('[Backend]', output);
+
+      if (!resolved && output.includes('Server running on')) {
+        const match = output.match(/Server running on http:\/\/localhost:(\d+)/);
+        if (match) {
+          resolved = true;
+          serverPort = Number.parseInt(match[1], 10);
+          setTimeout(() => resolve(serverPort!), 1000);
+        }
+      }
+    });
+
+    backendServerProcess.stderr?.on('data', (data: Buffer) => {
+      console.error('[Backend Error]', data.toString());
+    });
+
+    backendServerProcess.on('error', (error) => {
+      console.error('Failed to start backend server:', error);
+      if (!resolved) {
+        resolved = true;
+        reject(error);
+      }
+    });
+
+    backendServerProcess.on('exit', (code) => {
+      if (code !== 0 && !resolved) {
+        resolved = true;
+        reject(new Error(`Backend server exited with code ${code}`));
+      }
+    });
+
+    setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        resolve(3001);
+      }
+    }, 30000);
+  });
+}
+
+async function stopBackendServer(): Promise<void> {
+  if (backendServerProcess) {
+    backendServerProcess.kill();
+    backendServerProcess = null;
+  }
+}
+
 function createMainWindow(): BrowserWindow {
   const windowState = loadWindowState();
 
@@ -58,7 +201,7 @@ function createMainWindow(): BrowserWindow {
     title: 'Redzone Boss',
     icon: path.join(__dirname, '../public/icon.png'),
     backgroundColor: '#1a0a0a',
-    show: false, // Don't show until ready
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -68,12 +211,10 @@ function createMainWindow(): BrowserWindow {
     },
   });
 
-  // Restore maximized state
   if (windowState.isMaximized) {
     window.maximize();
   }
 
-  // Show window when ready to prevent visual flash
   window.once('ready-to-show', () => {
     window.show();
     if (isDev) {
@@ -81,23 +222,19 @@ function createMainWindow(): BrowserWindow {
     }
   });
 
-  // Save window state on close
   window.on('close', () => {
     saveWindowState(window);
   });
 
-  // Handle window closed
   window.on('closed', () => {
     mainWindow = null;
   });
 
-  // Handle external links
   window.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
   });
 
-  // Prevent navigation to external URLs
   window.webContents.on('will-navigate', (event, url) => {
     const parsedUrl = new URL(url);
     const allowedHosts = ['localhost', '127.0.0.1'];
@@ -111,9 +248,6 @@ function createMainWindow(): BrowserWindow {
   return window;
 }
 
-/**
- * Load window state from storage
- */
 function loadWindowState(): WindowState {
   try {
     const userDataPath = app.getPath('userData');
@@ -122,10 +256,8 @@ function loadWindowState(): WindowState {
     if (fs.existsSync(stateFile)) {
       const state = JSON.parse(fs.readFileSync(stateFile, 'utf-8')) as WindowState;
 
-      // Validate state bounds
       const displays = screen.getAllDisplays();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const isValidBounds = displays.some((display: any) => {
+      const isValidBounds = displays.some((display: { bounds: { x: number; y: number; width: number; height: number } }) => {
         const bounds = display.bounds;
         return (
           state.x !== undefined &&
@@ -148,9 +280,6 @@ function loadWindowState(): WindowState {
   return DEFAULT_WINDOW_STATE;
 }
 
-/**
- * Save window state to storage
- */
 function saveWindowState(window: BrowserWindow): void {
   try {
     const userDataPath = app.getPath('userData');
@@ -173,14 +302,10 @@ function saveWindowState(window: BrowserWindow): void {
   }
 }
 
-/**
- * Create application menu
- */
 function createMenu(): void {
   const isMac = process.platform === 'darwin';
 
   const template: MenuItemConstructorOptions[] = [
-    // App menu (macOS only)
     ...(isMac
       ? [
           {
@@ -199,7 +324,6 @@ function createMenu(): void {
           },
         ]
       : []),
-    // File menu
     {
       label: 'File',
       submenu: [
@@ -228,7 +352,6 @@ function createMenu(): void {
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
     },
-    // Edit menu
     {
       label: 'Edit',
       submenu: [
@@ -247,7 +370,6 @@ function createMenu(): void {
           : [{ role: 'delete' as const }, { type: 'separator' as const }, { role: 'selectAll' as const }]),
       ],
     },
-    // View menu
     {
       label: 'View',
       submenu: [
@@ -262,7 +384,6 @@ function createMenu(): void {
         { role: 'togglefullscreen' },
       ],
     },
-    // Window menu
     {
       label: 'Window',
       submenu: [
@@ -273,7 +394,6 @@ function createMenu(): void {
           : [{ role: 'close' as const }]),
       ],
     },
-    // Help menu
     {
       label: 'Help',
       submenu: [
@@ -297,9 +417,6 @@ function createMenu(): void {
   Menu.setApplicationMenu(menu);
 }
 
-/**
- * Start the Vite development server
- */
 async function startViteDevServer(): Promise<void> {
   return new Promise((resolve, reject) => {
     const frontendPath = path.join(__dirname, '..');
@@ -310,6 +427,7 @@ async function startViteDevServer(): Promise<void> {
       shell: true,
       env: {
         ...process.env,
+        NODE_ENV: 'development',
       },
     });
 
@@ -317,10 +435,8 @@ async function startViteDevServer(): Promise<void> {
       const output = data.toString();
       console.log('[Vite]', output);
 
-      // Check if server is ready (Vite shows these messages when started)
-      if (!resolved && (output.includes('ready in') || output.includes('Local:') || output.includes('localhost:3000'))) {
+      if (!resolved && (output.includes('ready in') || output.includes('Local:') || output.includes('localhost:5173'))) {
         resolved = true;
-        // Give a small buffer for the server to fully initialize
         setTimeout(() => resolve(), 500);
       }
     });
@@ -344,7 +460,6 @@ async function startViteDevServer(): Promise<void> {
       viteServerProcess = null;
     });
 
-    // Timeout after 60 seconds
     setTimeout(() => {
       if (!resolved) {
         resolved = true;
@@ -354,9 +469,6 @@ async function startViteDevServer(): Promise<void> {
   });
 }
 
-/**
- * Stop the Vite development server
- */
 function stopViteDevServer(): void {
   if (viteServerProcess) {
     viteServerProcess.kill();
@@ -364,9 +476,21 @@ function stopViteDevServer(): void {
   }
 }
 
-/**
- * Wait for the dev server to be ready by polling the URL
- */
+async function loadAppUrl(window: BrowserWindow): Promise<void> {
+  if (isDev) {
+    await waitForDevServer(DEV_SERVER_URL);
+    await window.loadURL(DEV_SERVER_URL);
+  } else {
+    const indexPath = path.join(__dirname, '../dist/index.html');
+
+    if (fs.existsSync(indexPath)) {
+      await window.loadFile(indexPath);
+    } else {
+      throw new Error('No production build found. Run "npm run build" first.');
+    }
+  }
+}
+
 async function waitForDevServer(url: string, maxAttempts: number = 60, interval: number = 1000): Promise<void> {
   const http = await import('http');
   const { URL } = await import('url');
@@ -384,8 +508,7 @@ async function waitForDevServer(url: string, maxAttempts: number = 60, interval:
             timeout: 2000,
           },
           (res) => {
-            // Any response (even 404) means server is up
-            res.resume(); // Consume response data to free up memory
+            res.resume();
             resolve();
           }
         );
@@ -410,51 +533,23 @@ async function waitForDevServer(url: string, maxAttempts: number = 60, interval:
   throw new Error(`Dev server not ready after ${maxAttempts} attempts`);
 }
 
-/**
- * Load the application URL
- */
-async function loadAppUrl(window: BrowserWindow): Promise<void> {
-  if (isDev) {
-    // Wait for the dev server to be ready before loading
-    await waitForDevServer(DEV_SERVER_URL);
-    await window.loadURL(DEV_SERVER_URL);
-  } else {
-    // In production, load the built static files
-    const indexPath = path.join(__dirname, '../dist/index.html');
-
-    if (fs.existsSync(indexPath)) {
-      await window.loadFile(indexPath);
-    } else {
-      throw new Error('No production build found. Run "npm run build" first.');
-    }
-  }
-}
-
-/**
- * Setup IPC handlers
- */
 function setupIpcHandlers(): void {
-  // Get app version
   ipcMain.handle('app:version', () => {
     return app.getVersion();
   });
 
-  // Get app name
   ipcMain.handle('app:name', () => {
     return app.getName();
   });
 
-  // Get platform
   ipcMain.handle('app:platform', () => {
     return process.platform;
   });
 
-  // Minimize window
   ipcMain.handle('window:minimize', () => {
     mainWindow?.minimize();
   });
 
-  // Maximize window
   ipcMain.handle('window:maximize', () => {
     if (mainWindow?.isMaximized()) {
       mainWindow.unmaximize();
@@ -463,36 +558,37 @@ function setupIpcHandlers(): void {
     }
   });
 
-  // Close window
   ipcMain.handle('window:close', () => {
     mainWindow?.close();
   });
 
-  // Check if window is maximized
   ipcMain.handle('window:isMaximized', () => {
     return mainWindow?.isMaximized() ?? false;
   });
 
-  // Toggle fullscreen
   ipcMain.handle('window:toggleFullscreen', () => {
     mainWindow?.setFullScreen(!mainWindow.isFullScreen());
   });
+
+  ipcMain.handle('backend:port', async () => {
+    if (serverPort) {
+      return serverPort;
+    }
+    try {
+      serverPort = await getBackendPort();
+      return serverPort;
+    } catch {
+      return 3001;
+    }
+  });
 }
 
-/**
- * Initialize the application
- */
 async function initializeApp(): Promise<void> {
-  // Set app name
   app.name = 'Redzone Boss';
 
-  // Setup IPC handlers
   setupIpcHandlers();
-
-  // Create menu
   createMenu();
 
-  // Initialize database (only in production)
   if (!isDev) {
     try {
       console.log('[Electron] Initializing database...');
@@ -507,22 +603,22 @@ async function initializeApp(): Promise<void> {
     }
   }
 
-  // Create main window
   mainWindow = createMainWindow();
 
-  // Start Vite dev server in development
   if (isDev) {
     try {
+      console.log('Starting backend server...');
+      serverPort = await startBackendServer();
+      console.log(`Backend server started on port ${serverPort}`);
+
       console.log('Starting Vite development server...');
       await startViteDevServer();
       console.log('Vite server started successfully');
     } catch (error) {
-      console.error('Failed to start Vite server:', error);
-      // Try to load anyway in case server is already running
+      console.error('Failed to start servers:', error);
     }
   }
 
-  // Load the app
   try {
     await loadAppUrl(mainWindow);
   } catch (error) {
@@ -531,7 +627,6 @@ async function initializeApp(): Promise<void> {
   }
 }
 
-// App lifecycle events
 app.whenReady().then(initializeApp).catch((error) => {
   console.error('Failed to initialize app:', error);
   app.quit();
@@ -539,6 +634,7 @@ app.whenReady().then(initializeApp).catch((error) => {
 
 app.on('window-all-closed', () => {
   stopViteDevServer();
+  stopBackendServer();
   if (process.platform !== 'darwin') {
     app.quit();
   }
@@ -554,14 +650,9 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   stopViteDevServer();
+  stopBackendServer();
 });
 
-// Note: Remote module events (remote-require, remote-get-builtin, etc.)
-// are not needed in Electron 28+ as the remote module has been removed
-// from core Electron. The app already uses contextIsolation and sandbox
-// for security.
-
-// Handle certificate errors in development
 if (isDev) {
   app.on(
     'certificate-error',

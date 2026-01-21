@@ -998,7 +998,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/accelerate-background-simulation`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ simulationSpeed: 'fast' }),
+            body: JSON.stringify({ simulationSpeed: 'very_fast' }),
           })
             .then(res => res.json())
             .then(data => {

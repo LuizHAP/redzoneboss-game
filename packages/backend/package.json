@@ -5,9 +5,15 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./db/electron-db-init": "./dist/db/electron-db-init.js"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc --project tsconfig.build.json",
+    "_dev": "tsx watch src/index.ts",
+    "build": "tsc --project tsconfig.build.json && npm run postbuild",
+    "postbuild": "node scripts/copy-dist.js",
     "start": "node dist/index.js",
     "lint": "eslint src --ext .ts",
     "typecheck": "tsc --noEmit",

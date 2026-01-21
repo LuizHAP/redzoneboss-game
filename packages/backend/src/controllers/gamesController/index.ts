@@ -163,6 +163,7 @@ export async function getGamePlays(
       result: plays.result,
       yardsGained: plays.yardsGained,
       playerId: plays.playerId,
+      secondaryPlayerId: plays.secondaryPlayerId,
       description: plays.description,
       teamId: plays.teamId,
       isScoring: plays.isScoring,

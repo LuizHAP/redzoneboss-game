@@ -1,17 +1,48 @@
 export const APP_NAME = 'Redzone Boss';
 export const APP_VERSION = '1.0.0';
 
-// API URL - works in both Vite (browser) and Node environments
-// Note: In Vite environments, VITE_API_URL is replaced at build time
-// In Node environments, use process.env.API_URL
-const getApiUrl = (): string => {
-  // Check for Node environment variable first
-  if (typeof process !== 'undefined' && process.env?.API_URL) {
-    return process.env.API_URL;
+const DEFAULT_API_PORT = 3001;
+
+let cachedApiUrl: string | null = null;
+
+export function getApiUrl(): string {
+  if (cachedApiUrl) {
+    return cachedApiUrl;
   }
-  // Default fallback - Vite will replace this via define in vite.config.ts if needed
-  return 'http://localhost:3001/api';
-};
+
+  const processEnv = typeof process !== 'undefined' ? (process as { env?: Record<string, string> }).env : undefined;
+  if (processEnv?.API_URL) {
+    cachedApiUrl = processEnv.API_URL;
+    return cachedApiUrl;
+  }
+
+  const viteEnv = (import.meta as { env?: Record<string, string> }).env;
+  if (viteEnv?.VITE_API_URL) {
+    cachedApiUrl = viteEnv.VITE_API_URL;
+    return cachedApiUrl;
+  }
+
+  if (typeof require !== 'undefined') {
+    try {
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const portFilePath = path.resolve('.endzone-port');
+      if (fs.existsSync(portFilePath)) {
+        const content = fs.readFileSync(portFilePath, 'utf-8').trim();
+        const port = Number.parseInt(content, 10);
+        if (!Number.isNaN(port)) {
+          cachedApiUrl = `http://localhost:${port}/api`;
+          return cachedApiUrl;
+        }
+      }
+    } catch {
+      // Ignore errors
+    }
+  }
+
+  cachedApiUrl = `http://localhost:${DEFAULT_API_PORT}/api`;
+  return cachedApiUrl;
+}
 
 export const API_BASE_URL = getApiUrl();
 
@@ -29,15 +60,13 @@ export const ROSTER_LIMITS = {
   INJURED_RESERVE: 999,
 } as const;
 
-// NFL Salary Cap (2024 season, in dollars)
 export const SALARY_CAP = {
-  TEAM_CAP: 255400000, // $255.4 million
-  MINIMUM_SPEND: 214650000, // 89% of cap floor
-  ROOKIE_MINIMUM: 795000, // Minimum rookie salary
-  VETERAN_MINIMUM: 1125000, // Minimum veteran salary
+  TEAM_CAP: 255400000,
+  MINIMUM_SPEND: 214650000,
+  ROOKIE_MINIMUM: 795000,
+  VETERAN_MINIMUM: 1125000,
 } as const;
 
-// Player status options
 export const PLAYER_STATUS = {
   ACTIVE: 'active',
   INACTIVE: 'inactive',
