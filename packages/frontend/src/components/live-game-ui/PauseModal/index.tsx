@@ -30,6 +30,7 @@ interface PauseModalProps {
   currentTeam: TeamInfo | null;
   gameState: SimulationGameState | null;
   onDecision: (optionId: string) => void;
+  stadium?: { id: string; name: string; city: string } | null;
 }
 
 type TabType = 'play-by-play' | 'stats' | 'decisions';
@@ -49,6 +50,7 @@ export function PauseModal({
   currentTeam,
   gameState,
   onDecision,
+  stadium,
 }: PauseModalProps) {
   const [activeTab, setActiveTab] = React.useState<TabType>('play-by-play');
 
@@ -97,6 +99,11 @@ export function PauseModal({
                   ? 'Make a decision to continue'
                   : 'Press ESC to resume game'}
               </p>
+              {stadium && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {stadium.name} • {stadium.city}
+                </p>
+              )}
             </div>
           </div>
           <Button

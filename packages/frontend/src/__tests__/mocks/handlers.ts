@@ -122,7 +122,7 @@ export const handlers = [
       success: true,
       data: {
         status: 'healthy',
-        app: 'Endzone Simulator',
+        app: 'Redzone Boss',
         version: '1.0.0',
         uptime: 12345,
         timestamp: new Date().toISOString(),

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   Loader2,
@@ -54,27 +54,27 @@ function RosterPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
 
-  const [roster, setRoster] = React.useState<RosterData | null>(null);
-  const [rosterCounts, setRosterCounts] = React.useState<RosterCounts | null>(null);
-  const [isLoadingData, setIsLoadingData] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [roster, setRoster] = useState<RosterData | null>(null);
+  const [rosterCounts, setRosterCounts] = useState<RosterCounts | null>(null);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // UI State
-  const [selectedPlayer, setSelectedPlayer] = React.useState<Player | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
-  const [statusTab, setStatusTab] = React.useState<PlayerStatus>('all');
-  const [viewMode, setViewMode] = React.useState<ViewMode>('grid');
-  const [filters, setFilters] = React.useState<RosterFiltersState>(defaultFilters);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [statusTab, setStatusTab] = useState<PlayerStatus>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [filters, setFilters] = useState<RosterFiltersState>(defaultFilters);
 
   // Redirect to franchise selection if no franchise selected
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
       navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
   // Fetch roster data
-  const fetchRosterData = React.useCallback(async () => {
+  const fetchRosterData = useCallback(async () => {
     if (!selectedFranchise) return;
 
     setIsLoadingData(true);

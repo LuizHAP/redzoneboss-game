@@ -46,6 +46,11 @@ export interface TeamInfo {
   primaryColor: string;
   secondaryColor: string;
   logoUrl?: string;
+  standings?: {
+    wins: number;
+    losses: number;
+    ties: number;
+  };
 }
 
 /**
@@ -772,7 +777,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           rushingYards: 0,
           passingAttempts: 0,
           passingCompletions: 0,
+          passingTouchdowns: 0,
           rushingAttempts: 0,
+          rushingTouchdowns: 0,
+          receivingTouchdowns: 0,
           firstDowns: 0,
           thirdDownAttempts: 0,
           thirdDownConversions: 0,
@@ -1242,6 +1250,8 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       if (newHomeStats && newAwayStats) {
         const offenseStats = isPossessionHome ? newHomeStats : newAwayStats;
         const isPass = outcome.playType === 'pass';
+        const isRun = outcome.playType === 'run';
+        const isTD = outcome.result === 'touchdown';
 
         const updatedOffenseStats = {
           ...offenseStats,
@@ -1251,7 +1261,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           rushingYards: !isPass ? offenseStats.rushingYards + outcome.yardsGained : offenseStats.rushingYards,
           passingAttempts: isPass ? offenseStats.passingAttempts + 1 : offenseStats.passingAttempts,
           passingCompletions: isPass && outcome.result === 'complete' ? offenseStats.passingCompletions + 1 : offenseStats.passingCompletions,
+          passingTouchdowns: isPass && isTD ? offenseStats.passingTouchdowns + 1 : offenseStats.passingTouchdowns,
           rushingAttempts: !isPass ? offenseStats.rushingAttempts + 1 : offenseStats.rushingAttempts,
+          rushingTouchdowns: isRun && isTD ? offenseStats.rushingTouchdowns + 1 : offenseStats.rushingTouchdowns,
+          receivingTouchdowns: isPass && isTD ? offenseStats.receivingTouchdowns + 1 : offenseStats.receivingTouchdowns,
           firstDowns: outcome.isFirstDown ? offenseStats.firstDowns + 1 : offenseStats.firstDowns,
         };
 

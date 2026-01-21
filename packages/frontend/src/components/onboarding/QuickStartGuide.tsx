@@ -145,7 +145,7 @@ export const QuickStartGuide: React.FC<QuickStartGuideProps> = ({
                 Getting Started
               </CardTitle>
               <CardDescription>
-                Welcome to Endzone Simulator! Learn the basics of managing your franchise.
+                Welcome to Redzone Boss! Learn the basics of managing your franchise.
               </CardDescription>
             </CardHeader>
             <CardContent>

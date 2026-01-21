@@ -327,6 +327,70 @@ export class StandingsController {
   };
 
   /**
+   * Get team record (wins, losses, ties)
+   * @route GET /api/standings/team/:teamId/record
+   */
+  static getTeamRecord = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { teamId } = req.params;
+      const { seasonId } = req.query;
+
+      let targetSeasonId = seasonId as string | undefined;
+
+      if (!targetSeasonId) {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+
+        if (currentSeason.length > 0) {
+          targetSeasonId = currentSeason[0].id;
+        }
+      }
+
+      const recordQuery = db
+        .select({
+          wins: teamStats.wins,
+          losses: teamStats.losses,
+          ties: teamStats.ties,
+          seasonId: teamStats.seasonId,
+        })
+        .from(teamStats)
+        .where(
+          and(
+            eq(teamStats.teamId, teamId),
+            targetSeasonId ? eq(teamStats.seasonId, targetSeasonId) : sql`1=1`
+          )
+        )
+        .limit(1);
+
+      const record = await recordQuery;
+
+      res.json({
+        success: true,
+        data: {
+          teamId,
+          record: record[0] || { wins: 0, losses: 0, ties: 0, seasonId: targetSeasonId },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Get player performance stats
    * @route GET /api/standings/players/stats
    */

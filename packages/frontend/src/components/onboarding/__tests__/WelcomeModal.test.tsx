@@ -26,14 +26,14 @@ describe('WelcomeModal Component', () => {
     it('should render modal when isOpen is true', () => {
       render(<WelcomeModal {...defaultProps} />);
 
-      expect(screen.getByText('Welcome to Endzone Simulator!')).toBeInTheDocument();
+      expect(screen.getByText('Welcome to Redzone Boss!')).toBeInTheDocument();
       expect(screen.getByText(/Would you like a quick guided tour/)).toBeInTheDocument();
     });
 
     it('should not render modal content when isOpen is false', () => {
       render(<WelcomeModal {...defaultProps} isOpen={false} />);
 
-      expect(screen.queryByText('Welcome to Endzone Simulator!')).not.toBeInTheDocument();
+      expect(screen.queryByText('Welcome to Redzone Boss!')).not.toBeInTheDocument();
     });
 
     it('should render welcome icon', () => {
@@ -200,7 +200,7 @@ describe('WelcomeModal Component', () => {
       render(<WelcomeModal {...defaultProps} />);
 
       // DialogTitle should be properly connected to dialog
-      const title = screen.getByText('Welcome to Endzone Simulator!');
+      const title = screen.getByText('Welcome to Redzone Boss!');
       expect(title).toBeInTheDocument();
     });
 

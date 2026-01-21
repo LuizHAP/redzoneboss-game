@@ -88,14 +88,14 @@ export function PlayerStatsPanel({
                 homeValues={[
                   `${homeTeamStats?.passingCompletions ?? 0}/${homeTeamStats?.passingAttempts ?? 0}`,
                   homeTeamStats?.passingYards ?? 0,
-                  '-',
-                  '-',
+                  homeTeamStats?.passingTouchdowns ?? 0,
+                  0,
                 ]}
                 awayValues={[
                   `${awayTeamStats?.passingCompletions ?? 0}/${awayTeamStats?.passingAttempts ?? 0}`,
                   awayTeamStats?.passingYards ?? 0,
-                  '-',
-                  '-',
+                  awayTeamStats?.passingTouchdowns ?? 0,
+                  0,
                 ]}
               />
             </TabsContent>
@@ -114,7 +114,7 @@ export function PlayerStatsPanel({
                   homeTeamStats?.rushingAttempts
                     ? (homeTeamStats.rushingYards / homeTeamStats.rushingAttempts).toFixed(1)
                     : '0.0',
-                  '-',
+                  homeTeamStats?.rushingTouchdowns ?? 0,
                 ]}
                 awayValues={[
                   awayTeamStats?.rushingAttempts ?? 0,
@@ -122,7 +122,7 @@ export function PlayerStatsPanel({
                   awayTeamStats?.rushingAttempts
                     ? (awayTeamStats.rushingYards / awayTeamStats.rushingAttempts).toFixed(1)
                     : '0.0',
-                  '-',
+                  awayTeamStats?.rushingTouchdowns ?? 0,
                 ]}
               />
             </TabsContent>
@@ -184,6 +184,11 @@ function TeamStatsComparison({
       label: 'Rushing Yards',
       home: homeStats?.rushingYards ?? 0,
       away: awayStats?.rushingYards ?? 0,
+    },
+    {
+      label: 'Total TDs',
+      home: (homeStats?.passingTouchdowns ?? 0) + (homeStats?.rushingTouchdowns ?? 0),
+      away: (awayStats?.passingTouchdowns ?? 0) + (awayStats?.rushingTouchdowns ?? 0),
     },
     {
       label: 'First Downs',

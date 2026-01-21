@@ -75,16 +75,20 @@ export class PlayerStatsTrackerService {
         ...updates,
       });
     } else {
-      const updateData: any = { updatedAt: new Date().toISOString() };
+      const setClause: Record<string, number | string | ReturnType<typeof sql>> = {
+        updatedAt: new Date().toISOString(),
+      };
 
       for (const [statType, value] of Object.entries(updates)) {
-        const currentValue = existing[0][statType as keyof typeof existing[0]] as number || 0;
-        updateData[statType] = currentValue + value;
+        const column = playerStats[statType as keyof typeof playerStats];
+        if (column) {
+          setClause[statType] = sql`${column} + ${value}`;
+        }
       }
 
       await db
         .update(playerStats)
-        .set(updateData)
+        .set(setClause)
         .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)));
     }
   }
@@ -122,7 +126,7 @@ export class PlayerStatsTrackerService {
   /**
    * Get top stat leaders for a season
    */
-  async getTopStatLeaders(seasonId: string, limit: number = 10): Promise<TopStatLeaders> {
+  async getTopStatLeaders(seasonId: string, limit = 10): Promise<TopStatLeaders> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 

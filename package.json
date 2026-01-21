@@ -1,7 +1,7 @@
 {
-  "name": "endzone-simulator",
+  "name": "redzone-boss",
   "version": "1.0.0",
-  "description": "A comprehensive football manager simulation game for NFL fans",
+  "description": "A comprehensive American Football management simulation game - Redzone Boss",
   "private": true,
   "workspaces": [
     "packages/*"
@@ -61,14 +61,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/endzone-simulator/endzone-simulator.git"
+    "url": "git+https://github.com/redzone-boss/redzone-boss.git"
   },
   "keywords": [
     "football",
     "nfl",
+    "american-football",
     "simulation",
     "manager",
     "game",
+    "redzone",
     "electron",
     "vite",
     "tanstack-router",

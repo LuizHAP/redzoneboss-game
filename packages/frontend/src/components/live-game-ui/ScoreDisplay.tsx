@@ -225,6 +225,15 @@ function TeamScoreCard({
       <div className="text-[10px] sm:text-xs text-muted-foreground text-center mb-2">
         {team?.name ?? 'Team'}
       </div>
+      {team?.standings && (
+        <div className="text-[10px] text-muted-foreground text-center mb-2">
+          <span className="font-medium text-white">{team.standings.wins}</span>-
+          <span className="font-medium text-white">{team.standings.losses}</span>
+          {team.standings.ties > 0 && (
+            <span className="font-medium text-white">-{team.standings.ties}</span>
+          )}
+        </div>
+      )}
 
       {/* Score */}
       <div

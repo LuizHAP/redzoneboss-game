@@ -431,7 +431,10 @@ export interface TeamSimulationStats {
   rushingYards: number;
   passingAttempts: number;
   passingCompletions: number;
+  passingTouchdowns: number;
   rushingAttempts: number;
+  rushingTouchdowns: number;
+  receivingTouchdowns: number;
   firstDowns: number;
   thirdDownAttempts: number;
   thirdDownConversions: number;

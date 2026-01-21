@@ -109,7 +109,7 @@ function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl text-primary">Welcome Back</CardTitle>
           <CardDescription>
-            Sign in to your Endzone Simulator account
+            Sign in to your Redzone Boss account
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>

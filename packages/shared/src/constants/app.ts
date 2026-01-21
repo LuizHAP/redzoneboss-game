@@ -1,4 +1,4 @@
-export const APP_NAME = 'Endzone Simulator';
+export const APP_NAME = 'Redzone Boss';
 export const APP_VERSION = '1.0.0';
 
 // API URL - works in both Vite (browser) and Node environments

@@ -10,7 +10,7 @@ import { createMockContext } from '../../tests/helpers';
 
 // Mock the shared package
 vi.mock('@endzone/shared/constants/app', () => ({
-  APP_NAME: 'Endzone Simulator',
+  APP_NAME: 'Redzone Boss',
   APP_VERSION: '1.0.0',
 }));
 
@@ -39,7 +39,7 @@ describe('healthController', () => {
 
       expect(response.success).toBe(true);
       expect(response.data.status).toBe('healthy');
-      expect(response.data.app).toBe('Endzone Simulator');
+      expect(response.data.app).toBe('Redzone Boss');
       expect(response.data.version).toBe('1.0.0');
       expect(typeof response.data.uptime).toBe('number');
       expect(response.data.timestamp).toBeDefined();

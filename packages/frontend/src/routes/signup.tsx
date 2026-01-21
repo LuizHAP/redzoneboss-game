@@ -100,7 +100,7 @@ function SignupPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl text-primary">Create Account</CardTitle>
           <CardDescription>
-            Join Endzone Simulator and start your franchise
+            Join Redzone Boss and start your franchise
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>

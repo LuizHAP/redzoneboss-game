@@ -1,4 +1,4 @@
-import * as React from 'react';
+import React, { useState, useEffect } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, LogOut, Wrench } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
@@ -75,24 +75,24 @@ function DashboardPage() {
   const navigate = useNavigate();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
 
-  const [roster, setRoster] = React.useState<Player[]>([]);
-  const [stadium, setStadium] = React.useState<Stadium | null>(null);
-  const [season, setSeason] = React.useState<Season | null>(null);
-  const [teamStats, setTeamStats] = React.useState<TeamStats | null>(null);
-  const [nextGame, setNextGame] = React.useState<Game | null>(null);
-  const [opponent, setOpponent] = React.useState<OpponentInfo | null>(null);
-  const [isHome, setIsHome] = React.useState<boolean>(false);
-  const [isLoadingData, setIsLoadingData] = React.useState(true);
+  const [roster, setRoster] = useState<Player[]>([]);
+  const [stadium, setStadium] = useState<Stadium | null>(null);
+  const [season, setSeason] = useState<Season | null>(null);
+  const [teamStats, setTeamStats] = useState<TeamStats | null>(null);
+  const [nextGame, setNextGame] = useState<Game | null>(null);
+  const [opponent, setOpponent] = useState<OpponentInfo | null>(null);
+  const [isHome, setIsHome] = useState<boolean>(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
 
   // Redirect to franchise selection if no franchise selected
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
       navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
   // Tutorial disabled - never show welcome modal
-  React.useEffect(() => {
+  useEffect(() => {
     // Ensure tutorial is marked as completed in localStorage
     localStorage.setItem('onboarding_completed', 'true');
   }, []);

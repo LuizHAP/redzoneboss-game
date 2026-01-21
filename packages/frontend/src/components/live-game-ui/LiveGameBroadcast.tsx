@@ -285,51 +285,32 @@ function LiveGameBroadcastInner({
     }
   }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame]);
 
-  // Track if pause was intentional (modal was shown)
-  const wasPausedIntentionally = React.useRef(false);
-
-  // Auto-resume game when pause modal is closed
-  React.useEffect(() => {
-    if (showPauseModal) {
-      // Modal opened - mark that pause was intentional
-      wasPausedIntentionally.current = isPaused && isPlaying;
-    } else if (wasPausedIntentionally.current && isPaused && isPlaying) {
-      // Modal closed and we were intentionally paused - resume
-      console.log('[LiveGame] Pause modal closed - resuming game');
-      wasPausedIntentionally.current = false;
-      resumeGame();
-    }
-  }, [showPauseModal, isPaused, isPlaying, resumeGame]);
-
   // Keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // ESC key - Toggle pause modal or resume game
+      // ESC key - Toggle pause modal
       if (e.key === 'Escape') {
         e.preventDefault();
 
         if (showPauseModal) {
-          // Close modal
+          // Close modal but keep game paused
+          console.log('[LiveGame] ESC pressed - closing modal, game stays paused');
           setShowPauseModal(false);
           setPendingPauseModal(false);
         } else if (isPaused) {
-          // Game is paused - resume automatically without showing modal
-          console.log('[LiveGame] ESC pressed while paused - resuming game');
-          resumeGame();
-        } else {
-          // Request to open modal
+          // Game is paused but modal is not open - show modal
           setPendingPauseModal(true);
-
-          // Pause the game if it's playing
-          if (isPlaying && !isPaused) {
-            pauseGame();
-          }
+        } else if (isPlaying) {
+          // Game is playing - pause and show modal
+          pauseGame();
+          setPendingPauseModal(true);
         }
+
         return;
       }
 
-      // Don't handle other keys if modal is open
-      if (showPauseModal) return;
+      // Don't handle other keys if modal is open (unless it's for tactical decisions)
+      if (showPauseModal && !isAwaitingDecision) return;
 
       // Quick select for tactical prompts
       if (isAwaitingDecision && tacticalPrompt) {
@@ -616,6 +597,7 @@ function LiveGameBroadcastInner({
           submitDecision(optionId);
           setShowPauseModal(false);
         }}
+        stadium={stadium}
       />
 
       {/* Tactical decisions now appear in Pause Modal (ESC key) */}

@@ -55,9 +55,9 @@ function createMainWindow(): BrowserWindow {
     y: windowState.y,
     minWidth: 800,
     minHeight: 600,
-    title: 'Endzone Simulator',
+    title: 'Redzone Boss',
     icon: path.join(__dirname, '../public/icon.png'),
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#1a0a0a',
     show: false, // Don't show until ready
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -280,13 +280,13 @@ function createMenu(): void {
         {
           label: 'Learn More',
           click: async () => {
-            await shell.openExternal('https://github.com/endzone-simulator/endzone-simulator');
+            await shell.openExternal('https://github.com/redzone-boss/redzone-boss');
           },
         },
         {
           label: 'Report Issue',
           click: async () => {
-            await shell.openExternal('https://github.com/endzone-simulator/endzone-simulator/issues');
+            await shell.openExternal('https://github.com/redzone-boss/redzone-boss/issues');
           },
         },
       ],
@@ -484,7 +484,7 @@ function setupIpcHandlers(): void {
  */
 async function initializeApp(): Promise<void> {
   // Set app name
-  app.name = 'Endzone Simulator';
+  app.name = 'Redzone Boss';
 
   // Setup IPC handlers
   setupIpcHandlers();

@@ -86,7 +86,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <Rocket className="h-6 w-6 text-primary" />
           </div>
           <DialogTitle className="text-2xl font-bold">
-            Welcome to Endzone Simulator!
+            Welcome to Redzone Boss!
           </DialogTitle>
           <DialogDescription className="text-base leading-relaxed pt-2">
             Would you like a quick guided tour? We'll walk you through the basics

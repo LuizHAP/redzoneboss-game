@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState, useEffect } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Loader2, Home, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
@@ -124,30 +124,30 @@ interface HeadToHeadGame {
 }
 
 function StandingsPage() {
-  const [activeTab, setActiveTab] = React.useState('standings');
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [activeTab, setActiveTab] = useState('standings');
+  const [isLoading, setIsLoading] = useState(true);
 
   // Standings data
-  const [standings, setStandings] = React.useState<Record<string, Record<string, TeamStanding[]>>>({});
-  const [rankings, setRankings] = React.useState<RankedTeam[]>([]);
-  const [conferenceFilter, setConferenceFilter] = React.useState<'AFC' | 'NFC' | null>(null);
+  const [standings, setStandings] = useState<Record<string, Record<string, TeamStanding[]>>>({});
+  const [rankings, setRankings] = useState<RankedTeam[]>([]);
+  const [conferenceFilter, setConferenceFilter] = useState<'AFC' | 'NFC' | null>(null);
 
   // Player stats
-  const [players, setPlayers] = React.useState<PlayerStats[]>([]);
-  const [isLoadingPlayers, setIsLoadingPlayers] = React.useState(false);
+  const [players, setPlayers] = useState<PlayerStats[]>([]);
+  const [isLoadingPlayers, setIsLoadingPlayers] = useState(false);
 
   // Game records
-  const [games, setGames] = React.useState<Game[]>([]);
-  const [isLoadingGames, setIsLoadingGames] = React.useState(false);
-  const [gameStatusFilter, setGameStatusFilter] = React.useState('completed');
-  const [gameWeekFilter, setGameWeekFilter] = React.useState<number | null>(null);
-  const [gamePagination, setGamePagination] = React.useState({ limit: 10, offset: 0 });
-  const [, setCurrentWeek] = React.useState<number | null>(null);
+  const [games, setGames] = useState<Game[]>([]);
+  const [isLoadingGames, setIsLoadingGames] = useState(false);
+  const [gameStatusFilter, setGameStatusFilter] = useState('completed');
+  const [gameWeekFilter, setGameWeekFilter] = useState<number | null>(null);
+  const [gamePagination, setGamePagination] = useState({ limit: 10, offset: 0 });
+  const [, setCurrentWeek] = useState<number | null>(null);
 
   // Team comparison
-  const [selectedTeam1, setSelectedTeam1] = React.useState<string | null>(null);
-  const [selectedTeam2, setSelectedTeam2] = React.useState<string | null>(null);
-  const [comparisonData, setComparisonData] = React.useState<{
+  const [selectedTeam1, setSelectedTeam1] = useState<string | null>(null);
+  const [selectedTeam2, setSelectedTeam2] = useState<string | null>(null);
+  const [comparisonData, setComparisonData] = useState<{
     team1: (TeamInfo & { stats: TeamStats | null }) | null;
     team2: (TeamInfo & { stats: TeamStats | null }) | null;
     headToHead: {
@@ -157,22 +157,22 @@ function StandingsPage() {
       games: HeadToHeadGame[];
     } | null;
   } | null>(null);
-  const [isLoadingComparison, setIsLoadingComparison] = React.useState(false);
+  const [isLoadingComparison, setIsLoadingComparison] = useState(false);
 
   // Selected team for detailed stats
-  const [selectedTeamId, setSelectedTeamId] = React.useState<string | null>(null);
-  const [teamDetails, setTeamDetails] = React.useState<{
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [teamDetails, setTeamDetails] = useState<{
     team: TeamInfo | null;
     seasonStats: any[] | null;
     aggregateStats: any | null;
   } | null>(null);
-  const [isLoadingTeamDetails, setIsLoadingTeamDetails] = React.useState(false);
+  const [isLoadingTeamDetails, setIsLoadingTeamDetails] = useState(false);
 
   // All teams list for comparison selector
-  const [allTeams, setAllTeams] = React.useState<TeamInfo[]>([]);
+  const [allTeams, setAllTeams] = useState<TeamInfo[]>([]);
 
   // Fetch initial standings and rankings
-  React.useEffect(() => {
+  useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
@@ -235,7 +235,7 @@ function StandingsPage() {
   }, []);
 
   // Fetch player stats when tab changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (activeTab === 'players' && players.length === 0) {
       const fetchPlayers = async () => {
         setIsLoadingPlayers(true);
@@ -258,7 +258,7 @@ function StandingsPage() {
   }, [activeTab, players.length]);
 
   // Fetch games when tab changes or filters change
-  React.useEffect(() => {
+  useEffect(() => {
     if (activeTab === 'games') {
       const fetchGames = async () => {
         setIsLoadingGames(true);
@@ -291,7 +291,7 @@ function StandingsPage() {
   }, [activeTab, gameStatusFilter, gameWeekFilter, gamePagination]);
 
   // Fetch team details when a team is selected
-  React.useEffect(() => {
+  useEffect(() => {
     if (selectedTeamId) {
       const fetchTeamDetails = async () => {
         setIsLoadingTeamDetails(true);
@@ -314,7 +314,7 @@ function StandingsPage() {
   }, [selectedTeamId]);
 
   // Fetch comparison data when two teams are selected
-  React.useEffect(() => {
+  useEffect(() => {
     if (selectedTeam1 && selectedTeam2 && activeTab === 'compare') {
       const fetchComparison = async () => {
         setIsLoadingComparison(true);

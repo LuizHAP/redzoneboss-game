@@ -170,9 +170,7 @@ export function CoinTossModal({
   const phaseMessages: Record<ExtendedPhase, string> = {
     choose_call: 'Call the coin toss',
     flipping: 'The coin is in the air...',
-    toss_result: userWonToss
-      ? `${userTeam.city} ${userTeam.name} wins the toss!`
-      : `${opponentTeam.city} ${opponentTeam.name} wins the toss!`,
+    toss_result: '',
     choose_decision: 'Choose your decision',
     final: '',
   };

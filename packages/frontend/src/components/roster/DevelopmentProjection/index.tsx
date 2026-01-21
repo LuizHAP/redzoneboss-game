@@ -59,7 +59,7 @@ export function DevelopmentProjection({
             <div className="text-center">
               <div className="text-xs text-muted-foreground">Potential</div>
               <div className="text-xl font-bold text-primary">
-                {potential.potential}
+                {potential.potential.potentialCeiling}
               </div>
             </div>
             <div className="text-center">

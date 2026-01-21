@@ -45,7 +45,12 @@ export interface DevelopmentPrediction {
 
 export interface PlayerPotential {
   currentOVR: number;
-  potential: number;
+  potential: {
+    potentialCeiling: number;
+    potentialGrade: string;
+    yearsToPeak: number;
+    developmentRisk: string;
+  };
   roomToGrow: number;
 }
 

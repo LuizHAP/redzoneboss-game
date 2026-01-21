@@ -91,7 +91,7 @@ function GamePage() {
             if (homeTeamRes.ok) {
               const homeData = await homeTeamRes.json();
               if (homeData.success) {
-                const homeTeamInfo = {
+                const homeTeamInfo: TeamInfo = {
                   id: homeData.data.id,
                   name: homeData.data.name,
                   city: homeData.data.city,
@@ -100,6 +100,15 @@ function GamePage() {
                   secondaryColor: homeData.data.secondaryColor,
                   logoUrl: homeData.data.logoUrl,
                 };
+
+                const homeRecordRes = await fetch(`${apiUrl}/standings/team/${homeData.data.id}/record`);
+                if (homeRecordRes.ok) {
+                  const homeRecordData = await homeRecordRes.json();
+                  if (homeRecordData.success && homeRecordData.data.record) {
+                    homeTeamInfo.standings = homeRecordData.data.record;
+                  }
+                }
+
                 setHomeTeam(homeTeamInfo);
 
                 // Check if this is the user's team
@@ -112,7 +121,7 @@ function GamePage() {
             if (awayTeamRes.ok) {
               const awayData = await awayTeamRes.json();
               if (awayData.success) {
-                const awayTeamInfo = {
+                const awayTeamInfo: TeamInfo = {
                   id: awayData.data.id,
                   name: awayData.data.name,
                   city: awayData.data.city,
@@ -121,6 +130,15 @@ function GamePage() {
                   secondaryColor: awayData.data.secondaryColor,
                   logoUrl: awayData.data.logoUrl,
                 };
+
+                const awayRecordRes = await fetch(`${apiUrl}/standings/team/${awayData.data.id}/record`);
+                if (awayRecordRes.ok) {
+                  const awayRecordData = await awayRecordRes.json();
+                  if (awayRecordData.success && awayRecordData.data.record) {
+                    awayTeamInfo.standings = awayRecordData.data.record;
+                  }
+                }
+
                 setAwayTeam(awayTeamInfo);
 
                 // Check if this is the user's team

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
@@ -53,17 +53,17 @@ function FranchisePage() {
   const { selectFranchise, hasSelectedFranchise, selectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
 
   // Track if user wants to change their franchise
-  const [isChangingFranchise, setIsChangingFranchise] = React.useState(change);
+  const [isChangingFranchise, setIsChangingFranchise] = useState(change);
 
   // Update isChangingFranchise when URL param changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (change) {
       setIsChangingFranchise(true);
     }
   }, [change]);
 
   // Redirect to dashboard if franchise already selected and not changing
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isFranchiseLoading && hasSelectedFranchise && !isChangingFranchise && isAuthenticated) {
       navigate({ to: '/dashboard' });
     }
@@ -73,23 +73,23 @@ function FranchisePage() {
   const requiresAuth = isConfigured && !authLoading && !user;
 
   // State for teams data
-  const [teams, setTeams] = React.useState<Team[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filter state
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [selectedConference, setSelectedConference] = React.useState<Conference>('all');
-  const [selectedDivision, setSelectedDivision] = React.useState<Division>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedConference, setSelectedConference] = useState<Conference>('all');
+  const [selectedDivision, setSelectedDivision] = useState<Division>('all');
 
   // Modal state
-  const [selectedTeamId, setSelectedTeamId] = React.useState<string | null>(null);
-  const [teamDetails, setTeamDetails] = React.useState<TeamDetails | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
-  const [isLoadingDetails, setIsLoadingDetails] = React.useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [teamDetails, setTeamDetails] = useState<TeamDetails | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
   // Fetch all teams on mount
-  React.useEffect(() => {
+  useEffect(() => {
     const fetchTeams = async () => {
       try {
         setIsLoading(true);
@@ -118,7 +118,7 @@ function FranchisePage() {
   }, []);
 
   // Filter teams based on search and filters
-  const filteredTeams = React.useMemo(() => {
+  const filteredTeams = useMemo(() => {
     return teams.filter((team) => {
       // Search filter
       if (searchQuery) {
@@ -145,7 +145,7 @@ function FranchisePage() {
   }, [teams, searchQuery, selectedConference, selectedDivision]);
 
   // Group teams by conference and division for organized display
-  const groupedTeams = React.useMemo(() => {
+  const groupedTeams = useMemo(() => {
     const grouped: Record<string, Record<string, Team[]>> = {
       AFC: { North: [], South: [], East: [], West: [] },
       NFC: { North: [], South: [], East: [], West: [] },

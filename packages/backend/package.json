@@ -1,7 +1,7 @@
 {
   "name": "@endzone/backend",
   "version": "1.0.0",
-  "description": "Express backend API for Endzone Simulator",
+  "description": "Express backend API for Redzone Boss",
   "private": true,
   "type": "module",
   "main": "dist/index.js",

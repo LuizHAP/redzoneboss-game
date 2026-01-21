@@ -1,7 +1,7 @@
 {
   "name": "@endzone/shared",
   "version": "1.0.0",
-  "description": "Shared utilities and types for Endzone Simulator",
+  "description": "Shared utilities and types for Redzone Boss",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

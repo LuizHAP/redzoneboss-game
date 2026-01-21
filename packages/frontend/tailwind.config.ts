@@ -49,13 +49,13 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // Custom Endzone colors
-        endzone: {
-          primary: '#00d9ff',
-          secondary: '#00ff88',
-          dark: '#1a1a2e',
-          darker: '#16213e',
-          darkest: '#0f3460',
+        // Custom Redzone Boss colors
+        redzone: {
+          primary: '#dc2626',
+          secondary: '#fbbf24',
+          dark: '#1a0a0a',
+          darker: '#0f0505',
+          darkest: '#7f1d1d',
         },
       },
       borderRadius: {
