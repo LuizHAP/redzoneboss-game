@@ -1826,7 +1826,10 @@ export class ScheduleController {
       // Simulate each game using the simulation engine
       const simulatedGames = [];
 
+      console.log(`[BackgroundSim] Starting simulation of ${gamesToSimulate.length} games:`, gamesToSimulate.map(g => `${g.homeTeamId} vs ${g.awayTeamId} (${g.id})`));
+
       for (const game of gamesToSimulate) {
+        console.log(`[BackgroundSim] Simulating game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId}`);
         try {
           // Use the simulation service to actually simulate the game
           const result = await simulateGameQuick(game.id);
