@@ -1,5 +1,9 @@
-import { BarChart3, Target, Zap, AlertTriangle } from 'lucide-react';
+import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play, X } from 'lucide-react';
+import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog';
+import { Button } from '@/components/ui/Button';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 
 interface TeamInfo {
   id: string;
@@ -37,10 +41,39 @@ interface AggregateStats {
   gamesPlayed: number;
 }
 
+interface TeamGame {
+  id: string;
+  week: number;
+  status: string;
+  isHomeGame: boolean;
+  opponentName: string;
+  opponentAbbr: string;
+  teamScore: number;
+  opponentScore: number;
+  playCount: number;
+}
+
+interface GamePlay {
+  id: string;
+  gameId: string;
+  quarter: number;
+  time: string;
+  down: number;
+  distance: number;
+  yardLine: number;
+  playType: string;
+  result: string;
+  yardsGained: number;
+  description: string;
+  teamId: string;
+  isScoring: boolean;
+}
+
 interface TeamStatisticsProps {
   team: TeamInfo | null;
   seasonStats: SeasonStats[] | null;
   aggregateStats: AggregateStats | null;
+  games?: TeamGame[];
   isLoading?: boolean;
 }
 
@@ -48,10 +81,37 @@ export function TeamStatistics({
   team,
   seasonStats,
   aggregateStats,
+  games = [],
   isLoading = false,
 }: TeamStatisticsProps) {
   const currentSeasonStats = seasonStats?.[0] ?? null;
   const gamesPlayed = aggregateStats?.gamesPlayed ?? 0;
+
+  const [selectedGame, setSelectedGame] = React.useState<TeamGame | null>(null);
+  const [gamePlays, setGamePlays] = React.useState<GamePlay[]>([]);
+  const [isLoadingPlays, setIsLoadingPlays] = React.useState(false);
+
+  const fetchGamePlays = async (gameId: string) => {
+    setIsLoadingPlays(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/standings/game/${gameId}/plays`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setGamePlays(data.data);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching game plays:', error);
+    } finally {
+      setIsLoadingPlays(false);
+    }
+  };
+
+  const handleGameClick = (game: TeamGame) => {
+    setSelectedGame(game);
+    fetchGamePlays(game.id);
+  };
 
   const getPerGameAverage = (total: number): string => {
     if (gamesPlayed === 0) return '0.0';
@@ -327,6 +387,124 @@ export function TeamStatistics({
                   </p>
                   <p className="text-xs text-muted-foreground">Rush YPG</p>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Game History with Play Information */}
+          {games.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <Calendar
+                  className="h-4 w-4"
+                  style={{ color: team?.primaryColor }}
+                />
+                <span className="text-sm font-medium">Game History</span>
+              </div>
+              <div className="space-y-2">
+                {games.map((game) => (
+                  <Dialog key={game.id}>
+                    <DialogTrigger asChild>
+                      <button
+                        onClick={() => handleGameClick(game)}
+                        className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="text-sm font-medium">
+                            Week {game.week}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {game.isHomeGame ? 'vs' : '@'} {game.opponentAbbr}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="text-sm font-bold">
+                            {game.teamScore}-{game.opponentScore}
+                            {game.teamScore > game.opponentScore ? ' W' :
+                             game.teamScore < game.opponentScore ? ' L' : ' T'}
+                          </div>
+                          <div className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
+                            game.playCount > 0
+                              ? 'bg-green-500/20 text-green-600'
+                              : 'bg-red-500/20 text-red-600'
+                          }`}>
+                            <Play className="w-3 h-3" />
+                            {game.playCount > 0 ? `${game.playCount} plays` : 'No plays'}
+                          </div>
+                        </div>
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                          <div
+                            className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold"
+                            style={{
+                              backgroundColor: team?.primaryColor,
+                              color: team?.secondaryColor,
+                            }}
+                          >
+                            {team?.abbreviation}
+                          </div>
+                          Week {selectedGame?.week} {selectedGame?.isHomeGame ? 'vs' : '@'} {selectedGame?.opponentName}
+                          <span className="text-lg font-normal">
+                            ({selectedGame?.teamScore}-{selectedGame?.opponentScore})
+                          </span>
+                        </DialogTitle>
+                      </DialogHeader>
+                      <div className="mt-4">
+                        {isLoadingPlays ? (
+                          <div className="flex justify-center py-8">
+                            <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
+                          </div>
+                        ) : gamePlays.length > 0 ? (
+                          <div className="space-y-2">
+                            {gamePlays.map((play, index) => (
+                              <div
+                                key={play.id}
+                                className={`p-3 rounded-lg border ${
+                                  play.isScoring
+                                    ? 'bg-yellow-500/10 border-yellow-500/20'
+                                    : 'bg-background/50'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                    <div className="text-sm font-medium">
+                                      Q{play.quarter} {play.time}
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                      {play.down && play.distance
+                                        ? `${play.down} & ${play.distance} @ ${play.yardLine}`
+                                        : play.description.split(' ').slice(0, 3).join(' ')
+                                      }
+                                    </div>
+                                  </div>
+                                  <div className="text-sm text-right">
+                                    {play.yardsGained !== null && play.yardsGained !== 0 && (
+                                      <span className={`font-medium ${
+                                        play.yardsGained > 0 ? 'text-green-600' : 'text-red-600'
+                                      }`}>
+                                        {play.yardsGained > 0 ? '+' : ''}{play.yardsGained} yards
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="mt-1 text-sm text-muted-foreground">
+                                  {play.description}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-muted-foreground">
+                            No plays recorded for this game
+                          </div>
+                        )}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                ))}
               </div>
             </div>
           )}

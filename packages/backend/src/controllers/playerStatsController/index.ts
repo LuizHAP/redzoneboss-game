@@ -216,31 +216,92 @@ export class PlayerStatsController {
       console.log('Error fetching QB stats:', error);
     }
 
-    // For other categories, use mock data
-    if (playersByPosition['RB']) {
-      result.rushingYards = {
-        ...playersByPosition['RB'],
-        teamId: userTeamId,
-        teamName: team.name,
-        teamCity: team.city,
-        teamAbbreviation: team.abbreviation,
-        teamPrimaryColor: team.primaryColor,
-        teamSecondaryColor: team.secondaryColor,
-        gamesPlayed: 0,
-        passingYards: 0,
-        passingTouchdowns: 0,
-        rushingYards: 0,
-        rushingTouchdowns: 0,
-        receivingYards: 0,
-        receivingTouchdowns: 0,
-        tackles: 0,
-        sacks: 0,
-        defensiveInterceptions: 0,
-        fieldGoalsMade: 0,
-        rank: Math.floor(Math.random() * 32) + 1,
-      };
-      result.rushingTouchdowns = result.rushingYards;
+    // For RB categories, try to find real stats
+    try {
+      const rbStats = await db
+        .select({
+          // Player stats fields
+          playerId: playerStats.playerId,
+          seasonId: playerStats.seasonId,
+          gamesPlayed: playerStats.gamesPlayed,
+          passingYards: playerStats.passingYards,
+          passingTouchdowns: playerStats.passingTouchdowns,
+          rushingYards: playerStats.rushingYards,
+          rushingTouchdowns: playerStats.rushingTouchdowns,
+          receivingYards: playerStats.receivingYards,
+          receivingTouchdowns: playerStats.receivingTouchdowns,
+          tackles: playerStats.tackles,
+          sacks: playerStats.sacks,
+          defensiveInterceptions: playerStats.defensiveInterceptions,
+          fieldGoalsMade: playerStats.fieldGoalsMade,
+          // Player info fields
+          firstName: players.firstName,
+          lastName: players.lastName,
+          position: players.position,
+          // Team info fields
+          teamId: players.teamId,
+          teamName: teams.name,
+          teamCity: teams.city,
+          teamAbbreviation: teams.abbreviation,
+          teamPrimaryColor: teams.primaryColor,
+          teamSecondaryColor: teams.secondaryColor,
+        })
+        .from(playerStats)
+        .innerJoin(players, eq(playerStats.playerId, players.id))
+        .innerJoin(teams, eq(players.teamId, teams.id))
+        .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'RB'`)
+        .orderBy(sql`COALESCE(${playerStats.rushingYards}, 0) DESC`)
+        .limit(1) as any[];
+
+      if (rbStats.length > 0) {
+        const rb = rbStats[0];
+        const playerName = `${rb.firstName} ${rb.lastName}`;
+        console.log(`Found RB stats: ${playerName}`);
+
+        // Calculate RB rank for rushing yards
+        const allRbStats = await db
+          .select({
+            playerId: playerStats.playerId,
+            rushingYards: playerStats.rushingYards,
+          })
+          .from(playerStats)
+          .innerJoin(players, eq(playerStats.playerId, players.id))
+          .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'RB'`)
+          .orderBy(sql`COALESCE(${playerStats.rushingYards}, 0) DESC`) as any[];
+
+        const rbRank = allRbStats.findIndex((p: any) => p.playerId === rb.playerId) + 1;
+
+        result.rushingYards = {
+          playerId: rb.playerId,
+          playerName: playerName,
+          position: rb.position,
+          teamId: rb.teamId,
+          teamName: rb.teamName,
+          teamCity: rb.teamCity,
+          teamAbbreviation: rb.teamAbbreviation,
+          teamPrimaryColor: rb.teamPrimaryColor,
+          teamSecondaryColor: rb.teamSecondaryColor,
+          gamesPlayed: rb.gamesPlayed,
+          passingYards: rb.passingYards,
+          passingTouchdowns: rb.passingTouchdowns,
+          rushingYards: rb.rushingYards,
+          rushingTouchdowns: rb.rushingTouchdowns,
+          receivingYards: rb.receivingYards,
+          receivingTouchdowns: rb.receivingTouchdowns,
+          tackles: rb.tackles,
+          sacks: rb.sacks,
+          defensiveInterceptions: rb.defensiveInterceptions,
+          fieldGoalsMade: rb.fieldGoalsMade,
+          rank: rbRank,
+        };
+        result.rushingTouchdowns = result.rushingYards;
+      }
+    } catch (error) {
+      console.log('Error fetching RB stats:', error);
     }
+
+    // For other positions, we could add more real stats fetching here in the future
+    // For now, only QB and RB have real stats implemented
 
     return result;
   };

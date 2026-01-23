@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
-import { teams, teamStats, seasons, games, teamGameStats, players, playerStats } from '@/db/schema';
+import { teams, teamStats, seasons, games, teamGameStats, players, playerStats, plays } from '@/db/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 
 /**
@@ -331,6 +331,130 @@ export class StandingsController {
   };
 
   /**
+   * Get game plays for a specific game
+   * @route GET /api/standings/game/:gameId/plays
+   */
+  static getGamePlays = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { gameId } = req.params;
+
+      // Get plays for this game
+      const playsData = await db
+        .select({
+          id: plays.id,
+          gameId: plays.gameId,
+          quarter: plays.quarter,
+          time: plays.time,
+          down: plays.down,
+          distance: plays.distance,
+          yardLine: plays.yardLine,
+          playType: plays.playType,
+          result: plays.result,
+          yardsGained: plays.yardsGained,
+          description: plays.description,
+          teamId: plays.teamId,
+          isScoring: plays.isScoring,
+        })
+        .from(plays)
+        .where(eq(plays.gameId, gameId))
+        .orderBy(plays.quarter, plays.time);
+
+      res.json({
+        success: true,
+        data: playsData,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get team games with play information
+   * @route GET /api/standings/team/:teamId/games
+   */
+  static getTeamGames = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      initDatabase();
+      const db = getDatabase();
+
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      const { teamId } = req.params;
+      const { seasonId } = req.query;
+
+      // Get team's games
+      const gamesData = await db
+        .select({
+          id: games.id,
+          week: games.week,
+          status: games.status,
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+          homeScore: games.homeScore,
+          awayScore: games.awayScore,
+          homeTeamName: sql<string>`home_team.name`,
+          awayTeamName: sql<string>`away_team.name`,
+          homeTeamAbbr: sql<string>`home_team.abbreviation`,
+          awayTeamAbbr: sql<string>`away_team.abbreviation`,
+        })
+        .from(games)
+        .innerJoin(sql`${teams} as home_team`, eq(games.homeTeamId, sql`home_team.id`))
+        .innerJoin(sql`${teams} as away_team`, eq(games.awayTeamId, sql`away_team.id`))
+        .where(
+          and(
+            seasonId ? eq(games.seasonId, seasonId as string) : sql`1=1`,
+            sql`(${games.homeTeamId} = ${teamId} OR ${games.awayTeamId} = ${teamId})`
+          )
+        )
+        .orderBy(games.week);
+
+      // Get play counts for each game
+      const gamesWithPlays = await Promise.all(
+        gamesData.map(async (game) => {
+          const playCount = await db
+            .select({ count: sql<number>`COUNT(*)` })
+            .from(plays)
+            .where(eq(plays.gameId, game.id));
+
+          return {
+            ...game,
+            playCount: playCount[0]?.count || 0,
+            isHomeGame: game.homeTeamId === teamId,
+            opponentName: game.homeTeamId === teamId ? game.awayTeamName : game.homeTeamName,
+            opponentAbbr: game.homeTeamId === teamId ? game.awayTeamAbbr : game.homeTeamAbbr,
+            teamScore: game.homeTeamId === teamId ? game.homeScore : game.awayScore,
+            opponentScore: game.homeTeamId === teamId ? game.awayScore : game.homeScore,
+          };
+        })
+      );
+
+      res.json({
+        success: true,
+        data: gamesWithPlays,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Get team record (wins, losses, ties)
    * @route GET /api/standings/team/:teamId/record
    */
@@ -411,7 +535,7 @@ export class StandingsController {
         throw new Error('Database not initialized');
       }
 
-      const { teamId, position, sortBy, limit } = req.query;
+      const { teamId, position, sortBy, limit, seasonId: querySeasonId } = req.query;
       const maxPlayers = limit ? Number.parseInt(limit as string, 10) : 50;
 
       const baseConditions: ReturnType<typeof eq>[] = [];
@@ -419,26 +543,26 @@ export class StandingsController {
       if (teamId) {
         baseConditions.push(eq(players.teamId, teamId as string));
       }
-      if (position) {
-        // Cast position to valid position type
-        const validPositions = ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS'] as const;
-        type Position = typeof validPositions[number];
-        if (validPositions.includes(position as Position)) {
-          baseConditions.push(eq(players.position, position as Position));
-        }
+
+      if (position && typeof position === 'string') {
+        baseConditions.push(eq(players.position, position as any));
       }
 
-      // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      // Get current season or use query parameter
+      let targetSeasonId: string | undefined;
+      if (querySeasonId && typeof querySeasonId === 'string') {
+        targetSeasonId = querySeasonId;
+      } else {
+        const currentSeason = await db
+          .select()
+          .from(seasons)
+          .orderBy(desc(seasons.year))
+          .limit(1);
+        targetSeasonId = currentSeason[0]?.id;
+      }
 
-      const seasonId = currentSeason[0]?.id;
-
-      // Get players with their stats
-      const playerData = await db
+      // Build the base query
+      const baseQuery = db
         .select({
           playerId: players.id,
           firstName: players.firstName,
@@ -479,28 +603,34 @@ export class StandingsController {
           playerStats,
           and(
             eq(players.id, playerStats.playerId),
-            seasonId ? eq(playerStats.seasonId, seasonId) : sql`1=1`
+            targetSeasonId ? eq(playerStats.seasonId, targetSeasonId) : sql`1=1`
           )
         )
-        .where(baseConditions.length > 0 ? and(...baseConditions) : sql`1=1`)
-        .orderBy(desc(players.overallRating))
-        .limit(maxPlayers);
+        .where(baseConditions.length > 0 ? and(...baseConditions) : sql`1=1`);
 
-      // Sort by specific stat if requested
-      const sortedData = [...playerData];
-      if (sortBy) {
-        sortedData.sort((a, b) => {
-          const aVal = (a as Record<string, unknown>)[sortBy as string] as number || 0;
-          const bVal = (b as Record<string, unknown>)[sortBy as string] as number || 0;
-          return bVal - aVal;
-        });
-      }
+      // Get players data - if sorting by stat, get more players first
+      const queryLimit = sortBy && typeof sortBy === 'string' ? Math.max(maxPlayers * 20, 200) : maxPlayers;
+      const query = sortBy && typeof sortBy === 'string'
+        ? baseQuery.limit(queryLimit)  // Don't pre-sort by rating when sorting by stat
+        : baseQuery.orderBy(desc(players.overallRating)).limit(queryLimit);
+      const playerData = await query;
+
+      // Apply sorting by stat if requested
+      const finalPlayerData = sortBy && typeof sortBy === 'string'
+        ? playerData
+            .sort((a, b) => {
+              const aVal = (a as Record<string, unknown>)[sortBy] as number || 0;
+              const bVal = (b as Record<string, unknown>)[sortBy] as number || 0;
+              return bVal - aVal;
+            })
+            .slice(0, maxPlayers)
+        : playerData.slice(0, maxPlayers);
 
       res.json({
         success: true,
         data: {
-          players: sortedData,
-          count: sortedData.length,
+          players: finalPlayerData,
+          count: finalPlayerData.length,
         },
       });
     } catch (error) {

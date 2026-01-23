@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { useFranchise } from '@/lib/franchise';
 import { useAuth } from '@/lib/auth';
+import { useQueryState, parseAsString } from 'nuqs';
 
 interface PlayerSeasonStats {
   playerId: string;
@@ -74,7 +75,22 @@ export function PlayerPerformance({
   console.log('PlayerPerformance - user:', user);
   const [statLeaders, setStatLeaders] = React.useState<StatLeaders | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [activeCategory, setActiveCategory] = React.useState<StatCategory>('passingYards');
+  const [activeCategoryString, setActiveCategoryString] = useQueryState('subTab', parseAsString.withDefault('passingYards'));
+
+  const categories: { key: StatCategory; label: string; icon: React.ReactNode; statKey: string }[] = [
+    { key: 'passingYards', label: 'Passing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'passingYards' },
+    { key: 'passingTouchdowns', label: 'Passing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'passingTouchdowns' },
+    { key: 'rushingYards', label: 'Rushing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'rushingYards' },
+    { key: 'rushingTouchdowns', label: 'Rushing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'rushingTouchdowns' },
+    { key: 'receivingYards', label: 'Receiving Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'receivingYards' },
+    { key: 'receivingTouchdowns', label: 'Receiving TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'receivingTouchdowns' },
+    { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
+    { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
+    { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
+    { key: 'fieldGoalsMade', label: 'Field Goals', icon: <Trophy className="h-4 w-4" />, statKey: 'fieldGoalsMade' },
+  ];
+
+  const activeCategory = (categories.find(c => c.key === activeCategoryString)?.key || 'passingYards') as StatCategory;
 
 
 
@@ -108,19 +124,6 @@ export function PlayerPerformance({
 
     fetchStatLeaders();
   }, [user?.id]);
-
-  const categories: { key: StatCategory; label: string; icon: React.ReactNode; statKey: string }[] = [
-    { key: 'passingYards', label: 'Passing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'passingYards' },
-    { key: 'passingTouchdowns', label: 'Passing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'passingTouchdowns' },
-    { key: 'rushingYards', label: 'Rushing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'rushingYards' },
-    { key: 'rushingTouchdowns', label: 'Rushing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'rushingTouchdowns' },
-    { key: 'receivingYards', label: 'Receiving Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'receivingYards' },
-    { key: 'receivingTouchdowns', label: 'Receiving TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'receivingTouchdowns' },
-    { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
-    { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
-    { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
-    { key: 'fieldGoalsMade', label: 'Field Goals', icon: <Trophy className="h-4 w-4" />, statKey: 'fieldGoalsMade' },
-  ];
 
   if (isLoading) {
     return (
@@ -170,7 +173,7 @@ export function PlayerPerformance({
           <button
             type="button"
             key={category.key}
-            onClick={() => setActiveCategory(category.key)}
+            onClick={() => setActiveCategoryString(category.key)}
             className={`p-2 rounded-lg border text-xs font-medium transition-colors flex flex-col items-center gap-1 ${
               activeCategory === category.key
                 ? 'bg-primary text-primary-foreground border-primary'

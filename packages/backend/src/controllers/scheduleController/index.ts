@@ -1355,6 +1355,112 @@ export class ScheduleController {
   }
 
   /**
+   * Calculate and save player stats from saved plays (for live games)
+   */
+  static async calculateAndSavePlayerStatsFromPlays(
+    db: ReturnType<typeof getDatabase>,
+    gameId: string,
+    homeTeamId: string,
+    awayTeamId: string
+  ): Promise<void> {
+    // Get all scoring plays for this game
+    const scoringPlays = await db
+      .select()
+      .from(plays)
+      .where(
+        and(
+          eq(plays.gameId, gameId),
+          eq(plays.isScoring, true)
+        )
+      );
+
+    // Group stats by player
+    const playerStatsMap = new Map<string, Record<string, number>>();
+
+    for (const play of scoringPlays) {
+      if (!play.playerId) continue;
+
+      const playerId = play.playerId as string;
+      if (!playerStatsMap.has(playerId)) {
+        playerStatsMap.set(playerId, {
+          passingYards: 0,
+          passingTouchdowns: 0,
+          rushingYards: 0,
+          rushingTouchdowns: 0,
+          receivingYards: 0,
+          receivingTouchdowns: 0,
+          gamesPlayed: 1,
+        });
+      }
+
+      const stats = playerStatsMap.get(playerId)!;
+
+      // Determine stat type based on play details
+      if (play.playType === 'pass') {
+        if (play.result?.includes('TOUCHDOWN')) {
+          stats.passingTouchdowns++;
+        }
+        // Yards are in description, but for now we'll use simplified logic
+      } else if (play.playType === 'run') {
+        if (play.result?.includes('TOUCHDOWN')) {
+          stats.rushingTouchdowns++;
+        }
+      }
+    }
+
+    // Get current season
+    const currentSeason = await db
+      .select()
+      .from(seasons)
+      .orderBy(desc(seasons.year))
+      .limit(1);
+
+    const seasonId = currentSeason[0]?.id;
+    if (!seasonId) return;
+
+    // Save player stats
+    for (const [playerId, stats] of playerStatsMap) {
+      await db
+        .insert(playerStats)
+        .values({
+          playerId,
+          seasonId,
+          gamesPlayed: stats.gamesPlayed,
+          passingYards: stats.passingYards,
+          passingTouchdowns: stats.passingTouchdowns,
+          rushingYards: stats.rushingYards,
+          rushingTouchdowns: stats.rushingTouchdowns,
+          receivingYards: stats.receivingYards,
+          receivingTouchdowns: stats.receivingTouchdowns,
+          interceptions: 0,
+          completions: 0,
+          attempts: 0,
+          carries: 0,
+          receptions: 0,
+          targets: 0,
+          tackles: 0,
+          sacks: 0,
+          forcedFumbles: 0,
+          defensiveInterceptions: 0,
+          fieldGoalsMade: 0,
+          fieldGoalsAttempted: 0,
+        })
+        .onConflictDoUpdate({
+          target: [playerStats.playerId, playerStats.seasonId],
+          set: {
+            gamesPlayed: sql`${playerStats.gamesPlayed} + ${stats.gamesPlayed}`,
+            passingYards: sql`${playerStats.passingYards} + ${stats.passingYards}`,
+            passingTouchdowns: sql`${playerStats.passingTouchdowns} + ${stats.passingTouchdowns}`,
+            rushingYards: sql`${playerStats.rushingYards} + ${stats.rushingYards}`,
+            rushingTouchdowns: sql`${playerStats.rushingTouchdowns} + ${stats.rushingTouchdowns}`,
+            receivingYards: sql`${playerStats.receivingYards} + ${stats.receivingYards}`,
+            receivingTouchdowns: sql`${playerStats.receivingTouchdowns} + ${stats.receivingTouchdowns}`,
+          },
+        });
+    }
+  }
+
+  /**
    * Helper function to save plays from frontend
    */
   static async savePlaysFromFrontend(
@@ -1439,6 +1545,20 @@ export class ScheduleController {
         throw new Error('Database not initialized');
       }
 
+      // Get team IDs from the game
+      const gameData = await db
+        .select({
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+        })
+        .from(games)
+        .where(eq(games.id, gameId))
+        .limit(1);
+
+      if (!gameData || gameData.length === 0) {
+        throw new Error(`Game ${gameId} not found`);
+      }
+
       // Update game with live results
       await db
         .update(games)
@@ -1453,25 +1573,29 @@ export class ScheduleController {
         .where(eq(games.id, gameId));
 
       // Save plays if provided
+      console.log(`[ScheduleController] Received ${plays?.length || 0} plays for game ${gameId}`);
       if (plays && plays.length > 0) {
-        // Get team IDs from the game
-        const gameData = await db
-          .select({
-            homeTeamId: games.homeTeamId,
-            awayTeamId: games.awayTeamId,
-          })
-          .from(games)
-          .where(eq(games.id, gameId))
-          .limit(1);
-        if (gameData && gameData.length > 0) {
-          await ScheduleController.savePlaysFromFrontend(db, plays, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
-        }
+        console.log(`[ScheduleController] First play sample:`, JSON.stringify(plays[0], null, 2));
+        await ScheduleController.savePlaysFromFrontend(db, plays, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
+        console.log(`[ScheduleController] ✅ Saved ${plays.length} plays for ${gameId}`);
+      } else {
+        console.warn(`[ScheduleController] ⚠️ No plays received for game ${gameId}`);
       }
 
-      // Update team stats if provided
-      if (homeTeamStats || awayTeamStats) {
-        // Implementation for team stats would go here
-        console.log(`[ScheduleController] Team stats provided but not yet implemented for saving`);
+      // Save team stats if provided
+      if (homeTeamStats) {
+        await ScheduleController.saveTeamGameStatsFromFrontend(db, homeTeamStats, gameId, gameData[0].homeTeamId);
+        console.log(`[ScheduleController] Saved home team stats for ${gameId}`);
+      }
+      if (awayTeamStats) {
+        await ScheduleController.saveTeamGameStatsFromFrontend(db, awayTeamStats, gameId, gameData[0].awayTeamId);
+        console.log(`[ScheduleController] Saved away team stats for ${gameId}`);
+      }
+
+      // Calculate and save player stats from plays (for live games where player stats aren't sent)
+      if (plays && plays.length > 0) {
+        await ScheduleController.calculateAndSavePlayerStatsFromPlays(db, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
+        console.log(`[ScheduleController] Calculated and saved player stats from plays for ${gameId}`);
       }
 
       res.json({

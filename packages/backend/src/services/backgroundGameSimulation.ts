@@ -729,6 +729,7 @@ class BackgroundGameSimulationService {
         } else if (roll < 0.94) {
           yards = Math.floor(Math.random() * 9) + 2;
           result = 'run';
+          playerId = rbs && rbs.length > 0 ? rbs[Math.floor(Math.random() * rbs.length)] : undefined;
           description = `${teamAbbr} runs for ${yards} yards.`;
 
           const tdRoll = Math.random();
@@ -748,6 +749,7 @@ class BackgroundGameSimulationService {
         } else {
           yards = Math.floor(Math.random() * 15) + 11;
           result = 'run';
+          playerId = rbs && rbs.length > 0 ? rbs[Math.floor(Math.random() * rbs.length)] : undefined;
           description = `${teamAbbr} breaks free for a ${yards} yard run!`;
 
           const tdRoll = Math.random();
@@ -780,10 +782,12 @@ class BackgroundGameSimulationService {
         } else if (passRoll < 0.41) {
           yards = -(Math.floor(Math.random() * 6) + 2);
           result = 'sack';
+          playerId = qb || undefined;
           description = `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
         } else if (passRoll < 0.89) {
           yards = Math.floor(Math.random() * 11) + 5;
           result = 'complete';
+          playerId = qb || undefined;
           description = `${teamAbbr} pass complete for ${yards} yards.`;
 
           const tdRoll = Math.random();
@@ -797,6 +801,7 @@ class BackgroundGameSimulationService {
         } else if (passRoll < 0.97) {
           yards = Math.floor(Math.random() * 13) + 16;
           result = 'complete';
+          playerId = qb || undefined;
           description = `${teamAbbr} connects for ${yards} yards.`;
 
           const tdRoll = Math.random();
@@ -810,6 +815,7 @@ class BackgroundGameSimulationService {
         } else {
           yards = Math.floor(Math.random() * 17) + 29;
           result = 'complete';
+          playerId = qb || undefined;
           description = `${teamAbbr} connects deep for ${yards} yards!`;
 
           const tdRoll = Math.random();

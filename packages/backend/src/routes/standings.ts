@@ -39,6 +39,20 @@ standingsRouter.get('/team/:teamId/stats', StandingsController.getTeamStats);
 standingsRouter.get('/team/:teamId/record', StandingsController.getTeamRecord);
 
 /**
+ * @route   GET /api/standings/team/:teamId/games
+ * @desc    Get team games with play information
+ * @access  Public
+ */
+standingsRouter.get('/team/:teamId/games', StandingsController.getTeamGames);
+
+/**
+ * @route   GET /api/standings/game/:gameId/plays
+ * @desc    Get plays for a specific game
+ * @access  Public
+ */
+standingsRouter.get('/game/:gameId/plays', StandingsController.getGamePlays);
+
+/**
  * @route   GET /api/standings/players/stats
  * @desc    Get player performance stats
  * @access  Public

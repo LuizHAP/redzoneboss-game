@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
+import { useQueryState, parseAsString } from 'nuqs';
+ import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Button } from '@/components/ui/Button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
@@ -159,14 +160,16 @@ interface HeadToHeadGame {
 }
 
 function StandingsPage() {
-  const [activeTab, setActiveTab] = useState('standings');
+  const [activeTab, setActiveTab] = useQueryState('tab', { defaultValue: 'standings' });
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
   // Standings data
   const [standings, setStandings] = useState<Record<string, Record<string, TeamStanding[]>>>({});
   const [rankings, setRankings] = useState<RankedTeam[]>([]);
-  const [conferenceFilter, setConferenceFilter] = useState<'AFC' | 'NFC' | null>(null);
+  const [conferenceFilterString, setConferenceFilterString] = useQueryState('conference', parseAsString.withDefault(''));
+  const conferenceFilter = (conferenceFilterString === 'AFC' || conferenceFilterString === 'NFC') ? conferenceFilterString : null;
+  const setConferenceFilter = (conference: 'AFC' | 'NFC' | null) => setConferenceFilterString(conference || '');
 
   // Player stats
   const [players, setPlayers] = useState<PlayerStats[]>([]);
@@ -175,8 +178,10 @@ function StandingsPage() {
   // Game records
   const [games, setGames] = useState<Game[]>([]);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
-  const [gameStatusFilter, setGameStatusFilter] = useState('completed');
-  const [gameWeekFilter, setGameWeekFilter] = useState<number | null>(null);
+  const [gameStatusFilter, setGameStatusFilter] = useQueryState('status', { defaultValue: 'completed' });
+  const [gameWeekFilterString, setGameWeekFilterString] = useQueryState('week', parseAsString.withDefault(''));
+  const gameWeekFilter = gameWeekFilterString ? Number.parseInt(gameWeekFilterString, 10) : null;
+  const setGameWeekFilter = (week: number | null) => setGameWeekFilterString(week?.toString() || '');
   const [gamePagination, setGamePagination] = useState({ limit: 10, offset: 0 });
   const [, setCurrentWeek] = useState<number | null>(null);
 
@@ -196,12 +201,23 @@ function StandingsPage() {
   const [isLoadingComparison, setIsLoadingComparison] = useState(false);
 
   // Selected team for detailed stats
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useQueryState('teamId', { defaultValue: '' });
   const [teamDetails, setTeamDetails] = useState<{
     team: TeamInfo | null;
     seasonStats: SeasonStats[] | null;
     aggregateStats: AggregateStats | null;
   } | null>(null);
+  const [teamGames, setTeamGames] = useState<Array<{
+    id: string;
+    week: number;
+    status: string;
+    isHomeGame: boolean;
+    opponentName: string;
+    opponentAbbr: string;
+    teamScore: number;
+    opponentScore: number;
+    playCount: number;
+  }>>([]);
   const [isLoadingTeamDetails, setIsLoadingTeamDetails] = useState(false);
 
   // All teams list for comparison selector
@@ -270,6 +286,13 @@ function StandingsPage() {
     fetchData();
   }, []);
 
+  // Sync activeTab to team-stats when teamId is set
+  useEffect(() => {
+    if (selectedTeamId && selectedTeamId !== '' && activeTab !== 'team-stats') {
+      setActiveTab('team-stats');
+    }
+  }, [selectedTeamId, activeTab]);
+
   // Fetch player stats when tab changes
   useEffect(() => {
     if (activeTab === 'players' && players.length === 0) {
@@ -328,15 +351,26 @@ function StandingsPage() {
 
   // Fetch team details when a team is selected
   useEffect(() => {
-    if (selectedTeamId) {
+    if (selectedTeamId && selectedTeamId !== '') {
       const fetchTeamDetails = async () => {
         setIsLoadingTeamDetails(true);
         try {
-          const res = await fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/stats`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success) {
-              setTeamDetails(data.data);
+          const [statsRes, gamesRes] = await Promise.all([
+            fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/stats`),
+            fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/games`)
+          ]);
+
+          if (statsRes.ok) {
+            const statsData = await statsRes.json();
+            if (statsData.success) {
+              setTeamDetails(statsData.data);
+            }
+          }
+
+          if (gamesRes.ok) {
+            const gamesData = await gamesRes.json();
+            if (gamesData.success) {
+              setTeamGames(gamesData.data);
             }
           }
         } catch (error) {
@@ -530,19 +564,23 @@ function StandingsPage() {
           {/* Team Statistics Detail View */}
           <TabsContent value="team-stats">
             <div className="space-y-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setActiveTab('standings')}
-              >
-                ← Back to Standings
-              </Button>
-              <TeamStatistics
-                team={teamDetails?.team || null}
-                seasonStats={teamDetails?.seasonStats || null}
-                aggregateStats={teamDetails?.aggregateStats || null}
-                isLoading={isLoadingTeamDetails}
-              />
+               <Button
+                 variant="outline"
+                 size="sm"
+                 onClick={() => {
+                   setActiveTab('standings');
+                   setSelectedTeamId('');
+                 }}
+               >
+                 ← Back to Standings
+               </Button>
+               <TeamStatistics
+                 team={teamDetails?.team || null}
+                 seasonStats={teamDetails?.seasonStats || null}
+                 aggregateStats={teamDetails?.aggregateStats || null}
+                 games={teamGames}
+                 isLoading={isLoadingTeamDetails}
+               />
             </div>
           </TabsContent>
         </Tabs>
