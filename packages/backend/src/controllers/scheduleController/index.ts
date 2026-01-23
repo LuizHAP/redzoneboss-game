@@ -75,9 +75,18 @@ export class ScheduleController {
     // Helper to create a game
     const createGame = (homeTeam: typeof allTeams[0], awayTeam: typeof allTeams[0], week: number) => {
       const matchupKey = [homeTeam.id, awayTeam.id].sort().join('-');
-      if (matchups.has(matchupKey)) return false;
-      if (teamGamesCount[homeTeam.id] >= 16 || teamGamesCount[awayTeam.id] >= 16) return false;
-      if (teamWeekSchedule[homeTeam.id].has(week) || teamWeekSchedule[awayTeam.id].has(week)) return false;
+      if (matchups.has(matchupKey)) {
+        console.log(`[ScheduleGenerator] Skipping duplicate matchup: ${awayTeam.abbreviation} vs ${homeTeam.abbreviation}`);
+        return false;
+      }
+      if (teamGamesCount[homeTeam.id] >= 16 || teamGamesCount[awayTeam.id] >= 16) {
+        console.log(`[ScheduleGenerator] Team game limit reached for ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`);
+        return false;
+      }
+      if (teamWeekSchedule[homeTeam.id].has(week) || teamWeekSchedule[awayTeam.id].has(week)) {
+        console.log(`[ScheduleGenerator] Team already scheduled for week ${week}: ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`);
+        return false;
+      }
 
       matchups.add(matchupKey);
       teamGamesCount[homeTeam.id]++;
@@ -92,8 +101,11 @@ export class ScheduleController {
 
       const now = new Date().toISOString();
 
+      const gameId = uuidv4();
+      console.log(`[ScheduleGenerator] ✅ Creating game ${gameId}: ${awayTeam.abbreviation} @ ${homeTeam.abbreviation} - Week ${week}`);
+
       generatedGames.push({
-        id: uuidv4(),
+        id: gameId,
         homeTeamId: homeTeam.id,
         awayTeamId: awayTeam.id,
         stadiumId: homeTeam.stadiumId,
@@ -255,13 +267,22 @@ export class ScheduleController {
 
       // Check if schedule already exists for this season
       const existingGames = await db
-        .select()
+        .select({ id: games.id, week: games.week, homeTeamId: games.homeTeamId, awayTeamId: games.awayTeamId })
         .from(games)
-        .where(eq(games.seasonId, seasonId))
-        .limit(1);
+        .where(eq(games.seasonId, seasonId));
 
       if (existingGames.length > 0) {
-        throw BadRequestError('Schedule already exists for this season. Delete existing games first.');
+        console.log(`[ScheduleGenerator] Found ${existingGames.length} existing games for season ${seasonId}`);
+        // Check for duplicate matchups in same week
+        const existingMatchups = new Set();
+        existingGames.forEach(game => {
+          const matchupKey = `${game.week}-${[game.homeTeamId, game.awayTeamId].sort().join('-')}`;
+          if (existingMatchups.has(matchupKey)) {
+            console.error(`[ScheduleGenerator] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`);
+          }
+          existingMatchups.add(matchupKey);
+        });
+        console.warn(`[ScheduleGenerator] ⚠️  Regenerating schedule for season with existing games!`);
       }
 
       // Use the shared schedule generation logic
