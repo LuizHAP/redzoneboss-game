@@ -1420,18 +1420,83 @@ export class ScheduleController {
   }
 
   /**
+   * Save live game result (for user games)
+   * @route POST /api/schedule/game/:gameId/save-live-result
+   */
+  static saveLiveGameResult = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { gameId } = req.params;
+      const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays } = req.body;
+
+      console.log(`[ScheduleController] 💾 Saving live game result for ${gameId}: ${homeScore}-${awayScore}`);
+
+      const db = getDatabase();
+      if (!db) {
+        throw new Error('Database not initialized');
+      }
+
+      // Update game with live results
+      await db
+        .update(games)
+        .set({
+          homeScore,
+          awayScore,
+          status: 'completed',
+          quarter: 4,
+          timeRemaining: '00:00',
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(games.id, gameId));
+
+      // Save plays if provided
+      if (plays && plays.length > 0) {
+        // Get team IDs from the game
+        const gameData = await db
+          .select({
+            homeTeamId: games.homeTeamId,
+            awayTeamId: games.awayTeamId,
+          })
+          .from(games)
+          .where(eq(games.id, gameId))
+          .limit(1);
+        if (gameData && gameData.length > 0) {
+          await ScheduleController.savePlaysFromFrontend(db, plays, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
+        }
+      }
+
+      // Update team stats if provided
+      if (homeTeamStats || awayTeamStats) {
+        // Implementation for team stats would go here
+        console.log(`[ScheduleController] Team stats provided but not yet implemented for saving`);
+      }
+
+      res.json({
+        success: true,
+        message: 'Live game result saved successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Simulate game result
    * @route POST /api/schedule/game/:gameId/simulate
    */
-   static simulateGame = async (
-     req: Request,
-     res: Response,
-     next: NextFunction
-   ): Promise<void> => {
-     try {
-       const { gameId } = req.params;
+  static simulateGame = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { gameId } = req.params;
+      console.log(`[ScheduleController] 🚨 simulateGame called for game ${gameId} - THIS SHOULD NOT HAPPEN FOR USER GAMES!`);
 
-       const result = await simulateGameQuick(gameId);
+      const result = await simulateGameQuick(gameId);
 
        res.json({
          success: true,

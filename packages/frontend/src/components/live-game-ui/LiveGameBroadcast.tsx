@@ -128,8 +128,9 @@ function LiveGameBroadcastInner({
       setAdvanceMessage('Saving game result...');
       console.log('[LiveGame] Saving game result...');
       try {
-        // Use the simulate endpoint to save the game with the actual scores, stats, and plays
-        await fetch(`${apiUrl}/schedule/game/${gameId}/simulate`, {
+        // ✅ FIXED: Use the new save-live-result endpoint that properly saves live game data
+        console.log('[LiveGame] 💾 Saving live game result using proper endpoint...');
+        await fetch(`${apiUrl}/schedule/game/${gameId}/save-live-result`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

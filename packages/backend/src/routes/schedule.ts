@@ -27,6 +27,7 @@ router.get('/team/:teamId', ScheduleController.getTeamSchedule);
 
 // Game management
 router.post('/game/:gameId/simulate', ScheduleController.simulateGame);
+router.post('/game/:gameId/save-live-result', ScheduleController.saveLiveGameResult);
 router.post('/game/:gameId/reset', ScheduleController.resetGame);
 router.post('/week/:week/simulate-background', ScheduleController.simulateWeekBackgroundGames);
 router.post('/advance-week', ScheduleController.advanceWeek);
