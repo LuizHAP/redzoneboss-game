@@ -1500,7 +1500,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             excludeGameId: prev.gameId,
-            simulationSpeed: 'normal', // Match to user's game speed if needed
+            simulationSpeed: 'fast', // Match to user's game speed if needed
           }),
         })
           .then(res => res.json())

@@ -1762,6 +1762,8 @@ export class ScheduleController {
       const { excludeGameId } = req.body;
       const weekNumber = parseInt(week, 10);
 
+      console.log(`[BackgroundSim] simulateWeekBackgroundGames called for week ${weekNumber}, excludeGameId: ${excludeGameId || 'none'}`);
+
       if (isNaN(weekNumber)) {
         throw BadRequestError('Invalid week number');
       }
@@ -1785,16 +1787,30 @@ export class ScheduleController {
         .from(games)
         .where(and(
           eq(games.seasonId, seasonId),
-          eq(games.week, weekNumber),
-          eq(games.status, 'scheduled')
+          eq(games.week, weekNumber)
         ));
 
-      const weekGames = await weekGamesQuery;
+      const allWeekGames = await weekGamesQuery;
+      console.log(`[BackgroundSim] Found ${allWeekGames.length} total games for week ${weekNumber}`);
+
+      // Only simulate scheduled games (not in_progress or completed)
+      const weekGames = allWeekGames.filter(g => g.status === 'scheduled');
+      console.log(`[BackgroundSim] Found ${weekGames.length} scheduled games for week ${weekNumber}`);
 
       // Filter out the user's game if provided
       const gamesToSimulate = excludeGameId
         ? weekGames.filter(g => g.id !== excludeGameId)
         : weekGames;
+
+      console.log(`[BackgroundSim] After filtering, ${gamesToSimulate.length} games to simulate`);
+      if (excludeGameId) {
+        console.log(`[BackgroundSim] Excluded game: ${excludeGameId}`);
+      }
+
+      // Log all games for debugging
+      allWeekGames.forEach(game => {
+        console.log(`[BackgroundSim] Game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId} - Status: ${game.status}`);
+      });
 
       if (gamesToSimulate.length === 0) {
         res.json({
