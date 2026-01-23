@@ -133,7 +133,7 @@ describe('PlayerDevelopmentService', () => {
     it('predicts development for young player', () => {
       const player = createPlayer('1', 'Young QB', 'QB', 23, 78, 1);
 
-      const predictions = service.predictDevelopment(player, 5);
+      const predictions = service.predictDevelopment(player as any, 5);
 
       expect(predictions).toHaveLength(5);
       expect(predictions[0].year).toBe(1);
@@ -143,7 +143,7 @@ describe('PlayerDevelopmentService', () => {
     it('shows growth trend for developing players', () => {
       const player = createPlayer('1', 'Developing WR', 'WR', 24, 75, 2);
 
-      const predictions = service.predictDevelopment(player, 3);
+      const predictions = service.predictDevelopment(player as any, 3);
 
       const firstYearOVR = predictions[0].projectedOVR;
       const lastYearOVR = predictions[2].projectedOVR;
@@ -154,7 +154,7 @@ describe('PlayerDevelopmentService', () => {
     it('shows decline trend for old players', () => {
       const player = createPlayer('1', 'Aging Vet', 'RB', 32, 85, 10);
 
-      const predictions = service.predictDevelopment(player, 3);
+      const predictions = service.predictDevelopment(player as any, 3);
 
       const lastYearOVR = predictions[2].projectedOVR;
 
@@ -164,7 +164,7 @@ describe('PlayerDevelopmentService', () => {
     it('updates development stage over time', () => {
       const player = createPlayer('1', 'Player', 'TE', 23, 80, 1);
 
-      const predictions = service.predictDevelopment(player, 10);
+      const predictions = service.predictDevelopment(player as any, 10);
 
       const stages = predictions.map((p) => p.stage);
       expect(stages).toContain('developing');
@@ -174,7 +174,7 @@ describe('PlayerDevelopmentService', () => {
     it('clamps predicted OVR within bounds', () => {
       const player = createPlayer('1', 'Superstar', 'QB', 22, 95, 0);
 
-      const predictions = service.predictDevelopment(player, 5);
+      const predictions = service.predictDevelopment(player as any, 5);
 
       predictions.forEach((pred) => {
         expect(pred.projectedOVR).toBeGreaterThanOrEqual(40);
@@ -187,7 +187,7 @@ describe('PlayerDevelopmentService', () => {
     it('calculates high potential for young talented players', () => {
       const player = createPlayer('1', 'Young Talent', 'QB', 22, 78, 0);
 
-      const potential = service.calculatePotential(player);
+      const potential = service.calculatePotential(player as any);
 
       expect(potential.potentialCeiling).toBeGreaterThan(70);
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
@@ -196,7 +196,7 @@ describe('PlayerDevelopmentService', () => {
     it('calculates lower potential for older players', () => {
       const player = createPlayer('1', 'Veteran', 'RB', 32, 85, 10);
 
-      const potential = service.calculatePotential(player);
+      const potential = service.calculatePotential(player as any);
 
       expect(potential.potentialCeiling).toBeLessThanOrEqual(80);
     });
@@ -204,7 +204,7 @@ describe('PlayerDevelopmentService', () => {
     it('handles elite young players', () => {
       const player = createPlayer('1', 'Prodigy', 'WR', 21, 88, 0);
 
-      const potential = service.calculatePotential(player);
+      const potential = service.calculatePotential(player as any);
 
       expect(potential.potentialCeiling).toBeGreaterThanOrEqual(85);
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
@@ -213,7 +213,7 @@ describe('PlayerDevelopmentService', () => {
     it('accounts for limited room to grow', () => {
       const player = createPlayer('1', 'Elite Player', 'QB', 28, 96, 6);
 
-      const potential = service.calculatePotential(player);
+      const potential = service.calculatePotential(player as any);
 
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
     });
@@ -273,7 +273,7 @@ describe('PlayerDevelopmentService', () => {
     it('handles zero years prediction', () => {
       const player = createPlayer('1', 'Player', 'QB', 25, 80, 3);
 
-      const predictions = service.predictDevelopment(player, 0);
+      const predictions = service.predictDevelopment(player as any, 0);
 
       expect(predictions).toHaveLength(0);
     });

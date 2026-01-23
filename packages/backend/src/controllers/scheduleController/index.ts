@@ -21,6 +21,10 @@ export class ScheduleController {
     seasonId: string,
     startDate?: string
   ): Promise<{ gamesGenerated: number; teamsScheduled: number; weeks: number }> {
+    if (!db) {
+      throw new Error('Database not available');
+    }
+
     // Get all teams grouped by division and conference
     const allTeams = await db.select().from(teams);
 
@@ -1330,7 +1334,7 @@ export class ScheduleController {
   }
 
   /**
-   * Helper function to save plays from frontend (only scoring plays)
+   * Helper function to save plays from frontend
    */
   static async savePlaysFromFrontend(
     db: ReturnType<typeof getDatabase>,
@@ -1343,12 +1347,12 @@ export class ScheduleController {
       throw new Error('Database not initialized');
     }
 
-    // Filter only scoring plays
-    const scoringEvents = events.filter(
-      (event) => event.eventType === 'scoring' || (event.eventType === 'play' && event.details && typeof event.details === 'object' && (event.details as Record<string, unknown>).isScoring)
+    // Process all play events (not just scoring)
+    const playEvents = events.filter(
+      (event) => event.eventType === 'play' || event.eventType === 'scoring'
     );
 
-    for (const event of scoringEvents) {
+    for (const event of playEvents) {
       const quarter = typeof event.quarter === 'number' ? event.quarter : 1;
       const time = typeof event.time === 'string' ? event.time : '00:00';
       const description = typeof event.description === 'string' ? event.description : '';
@@ -1383,13 +1387,13 @@ export class ScheduleController {
         distance: typeof details.distance === 'number' ? details.distance : 0,
         yardLine: typeof details.yardLine === 'number' ? details.yardLine : 0,
         playType,
-        result: description,
+        result: typeof details.result === 'string' ? details.result : 'complete',
         yardsGained: typeof details.yardsGained === 'number' ? details.yardsGained : 0,
         playerId: details.primaryPlayerId as string || null,
         secondaryPlayerId: details.secondaryPlayerId as string || null,
         description,
         teamId,
-        isScoring: true,
+        isScoring: typeof details.isScoring === 'boolean' ? details.isScoring : false,
       });
     }
   }

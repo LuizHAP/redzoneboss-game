@@ -5,30 +5,6 @@ import { NotFoundError } from '@/middleware/errorHandler';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, players, playerStats, teams } from '@/db/schema';
 
-interface UserTeamPlayerStats {
-  playerId: string;
-  playerName: string;
-  position: string;
-  teamId: string;
-  teamName: string;
-  teamCity: string;
-  teamAbbreviation: string;
-  teamPrimaryColor: string;
-  teamSecondaryColor: string;
-  gamesPlayed: number;
-  passingYards: number;
-  passingTouchdowns: number;
-  rushingYards: number;
-  rushingTouchdowns: number;
-  receivingYards: number;
-  receivingTouchdowns: number;
-  tackles: number;
-  sacks: number;
-  defensiveInterceptions: number;
-  fieldGoalsMade: number;
-  rank: number;
-}
-
 /**
  * Player Stats Controller
  * Handles player statistics endpoints
