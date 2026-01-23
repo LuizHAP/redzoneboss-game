@@ -2,6 +2,7 @@ import { getDatabase } from '@/db/connection';
 import { players } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+import type { Player } from '@endzone/shared/types/player';
 import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis, DevelopmentPlayer, SeasonPerformance } from './types';
 
 /**
@@ -260,7 +261,7 @@ export class PlayerDevelopmentService {
   /**
    * Predict player development over multiple years
    */
-  predictDevelopment(player: any, yearsAhead: number = 5): DevelopmentPrediction[] {
+  predictDevelopment(player: Player, yearsAhead: number = 5): DevelopmentPrediction[] {
     const predictions: DevelopmentPrediction[] = [];
     let currentOVR = player.overallRating;
     let currentAge = player.age;
@@ -294,7 +295,7 @@ export class PlayerDevelopmentService {
   /**
    * Calculate player potential (ceiling)
    */
-  calculatePotential(player: any): PotentialAnalysis {
+  calculatePotential(player: Player): PotentialAnalysis {
     const basePotential = this.calculateBasePotential(player.position, player.overallRating, player.age);
 
     // Young players have higher potential, older players have lower

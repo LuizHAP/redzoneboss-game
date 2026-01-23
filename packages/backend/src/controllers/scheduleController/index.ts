@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats, playerStats } from '@/db/schema';
+import type { Team } from '@/db/schema/teams';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 import { backgroundGameSimulation, type SimulationSpeed } from '@/services/backgroundGameSimulation';
@@ -16,7 +17,7 @@ export class ScheduleController {
    * Internal logic for generating schedule (reusable)
    */
   static async generateScheduleLogic(
-    db: any,
+    db: ReturnType<typeof getDatabase>,
     seasonId: string,
     startDate?: string
   ): Promise<{ gamesGenerated: number; teamsScheduled: number; weeks: number }> {
@@ -33,7 +34,7 @@ export class ScheduleController {
       NFC: { North: [], South: [], East: [], West: [] },
     };
 
-    allTeams.forEach((team: any) => {
+    allTeams.forEach((team: Team) => {
       teamsByDivision[team.conference][team.division].push(team);
     });
 
@@ -61,7 +62,7 @@ export class ScheduleController {
     const teamWeekSchedule: Record<string, Set<number>> = {};
 
     // Initialize counters
-    allTeams.forEach((team: any) => {
+    allTeams.forEach((team: Team) => {
       teamGamesCount[team.id] = 0;
       teamHomeGames[team.id] = 0;
       teamWeekSchedule[team.id] = new Set();

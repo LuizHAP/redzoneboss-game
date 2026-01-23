@@ -122,8 +122,8 @@ export async function insertTeamGameStats(
     passingTouchdowns: 0,
     rushingTouchdowns: 0,
     receivingTouchdowns: 0,
-    fieldGoalsMade: worker.homeStats.fieldGoalsMade as any,
-    fieldGoalsAttempted: worker.homeStats.fieldGoalsAttempted as any,
+    fieldGoalsMade: worker.homeStats.fieldGoalsMade,
+    fieldGoalsAttempted: worker.homeStats.fieldGoalsAttempted,
     turnovers: worker.homeStats.turnovers,
     timeOfPossession: formatSeconds(worker.homeStats.timeOfPossessionSeconds),
     firstDowns: worker.homeStats.firstDowns,
@@ -145,8 +145,8 @@ export async function insertTeamGameStats(
     passingTouchdowns: 0,
     rushingTouchdowns: 0,
     receivingTouchdowns: 0,
-    fieldGoalsMade: worker.awayStats.fieldGoalsMade as any,
-    fieldGoalsAttempted: worker.awayStats.fieldGoalsAttempted as any,
+    fieldGoalsMade: worker.awayStats.fieldGoalsMade,
+    fieldGoalsAttempted: worker.awayStats.fieldGoalsAttempted,
     turnovers: worker.awayStats.turnovers,
     timeOfPossession: formatSeconds(worker.awayStats.timeOfPossessionSeconds),
     firstDowns: worker.awayStats.firstDowns,
@@ -158,7 +158,7 @@ export async function insertTeamGameStats(
     updatedAt: new Date().toISOString(),
   };
 
-  await db.insert(teamGameStats).values([homeStatsWithFG as any, awayStatsWithFG as any]);
+  await db.insert(teamGameStats).values([homeStatsWithFG, awayStatsWithFG]);
 }
 
 export async function updateTeamStats(

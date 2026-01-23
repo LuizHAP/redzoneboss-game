@@ -15,7 +15,7 @@ export async function getAllFranchises(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() as any;
+    const db = getDatabase() ;
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -60,7 +60,7 @@ export async function getFranchiseById(
 ): Promise<void> {
   try {
     initDatabase();
-  const db = getDatabase() as any;
+  const db = getDatabase();
 
   if (!db) {
     throw new Error('Database not initialized');
@@ -119,7 +119,7 @@ export async function getFranchiseStadium(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() as any;
+    const db = getDatabase() ;
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -179,7 +179,7 @@ export async function getFranchiseRoster(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() as any;
+    const db = getDatabase() ;
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -247,7 +247,7 @@ export async function getAllStadiums(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() as any;
+    const db = getDatabase() ;
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -278,7 +278,7 @@ export async function getStadiumById(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() as any;
+    const db = getDatabase() ;
 
     if (!db) {
       throw new Error('Database not initialized');

@@ -1,7 +1,9 @@
 import * as React from 'react';
-import { Users, Star, Trophy, TrendingUp } from 'lucide-react';
+import { Users, Star, Trophy, TrendingUp, Target } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { useFranchise } from '@/lib/franchise';
+import { useAuth } from '@/lib/auth';
 
 interface PlayerSeasonStats {
   playerId: string;
@@ -33,9 +35,12 @@ interface PlayerSeasonStats {
   defensiveInterceptions: number;
   fieldGoalsMade: number;
   fieldGoalsAttempted: number;
-  extraPointsMade: number;
-  extraPointsAttempted: number;
-}
+   extraPointsMade: number;
+   extraPointsAttempted: number;
+   rank?: number;
+ }
+
+type StatCategory = 'passingYards' | 'passingTouchdowns' | 'rushingYards' | 'rushingTouchdowns' | 'receivingYards' | 'receivingTouchdowns' | 'tackles' | 'sacks' | 'interceptions' | 'fieldGoalsMade';
 
 interface StatLeaders {
   passingYards: PlayerSeasonStats[];
@@ -48,36 +53,50 @@ interface StatLeaders {
   sacks: PlayerSeasonStats[];
   interceptions: PlayerSeasonStats[];
   fieldGoalsMade: PlayerSeasonStats[];
+  userTeamPlayer?: Record<string, PlayerSeasonStats>;
 }
 
 interface PlayerPerformanceProps {
-  players: any[];
+  players: unknown[];
   isLoading?: boolean;
   onPlayerClick?: (playerId: string) => void;
 }
 
 export function PlayerPerformance({
+  players: _players,
   isLoading: _isLoading = false,
   onPlayerClick,
 }: PlayerPerformanceProps) {
+  const { selectedFranchise } = useFranchise();
+  const { user } = useAuth();
+
+  console.log('PlayerPerformance - selectedFranchise:', selectedFranchise?.id, selectedFranchise?.name);
+  console.log('PlayerPerformance - user:', user);
   const [statLeaders, setStatLeaders] = React.useState<StatLeaders | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [activeCategory, setActiveCategory] = React.useState<keyof StatLeaders>('passingYards');
+  const [activeCategory, setActiveCategory] = React.useState<StatCategory>('passingYards');
+
+
 
   React.useEffect(() => {
     const fetchStatLeaders = async () => {
       setIsLoading(true);
       try {
-        // Get current season from API or use default
         const seasonRes = await fetch(`${API_BASE_URL}/schedule/season/current`);
         const seasonData = await seasonRes.json();
         const seasonId = seasonData.success && seasonData.data?.season?.id ? seasonData.data.season.id : 'season-2026';
 
-        const res = await fetch(`${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10`);
+        const url = user?.id
+          ? `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10&userId=${user.id}`
+          : `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10`;
+
+        console.log('PlayerPerformance - user:', user?.id, 'url:', url);
+
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           if (data.success) {
-            setStatLeaders(data.data);
+            setStatLeaders(data.data as StatLeaders);
           }
         }
       } catch (error) {
@@ -88,9 +107,9 @@ export function PlayerPerformance({
     };
 
     fetchStatLeaders();
-  }, []);
+  }, [user?.id]);
 
-  const categories: { key: keyof StatLeaders; label: string; icon: React.ReactNode; statKey: string }[] = [
+  const categories: { key: StatCategory; label: string; icon: React.ReactNode; statKey: string }[] = [
     { key: 'passingYards', label: 'Passing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'passingYards' },
     { key: 'passingTouchdowns', label: 'Passing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'passingTouchdowns' },
     { key: 'rushingYards', label: 'Rushing Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'rushingYards' },
@@ -139,15 +158,17 @@ export function PlayerPerformance({
     );
   }
 
-  const currentLeaders = statLeaders[activeCategory] || [];
   const currentCategory = categories.find((c) => c.key === activeCategory);
+  const currentLeaders = statLeaders[activeCategory] || [];
+  const currentStatKey = currentCategory?.statKey || 'passingYards';
+  const userPlayerToShow = statLeaders?.userTeamPlayer?.[activeCategory];
 
   return (
     <div className="space-y-4">
-      {/* Category Tabs */}
       <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-2">
         {categories.map((category) => (
           <button
+            type="button"
             key={category.key}
             onClick={() => setActiveCategory(category.key)}
             className={`p-2 rounded-lg border text-xs font-medium transition-colors flex flex-col items-center gap-1 ${
@@ -163,7 +184,6 @@ export function PlayerPerformance({
         ))}
       </div>
 
-      {/* Leaders List */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -179,19 +199,21 @@ export function PlayerPerformance({
             </p>
           ) : (
             <div className="space-y-2">
-              {currentLeaders.map((player, index) => {
+              {currentLeaders.map((player: PlayerSeasonStats, index: number) => {
                 const statValue = player[currentCategory?.statKey as keyof PlayerSeasonStats] as number;
 
                 return (
                   <div
                     key={player.playerId}
+                    role={onPlayerClick ? 'button' : undefined}
+                    tabIndex={onPlayerClick ? 0 : undefined}
+                    onKeyDown={onPlayerClick ? (e) => e.key === 'Enter' && onPlayerClick(player.playerId) : undefined}
                     className={`rounded-lg border p-3 transition-colors ${
                       onPlayerClick ? 'hover:bg-muted/50 cursor-pointer' : ''
-                    }`}
+                    } ${selectedFranchise && player.teamId === selectedFranchise.id ? 'ring-2 ring-primary' : ''}`}
                     onClick={() => onPlayerClick?.(player.playerId)}
                   >
                     <div className="flex items-center gap-3">
-                      {/* Rank Badge */}
                       <div
                         className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold shrink-0 ${
                           index === 0
@@ -206,7 +228,6 @@ export function PlayerPerformance({
                         {index + 1}
                       </div>
 
-                      {/* Player Info */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium">{player.playerName}</span>
@@ -229,7 +250,6 @@ export function PlayerPerformance({
                         </div>
                       </div>
 
-                      {/* Stat Value */}
                       <div className="flex flex-col items-end gap-0.5 shrink-0">
                         <div className="flex items-center gap-1">
                           <Star className="h-4 w-4 text-yellow-500" />
@@ -245,6 +265,70 @@ export function PlayerPerformance({
                   </div>
                 );
               })}
+
+              {userPlayerToShow && (
+                <>
+                  <div className="border-t my-4" />
+                  <div className="rounded-lg border-2 border-primary p-3 bg-primary/5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Target className="h-4 w-4 text-primary" />
+                      <span className="font-semibold text-primary">Seu Jogador</span>
+                    </div>
+                    <div
+                      key={userPlayerToShow.playerId}
+                      role={onPlayerClick ? 'button' : undefined}
+                      tabIndex={onPlayerClick ? 0 : undefined}
+                      onKeyDown={onPlayerClick ? (e) => e.key === 'Enter' && onPlayerClick(userPlayerToShow.playerId) : undefined}
+                      className={`rounded-lg border bg-card p-3 transition-colors ${
+                        onPlayerClick ? 'hover:bg-muted/50 cursor-pointer' : ''
+                      }`}
+                      onClick={() => onPlayerClick?.(userPlayerToShow.playerId)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">
+                          #{userPlayerToShow.rank}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium">{userPlayerToShow.playerName}</span>
+                            <span className="px-1.5 py-0.5 text-xs rounded bg-muted">
+                              {userPlayerToShow.position}
+                            </span>
+                            {userPlayerToShow.teamCity && (
+                              <span
+                                className="px-1.5 py-0.5 text-xs rounded text-white font-medium"
+                                style={{
+                                  backgroundColor: userPlayerToShow.teamPrimaryColor || '#666',
+                                }}
+                              >
+                                {userPlayerToShow.teamAbbreviation || userPlayerToShow.teamCity}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {userPlayerToShow.teamCity} {userPlayerToShow.teamName} • {userPlayerToShow.gamesPlayed} games
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-0.5 shrink-0">
+                          <div className="flex items-center gap-1">
+                            <Star className="h-4 w-4 text-yellow-500" />
+                            <span className="text-2xl font-bold">
+                              {userPlayerToShow[currentStatKey as keyof PlayerSeasonStats] as number || 0}
+                            </span>
+                          </div>
+                          {currentCategory?.key.includes('Yards') && userPlayerToShow.gamesPlayed > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              {((userPlayerToShow[currentStatKey as keyof PlayerSeasonStats] as number || 0) / userPlayerToShow.gamesPlayed).toFixed(1)}/game
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </CardContent>

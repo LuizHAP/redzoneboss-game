@@ -730,25 +730,40 @@ class BackgroundGameSimulationService {
           yards = Math.floor(Math.random() * 9) + 2;
           result = 'run';
           description = `${teamAbbr} runs for ${yards} yards.`;
+
+          const tdRoll = Math.random();
+          if (worker.yardLine + yards >= 100 && tdRoll > 0.90 && rbs && rbs.length > 0) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = rbs[Math.floor(Math.random() * rbs.length)];
+            description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
+          } else if (worker.yardLine + yards >= 100 && tdRoll > 0.90 && qb) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = qb;
+            description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+          }
         } else {
           yards = Math.floor(Math.random() * 15) + 11;
           result = 'run';
           description = `${teamAbbr} breaks free for a ${yards} yard run!`;
-        }
 
-        const tdRoll = Math.random();
-        if (worker.yardLine >= 80 && tdRoll > 0.90 && rbs && rbs.length > 0) {
-          yards = 100 - worker.yardLine;
-          result = 'touchdown';
-          points = 6;
-          playerId = rbs[Math.floor(Math.random() * rbs.length)];
-          description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
-        } else if (worker.yardLine >= 80 && tdRoll > 0.90 && qb) {
-          yards = 100 - worker.yardLine;
-          result = 'touchdown';
-          points = 6;
-          playerId = qb;
-          description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+          const tdRoll = Math.random();
+          if (worker.yardLine + yards >= 100 && tdRoll > 0.90 && rbs && rbs.length > 0) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = rbs[Math.floor(Math.random() * rbs.length)];
+            description = `${teamAbbr} breaks free for a ${yards} yard TOUCHDOWN!`;
+          } else if (worker.yardLine + yards >= 100 && tdRoll > 0.90 && qb) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = qb;
+            description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+          }
         }
         break;
       }
@@ -770,23 +785,41 @@ class BackgroundGameSimulationService {
           yards = Math.floor(Math.random() * 11) + 5;
           result = 'complete';
           description = `${teamAbbr} pass complete for ${yards} yards.`;
+
+          const tdRoll = Math.random();
+          if (worker.yardLine + yards >= 100 && tdRoll > 0.88 && wrs && wrs.length > 0) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = wrs[Math.floor(Math.random() * wrs.length)];
+            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+          }
         } else if (passRoll < 0.97) {
           yards = Math.floor(Math.random() * 13) + 16;
           result = 'complete';
           description = `${teamAbbr} connects for ${yards} yards.`;
+
+          const tdRoll = Math.random();
+          if (worker.yardLine + yards >= 100 && tdRoll > 0.88 && wrs && wrs.length > 0) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = wrs[Math.floor(Math.random() * wrs.length)];
+            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+          }
         } else {
           yards = Math.floor(Math.random() * 17) + 29;
           result = 'complete';
           description = `${teamAbbr} connects deep for ${yards} yards!`;
-        }
 
-        const tdRoll = Math.random();
-        if (worker.yardLine >= 75 && tdRoll > 0.88 && wrs && wrs.length > 0) {
-          yards = 100 - worker.yardLine;
-          result = 'touchdown';
-          points = 6;
-          playerId = wrs[Math.floor(Math.random() * wrs.length)];
-          description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+          const tdRoll = Math.random();
+          if (worker.yardLine + yards >= 100 && tdRoll > 0.88 && wrs && wrs.length > 0) {
+            yards = 100 - worker.yardLine;
+            result = 'touchdown';
+            points = 6;
+            playerId = wrs[Math.floor(Math.random() * wrs.length)];
+            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+          }
         }
         break;
       }

@@ -103,6 +103,41 @@ interface Game {
   awayTeam: TeamInfo | null;
 }
 
+interface StandingsByDivision {
+  [division: string]: TeamStanding[];
+}
+
+interface StandingsByConference {
+  [conference: string]: StandingsByDivision;
+}
+
+
+
+interface SeasonStats {
+  wins: number;
+  losses: number;
+  ties: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  divisionRank: number | null;
+  conferenceRank: number | null;
+}
+
+interface AggregateStats {
+  totalYards: number;
+  passingYards: number;
+  rushingYards: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
+  turnovers: number;
+  firstDowns: number;
+  thirdDownConversions: number;
+  thirdDownAttempts: number;
+  penalties: number;
+  penaltyYards: number;
+  gamesPlayed: number;
+}
+
 interface TeamStats {
   wins: number;
   losses: number;
@@ -164,8 +199,8 @@ function StandingsPage() {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [teamDetails, setTeamDetails] = useState<{
     team: TeamInfo | null;
-    seasonStats: any[] | null;
-    aggregateStats: any | null;
+    seasonStats: SeasonStats[] | null;
+    aggregateStats: AggregateStats | null;
   } | null>(null);
   const [isLoadingTeamDetails, setIsLoadingTeamDetails] = useState(false);
 
@@ -190,8 +225,8 @@ function StandingsPage() {
 
             // Extract all teams for comparison selector
             const teams: TeamInfo[] = [];
-            Object.values(data.data.standings).forEach((conference: any) => {
-              Object.values(conference).forEach((division: any) => {
+            Object.values(data.data.standings as StandingsByConference).forEach((conference: StandingsByDivision) => {
+              Object.values(conference).forEach((division: TeamStanding[]) => {
                 division.forEach((team: TeamStanding) => {
                   teams.push({
                     id: team.teamId,

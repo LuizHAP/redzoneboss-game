@@ -20,7 +20,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase() as any;
+      const db = getDatabase() ;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -100,7 +100,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase() as any;
+      const db = getDatabase() ;
 
       if (!db) {
         throw new Error('Database not initialized');
@@ -218,7 +218,7 @@ export class OnboardingController {
   ): Promise<void> => {
     try {
       initDatabase();
-      const db = getDatabase() as any;
+      const db = getDatabase() ;
 
       if (!db) {
         throw new Error('Database not initialized');

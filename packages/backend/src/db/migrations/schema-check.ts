@@ -60,7 +60,7 @@ function getExpectedTables(): string[] {
   for (const [, value] of Object.entries(schema)) {
     if (value && typeof value === 'object' && '_' in value) {
       // Drizzle table objects have internal metadata
-      const tableConfig = (value as any)._;
+      const tableConfig = (value as { _: { name: string } })._;
       if (tableConfig && tableConfig.name) {
         tables.push(tableConfig.name);
       }
@@ -116,17 +116,24 @@ function getTableColumns(tableName: string): TableInfo[] {
 /**
  * Get expected columns for a table from Drizzle schema
  */
-function getExpectedColumns(tableName: string): Map<string, any> {
-  const columns = new Map<string, any>();
+interface ColumnDefinition {
+  name?: string;
+  type: string;
+  nullable?: boolean;
+  default?: unknown;
+}
+
+function getExpectedColumns(tableName: string): Map<string, ColumnDefinition> {
+  const columns = new Map<string, ColumnDefinition>();
 
   for (const [, value] of Object.entries(schema)) {
     if (value && typeof value === 'object' && '_' in value) {
-      const tableConfig = (value as any)._;
+      const tableConfig = (value as { _: { name: string } })._;
       if (tableConfig && tableConfig.name === tableName) {
         // Extract column definitions
         for (const [colKey, colValue] of Object.entries(value)) {
           if (colKey !== '_' && colValue && typeof colValue === 'object') {
-            columns.set((colValue as any).name || colKey, colValue);
+            columns.set((colValue as { name?: string }).name || colKey, colValue as ColumnDefinition);
           }
         }
       }

@@ -6,19 +6,13 @@ Background games were producing unrealistic scores (e.g., 73-49, 66-45, 63-62) i
 
 ## Root Cause
 
-**Double YardLine Advancement Bug**
+**Multiple Bugs Causing Inflated Scores**
 
-The ball was advancing **twice** on every play:
+1. **Double YardLine Advancement Bug** (Fixed in previous version)
+   The ball was advancing **twice** on every play.
 
-1. **First advancement**: Line 527 in `executePlay()` function
-   ```typescript
-   worker.yardLine += yards;
-   ```
-
-2. **Second advancement**: Lines 299 & 304 in `executeBackgroundPlay()` function
-   ```typescript
-   worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
-   ```
+2. **Touchdown on Failed Plays Bug**
+   Touchdowns were triggered on failed plays (fumbles, interceptions, sacks, incompletions) from scoring positions, causing ~10-12% of all plays from >=75/80 yard line to become touchdowns, regardless of play success.
 
 ### Impact
 
@@ -46,18 +40,37 @@ Actual: 12-14 effective possessions → 60-73 points
 
 **File**: `packages/backend/src/services/backgroundGameSimulation.ts`
 
-**Change**: Removed the duplicate yardLine advancement in `executePlay()` (line 527)
+**Changes**:
 
-**Before:**
+1. **Moved Touchdown Logic**: Touchdown checks moved from after all play results to only within successful play branches (completions and runs that gain yards).
+
+2. **Improved Touchdown Detection**: Changed condition from `yardLine >= 75/80` to `yardLine + yards >= 100` for exact endzone detection.
+
+**Before (Buggy):**
 ```typescript
-// Advance time
-const timeToAdvance = Math.floor(Math.random() * 20) + 15;
-worker.timeRemaining -= timeToAdvance;
+case 'run': {
+  // ... all run results including failures
+  const tdRoll = Math.random();
+  if (worker.yardLine >= 80 && tdRoll > 0.90) {  // ❌ Applied to failures too
+    // TD logic
+  }
+}
+```
 
-// Advance yard line
-worker.yardLine += yards;  // ❌ DUPLICATE ADVANCEMENT
-
-return { yards, result, points, playerId, description };
+**After (Fixed):**
+```typescript
+case 'run': {
+  // ... failure cases
+  } else if (roll < 0.94) {
+    yards = Math.floor(Math.random() * 9) + 2;
+    result = 'run';
+    const tdRoll = Math.random();
+    if (worker.yardLine + yards >= 100 && tdRoll > 0.90) {  // ✅ Only on successful plays
+      // TD logic
+    }
+  }
+  // Similar for other successful branches
+}
 ```
 
 **After:**
@@ -112,33 +125,37 @@ All validation tests passed ✓
 
 ## Expected Results After Fix
 
-### Before Fix (Bug)
+### Before Fix (Bugs)
 ```
 Q3 Scores (4:40 remaining):
-CLE 73 @ BAL 49
-NYJ 66 @ MIA 45
-NE 63 @ BUF 62
-SEA 73 @ LAR 56
+CLE 73 @ BAL 49  (122 total - double advancement + failed play TDs)
+NYJ 66 @ MIA 45  (111 total)
+NE 63 @ BUF 62   (125 total)
+SEA 73 @ LAR 56  (129 total)
 ```
 
 ### After Fix (Realistic)
 ```
 Q3 Scores (4:40 remaining):
-CLE 24 @ BAL 21
-NYJ 28 @ MIA 17
-NE 31 @ BUF 24
-SEA 21 @ LAR 14
+CLE 24 @ BAL 21  (45 total - normal NFL range)
+NYJ 28 @ MIA 17  (45 total)
+NE 31 @ BUF 24   (55 total)
+SEA 21 @ LAR 14  (35 total)
 ```
 
 ## Files Changed
 
 1. `packages/backend/src/services/backgroundGameSimulation.ts`
-   - Removed duplicate yardLine advancement (line 527)
-   - Added comment explaining yardLine management
+    - Moved touchdown logic to only successful play branches
+    - Improved touchdown detection to check `yardLine + yards >= 100`
 
-2. `packages/backend/src/services/backgroundGameSimulation.test.ts` (NEW)
-   - 8 comprehensive tests (5 unit tests, 3 integration tests)
-   - Validates realistic scoring, yardLine logic, and game progression
+2. `packages/backend/src/services/backgroundGameSimulation.test.ts` (UPDATED)
+    - Tests updated to reflect new touchdown logic
+    - 8 comprehensive tests (5 unit tests, 3 integration tests)
+    - Validates realistic scoring, yardLine logic, and game progression
+
+3. `docs/BUG_FIX_SCORING_INFLATION.md` (UPDATED)
+    - Documentation updated to include the failed play touchdown bug fix
 
 ## Testing Recommendations
 

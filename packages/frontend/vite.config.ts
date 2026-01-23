@@ -6,7 +6,10 @@ import path from 'path';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    TanStackRouterVite(),
+    TanStackRouterVite({
+      routeFileIgnorePattern: 'src/routes/(api|__root).tsx',
+      generatedRouteTree: 'src/routeTree.gen.ts',
+    }),
     react(),
   ],
   resolve: {

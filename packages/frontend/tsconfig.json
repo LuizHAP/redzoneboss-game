@@ -7,7 +7,6 @@
     "module": "ESNext",
     "skipLibCheck": true,
 
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
@@ -15,13 +14,11 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
 
-    /* Paths */
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
@@ -30,5 +27,5 @@
     }
   },
   "include": ["src", "vite.config.ts", "src/vitest.d.ts"],
-  "exclude": ["node_modules", "dist", "electron", "vitest.config.ts"]
+  "exclude": ["node_modules", "dist", "electron", "vitest.config.ts", "src/routeTree.gen.ts"]
 }

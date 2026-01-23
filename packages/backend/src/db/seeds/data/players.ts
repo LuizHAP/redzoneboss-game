@@ -157,16 +157,16 @@ function generatePlayer(teamId: string, position: Position, playerIndex: number,
   const isElite = playerIndex % 10 === 0 && Math.random() < 0.05;
 
   if (isElite) {
-    generatedPlayer = playerGeneratorService.generateStarPlayer(position as any);
+    generatedPlayer = playerGeneratorService.generateStarPlayer(position);
   } else if (experience <= 1 || age <= 23) {
     // Rookies and young players
-    generatedPlayer = playerGeneratorService.generateRookiePlayer(position as any);
+    generatedPlayer = playerGeneratorService.generateRookiePlayer(position);
   } else if (experience >= 8 && age >= 29) {
     // Veterans
-    generatedPlayer = playerGeneratorService.generateVeteranPlayer(position as any);
+    generatedPlayer = playerGeneratorService.generateVeteranPlayer(position);
   } else {
     // Regular NFL players (most common)
-    generatedPlayer = playerGeneratorService.generateRegularPlayer(position as any);
+    generatedPlayer = playerGeneratorService.generateRegularPlayer(position);
   }
 
   return {
