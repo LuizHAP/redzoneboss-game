@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { X, Play, BookOpen, BarChart3, Crosshair } from 'lucide-react';
+import { X, Play, BookOpen, BarChart3, Crosshair, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { PlayByPlayCommentary } from '../PlayByPlayCommentary';
@@ -31,6 +31,8 @@ interface PauseModalProps {
   gameState: SimulationGameState | null;
   onDecision: (optionId: string) => void;
   stadium?: { id: string; name: string; city: string } | null;
+  aiDecisionMaker: boolean;
+  toggleAiDecisionMaker: () => void;
 }
 
 type TabType = 'play-by-play' | 'stats' | 'decisions';
@@ -51,6 +53,8 @@ export function PauseModal({
   gameState,
   onDecision,
   stadium,
+  aiDecisionMaker,
+  toggleAiDecisionMaker,
 }: PauseModalProps) {
   const [activeTab, setActiveTab] = React.useState<TabType>('stats');
 
@@ -107,14 +111,32 @@ export function PauseModal({
               )}
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleClose}
-            className="shrink-0"
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* AI Decision Maker Toggle */}
+            <button
+              onClick={toggleAiDecisionMaker}
+              className={cn(
+                'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all',
+                aiDecisionMaker
+                  ? 'bg-blue-500/20 text-blue-400 border border-blue-500/50'
+                  : 'bg-white/5 text-muted-foreground hover:bg-white/10 border border-white/10'
+              )}
+              title={aiDecisionMaker ? 'AI Decision Maker is ON - Click to disable' : 'AI Decision Maker is OFF - Click to enable'}
+            >
+              <Bot className="h-4 w-4" />
+              <span className="hidden sm:inline">
+                AI: {aiDecisionMaker ? 'ON' : 'OFF'}
+              </span>
+            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleClose}
+              className="shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -151,6 +173,8 @@ export function PauseModal({
                 className="h-full"
                 homeTeamName={homeTeam.name}
                 awayTeamName={awayTeam.name}
+                homeTeamId={homeTeam.id}
+                awayTeamId={awayTeam.id}
               />
             </div>
           )}
@@ -175,6 +199,9 @@ export function PauseModal({
                     prompt={tacticalPrompt}
                     isAwaitingDecision={isAwaitingDecision}
                     onDecision={onDecision}
+                    onClose={handleClose}
+                    toggleAiDecisionMaker={toggleAiDecisionMaker}
+                    aiDecisionMaker={aiDecisionMaker}
                     currentTeam={currentTeam}
                     homeTeam={homeTeam}
                     awayTeam={awayTeam}

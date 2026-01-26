@@ -452,6 +452,7 @@ export interface TeamSimulationStats {
   punts: number;
   fieldGoalAttempts: number;
   fieldGoalsMade: number;
+  possessions: number;
 }
 
 // ============================================

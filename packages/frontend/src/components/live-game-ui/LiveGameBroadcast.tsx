@@ -66,6 +66,7 @@ function LiveGameBroadcastInner({
     kickoffResult,
     backgroundGames,
     currentWeek,
+    aiDecisionMaker,
     initializeGame,
     handleCoinTossChoices,
     startGame,
@@ -77,6 +78,7 @@ function LiveGameBroadcastInner({
     setSimulationSpeed,
     submitDecision,
     simulateInstantly,
+    toggleAiDecisionMaker,
   } = useGamePlay();
 
   const [isMuted, setIsMuted] = React.useState(false);
@@ -272,7 +274,8 @@ function LiveGameBroadcastInner({
 
   // Auto-open pause modal when tactical decision is needed
   React.useEffect(() => {
-    if (isAwaitingDecision && !showPauseModal && !pendingPauseModal) {
+    // Don't auto-open if AI decision maker is active
+    if (isAwaitingDecision && !showPauseModal && !pendingPauseModal && !aiDecisionMaker) {
       // Tactical decision needed - request to open pause modal
       setPendingPauseModal(true);
 
@@ -282,7 +285,7 @@ function LiveGameBroadcastInner({
         pauseGame();
       }
     }
-  }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame]);
+  }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame, aiDecisionMaker]);
 
   // Keyboard shortcuts
   React.useEffect(() => {
@@ -598,15 +601,29 @@ function LiveGameBroadcastInner({
           setShowPauseModal(false);
         }}
         stadium={stadium}
+        aiDecisionMaker={aiDecisionMaker}
+        toggleAiDecisionMaker={toggleAiDecisionMaker}
       />
 
       {/* Tactical decisions now appear in Pause Modal (ESC key) */}
-      {/* Auto-open pause modal when decision is needed */}
-      {isAwaitingDecision && tacticalPrompt && !showPauseModal && (
+      {/* Auto-open pause modal when decision is needed - only if AI decision maker is OFF */}
+      {isAwaitingDecision && tacticalPrompt && !showPauseModal && !aiDecisionMaker && (
         <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-40 animate-bounce">
           <div className="bg-primary/90 text-primary-foreground px-6 py-3 rounded-lg shadow-xl border-2 border-primary">
             <p className="text-sm font-medium">
               🚨 Tactical Decision Required - Press <kbd className="px-2 py-1 bg-white/20 rounded mx-1">ESC</kbd> to decide
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Show AI decision maker indicator when active */}
+      {aiDecisionMaker && isAwaitingDecision && tacticalPrompt && !showPauseModal && (
+        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-40">
+          <div className="bg-blue-500/90 text-white px-6 py-3 rounded-lg shadow-xl border-2 border-blue-400">
+            <p className="text-sm font-medium flex items-center gap-2">
+              <span className="animate-pulse">🤖</span>
+              AI Decision Maker is choosing...
             </p>
           </div>
         </div>
@@ -640,6 +657,9 @@ function LiveGameBroadcastInner({
                   {/* Home Team Stats */}
                   <div className="text-center p-3 rounded-lg bg-background/50">
                     <div className="text-sm font-medium text-muted-foreground mb-1">{homeTeam.abbreviation}</div>
+                    <div className="text-xs text-muted-foreground mb-1">
+                      Possessions: {homeTeamStats?.possessions || 0}
+                    </div>
                     <div className="text-lg font-bold" style={{ color: homeTeam.primaryColor }}>
                       {homeTeamStats?.totalYards || 0} YDS
                     </div>
@@ -651,6 +671,9 @@ function LiveGameBroadcastInner({
                   {/* Away Team Stats */}
                   <div className="text-center p-3 rounded-lg bg-background/50">
                     <div className="text-sm font-medium text-muted-foreground mb-1">{awayTeam.abbreviation}</div>
+                    <div className="text-xs text-muted-foreground mb-1">
+                      Possessions: {awayTeamStats?.possessions || 0}
+                    </div>
                     <div className="text-lg font-bold" style={{ color: awayTeam.primaryColor }}>
                       {awayTeamStats?.totalYards || 0} YDS
                     </div>

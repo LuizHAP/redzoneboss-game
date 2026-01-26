@@ -19,6 +19,12 @@ interface TacticalPromptsProps {
   isAwaitingDecision: boolean;
   /** Callback when decision is made */
   onDecision: (optionId: string) => void;
+  /** Callback when closing modal (for "Let AI decide") */
+  onClose?: () => void;
+  /** Callback to toggle AI decision maker */
+  toggleAiDecisionMaker?: () => void;
+  /** Whether AI decision maker is currently active */
+  aiDecisionMaker?: boolean;
   /** Current team info (team making decision) */
   currentTeam: TeamInfo | null;
   /** Home team info (for score display) */
@@ -35,6 +41,9 @@ export function TacticalPrompts({
   prompt,
   isAwaitingDecision,
   onDecision,
+  onClose,
+  toggleAiDecisionMaker,
+  aiDecisionMaker,
   currentTeam,
   homeTeam,
   awayTeam,
@@ -241,16 +250,29 @@ export function TacticalPrompts({
         {/* Auto Decision Button */}
         <div className="mt-2">
           <button
-            onClick={() => onDecision('auto')}
+            onClick={() => {
+              // Activate AI decision maker
+              if (toggleAiDecisionMaker && !aiDecisionMaker) {
+                toggleAiDecisionMaker();
+              }
+              // Select a random option
+              const randomOption = prompt.options[Math.floor(Math.random() * prompt.options.length)];
+              onDecision(randomOption.id);
+              // Close the modal
+              if (onClose) {
+                onClose();
+              }
+            }}
             className={cn(
               'w-full p-2 rounded-lg border transition-all text-center',
-              'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20',
-              'focus:outline-none focus:ring-2 focus:ring-primary/50',
+              'bg-blue-500/10 border-blue-500/30 hover:bg-blue-500/20 hover:border-blue-500/50',
+              'focus:outline-none focus:ring-2 focus:ring-blue-500/50',
               'group'
             )}
           >
-            <div className="text-xs text-muted-foreground group-hover:text-white transition-colors">
-              Let AI decide for me
+            <div className="text-xs text-blue-400 group-hover:text-blue-300 transition-colors flex items-center justify-center gap-1.5">
+              <span className="font-medium">Let AI decide for me</span>
+              <span className="text-[10px] opacity-75">(AI: ON)</span>
             </div>
           </button>
         </div>

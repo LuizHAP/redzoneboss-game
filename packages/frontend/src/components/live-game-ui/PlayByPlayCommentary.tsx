@@ -6,10 +6,12 @@
  */
 
 import * as React from 'react';
-import { ScrollText, AlertTriangle, Trophy, Flag, Clock } from 'lucide-react';
+import { ScrollText, AlertTriangle, Trophy, Flag, Clock, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type { SimulationEvent, SimulationEventType, PlayOutcome } from '@endzone/shared/types/simulation';
+
+type TeamFilter = 'all' | 'home' | 'away';
 
 interface PlayByPlayCommentaryProps {
   plays: SimulationEvent[];
@@ -17,6 +19,8 @@ interface PlayByPlayCommentaryProps {
   className?: string;
   homeTeamName?: string;
   awayTeamName?: string;
+  homeTeamId?: string;
+  awayTeamId?: string;
 }
 
 export function PlayByPlayCommentary({
@@ -25,8 +29,11 @@ export function PlayByPlayCommentary({
   className,
   homeTeamName,
   awayTeamName,
+  homeTeamId,
+  awayTeamId,
 }: PlayByPlayCommentaryProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const [teamFilter, setTeamFilter] = React.useState<TeamFilter>('all');
 
   React.useEffect(() => {
     if (scrollRef.current && plays.length > 0) {
@@ -34,28 +41,81 @@ export function PlayByPlayCommentary({
     }
   }, [plays]);
 
-  const recentPlays = plays.slice(-maxPlays);
+  const filteredPlays = React.useMemo(() => {
+    const recentPlays = plays.slice(-maxPlays);
+
+    if (teamFilter === 'all') {
+      return recentPlays;
+    }
+
+    return recentPlays.filter((play) => {
+      const outcome = play.details?.outcome as PlayOutcome | undefined;
+      if (!outcome?.offenseTeamId) return false;
+
+      if (teamFilter === 'home') {
+        return outcome.offenseTeamId === homeTeamId;
+      }
+
+      if (teamFilter === 'away') {
+        return outcome.offenseTeamId === awayTeamId;
+      }
+
+      return true;
+    });
+  }, [plays, maxPlays, teamFilter, homeTeamId, awayTeamId]);
+
+  const getFilterLabel = () => {
+    if (teamFilter === 'home') return homeTeamName || 'Home';
+    if (teamFilter === 'away') return awayTeamName || 'Away';
+    return 'All Teams';
+  };
 
   return (
     <Card className={cn('h-full flex flex-col overflow-hidden', className)} data-testid="play-by-play">
       <CardHeader className="pb-2 border-b border-white/10 flex-shrink-0">
-        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-          <ScrollText className="h-5 w-5 text-primary" />
-          Play-by-Play
-        </CardTitle>
+        <div className="flex items-center justify-between gap-4">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <ScrollText className="h-5 w-5 text-primary" />
+            Play-by-Play
+          </CardTitle>
+
+          {(homeTeamId || awayTeamId) && (
+            <div className="flex items-center gap-1">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <select
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value as TeamFilter)}
+                className="bg-transparent text-sm font-medium text-foreground border border-white/10 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+              >
+                <option value="all">All Teams</option>
+                {homeTeamId && <option value="home">{homeTeamName || 'Home'}</option>}
+                {awayTeamId && <option value="away">{awayTeamName || 'Away'}</option>}
+              </select>
+            </div>
+          )}
+        </div>
+        {teamFilter !== 'all' && (
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-xs text-muted-foreground">
+              Showing: <span className="font-medium text-foreground">{getFilterLabel()}</span>
+              <span className="mx-1">•</span>
+              {filteredPlays.length} of {plays.slice(-maxPlays).length} plays
+            </span>
+          </div>
+        )}
       </CardHeader>
       <CardContent
         ref={scrollRef}
         className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0"
       >
-        {recentPlays.length === 0 ? (
+        {filteredPlays.length === 0 ? (
           <div className="text-center text-muted-foreground py-8">
-            <ScrollText className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p>No plays yet</p>
-            <p className="text-xs">Start the game to see play-by-play updates</p>
+            <Filter className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p>No plays match the filter</p>
+            <p className="text-xs">Try selecting a different team filter</p>
           </div>
         ) : (
-          recentPlays.map((play, index) => (
+          filteredPlays.map((play, index) => (
             <PlayEvent
               key={`${play.timestamp}-${index}`}
               event={play}

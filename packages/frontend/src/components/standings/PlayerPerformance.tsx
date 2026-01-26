@@ -69,8 +69,6 @@ export function PlayerPerformance({
   const { selectedFranchise } = useFranchise();
   const { user } = useAuth();
 
-  console.log('PlayerPerformance - selectedFranchise:', selectedFranchise?.id, selectedFranchise?.name);
-  console.log('PlayerPerformance - user:', user);
   const [statLeaders, setStatLeaders] = React.useState<StatLeaders | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [activeCategoryString, setActiveCategoryString] = useQueryState('subTab', parseAsString.withDefault('passingYards'));
@@ -104,8 +102,6 @@ export function PlayerPerformance({
         const url = user?.id
           ? `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10&userId=${user.id}`
           : `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10`;
-
-        console.log('PlayerPerformance - user:', user?.id, 'url:', url);
 
         const res = await fetch(url);
         if (res.ok) {
