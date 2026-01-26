@@ -307,9 +307,7 @@ export function GameControls({
   onStart,
   onPause,
   onResume,
-  onNextPlay: _onNextPlay,
   onSpeedChange,
-  onSimulateInstantly: _onSimulateInstantly,
   className,
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';

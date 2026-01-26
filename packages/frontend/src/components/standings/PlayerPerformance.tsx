@@ -64,8 +64,6 @@ interface PlayerPerformanceProps {
 }
 
 export function PlayerPerformance({
-  players: _players,
-  isLoading: _isLoading = false,
   onPlayerClick,
 }: PlayerPerformanceProps) {
   const { selectedFranchise } = useFranchise();
@@ -84,9 +82,10 @@ export function PlayerPerformance({
     { key: 'rushingTouchdowns', label: 'Rushing TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'rushingTouchdowns' },
     { key: 'receivingYards', label: 'Receiving Yards', icon: <Trophy className="h-4 w-4" />, statKey: 'receivingYards' },
     { key: 'receivingTouchdowns', label: 'Receiving TDs', icon: <TrendingUp className="h-4 w-4" />, statKey: 'receivingTouchdowns' },
-    { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
-    { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
-    { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
+    // TODO: Uncomment when defensive stats are fully implemented
+    // { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
+    // { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
+    // { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
     { key: 'fieldGoalsMade', label: 'Field Goals', icon: <Trophy className="h-4 w-4" />, statKey: 'fieldGoalsMade' },
   ];
 
@@ -275,7 +274,7 @@ export function PlayerPerformance({
                   <div className="rounded-lg border-2 border-primary p-3 bg-primary/5">
                     <div className="flex items-center gap-2 mb-2">
                       <Target className="h-4 w-4 text-primary" />
-                      <span className="font-semibold text-primary">Seu Jogador</span>
+                      <span className="font-semibold text-primary">Your Player</span>
                     </div>
                     <div
                       key={userPlayerToShow.playerId}

@@ -338,19 +338,21 @@ async function main(): Promise<void> {
   try {
     switch (command) {
       case 'check':
-      case 'verify':
+      case 'verify': {
         const report = generateDriftReport(dbPath);
         printReport(report);
         closeDatabase();
         process.exit(report.hasDrift ? 1 : 0);
         break;
+      }
 
-      case 'json':
+      case 'json': {
         const jsonReport = generateDriftReport(dbPath);
         console.log(JSON.stringify(jsonReport, null, 2));
         closeDatabase();
         process.exit(jsonReport.hasDrift ? 1 : 0);
         break;
+      }
 
       case 'tables':
         initDatabase({ dbPath });

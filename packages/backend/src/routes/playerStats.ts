@@ -20,4 +20,7 @@ router.post('/update', PlayerStatsController.updatePlayerStat);
 // Batch update stats (admin/testing)
 router.post('/batch-update', PlayerStatsController.batchUpdateStats);
 
+// Recalculate all stats for a season from saved plays (admin/data-fix)
+router.post('/recalculate/:seasonId', PlayerStatsController.recalculateSeasonStats);
+
 export { router as playerStatsRouter };

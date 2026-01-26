@@ -51,7 +51,7 @@ function AllProviders({ children }: { children: ReactNode }) {
  * Custom render function that wraps components with necessary providers
  */
 function customRender(ui: ReactElement, options: CustomRenderOptions = {}) {
-  const { authState, initialRoute = '/', ...renderOptions } = options;
+  const { ...renderOptions } = options;
 
   // Create wrapper with auth state if provided
   const Wrapper = ({ children }: { children: ReactNode }) => {

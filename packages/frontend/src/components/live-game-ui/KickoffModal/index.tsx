@@ -58,7 +58,6 @@ export function KickoffModal({
           {/* Field Visualization */}
           <div className="mb-6">
             <FieldVisualization
-              kickDistance={result.kickDistance}
               ballCaughtAt={result.ballCaughtAt}
               returnYards={result.returnYards}
               startingYardLine={result.startingYardLine}

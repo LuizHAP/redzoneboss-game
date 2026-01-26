@@ -126,20 +126,18 @@ export class PlayerStatsTrackerService {
 
   /**
    * Get top stat leaders for a season
+   * NOTE: Uses LEFT JOIN from players to include ALL players, even those without stats (shown as 0)
    */
   async getTopStatLeaders(seasonId: string, limit = 10): Promise<TopStatLeaders> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
     const getLeaders = async (statColumn: string, positionFilter?: PositionValue) => {
-      const conditions = [eq(playerStats.seasonId, seasonId)];
-      if (positionFilter) {
-        conditions.push(eq(players.position, positionFilter));
-      }
-
+      // LEFT JOIN from players to playerStats ensures ALL players are included
+      // Players without stats will have NULL values, which we COALESCE to 0
       return await db
         .select({
-          playerId: playerStats.playerId,
+          playerId: players.id,
           playerName: sql<string>`${players.firstName} || ' ' || ${players.lastName}`,
           position: players.position,
           teamId: players.teamId,
@@ -148,33 +146,36 @@ export class PlayerStatsTrackerService {
           teamAbbreviation: teams.abbreviation,
           teamPrimaryColor: teams.primaryColor,
           teamSecondaryColor: teams.secondaryColor,
-          seasonId: playerStats.seasonId,
-          gamesPlayed: playerStats.gamesPlayed,
-          passingYards: playerStats.passingYards,
-          passingTouchdowns: playerStats.passingTouchdowns,
-          interceptions: playerStats.interceptions,
-          completions: playerStats.completions,
-          attempts: playerStats.attempts,
-          rushingYards: playerStats.rushingYards,
-          rushingTouchdowns: playerStats.rushingTouchdowns,
-          carries: playerStats.carries,
-          receivingYards: playerStats.receivingYards,
-          receivingTouchdowns: playerStats.receivingTouchdowns,
-          receptions: playerStats.receptions,
-          targets: playerStats.targets,
-          tackles: playerStats.tackles,
-          sacks: playerStats.sacks,
-          forcedFumbles: playerStats.forcedFumbles,
-          defensiveInterceptions: playerStats.defensiveInterceptions,
-          fieldGoalsMade: playerStats.fieldGoalsMade,
-          fieldGoalsAttempted: playerStats.fieldGoalsAttempted,
-          extraPointsMade: playerStats.extraPointsMade,
-          extraPointsAttempted: playerStats.extraPointsAttempted,
+          seasonId: sql<string>`COALESCE(${playerStats.seasonId}, ${seasonId})`,
+          gamesPlayed: sql<number>`COALESCE(${playerStats.gamesPlayed}, 0)`,
+          passingYards: sql<number>`COALESCE(${playerStats.passingYards}, 0)`,
+          passingTouchdowns: sql<number>`COALESCE(${playerStats.passingTouchdowns}, 0)`,
+          interceptions: sql<number>`COALESCE(${playerStats.interceptions}, 0)`,
+          completions: sql<number>`COALESCE(${playerStats.completions}, 0)`,
+          attempts: sql<number>`COALESCE(${playerStats.attempts}, 0)`,
+          rushingYards: sql<number>`COALESCE(${playerStats.rushingYards}, 0)`,
+          rushingTouchdowns: sql<number>`COALESCE(${playerStats.rushingTouchdowns}, 0)`,
+          carries: sql<number>`COALESCE(${playerStats.carries}, 0)`,
+          receivingYards: sql<number>`COALESCE(${playerStats.receivingYards}, 0)`,
+          receivingTouchdowns: sql<number>`COALESCE(${playerStats.receivingTouchdowns}, 0)`,
+          receptions: sql<number>`COALESCE(${playerStats.receptions}, 0)`,
+          targets: sql<number>`COALESCE(${playerStats.targets}, 0)`,
+          tackles: sql<number>`COALESCE(${playerStats.tackles}, 0)`,
+          sacks: sql<number>`COALESCE(${playerStats.sacks}, 0)`,
+          forcedFumbles: sql<number>`COALESCE(${playerStats.forcedFumbles}, 0)`,
+          defensiveInterceptions: sql<number>`COALESCE(${playerStats.defensiveInterceptions}, 0)`,
+          fieldGoalsMade: sql<number>`COALESCE(${playerStats.fieldGoalsMade}, 0)`,
+          fieldGoalsAttempted: sql<number>`COALESCE(${playerStats.fieldGoalsAttempted}, 0)`,
+          extraPointsMade: sql<number>`COALESCE(${playerStats.extraPointsMade}, 0)`,
+          extraPointsAttempted: sql<number>`COALESCE(${playerStats.extraPointsAttempted}, 0)`,
         })
-        .from(playerStats)
-        .innerJoin(players, eq(playerStats.playerId, players.id))
+        .from(players)
+        .leftJoin(playerStats, and(
+          eq(playerStats.playerId, players.id),
+          eq(playerStats.seasonId, seasonId)
+        ))
         .leftJoin(teams, eq(players.teamId, teams.id))
-        .where(and(...conditions))
+        .where(positionFilter ? eq(players.position, positionFilter) : undefined)
         .orderBy(desc(sql.raw(statColumn)))
         .limit(limit);
     };
@@ -186,9 +187,6 @@ export class PlayerStatsTrackerService {
       rushingTDLeaders,
       receivingYardsLeaders,
       receivingTDLeaders,
-      tacklesLeaders,
-      sacksLeaders,
-      interceptionsLeaders,
       fieldGoalsLeaders,
     ] = await Promise.all([
       getLeaders('passing_yards'),
@@ -197,9 +195,6 @@ export class PlayerStatsTrackerService {
       getLeaders('rushing_touchdowns'),
       getLeaders('receiving_yards'),
       getLeaders('receiving_touchdowns'),
-      getLeaders('tackles'),
-      getLeaders('sacks'),
-      getLeaders('defensive_interceptions'),
       getLeaders('field_goals_made', 'K'),
     ]);
 
@@ -210,9 +205,10 @@ export class PlayerStatsTrackerService {
       rushingTouchdowns: rushingTDLeaders as PlayerSeasonStats[],
       receivingYards: receivingYardsLeaders as PlayerSeasonStats[],
       receivingTouchdowns: receivingTDLeaders as PlayerSeasonStats[],
-      tackles: tacklesLeaders as PlayerSeasonStats[],
-      sacks: sacksLeaders as PlayerSeasonStats[],
-      interceptions: interceptionsLeaders as PlayerSeasonStats[],
+      // Note: tackles, sacks, and interceptions removed until fully implemented
+      tackles: [] as PlayerSeasonStats[],
+      sacks: [] as PlayerSeasonStats[],
+      interceptions: [] as PlayerSeasonStats[],
       fieldGoalsMade: fieldGoalsLeaders as PlayerSeasonStats[],
     };
   }

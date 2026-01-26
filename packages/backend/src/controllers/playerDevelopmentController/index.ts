@@ -34,14 +34,12 @@ export class PlayerDevelopmentController {
    * @route POST /api/player-development/aging/:seasonId
    */
   static applyAgingEffects = async (
-    req: Request,
+    _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const { seasonId } = req.params;
-
-      await playerDevelopmentService.applyAgingEffects(seasonId);
+      await playerDevelopmentService.applyAgingEffects();
 
       res.json({
         success: true,

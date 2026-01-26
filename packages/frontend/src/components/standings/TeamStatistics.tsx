@@ -1,8 +1,7 @@
-import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play, X } from 'lucide-react';
+import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play } from 'lucide-react';
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog';
-import { Button } from '@/components/ui/Button';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
 
 interface TeamInfo {
@@ -459,7 +458,7 @@ export function TeamStatistics({
                           </div>
                         ) : gamePlays.length > 0 ? (
                           <div className="space-y-2">
-                            {gamePlays.map((play, index) => (
+                            {gamePlays.map((play) => (
                               <div
                                 key={play.id}
                                 className={`p-3 rounded-lg border ${

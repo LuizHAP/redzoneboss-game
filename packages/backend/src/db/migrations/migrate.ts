@@ -175,7 +175,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         });
       break;
 
-    case 'status':
+    case 'status': {
       const status = getMigrationStatus(dbPath);
       console.log('\n=== Migration Status ===');
       console.log('\nApplied migrations:');
@@ -184,6 +184,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       status.pending.forEach((m) => console.log(`  ○ ${m}`));
       closeDatabase();
       break;
+    }
 
     case 'rollback':
       initDatabase({ dbPath });

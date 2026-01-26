@@ -30,7 +30,6 @@ export function CoinTossModal({
   const [userCall, setUserCall] = React.useState<CoinSide | null>(null);
   const [actualResult, setActualResult] = React.useState<CoinSide | null>(null);
   const [userWonToss, setUserWonToss] = React.useState(false);
-  const [_finalDecision, setFinalDecision] = React.useState<'receive' | 'defer' | null>(null);
 
   React.useEffect(() => {
     if (isOpen && !result) {
@@ -38,7 +37,6 @@ export function CoinTossModal({
       setUserCall(null);
       setActualResult(null);
       setUserWonToss(false);
-      setFinalDecision(null);
     } else if (isOpen && result) {
       // If result already exists, skip to final phase
       setPhase('final');
@@ -64,8 +62,6 @@ export function CoinTossModal({
   };
 
   const handleDecisionChoice = (decision: 'receive' | 'defer') => {
-    setFinalDecision(decision);
-
     // If opponent won, they choose (AI decides)
     const finalDecisionToUse = userWonToss
       ? decision

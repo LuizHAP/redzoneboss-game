@@ -24,7 +24,6 @@ export interface KickoffModalProps {
  * Props for the FieldVisualization sub-component
  */
 export interface FieldVisualizationProps {
-  kickDistance: number;
   ballCaughtAt: number;
   returnYards: number;
   startingYardLine: number;

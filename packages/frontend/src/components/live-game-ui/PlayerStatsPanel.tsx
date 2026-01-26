@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { BarChart3, TrendingUp, Target, Shield } from 'lucide-react';
+import { BarChart3, TrendingUp, Target, Shield, Goal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
@@ -33,10 +33,9 @@ export function PlayerStatsPanel({
   awayTeam,
   homeTeamStats,
   awayTeamStats,
-  playerStats: _playerStats,
   className,
 }: PlayerStatsPanelProps) {
-  const [activeTab, setActiveTab] = React.useState<'team' | 'passing' | 'rushing' | 'defense'>('team');
+  const [activeTab, setActiveTab] = React.useState<'team' | 'passing' | 'rushing' | 'defense' | 'kicking'>('team');
 
   return (
     <Card className={cn('h-full flex flex-col', className)} data-testid="player-stats-panel">
@@ -64,6 +63,10 @@ export function PlayerStatsPanel({
             <TabsTrigger value="defense" className="text-xs">
               <Shield className="h-3 w-3 mr-1" />
               Defense
+            </TabsTrigger>
+            <TabsTrigger value="kicking" className="text-xs">
+              <Goal className="h-3 w-3 mr-1" />
+              Kicking
             </TabsTrigger>
           </TabsList>
 
@@ -146,6 +149,33 @@ export function PlayerStatsPanel({
                   awayTeamStats?.turnovers ?? 0,
                   awayTeamStats?.penalties ?? 0,
                   awayTeamStats?.penaltyYards ?? 0,
+                ]}
+              />
+            </TabsContent>
+
+            <TabsContent value="kicking" className="m-0">
+              <CategoryStats
+                title="Kicking Stats"
+                homeTeam={homeTeam}
+                awayTeam={awayTeam}
+                homeStats={homeTeamStats}
+                awayStats={awayTeamStats}
+                statLabels={['FG Made/Att', 'FG%', 'Punts', 'Red Zone FG']}
+                homeValues={[
+                  `${homeTeamStats?.fieldGoalsMade ?? 0}/${homeTeamStats?.fieldGoalAttempts ?? 0}`,
+                  homeTeamStats?.fieldGoalAttempts
+                    ? ((homeTeamStats.fieldGoalsMade / homeTeamStats.fieldGoalAttempts) * 100).toFixed(0)
+                    : '0%',
+                  homeTeamStats?.punts ?? 0,
+                  homeTeamStats?.redZoneFieldGoals ?? 0,
+                ]}
+                awayValues={[
+                  `${awayTeamStats?.fieldGoalsMade ?? 0}/${awayTeamStats?.fieldGoalAttempts ?? 0}`,
+                  awayTeamStats?.fieldGoalAttempts
+                    ? ((awayTeamStats.fieldGoalsMade / awayTeamStats.fieldGoalAttempts) * 100).toFixed(0)
+                    : '0%',
+                  awayTeamStats?.punts ?? 0,
+                  awayTeamStats?.redZoneFieldGoals ?? 0,
                 ]}
               />
             </TabsContent>

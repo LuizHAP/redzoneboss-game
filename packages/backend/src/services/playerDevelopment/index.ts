@@ -141,7 +141,7 @@ export class PlayerDevelopmentService {
   /**
    * Apply aging effects (called at start of new season)
    */
-  async applyAgingEffects(_seasonId: string): Promise<void> {
+  async applyAgingEffects(): Promise<void> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 

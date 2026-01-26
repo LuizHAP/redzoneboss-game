@@ -12,7 +12,6 @@ import type { KickoffAnimationPhase } from '@endzone/shared/types/ceremony';
 import type { FieldVisualizationProps } from '../../types';
 
 export function FieldVisualization({
-  kickDistance: _kickDistance,
   ballCaughtAt,
   returnYards,
   startingYardLine,

@@ -283,11 +283,14 @@ function generateMockPlay(
         : `${kickingTeamId} kicks off ${kickDistance} yards. ${receivingTeamId} returns for ${returnYards} yards to the ${startingYardLine}-yard line.`,
       details: {
         playType: 'kickoff',
+        result: isTouchback ? 'touchback' : 'return',
+        yardsGained: kickDistance,
         kickDistance,
         returnYards,
         startingYardLine,
         kickoffYardLine: 35, // NFL standard kickoff from 35-yard line
         isTouchback,
+        yardLine: 35,
       },
     };
 
@@ -490,26 +493,32 @@ function generateMockPlay(
 
   const description = descriptions[Math.floor(Math.random() * descriptions.length)];
 
+  const result = isTouchdown ? 'touchdown' : isFirstDown ? 'first_down' : isComplete ? 'complete' : 'incomplete';
+
   const event: SimulationEvent = {
     timestamp: Date.now(),
     gameId: gameState.gameId,
     quarter: gameState.clock.quarter,
     time: formatTime(gameState.clock.timeRemaining),
-    eventType: 'play',
+    eventType: isTouchdown ? 'scoring' : 'play',
     description: `${currentDown}${getOrdinalSuffix(currentDown)} & ${distance} at ${offenseTeamId} ${currentLOS}: ${description}${isFirstDown ? ' - FIRST DOWN!' : ''}${isTouchdown ? ' - TOUCHDOWN!' : ''}`,
     details: {
       playType,
+      result,
       yardsGained: actualYards,
       down: currentDown,
       distance,
+      yardLine: currentLOS,
       offenseTeamId,
       defenseTeamId,
+      isScoring: isTouchdown,
+      scoringTeamId: isTouchdown ? offenseTeamId : undefined,
     },
   };
 
   const outcome: PlayOutcome = {
     playType,
-    result: isTouchdown ? 'touchdown' : isFirstDown ? 'first_down' : isComplete ? 'complete' : 'incomplete',
+    result,
     yardsGained: actualYards,
     isFirstDown,
     isTurnover: false,
@@ -1076,7 +1085,17 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             time: formatTime(prev.gameState.clock.timeRemaining),
             eventType: isGood ? 'scoring' : 'play',
             description: `${offenseTeamId} field goal ${isGood ? 'is GOOD' : 'is NO GOOD'}! ${fgDistance} yards.`,
-            details: { distance: fgDistance, points: isGood ? 3 : 0 },
+            details: {
+              playType: 'field_goal',
+              result: isGood ? 'field_goal_good' : 'field_goal_miss',
+              yardsGained: fgDistance,
+              distance: fgDistance,
+              points: isGood ? 3 : 0,
+              isScoring: isGood,
+              scoringTeamId: isGood ? offenseTeamId : undefined,
+              down: prev.gameState.downAndDistance?.down ?? 4,
+              yardLine: prev.gameState.downAndDistance?.lineOfScrimmage ?? 80,
+            },
           };
 
           const fgOutcome: PlayOutcome = {
@@ -1171,7 +1190,16 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             time: formatTime(prev.gameState.clock.timeRemaining),
             eventType: 'play',
             description: `${offenseTeamId} punts ${puntDistance} yards to the ${startingYardLine} yard line.`,
-            details: { puntDistance, startingYardLine },
+            details: {
+              playType: 'punt',
+              result: 'punt',
+              yardsGained: puntDistance,
+              puntDistance,
+              startingYardLine,
+              down: prev.gameState.downAndDistance?.down ?? 4,
+              yardLine: yardLine,
+              offenseTeamId,
+            },
           };
 
           const puntOutcome: PlayOutcome = {
@@ -1433,10 +1461,13 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           : `${kickingTeam.abbreviation} kicks off ${kickDistance} yards. ${receivingTeam.abbreviation} returns for ${returnYards} yards to the ${startingYardLine} yard line.`,
         details: {
           playType: 'kickoff',
+          result: isTouchback ? 'touchback' : 'return',
+          yardsGained: kickDistance,
           kickDistance,
           returnYards,
           startingYardLine,
           isTouchback,
+          yardLine: 35,
         },
       };
 
@@ -1752,7 +1783,17 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 time: formatTime(gameState.clock.timeRemaining),
                 eventType: 'scoring',
                 description: `${offenseTeamName} field goal is GOOD! ${distance} yards.`,
-                details: { points: 3, distance },
+                details: {
+                  playType: 'field_goal',
+                  result: 'field_goal_good',
+                  yardsGained: distance,
+                  distance,
+                  points: 3,
+                  isScoring: true,
+                  scoringTeamId: offenseTeamId,
+                  down: gameState.downAndDistance?.down ?? 4,
+                  yardLine: yardLine,
+                },
               };
 
               outcome = {
@@ -1776,7 +1817,15 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                 time: formatTime(gameState.clock.timeRemaining),
                 eventType: 'play',
                 description: `${offenseTeamName} field goal is NO GOOD. ${distance} yards.`,
-                details: { distance },
+                details: {
+                  playType: 'field_goal',
+                  result: 'field_goal_miss',
+                  yardsGained: distance,
+                  distance,
+                  isScoring: false,
+                  down: gameState.downAndDistance?.down ?? 4,
+                  yardLine: yardLine,
+                },
               };
 
               outcome = {
@@ -1807,7 +1856,15 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
               time: formatTime(gameState.clock.timeRemaining),
               eventType: 'play',
               description: `${offenseTeamName} punts ${puntDistance} yards to the ${startingYardLine} yard line.`,
-              details: { puntDistance, startingYardLine },
+              details: {
+                playType: 'punt',
+                result: 'punt',
+                yardsGained: puntDistance,
+                puntDistance,
+                startingYardLine,
+                down: gameState.downAndDistance?.down ?? 4,
+                yardLine: yardLine,
+              },
             };
 
             outcome = {

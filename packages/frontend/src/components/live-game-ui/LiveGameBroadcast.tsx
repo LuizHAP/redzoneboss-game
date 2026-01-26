@@ -45,7 +45,6 @@ function LiveGameBroadcastInner({
   awayTeam,
   stadium,
   userTeamId,
-  backUrl: _backUrl = '/schedule',
   className,
 }: LiveGameBroadcastProps) {
   const navigate = useNavigate();
@@ -81,7 +80,6 @@ function LiveGameBroadcastInner({
   } = useGamePlay();
 
   const [isMuted, setIsMuted] = React.useState(false);
-  const [_isFullscreen, setIsFullscreen] = React.useState(false);
   const [showGameStatus, setShowGameStatus] = React.useState(false);
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
   const [isAdvancing, setIsAdvancing] = React.useState(false);

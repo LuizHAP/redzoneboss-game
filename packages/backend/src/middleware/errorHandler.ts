@@ -45,8 +45,7 @@ interface ErrorResponse {
 export const errorHandler = (
   err: Error | ApiError,
   _req: Request,
-  res: Response,
-  _next: NextFunction
+  res: Response
 ): void => {
   // Default values
   let statusCode = 500;

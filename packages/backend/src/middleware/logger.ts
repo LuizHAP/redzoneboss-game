@@ -1,5 +1,5 @@
 import morgan from 'morgan';
-import { Request, Response } from 'express';
+import { Request } from 'express';
 
 // Custom token for request body (useful for debugging)
 morgan.token('body', (req: Request) => {
@@ -19,7 +19,7 @@ const prodFormat = ':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/
 export const requestLogger = morgan(
   process.env.NODE_ENV === 'production' ? prodFormat : devFormat,
   {
-    skip: (req: Request, _res: Response) => {
+    skip: (req: Request) => {
       // Skip logging for health check endpoints to reduce noise
       return req.url.includes('/health');
     },

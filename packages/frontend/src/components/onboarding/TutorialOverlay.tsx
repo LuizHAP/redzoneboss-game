@@ -142,7 +142,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const [targetRect, setTargetRect] = React.useState<ElementRect | null>(null);
   const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 });
-  const [_isAnimating, setIsAnimating] = React.useState(false);
+  const [isAnimating, setIsAnimating] = React.useState(false);
   const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
   /**

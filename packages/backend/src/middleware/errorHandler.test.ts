@@ -100,10 +100,10 @@ describe('Error Handler Middleware', () => {
 
   describe('errorHandler middleware', () => {
     it('should handle ApiError correctly', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
       const error = new ApiError('Test API error', 400);
 
-      errorHandler(error, req, res, next);
+      errorHandler(error, req, res);
 
       expect(res._status).toBe(400);
       const response = res._json as { success: boolean; error: { message: string; statusCode: number; stack?: string } };
@@ -113,10 +113,10 @@ describe('Error Handler Middleware', () => {
     });
 
     it('should handle generic Error with default 500 status', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
       const error = new Error('Generic error');
 
-      errorHandler(error, req, res, next);
+      errorHandler(error, req, res);
 
       expect(res._status).toBe(500);
       const response = res._json as { success: boolean; error: { message: string; statusCode: number; stack?: string } };
@@ -127,10 +127,10 @@ describe('Error Handler Middleware', () => {
 
     it('should include stack trace in development', () => {
       process.env.NODE_ENV = 'development';
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
       const error = new ApiError('Dev error', 400);
 
-      errorHandler(error, req, res, next);
+      errorHandler(error, req, res);
 
       const response = res._json as {
         error: { stack?: string };
@@ -140,10 +140,10 @@ describe('Error Handler Middleware', () => {
 
     it('should not include stack trace in production', () => {
       process.env.NODE_ENV = 'production';
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
       const error = new ApiError('Prod error', 400);
 
-      errorHandler(error, req, res, next);
+      errorHandler(error, req, res);
 
       const response = res._json as {
         error: { stack?: string };
@@ -152,10 +152,10 @@ describe('Error Handler Middleware', () => {
     });
 
     it('should log error to console', () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
       const error = new ApiError('Logged error', 500);
 
-      errorHandler(error, req, res, next);
+      errorHandler(error, req, res);
 
       expect(console.error).toHaveBeenCalled();
     });
