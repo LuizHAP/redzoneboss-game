@@ -12,10 +12,10 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts"
     },
-    "./constants/app": {
-      "types": "./src/constants/app.ts",
-      "import": "./src/constants/app.ts",
-      "require": "./src/constants/app.ts"
+    "./constants/*": {
+      "types": "./src/constants/*.ts",
+      "import": "./src/constants/*.ts",
+      "require": "./src/constants/*.ts"
     },
     "./types/*": {
       "types": "./src/types/*.ts",
@@ -35,6 +35,8 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:watch": "tsc --watch",
+    "dev": "tsc --watch & sleep 2 && echo '🔍 Watching shared package for changes...'",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist node_modules",
     "test": "vitest run",

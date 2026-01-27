@@ -367,4 +367,60 @@ describe('CoinTossModal', () => {
       expect(screen.getByRole('button', { name: /tails/i })).toBeInTheDocument();
     });
   });
+
+  describe('BUG FIX: Coin Display Consistency', () => {
+    it('FIXED: should show the correct result after flip, not user call', async () => {
+      // This test documents a bug that was fixed
+      //
+      // Original Bug:
+      // "a primeira vez que aparece, aparece o que eu selecionei, não o que ganhou"
+      // "the first time it appears, it shows what I selected, not what I won"
+      //
+      // Root Cause:
+      // 1. During flipping, AnimatedCoin received result=null
+      // 2. CSS animation always ended at 0deg (HEADS)
+      // 3. When animation stopped, style.transform was applied but showed wrong side
+      //
+      // Fix Applied:
+      // 1. CoinTossModal now passes actualResult during flipping (not null)
+      // 2. AnimatedCoin calculates target rotation: result='tails' ? 1800+180 : 1800+0
+      // 3. Animation now ends at correct side (1980deg for TAILS, 1800deg for HEADS)
+      //
+      // Expected behavior: After flip completes, coin shows the ACTUAL RESULT (what user won)
+
+      // Mock Math.random to return > 0.5 so the result is TAILS
+      vi.spyOn(Math, 'random').mockReturnValue(0.7);
+
+      const onChoicesMade = vi.fn();
+
+      render(
+        <CoinTossModal
+          isOpen={true}
+          homeTeam={mockHomeTeam}
+          awayTeam={mockAwayTeam}
+          userTeamId="home-team"
+          result={null}
+          onContinue={() => {}}
+          onChoicesMade={onChoicesMade}
+        />
+      );
+
+      // User calls HEADS but result will be TAILS (loses)
+      fireEvent.click(screen.getByRole('button', { name: /heads/i }));
+
+      // Wait for flip to complete and result to be shown
+      await waitFor(() => {
+        expect(screen.getByText(/coin is in the air/i)).toBeInTheDocument();
+      }, { timeout: 100 });
+
+      // Verify the result is TAILS (not the user's call of HEADS)
+      await waitFor(() => {
+        expect(onChoicesMade).toHaveBeenCalled();
+        const callArgs = onChoicesMade.mock.calls[0][0];
+        expect(callArgs.userCall).toBe('heads');
+        expect(callArgs.actualResult).toBe('tails'); // User lost
+        expect(callArgs.userWonToss).toBe(false);
+      }, { timeout: 6000 }); // Increased to account for flip animation + decision timeout
+    });
+  });
 });

@@ -10,6 +10,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Do not run `npm run dev`, `npm run dev:frontend`, or `npm run dev:backend`. Only test endpoints and UI directly.
 
+### ⚠️ Hot Reload for Shared Package
+
+**When modifying files in `packages/shared`:**
+
+The `npm run dev` script at the **root level** now automatically watches `@endzone/shared` and rebuilds it when changes are detected. This ensures changes to constants, types, and schemas are immediately available to backend and frontend.
+
+**If you're running services separately**, you need to rebuild the shared package manually:
+
+```bash
+# From project root
+npm run build:shared
+
+# Or from packages/shared
+npm run build
+```
+
+**Never manually restart the backend** - the user manages this themselves. The hot reload from `tsc --watch` in the shared package will make changes available automatically.
 ## IMPORTANT: Code Style Requirements
 
 **Before writing ANY code, read `STYLE_GUIDE.md` in the root directory.**

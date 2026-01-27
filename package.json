@@ -7,8 +7,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:web": "concurrently \"npm run dev:backend\" \"npm run _dev:frontend\"",
+    "dev": "concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:web": "concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run _dev:frontend\"",
+    "dev:shared": "npm run dev --workspace=@endzone/shared",
     "dev:frontend": "npm run dev --workspace=@endzone/frontend",
     "_dev:frontend": "npm run _dev --workspace=@endzone/frontend",
     "dev:backend": "npm run dev --workspace=@endzone/backend",

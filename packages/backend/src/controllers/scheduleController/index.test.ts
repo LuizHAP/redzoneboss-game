@@ -61,7 +61,7 @@ describe('ScheduleController', () => {
     // initDatabase can be a no-op (like in franchiseController) or return mockDb
     // This matches the pattern used in other controller tests
     (getDatabase as Mock).mockReturnValue(mockDb);
-    (initDatabase as Mock).mockImplementation(() => {});
+    (initDatabase as Mock).mockImplementation(() => { });
   });
 
   afterEach(() => {
@@ -75,7 +75,7 @@ describe('ScheduleController', () => {
       // Both should return mockDb
       vi.mocked(initDatabase).mockReturnValue(mockDb);
       vi.mocked(getDatabase).mockReturnValue(mockDb);
-      
+
       const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: {},
@@ -338,21 +338,21 @@ describe('ScheduleController', () => {
       mockDb.insert.mockReset();
       mockDb.update = vi.fn().mockReturnThis();
       mockDb.set = vi.fn().mockReturnThis();
-      
+
       // First query: Check if season exists (returns empty)
       mockDb.limit.mockResolvedValueOnce([]);
-      
+
       // Second query: Insert season (no return value needed, just await)
       mockDb.insert.mockReturnValueOnce({
         values: vi.fn().mockResolvedValue(undefined),
       });
-      
+
       // Third query: Get newly created season
       mockDb.limit.mockResolvedValueOnce([mockSeason]);
-      
+
       // Fourth query: Get gameSettings (returns empty, will create)
       mockDb.limit.mockResolvedValueOnce([]);
-      
+
       // Fifth query: Insert gameSettings (no return value needed)
       mockDb.insert.mockReturnValueOnce({
         values: vi.fn().mockResolvedValue(undefined),
@@ -377,14 +377,14 @@ describe('ScheduleController', () => {
 
     it('should handle database errors', async () => {
       const mockError = new Error('Database error');
-      
+
       // Reset mocks for this test
       mockDb.limit.mockReset();
       mockDb.insert.mockReset();
-      
+
       // First query: Check if season exists (returns empty)
       mockDb.limit.mockResolvedValueOnce([]);
-      
+
       // Second query: Insert season - this will throw an error
       mockDb.insert.mockReturnValueOnce({
         values: vi.fn().mockRejectedValue(mockError),
@@ -415,7 +415,7 @@ describe('ScheduleController', () => {
       mockDb.orderBy.mockReset();
       mockDb.where.mockReset();
       mockDb.select.mockReset();
-      
+
       // Create query builders for different queries
       const gameSettingsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -423,20 +423,20 @@ describe('ScheduleController', () => {
         where: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([{ currentSeasonId: 'season-1' }]),
       };
-      
+
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
         where: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([mockSeason]),
       };
-      
+
       const teamStatsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
         where: vi.fn().mockResolvedValue([]), // where() returns Promise directly
       };
-      
+
       const completedGamesQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
@@ -444,7 +444,7 @@ describe('ScheduleController', () => {
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([]),
       };
-      
+
       // Configure select to return appropriate query builders
       let selectCallCount = 0;
       mockDb.select.mockImplementation(() => {
@@ -488,7 +488,7 @@ describe('ScheduleController', () => {
       mockDb.limit.mockReset();
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
-      
+
       // Create query builders for different queries
       const gameSettingsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -496,14 +496,14 @@ describe('ScheduleController', () => {
         where: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([]), // game_settings returns empty
       };
-      
+
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([]), // seasons fallback returns empty
       };
-      
+
       // Configure select to return appropriate query builders
       let selectCallCount = 0;
       mockDb.select.mockImplementation(() => {
@@ -555,7 +555,7 @@ describe('ScheduleController', () => {
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
       mockDb.where.mockReset();
-      
+
       // Create query builders for different queries
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -563,7 +563,7 @@ describe('ScheduleController', () => {
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
-      
+
       // The games query uses: db.select().from(games).where(...)
       // where() is the last method and returns a Promise
       const gamesQueryBuilder = {
@@ -628,7 +628,7 @@ describe('ScheduleController', () => {
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
       mockDb.where.mockReset();
-      
+
       // Create query builders for different queries
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -636,7 +636,7 @@ describe('ScheduleController', () => {
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
-      
+
       // The games query uses: db.select().from(games).where(...)
       // where() is the last method and returns a Promise
       const gamesQueryBuilder = {
@@ -683,7 +683,7 @@ describe('ScheduleController', () => {
       mockDb.limit.mockReset();
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
-      
+
       // Create query builder for seasons query
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -691,10 +691,10 @@ describe('ScheduleController', () => {
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
-      
+
       // Configure select to return seasons query builder
       mockDb.select.mockReturnValueOnce(seasonsQueryBuilder);
-      
+
       vi.mocked(backgroundGameSimulation.startWeekSimulation).mockResolvedValue(undefined);
 
       const { req, res } = createMockContext({
@@ -724,7 +724,7 @@ describe('ScheduleController', () => {
       mockDb.limit.mockReset();
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
-      
+
       // Create query builder for seasons query
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -732,10 +732,10 @@ describe('ScheduleController', () => {
         orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
-      
+
       // Configure select to return seasons query builder
       mockDb.select.mockReturnValueOnce(seasonsQueryBuilder);
-      
+
       const mockError = new Error('Failed to start simulation');
       vi.mocked(backgroundGameSimulation.startWeekSimulation).mockRejectedValue(mockError);
 

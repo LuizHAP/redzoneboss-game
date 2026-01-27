@@ -115,14 +115,33 @@ export function PlayByPlayCommentary({
             <p className="text-xs">Try selecting a different team filter</p>
           </div>
         ) : (
-          filteredPlays.map((play, index) => (
-            <PlayEvent
-              key={`${play.timestamp}-${index}`}
-              event={play}
-              homeTeamName={homeTeamName}
-              awayTeamName={awayTeamName}
-            />
-          ))
+          filteredPlays.map((play, index) => {
+            const prevPlay = index > 0 ? filteredPlays[index - 1] : null;
+            const prevOffenseTeamId = (prevPlay?.details?.outcome as PlayOutcome | undefined)?.offenseTeamId;
+            const currentOffenseTeamId = (play.details?.outcome as PlayOutcome | undefined)?.offenseTeamId;
+            const possessionChanged = prevOffenseTeamId && currentOffenseTeamId && prevOffenseTeamId !== currentOffenseTeamId;
+
+            return (
+              <React.Fragment key={`${play.timestamp}-${index}`}>
+                {possessionChanged && (
+                  <div className="flex items-center justify-center py-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="h-px flex-1 bg-white/10" />
+                      <span className="px-2 py-1 bg-white/5 rounded border border-white/10">
+                        Possession Change
+                      </span>
+                      <div className="h-px flex-1 bg-white/10" />
+                    </div>
+                  </div>
+                )}
+                <PlayEvent
+                  event={play}
+                  homeTeamName={homeTeamName}
+                  awayTeamName={awayTeamName}
+                />
+              </React.Fragment>
+            );
+          })
         )}
       </CardContent>
     </Card>

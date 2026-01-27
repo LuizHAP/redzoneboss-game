@@ -5,7 +5,7 @@
  * Games progress play-by-play at a slower pace than real-time.
  */
 
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or } from 'drizzle-orm';
 import { getDatabase } from '@/db/connection';
 import { games, teamStats, teams, plays, players, teamGameStats } from '@/db/schema';
 import { v4 as uuidv4 } from 'uuid';
@@ -593,13 +593,40 @@ class BackgroundGameSimulationService {
         }
 
         // Attempt extra point (~94% success rate)
-        if (Math.random() < 0.94) {
+        const xpSuccess = Math.random() < 0.94;
+        if (xpSuccess) {
           if (worker.possession === 'home') {
             worker.homeScore += 1;
           } else {
             worker.awayScore += 1;
           }
         }
+
+        // Save extra point play to database
+        const minutes = Math.floor(worker.timeRemaining / 60);
+        const seconds = worker.timeRemaining % 60;
+        const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        const teamAbbr = worker.possession === 'home' ? 'Home' : 'Away';
+        const xpDescription = xpSuccess
+          ? `${teamAbbr} extra point is GOOD!`
+          : `${teamAbbr} extra point is NO GOOD!`;
+
+        await db.insert(plays).values({
+          id: uuidv4(),
+          gameId: worker.gameId,
+          quarter: worker.quarter,
+          time: timeStr,
+          down: 0,
+          distance: 0,
+          yardLine: 98,
+          playType: 'extra_point',
+          result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
+          yardsGained: 0,
+          playerId: null,
+          description: xpDescription,
+          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          isScoring: xpSuccess ? 1 : 0,
+        });
 
         worker.lastScoringTeam = worker.possession;
       }
@@ -1063,9 +1090,19 @@ class BackgroundGameSimulationService {
         console.warn(`[BackgroundSim] No stats found for away team ${awayTeamId} in season ${seasonId}`);
       }
 
-      // Increment games_played for all players who had stats
-      const gamesPlayedPromises = Array.from(worker.playersWithStats).map((playerId) =>
-        playerStatsTrackerService.incrementGamesPlayed(playerId, seasonId)
+      // Increment games_played for ALL players on both teams' rosters
+      const allPlayers = await db
+        .select({ id: players.id })
+        .from(players)
+        .where(
+          and(
+            eq(players.status, 'active'),
+            or(eq(players.teamId, homeTeamId), eq(players.teamId, awayTeamId))
+          )
+        );
+
+      const gamesPlayedPromises = allPlayers.map((player) =>
+        playerStatsTrackerService.incrementGamesPlayed(player.id, seasonId)
       );
       await Promise.all(gamesPlayedPromises);
 
@@ -1073,7 +1110,7 @@ class BackgroundGameSimulationService {
       const homeTeamAbbr = await this.getTeamAbbreviation(homeTeamId);
       const awayTeamAbbr = await this.getTeamAbbreviation(awayTeamId);
       const winner = homeWon ? homeTeamAbbr : (awayWon ? awayTeamAbbr : 'TIE');
-      console.log(`[BackgroundSim] FINAL: ${awayTeamAbbr} ${awayScore} @ ${homeTeamAbbr} ${homeScore} (Winner: ${winner}) - ${worker.playersWithStats.size} players tracked`);
+      console.log(`[BackgroundSim] FINAL: ${awayTeamAbbr} ${awayScore} @ ${homeTeamAbbr} ${homeScore} (Winner: ${winner}) - ${allPlayers.length} players`);
     } catch (error) {
       console.error(`[BackgroundSim] Error completing game ${gameId}:`, error);
     } finally {

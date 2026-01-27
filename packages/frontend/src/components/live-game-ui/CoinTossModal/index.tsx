@@ -217,7 +217,7 @@ export function CoinTossModal({
             <div className="mb-8">
               <AnimatedCoin
                 isFlipping={true}
-                result={null}
+                result={actualResult}
               />
               <p className="text-center mt-4 text-sm text-muted-foreground">
                 You called: <span className="text-primary font-bold uppercase">{userCall}</span>
