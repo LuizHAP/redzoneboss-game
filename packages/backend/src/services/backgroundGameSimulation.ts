@@ -625,7 +625,7 @@ class BackgroundGameSimulationService {
           playerId: null,
           description: xpDescription,
           teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
-          isScoring: xpSuccess ? 1 : 0,
+          isScoring: xpSuccess,
         });
 
         worker.lastScoringTeam = worker.possession;

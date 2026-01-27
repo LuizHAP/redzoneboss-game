@@ -7,7 +7,7 @@ import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
 import { backgroundGameSimulation, type SimulationSpeed } from '@/services/backgroundGameSimulation';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
-import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+
 
 /**
  * Schedule Controller
