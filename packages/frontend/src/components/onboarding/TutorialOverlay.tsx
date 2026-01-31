@@ -142,7 +142,6 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const [targetRect, setTargetRect] = React.useState<ElementRect | null>(null);
   const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 });
-  const [isAnimating, setIsAnimating] = React.useState(false);
   const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
   /**
@@ -339,20 +338,6 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isVisible, isFirstStep, isLastStep, onNext, onPrevious, onSkip]);
 
-  /**
-   * Animate spotlight transition
-   */
-  React.useEffect(() => {
-    if (!isVisible) return;
-
-    setIsAnimating(true);
-    const timer = setTimeout(() => {
-      setIsAnimating(false);
-    }, TUTORIAL_CONFIG.spotlightTransitionMs);
-
-    return () => clearTimeout(timer);
-  }, [step.id, isVisible]);
-
   if (!isVisible) return null;
 
   const showProgress = step.showProgress ?? true;
@@ -380,10 +365,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   return (
     <div
       ref={overlayRef}
-      className={cn(
-        'fixed inset-0 z-50 tutorial-overlay-enter',
-        className
-      )}
+      className={cn('fixed inset-0 z-50 tutorial-overlay-enter', className)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="tutorial-step-title"
@@ -496,7 +478,10 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
 
         {/* Content */}
         <CardContent className="pb-4">
-          <p id="tutorial-step-description" className="text-sm text-muted-foreground leading-relaxed">
+          <p
+            id="tutorial-step-description"
+            className="text-sm text-muted-foreground leading-relaxed"
+          >
             {step.description}
           </p>
         </CardContent>

@@ -1,0 +1,38 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Run lint-staged first (auto-format with Prettier + ESLint)
+echo "Running lint-staged..."
+npx lint-staged
+
+# Run type checking
+echo ""
+echo "Running TypeScript check..."
+npm run typecheck --workspaces --if-present
+TYPECHECK_EXIT=$?
+
+if [ $TYPECHECK_EXIT -ne 0 ]; then
+  echo "❌ TypeScript check failed. Fix errors before committing."
+  echo "Use 'git commit --no-verify' to bypass."
+  exit 1
+fi
+
+# Run relative imports check (warning only)
+echo ""
+echo "Checking for relative imports..."
+node .husky/scripts/check-relative-imports.js
+
+# Run related tests for staged files when available
+echo ""
+echo "Running related tests..."
+node .husky/scripts/run-related-tests.js
+TESTS_EXIT=$?
+
+if [ $TESTS_EXIT -ne 0 ]; then
+  echo "❌ Tests failed. Fix failing tests before committing."
+  echo "Use 'git commit --no-verify' to bypass."
+  exit 1
+fi
+
+echo ""
+echo "✅ All pre-commit checks passed!"

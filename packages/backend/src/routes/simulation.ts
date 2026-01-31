@@ -6,6 +6,7 @@
 
 import { Router, Request, Response } from 'express';
 import { simulationService, recalculateSeasonStats } from '@/simulation/SimulationService';
+import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
 
 const router = Router();
 
@@ -183,6 +184,77 @@ router.post('/recalculate-stats', async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Recalculate stats failed',
+    });
+  }
+});
+
+/**
+ * POST /api/simulation/game/:gameId/play
+ * Execute a single play for a live game (Flow #2: Live Game Play)
+ * This endpoint allows the frontend to execute plays using the NFL-realistic backend engine
+ */
+router.post('/game/:gameId/play', async (req: Request, res: Response) => {
+  try {
+    const { gameId } = req.params;
+    const { playType, tacticalDecision } = req.body;
+
+    // Validate playType
+    const validPlayTypes = [
+      'run',
+      'pass',
+      'punt',
+      'field_goal',
+      'kickoff',
+      'extra_point',
+      'two_point_conversion',
+      'kneel',
+      'spike',
+    ];
+    if (!playType || !validPlayTypes.includes(playType)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid playType. Must be one of: ${validPlayTypes.join(', ')}`,
+      });
+    }
+
+    // Validate tacticalDecision if provided
+    if (tacticalDecision && !['punt', 'field_goal', 'go_for_it'].includes(tacticalDecision)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid tacticalDecision. Must be one of: punt, field_goal, go_for_it`,
+      });
+    }
+
+    // Execute the play using the background game simulation service
+    const result = await backgroundGameSimulation.executeLivePlay(
+      gameId,
+      playType as
+        | 'run'
+        | 'pass'
+        | 'punt'
+        | 'field_goal'
+        | 'kickoff'
+        | 'extra_point'
+        | 'two_point_conversion'
+        | 'kneel'
+        | 'spike',
+      tacticalDecision as 'punt' | 'field_goal' | 'go_for_it' | undefined
+    );
+
+    return res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    console.error('Live play execution error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Play execution failed';
+    const isGameOver =
+      errorMessage === 'Game is over' || errorMessage === 'Game is already completed';
+
+    return res.status(isGameOver ? 400 : 500).json({
+      success: false,
+      error: errorMessage,
+      isGameOver: isGameOver || undefined,
     });
   }
 });

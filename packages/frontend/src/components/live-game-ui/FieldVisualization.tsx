@@ -100,16 +100,15 @@ export function FieldVisualization({
 
   // Get team info for left and right endzones
   const leftEndzoneColor = leftEndzoneTeam === 'home' ? homeColor : awayColor;
-  const leftEndzoneAbbr = leftEndzoneTeam === 'home' ? homeTeam?.abbreviation : awayTeam?.abbreviation;
+  const leftEndzoneAbbr =
+    leftEndzoneTeam === 'home' ? homeTeam?.abbreviation : awayTeam?.abbreviation;
   const rightEndzoneColor = rightEndzoneTeam === 'home' ? homeColor : awayColor;
-  const rightEndzoneAbbr = rightEndzoneTeam === 'home' ? homeTeam?.abbreviation : awayTeam?.abbreviation;
+  const rightEndzoneAbbr =
+    rightEndzoneTeam === 'home' ? homeTeam?.abbreviation : awayTeam?.abbreviation;
 
   return (
     <div
-      className={cn(
-        'relative w-full rounded-lg overflow-hidden border border-white/10',
-        className
-      )}
+      className={cn('relative w-full rounded-lg overflow-hidden border border-white/10', className)}
       data-testid="field-visualization"
     >
       {/* Field Container */}
@@ -163,9 +162,9 @@ export function FieldVisualization({
           {/* Hash marks (simplified) */}
           {Array.from({ length: 21 }).map((_, i) => (
             <div
-              key={`hash-${(i * 5)}`}
+              key={`hash-${i * 5}`}
               className="absolute top-1/2 w-2 h-px bg-white/30 transform -translate-y-1/2"
-              style={{ left: `${(i * 5) / 100 * 100}%` }}
+              style={{ left: `${((i * 5) / 100) * 100}%` }}
             />
           ))}
 
@@ -254,13 +253,17 @@ export function FieldVisualization({
           </div>
         </div>
 
-        {/* Field Position */}
+        {/* Field Position - Show from perspective of possessing team */}
         <div className="text-white text-sm">
           <span className="text-muted-foreground">Ball at </span>
           <span className="font-bold">
-            {ballPosition <= 50
-              ? `${homeTeam?.abbreviation} ${Math.round(ballPosition)}`
-              : `${awayTeam?.abbreviation} ${Math.round(100 - ballPosition)}`}
+            {isHomePossession
+              ? lineOfScrimmage < 50
+                ? `Own ${Math.round(lineOfScrimmage)}`
+                : `Opp ${Math.round(100 - lineOfScrimmage)}`
+              : lineOfScrimmage > 50
+                ? `Own ${Math.round(100 - lineOfScrimmage)}`
+                : `Opp ${Math.round(lineOfScrimmage)}`}
           </span>
           <span className="text-muted-foreground text-xs ml-1">
             ({Math.round(100 - lineOfScrimmage)} yards to endzone)

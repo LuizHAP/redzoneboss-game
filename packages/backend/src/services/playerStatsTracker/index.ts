@@ -40,7 +40,7 @@ export class PlayerStatsTrackerService {
       });
     } else {
       // Update existing
-      const currentValue = existing[0][statType as keyof typeof existing[0]] as number || 0;
+      const currentValue = (existing[0][statType as keyof (typeof existing)[0]] as number) || 0;
       await db
         .update(playerStats)
         .set({
@@ -53,6 +53,7 @@ export class PlayerStatsTrackerService {
 
   /**
    * Batch update multiple stats at once (more efficient)
+   * Uses upsert to handle race conditions from concurrent game simulations
    */
   async batchUpdateStats(
     playerId: string,
@@ -62,20 +63,48 @@ export class PlayerStatsTrackerService {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
-    const existing = await db
-      .select()
-      .from(playerStats)
-      .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)))
-      .limit(1);
+    // Build insert values with all stats initialized to 0
+    const insertValues = {
+      playerId,
+      seasonId,
+      gamesPlayed: 0,
+      passingYards: updates.passingYards || 0,
+      passingTouchdowns: updates.passingTouchdowns || 0,
+      interceptions: updates.interceptions || 0,
+      completions: updates.completions || 0,
+      attempts: updates.attempts || 0,
+      rushingYards: updates.rushingYards || 0,
+      rushingTouchdowns: updates.rushingTouchdowns || 0,
+      carries: updates.carries || 0,
+      receivingYards: updates.receivingYards || 0,
+      receivingTouchdowns: updates.receivingTouchdowns || 0,
+      receptions: updates.receptions || 0,
+      targets: updates.targets || 0,
+      tackles: updates.tackles || 0,
+      sacks: updates.sacks || 0,
+      forcedFumbles: updates.forcedFumbles || 0,
+      defensiveInterceptions: updates.defensiveInterceptions || 0,
+      fieldGoalsMade: updates.fieldGoalsMade || 0,
+      fieldGoalsAttempted: updates.fieldGoalsAttempted || 0,
+      extraPointsMade: updates.extraPointsMade || 0,
+      extraPointsAttempted: updates.extraPointsAttempted || 0,
+    };
 
-    if (existing.length === 0) {
-      await db.insert(playerStats).values({
-        playerId,
-        seasonId,
-        gamesPlayed: 0,
-        ...updates,
-      });
-    } else {
+    // Use onConflictDoUpdate to handle race conditions
+    // If record exists, increment stats; if not, insert new record
+    await db
+      .insert(playerStats)
+      .values(insertValues)
+      .onConflictDoUpdate({
+        target: [playerStats.playerId, playerStats.seasonId],
+        set: {
+          updatedAt: new Date().toISOString(),
+        },
+      })
+      .run();
+
+    // Now update with increments for the actual stats we want to add
+    if (Object.keys(updates).length > 0) {
       const setClause: Record<string, number | string | ReturnType<typeof sql>> = {
         updatedAt: new Date().toISOString(),
       };
@@ -96,32 +125,28 @@ export class PlayerStatsTrackerService {
 
   /**
    * Increment games played for a player
+   * Uses upsert to handle race conditions from concurrent game simulations
    */
   async incrementGamesPlayed(playerId: string, seasonId: string): Promise<void> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
-    const existing = await db
-      .select()
-      .from(playerStats)
-      .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)))
-      .limit(1);
-
-    if (existing.length === 0) {
-      await db.insert(playerStats).values({
+    // Insert with default values, or update if exists
+    await db
+      .insert(playerStats)
+      .values({
         playerId,
         seasonId,
-        gamesPlayed: 1,
-      });
-    } else {
-      await db
-        .update(playerStats)
-        .set({
-          gamesPlayed: existing[0].gamesPlayed + 1,
+        gamesPlayed: 0,
+      })
+      .onConflictDoUpdate({
+        target: [playerStats.playerId, playerStats.seasonId],
+        set: {
+          gamesPlayed: sql`${playerStats.gamesPlayed} + 1`,
           updatedAt: new Date().toISOString(),
-        })
-        .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)));
-    }
+        },
+      })
+      .run();
   }
 
   /**
@@ -135,7 +160,11 @@ export class PlayerStatsTrackerService {
     const getLeaders = async (statColumn: string, positionFilter?: PositionValue) => {
       // LEFT JOIN from players to playerStats ensures ALL players are included
       // Players without stats will have NULL values, which we COALESCE to 0
-      return await db
+
+      // Fetch more than needed for field goals to allow proper sorting
+      const fetchLimit = statColumn === 'field_goals_made' ? limit * 3 : limit;
+
+      const results = await db
         .select({
           playerId: players.id,
           playerName: sql<string>`${players.firstName} || ' ' || ${players.lastName}`,
@@ -170,14 +199,29 @@ export class PlayerStatsTrackerService {
           extraPointsAttempted: sql<number>`COALESCE(${playerStats.extraPointsAttempted}, 0)`,
         })
         .from(players)
-        .leftJoin(playerStats, and(
-          eq(playerStats.playerId, players.id),
-          eq(playerStats.seasonId, seasonId)
-        ))
+        .leftJoin(
+          playerStats,
+          and(eq(playerStats.playerId, players.id), eq(playerStats.seasonId, seasonId))
+        )
         .leftJoin(teams, eq(players.teamId, teams.id))
         .where(positionFilter ? eq(players.position, positionFilter) : undefined)
         .orderBy(desc(sql.raw(statColumn)))
-        .limit(limit);
+        .limit(fetchLimit);
+
+      // Custom sorting for field goals with proper tiebreaker
+      if (statColumn === 'field_goals_made') {
+        const sorted = results.sort((a: any, b: any) => {
+          // Primary sort: field goals made (descending)
+          if (b.fieldGoalsMade !== a.fieldGoalsMade) {
+            return b.fieldGoalsMade - a.fieldGoalsMade;
+          }
+          // Secondary sort: field goals attempted (descending) as tiebreaker
+          return b.fieldGoalsAttempted - a.fieldGoalsAttempted;
+        });
+        return sorted.slice(0, limit);
+      }
+
+      return results;
     };
 
     const [
@@ -227,11 +271,12 @@ export class PlayerStatsTrackerService {
       const intRate = stats.interceptions / Math.max(stats.attempts, 1);
       const completionPct = stats.completions / Math.max(stats.attempts, 1);
 
-      performanceRating = Math.min(100,
-        (yardsPerGame / 3) + // 300 yards = 100 points
-        (tdRate * 1000) +     // 5% TD rate = 50 points
-        ((1 - intRate) * 40) + // Low INT rate = up to 40 points
-        (completionPct * 30)  // 70% completion = 21 points
+      performanceRating = Math.min(
+        100,
+        yardsPerGame / 3 + // 300 yards = 100 points
+          tdRate * 1000 + // 5% TD rate = 50 points
+          (1 - intRate) * 40 + // Low INT rate = up to 40 points
+          completionPct * 30 // 70% completion = 21 points
       );
 
       // Development bonus
@@ -248,10 +293,11 @@ export class PlayerStatsTrackerService {
       const yardsPerCarry = stats.rushingYards / Math.max(stats.carries, 1);
       const tdRate = stats.rushingTouchdowns / Math.max(stats.gamesPlayed, 1);
 
-      performanceRating = Math.min(100,
-        (yardsPerGame / 1.5) +    // 150 yards/game = 100 points
-        (yardsPerCarry * 15) +    // 6 YPC = 90 points
-        (tdRate * 20)             // 1 TD/game = 20 points
+      performanceRating = Math.min(
+        100,
+        yardsPerGame / 1.5 + // 150 yards/game = 100 points
+          yardsPerCarry * 15 + // 6 YPC = 90 points
+          tdRate * 20 // 1 TD/game = 20 points
       );
 
       if (performanceRating >= 85) developmentBonus = 3;
@@ -267,11 +313,12 @@ export class PlayerStatsTrackerService {
       const catchRate = stats.receptions / Math.max(stats.targets, 1);
       const tdRate = stats.receivingTouchdowns / Math.max(stats.gamesPlayed, 1);
 
-      performanceRating = Math.min(100,
-        (yardsPerGame / 1.2) +     // 120 yards/game = 100 points
-        (yardsPerReception * 5) +  // 15 YPR = 75 points
-        (catchRate * 40) +         // 75% catch rate = 30 points
-        (tdRate * 15)              // 1 TD/game = 15 points
+      performanceRating = Math.min(
+        100,
+        yardsPerGame / 1.2 + // 120 yards/game = 100 points
+          yardsPerReception * 5 + // 15 YPR = 75 points
+          catchRate * 40 + // 75% catch rate = 30 points
+          tdRate * 15 // 1 TD/game = 15 points
       );
 
       if (performanceRating >= 85) developmentBonus = 3;
@@ -286,10 +333,11 @@ export class PlayerStatsTrackerService {
       const sacksPerGame = stats.sacks / Math.max(stats.gamesPlayed, 1);
       const turnovers = stats.defensiveInterceptions + stats.forcedFumbles;
 
-      performanceRating = Math.min(100,
-        (tacklesPerGame * 8) +    // 10 tackles/game = 80 points
-        (sacksPerGame * 40) +     // 1 sack/game = 40 points
-        (turnovers * 3)           // Each turnover = 3 points
+      performanceRating = Math.min(
+        100,
+        tacklesPerGame * 8 + // 10 tackles/game = 80 points
+          sacksPerGame * 40 + // 1 sack/game = 40 points
+          turnovers * 3 // Each turnover = 3 points
       );
 
       if (performanceRating >= 80) developmentBonus = 3;
@@ -311,7 +359,10 @@ export class PlayerStatsTrackerService {
   /**
    * Get player stats for a season
    */
-  async getPlayerSeasonStats(playerId: string, seasonId: string): Promise<PlayerSeasonStats | null> {
+  async getPlayerSeasonStats(
+    playerId: string,
+    seasonId: string
+  ): Promise<PlayerSeasonStats | null> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 

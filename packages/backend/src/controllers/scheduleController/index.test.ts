@@ -61,7 +61,7 @@ describe('ScheduleController', () => {
     // initDatabase can be a no-op (like in franchiseController) or return mockDb
     // This matches the pattern used in other controller tests
     (getDatabase as Mock).mockReturnValue(mockDb);
-    (initDatabase as Mock).mockImplementation(() => { });
+    (initDatabase as Mock).mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -181,7 +181,6 @@ describe('ScheduleController', () => {
       // 1. select() without args - returns mockDb for chaining
       // 2. select({...}) with object - returns query builder
       let selectCallCount = 0;
-      let selectWithoutArgsCount = 0;
       mockDb.select.mockImplementation((arg?: unknown) => {
         if (arg && typeof arg === 'object') {
           // First call with object is games query
@@ -194,10 +193,9 @@ describe('ScheduleController', () => {
           const queryIndex = selectCallCount - 1;
           selectCallCount++;
           // Every 3rd query is stadium, others are teams
-          return (queryIndex % 3 === 2) ? stadiumQueryBuilder : teamStadiumQueryBuilder;
+          return queryIndex % 3 === 2 ? stadiumQueryBuilder : teamStadiumQueryBuilder;
         }
         // For select() without args - used for seasons query if seasonId not provided
-        selectWithoutArgsCount++;
         return mockDb;
       });
 
@@ -299,7 +297,7 @@ describe('ScheduleController', () => {
           const queryIndex = selectWithObjectCount;
           selectWithObjectCount++;
           // Every 3rd query is stadium, others are teams
-          return (queryIndex % 3 === 2) ? stadiumQueryBuilder : teamStadiumQueryBuilder;
+          return queryIndex % 3 === 2 ? stadiumQueryBuilder : teamStadiumQueryBuilder;
         }
         return mockDb; // For select() without args
       });
@@ -445,6 +443,15 @@ describe('ScheduleController', () => {
         limit: vi.fn().mockResolvedValue([]),
       };
 
+      // Additional query builder for 5th select call (scheduled games with select arg)
+      const scheduledGamesQueryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([{ week: 1 }]),
+      };
+
       // Configure select to return appropriate query builders
       let selectCallCount = 0;
       mockDb.select.mockImplementation(() => {
@@ -461,8 +468,12 @@ describe('ScheduleController', () => {
         if (selectCallCount === 3) {
           return teamStatsQueryBuilder;
         }
-        // Fourth call: completedGames
+        // Fourth call: scheduledGames
         if (selectCallCount === 4) {
+          return scheduledGamesQueryBuilder;
+        }
+        // Fifth call: completedGames (may not be reached if scheduledGames returns data)
+        if (selectCallCount === 5) {
           return completedGamesQueryBuilder;
         }
         // Default: return mockDb for chaining
@@ -614,14 +625,16 @@ describe('ScheduleController', () => {
     it('should handle simulation errors', async () => {
       const mockError = new Error('Simulation failed');
 
-      const mockGames = [{
-        id: 'game-1',
-        week: 1,
-        homeTeamId: 'team-1',
-        awayTeamId: 'team-2',
-        seasonId: 'season-1',
-        status: 'scheduled' as const,
-      }];
+      const mockGames = [
+        {
+          id: 'game-1',
+          week: 1,
+          homeTeamId: 'team-1',
+          awayTeamId: 'team-2',
+          seasonId: 'season-1',
+          status: 'scheduled' as const,
+        },
+      ];
 
       // Reset mocks for this test
       mockDb.limit.mockReset();

@@ -9,7 +9,11 @@ import * as React from 'react';
 import { ScrollText, AlertTriangle, Trophy, Flag, Clock, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import type { SimulationEvent, SimulationEventType, PlayOutcome } from '@endzone/shared/types/simulation';
+import type {
+  SimulationEvent,
+  SimulationEventType,
+  PlayOutcome,
+} from '@endzone/shared/types/simulation';
 
 type TeamFilter = 'all' | 'home' | 'away';
 
@@ -71,7 +75,10 @@ export function PlayByPlayCommentary({
   };
 
   return (
-    <Card className={cn('h-full flex flex-col overflow-hidden', className)} data-testid="play-by-play">
+    <Card
+      className={cn('h-full flex flex-col overflow-hidden', className)}
+      data-testid="play-by-play"
+    >
       <CardHeader className="pb-2 border-b border-white/10 flex-shrink-0">
         <div className="flex items-center justify-between gap-4">
           <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
@@ -104,10 +111,7 @@ export function PlayByPlayCommentary({
           </div>
         )}
       </CardHeader>
-      <CardContent
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0"
-      >
+      <CardContent ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0">
         {filteredPlays.length === 0 ? (
           <div className="text-center text-muted-foreground py-8">
             <Filter className="h-8 w-8 mx-auto mb-2 opacity-50" />
@@ -117,9 +121,14 @@ export function PlayByPlayCommentary({
         ) : (
           filteredPlays.map((play, index) => {
             const prevPlay = index > 0 ? filteredPlays[index - 1] : null;
-            const prevOffenseTeamId = (prevPlay?.details?.outcome as PlayOutcome | undefined)?.offenseTeamId;
-            const currentOffenseTeamId = (play.details?.outcome as PlayOutcome | undefined)?.offenseTeamId;
-            const possessionChanged = prevOffenseTeamId && currentOffenseTeamId && prevOffenseTeamId !== currentOffenseTeamId;
+            const prevOffenseTeamId = (prevPlay?.details?.outcome as PlayOutcome | undefined)
+              ?.offenseTeamId;
+            const currentOffenseTeamId = (play.details?.outcome as PlayOutcome | undefined)
+              ?.offenseTeamId;
+            const possessionChanged =
+              prevOffenseTeamId &&
+              currentOffenseTeamId &&
+              prevOffenseTeamId !== currentOffenseTeamId;
 
             return (
               <React.Fragment key={`${play.timestamp}-${index}`}>
@@ -134,11 +143,7 @@ export function PlayByPlayCommentary({
                     </div>
                   </div>
                 )}
-                <PlayEvent
-                  event={play}
-                  homeTeamName={homeTeamName}
-                  awayTeamName={awayTeamName}
-                />
+                <PlayEvent event={play} homeTeamName={homeTeamName} awayTeamName={awayTeamName} />
               </React.Fragment>
             );
           })
@@ -189,7 +194,11 @@ const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = 
   car: { abbreviation: 'CAR', name: 'Panthers' },
 };
 
-function replaceTeamIdentifiers(text: string, homeTeamName?: string, awayTeamName?: string): string {
+function replaceTeamIdentifiers(
+  text: string,
+  homeTeamName?: string,
+  awayTeamName?: string
+): string {
   let result = text;
 
   result = result.replace(/team-min\b/gi, awayTeamName || 'Vikings');
@@ -234,7 +243,8 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
   const isTouchdown = outcome?.isScoring ?? description.includes('TOUCHDOWN');
   const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
 
-  const yardsClass = yardsGained > 0 ? 'text-green-400' : yardsGained < 0 ? 'text-red-400' : 'text-white/70';
+  const yardsClass =
+    yardsGained > 0 ? 'text-green-400' : yardsGained < 0 ? 'text-red-400' : 'text-white/70';
 
   const getEventStyle = (type: SimulationEventType) => {
     switch (type) {
@@ -307,8 +317,8 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
             <span>{time}</span>
             {(details?.down as number) && (
               <span className="text-white/70 flex items-center gap-1">
-                {details.down as number}{getOrdinalSuffix(details.down as number)} & {details.distance as number}
-                {getOrdinalSuffix(details.distance as number)}
+                {details.down as number}
+                {getOrdinalSuffix(details.down as number)} & {details.distance as number}
                 {outcome?.offenseTeamAbbreviation && (
                   <span
                     className={cn('px-1.5 py-0.5 rounded text-xs font-bold ml-1')}
@@ -322,21 +332,24 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
                 )}
                 {typeof details?.fieldPosition === 'string' && (
                   <span className="ml-1">
-                    at <FieldPositionDisplay fieldPosition={details.fieldPosition} homeTeamName={homeTeamName} />
+                    at{' '}
+                    <FieldPositionDisplay
+                      fieldPosition={details.fieldPosition}
+                      homeTeamName={homeTeamName}
+                    />
                   </span>
                 )}
               </span>
             )}
           </div>
 
-          <p className="text-sm text-white break-words">
-            {processedDescription}
-          </p>
+          <p className="text-sm text-white break-words">{processedDescription}</p>
 
           <div className="flex flex-wrap gap-1 mt-2">
             {yardsGained !== 0 && (
               <span className={cn('text-xs px-2 py-0.5 rounded-full bg-black/30', yardsClass)}>
-                {yardsGained > 0 ? '+' : ''}{yardsGained} yds
+                {yardsGained > 0 ? '+' : ''}
+                {yardsGained} yds
               </span>
             )}
             {isFirstDown && (

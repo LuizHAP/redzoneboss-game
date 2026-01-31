@@ -21,8 +21,6 @@ export function AnimatedCoin({ isFlipping, result }: AnimatedCoinProps) {
   // The animation will end at the correct side based on the result
   const flippingRotation = targetRotation + 1800;
 
-  // Generate dynamic keyframe animation based on result
-  const animationName = isFlipping ? 'coin-flip' : 'none';
   const animationEndAngle = isFlipping ? flippingRotation : targetRotation;
 
   return (
@@ -35,7 +33,9 @@ export function AnimatedCoin({ isFlipping, result }: AnimatedCoinProps) {
         style={{
           transformStyle: 'preserve-3d',
           transform: `rotateY(${animationEndAngle}deg)`,
-          animation: isFlipping ? `coin-flip-${result === 'tails' ? 'tails' : 'heads'} 2s ease-out forwards` : 'none',
+          animation: isFlipping
+            ? `coin-flip-${result === 'tails' ? 'tails' : 'heads'} 2s ease-out forwards`
+            : 'none',
         }}
       >
         {/* Heads side */}

@@ -1,13 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
-import { games, teams, seasons, teamStats, stadiums, gameSettings, plays, teamGameStats, playerStats, players } from '@/db/schema';
+import {
+  games,
+  teams,
+  seasons,
+  teamStats,
+  stadiums,
+  gameSettings,
+  plays,
+  teamGameStats,
+  playerStats,
+  players,
+} from '@/db/schema';
 import type { Team } from '@/db/schema/teams';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { v4 as uuidv4 } from 'uuid';
-import { backgroundGameSimulation, type SimulationSpeed } from '@/services/backgroundGameSimulation';
+import {
+  backgroundGameSimulation,
+  type SimulationSpeed,
+} from '@/services/backgroundGameSimulation';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
-
 
 /**
  * Schedule Controller
@@ -74,18 +87,28 @@ export class ScheduleController {
     });
 
     // Helper to create a game
-    const createGame = (homeTeam: typeof allTeams[0], awayTeam: typeof allTeams[0], week: number) => {
+    const createGame = (
+      homeTeam: (typeof allTeams)[0],
+      awayTeam: (typeof allTeams)[0],
+      week: number
+    ) => {
       const matchupKey = [homeTeam.id, awayTeam.id].sort().join('-');
       if (matchups.has(matchupKey)) {
-        console.log(`[ScheduleGenerator] Skipping duplicate matchup: ${awayTeam.abbreviation} vs ${homeTeam.abbreviation}`);
+        console.log(
+          `[ScheduleGenerator] Skipping duplicate matchup: ${awayTeam.abbreviation} vs ${homeTeam.abbreviation}`
+        );
         return false;
       }
       if (teamGamesCount[homeTeam.id] >= 16 || teamGamesCount[awayTeam.id] >= 16) {
-        console.log(`[ScheduleGenerator] Team game limit reached for ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`);
+        console.log(
+          `[ScheduleGenerator] Team game limit reached for ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
+        );
         return false;
       }
       if (teamWeekSchedule[homeTeam.id].has(week) || teamWeekSchedule[awayTeam.id].has(week)) {
-        console.log(`[ScheduleGenerator] Team already scheduled for week ${week}: ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`);
+        console.log(
+          `[ScheduleGenerator] Team already scheduled for week ${week}: ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
+        );
         return false;
       }
 
@@ -103,7 +126,9 @@ export class ScheduleController {
       const now = new Date().toISOString();
 
       const gameId = uuidv4();
-      console.log(`[ScheduleGenerator] ✅ Creating game ${gameId}: ${awayTeam.abbreviation} @ ${homeTeam.abbreviation} - Week ${week}`);
+      console.log(
+        `[ScheduleGenerator] ✅ Creating game ${gameId}: ${awayTeam.abbreviation} @ ${homeTeam.abbreviation} - Week ${week}`
+      );
 
       generatedGames.push({
         id: gameId,
@@ -256,11 +281,7 @@ export class ScheduleController {
       }
 
       // Check if season exists
-      const seasonResult = await db
-        .select()
-        .from(seasons)
-        .where(eq(seasons.id, seasonId))
-        .limit(1);
+      const seasonResult = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
 
       if (seasonResult.length === 0) {
         throw NotFoundError(`Season with ID '${seasonId}' not found`);
@@ -268,22 +289,33 @@ export class ScheduleController {
 
       // Check if schedule already exists for this season
       const existingGames = await db
-        .select({ id: games.id, week: games.week, homeTeamId: games.homeTeamId, awayTeamId: games.awayTeamId })
+        .select({
+          id: games.id,
+          week: games.week,
+          homeTeamId: games.homeTeamId,
+          awayTeamId: games.awayTeamId,
+        })
         .from(games)
         .where(eq(games.seasonId, seasonId));
 
       if (existingGames.length > 0) {
-        console.log(`[ScheduleGenerator] Found ${existingGames.length} existing games for season ${seasonId}`);
+        console.log(
+          `[ScheduleGenerator] Found ${existingGames.length} existing games for season ${seasonId}`
+        );
         // Check for duplicate matchups in same week
         const existingMatchups = new Set();
-        existingGames.forEach(game => {
+        existingGames.forEach((game) => {
           const matchupKey = `${game.week}-${[game.homeTeamId, game.awayTeamId].sort().join('-')}`;
           if (existingMatchups.has(matchupKey)) {
-            console.error(`[ScheduleGenerator] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`);
+            console.error(
+              `[ScheduleGenerator] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`
+            );
           }
           existingMatchups.add(matchupKey);
         });
-        console.warn(`[ScheduleGenerator] ⚠️  Regenerating schedule for season with existing games!`);
+        console.warn(
+          `[ScheduleGenerator] ⚠️  Regenerating schedule for season with existing games!`
+        );
       }
 
       // Use the shared schedule generation logic
@@ -366,11 +398,7 @@ export class ScheduleController {
         conditions.push(eq(games.seasonId, seasonId as string));
       } else {
         // Get current season
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           conditions.push(eq(games.seasonId, currentSeason[0].id));
@@ -485,11 +513,7 @@ export class ScheduleController {
       const { seasonId } = req.query;
 
       // Verify team exists
-      const team = await db
-        .select()
-        .from(teams)
-        .where(eq(teams.id, teamId))
-        .limit(1);
+      const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
 
       if (team.length === 0) {
         throw NotFoundError(`Team with ID '${teamId}' not found`);
@@ -500,11 +524,7 @@ export class ScheduleController {
       if (seasonId) {
         seasonCondition = eq(games.seasonId, seasonId as string);
       } else {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           seasonCondition = eq(games.seasonId, currentSeason[0].id);
@@ -622,11 +642,7 @@ export class ScheduleController {
       let targetSeasonId = seasonId as string | undefined;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -658,10 +674,7 @@ export class ScheduleController {
         .from(teams)
         .leftJoin(
           teamStats,
-          and(
-            eq(teams.id, teamStats.teamId),
-            eq(teamStats.seasonId, targetSeasonId)
-          )
+          and(eq(teams.id, teamStats.teamId), eq(teamStats.seasonId, targetSeasonId))
         )
         .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
 
@@ -670,7 +683,7 @@ export class ScheduleController {
       const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
 
       // Sort by wins and point differential
-      const sortByRecord = (a: typeof standingsData[0], b: typeof standingsData[0]) => {
+      const sortByRecord = (a: (typeof standingsData)[0], b: (typeof standingsData)[0]) => {
         const aWins = a.wins || 0;
         const bWins = b.wins || 0;
         if (bWins !== aWins) return bWins - aWins;
@@ -686,15 +699,20 @@ export class ScheduleController {
       // Get division winners (4 per conference) and wild cards (3 per conference)
       const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
         const divisions = ['North', 'South', 'East', 'West'];
-        return divisions.map((division) => {
-          const divisionTeams = conferenceTeams
-            .filter((t) => t.division === division)
-            .sort(sortByRecord);
-          return divisionTeams[0];
-        }).sort(sortByRecord);
+        return divisions
+          .map((division) => {
+            const divisionTeams = conferenceTeams
+              .filter((t) => t.division === division)
+              .sort(sortByRecord);
+            return divisionTeams[0];
+          })
+          .sort(sortByRecord);
       };
 
-      const getWildCards = (conferenceTeams: typeof standingsData, divisionWinners: typeof standingsData) => {
+      const getWildCards = (
+        conferenceTeams: typeof standingsData,
+        divisionWinners: typeof standingsData
+      ) => {
         const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
         return conferenceTeams
           .filter((t) => !winnerIds.has(t.teamId))
@@ -708,9 +726,16 @@ export class ScheduleController {
       const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
 
       // Create seeding (1-7 for each conference)
-      const createSeeding = (divisionWinners: typeof standingsData, wildCards: typeof standingsData) => {
+      const createSeeding = (
+        divisionWinners: typeof standingsData,
+        wildCards: typeof standingsData
+      ) => {
         return [
-          ...divisionWinners.map((team, index) => ({ ...team, seed: index + 1, type: 'division_winner' })),
+          ...divisionWinners.map((team, index) => ({
+            ...team,
+            seed: index + 1,
+            type: 'division_winner',
+          })),
           ...wildCards.map((team, index) => ({ ...team, seed: 5 + index, type: 'wild_card' })),
         ].sort((a, b) => a.seed - b.seed);
       };
@@ -760,11 +785,7 @@ export class ScheduleController {
       }
 
       // Get season
-      const seasonResult = await db
-        .select()
-        .from(seasons)
-        .where(eq(seasons.id, seasonId))
-        .limit(1);
+      const seasonResult = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
 
       if (seasonResult.length === 0) {
         throw NotFoundError(`Season with ID '${seasonId}' not found`);
@@ -791,19 +812,13 @@ export class ScheduleController {
           pointsAgainst: teamStats.pointsAgainst,
         })
         .from(teams)
-        .leftJoin(
-          teamStats,
-          and(
-            eq(teams.id, teamStats.teamId),
-            eq(teamStats.seasonId, seasonId)
-          )
-        )
+        .leftJoin(teamStats, and(eq(teams.id, teamStats.teamId), eq(teamStats.seasonId, seasonId)))
         .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
 
       const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
       const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
 
-      const sortByRecord = (a: typeof standingsData[0], b: typeof standingsData[0]) => {
+      const sortByRecord = (a: (typeof standingsData)[0], b: (typeof standingsData)[0]) => {
         const aWins = a.wins || 0;
         const bWins = b.wins || 0;
         if (bWins !== aWins) return bWins - aWins;
@@ -814,15 +829,20 @@ export class ScheduleController {
 
       const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
         const divisions = ['North', 'South', 'East', 'West'];
-        return divisions.map((division) => {
-          const divisionTeams = conferenceTeams
-            .filter((t) => t.division === division)
-            .sort(sortByRecord);
-          return divisionTeams[0];
-        }).sort(sortByRecord);
+        return divisions
+          .map((division) => {
+            const divisionTeams = conferenceTeams
+              .filter((t) => t.division === division)
+              .sort(sortByRecord);
+            return divisionTeams[0];
+          })
+          .sort(sortByRecord);
       };
 
-      const getWildCards = (conferenceTeams: typeof standingsData, divisionWinners: typeof standingsData) => {
+      const getWildCards = (
+        conferenceTeams: typeof standingsData,
+        divisionWinners: typeof standingsData
+      ) => {
         const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
         return conferenceTeams
           .filter((t) => !winnerIds.has(t.teamId))
@@ -869,7 +889,10 @@ export class ScheduleController {
         { home: 3, away: 4 }, // #4 vs #5
       ];
 
-      for (const conference of [{ seeding: afcSeeding, name: 'AFC' }, { seeding: nfcSeeding, name: 'NFC' }]) {
+      for (const conference of [
+        { seeding: afcSeeding, name: 'AFC' },
+        { seeding: nfcSeeding, name: 'NFC' },
+      ]) {
         for (const matchup of wildCardMatchups) {
           const homeTeam = conference.seeding[matchup.home];
           const awayTeam = conference.seeding[matchup.away];
@@ -910,8 +933,16 @@ export class ScheduleController {
         success: true,
         data: {
           playoffGamesGenerated: playoffGames.length,
-          afcSeeding: afcSeeding.map((t, i) => ({ seed: i + 1, team: t.teamName, abbreviation: t.abbreviation })),
-          nfcSeeding: nfcSeeding.map((t, i) => ({ seed: i + 1, team: t.teamName, abbreviation: t.abbreviation })),
+          afcSeeding: afcSeeding.map((t, i) => ({
+            seed: i + 1,
+            team: t.teamName,
+            abbreviation: t.abbreviation,
+          })),
+          nfcSeeding: nfcSeeding.map((t, i) => ({
+            seed: i + 1,
+            team: t.teamName,
+            abbreviation: t.abbreviation,
+          })),
           message: 'Playoff bracket generated successfully. Wild Card Round games scheduled.',
         },
       });
@@ -942,11 +973,7 @@ export class ScheduleController {
       let targetSeasonId = seasonId as string | undefined;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -961,12 +988,7 @@ export class ScheduleController {
       const playoffGames = await db
         .select()
         .from(games)
-        .where(
-          and(
-            eq(games.seasonId, targetSeasonId),
-            sql`${games.week} >= 18`
-          )
-        )
+        .where(and(eq(games.seasonId, targetSeasonId), sql`${games.week} >= 18`))
         .orderBy(games.week, games.scheduledDate);
 
       // Enhance with team details
@@ -1035,11 +1057,7 @@ export class ScheduleController {
    * Create or get current season
    * @route POST /api/schedule/season
    */
-  static createSeason = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static createSeason = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -1085,11 +1103,7 @@ export class ScheduleController {
         updatedAt: now,
       });
 
-      const newSeason = await db
-        .select()
-        .from(seasons)
-        .where(eq(seasons.id, seasonId))
-        .limit(1);
+      const newSeason = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
 
       // Automatically set the newly created season as the current season
       const settings = await db
@@ -1174,11 +1188,7 @@ export class ScheduleController {
 
       // Fall back to most recent season if not set in game_settings
       if (!currentSeason) {
-        const seasonResult = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const seasonResult = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (seasonResult.length === 0) {
           res.json({
@@ -1200,23 +1210,43 @@ export class ScheduleController {
         .from(teamStats)
         .where(eq(teamStats.seasonId, currentSeason.id));
 
-      // Get current week based on completed games
-      const completedGames = await db
+      // Get current week - use next scheduled week, not highest completed week
+      const scheduledGames = await db
         .select({ week: games.week })
         .from(games)
-        .where(and(
-          eq(games.seasonId, currentSeason.id),
-          eq(games.status, 'completed')
-        ))
-        .orderBy(desc(games.week))
+        .where(and(eq(games.seasonId, currentSeason.id), eq(games.status, 'scheduled')))
+        .orderBy(games.week)
         .limit(1);
 
-      const currentWeek = completedGames.length > 0 ? completedGames[0].week : 1;
+      let currentWeek = 1;
+      if (scheduledGames.length > 0) {
+        // Use the next scheduled week
+        currentWeek = scheduledGames[0].week;
+      } else {
+        // If no scheduled games, find the highest completed week and add 1
+        const completedGames = await db
+          .select({ week: games.week })
+          .from(games)
+          .where(and(eq(games.seasonId, currentSeason.id), eq(games.status, 'completed')))
+          .orderBy(desc(games.week))
+          .limit(1);
+
+        if (completedGames.length > 0) {
+          currentWeek = completedGames[0].week + 1;
+        }
+      }
+
+      // Override the season's currentWeek with the calculated value
+      // The database value may be stale, so we use the calculated value
+      const seasonWithCorrectWeek = {
+        ...currentSeason,
+        currentWeek,
+      };
 
       res.json({
         success: true,
         data: {
-          season: currentSeason,
+          season: seasonWithCorrectWeek,
           teamStats: seasonTeamStats,
           currentWeek,
         },
@@ -1254,11 +1284,7 @@ export class ScheduleController {
       }
 
       // Verify the season exists
-      const season = await db
-        .select()
-        .from(seasons)
-        .where(eq(seasons.id, seasonId))
-        .limit(1);
+      const season = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
 
       if (season.length === 0) {
         throw NotFoundError(`Season with ID '${seasonId}' not found`);
@@ -1340,15 +1366,19 @@ export class ScheduleController {
         totalYards: typeof stats.totalYards === 'number' ? stats.totalYards : 0,
         passingYards: typeof stats.passingYards === 'number' ? stats.passingYards : 0,
         rushingYards: typeof stats.rushingYards === 'number' ? stats.rushingYards : 0,
-        passingTouchdowns: typeof stats.passingTouchdowns === 'number' ? stats.passingTouchdowns : 0,
-        rushingTouchdowns: typeof stats.rushingTouchdowns === 'number' ? stats.rushingTouchdowns : 0,
-        receivingTouchdowns: typeof stats.receivingTouchdowns === 'number' ? stats.receivingTouchdowns : 0,
+        passingTouchdowns:
+          typeof stats.passingTouchdowns === 'number' ? stats.passingTouchdowns : 0,
+        rushingTouchdowns:
+          typeof stats.rushingTouchdowns === 'number' ? stats.rushingTouchdowns : 0,
+        receivingTouchdowns:
+          typeof stats.receivingTouchdowns === 'number' ? stats.receivingTouchdowns : 0,
         turnovers: typeof stats.turnovers === 'number' ? stats.turnovers : 0,
         timeOfPossession,
         firstDowns: typeof stats.firstDowns === 'number' ? stats.firstDowns : 0,
         thirdDownConversions:
           typeof stats.thirdDownConversions === 'number' ? stats.thirdDownConversions : 0,
-        thirdDownAttempts: typeof stats.thirdDownAttempts === 'number' ? stats.thirdDownAttempts : 0,
+        thirdDownAttempts:
+          typeof stats.thirdDownAttempts === 'number' ? stats.thirdDownAttempts : 0,
         penalties: typeof stats.penalties === 'number' ? stats.penalties : 0,
         penaltyYards: typeof stats.penaltyYards === 'number' ? stats.penaltyYards : 0,
       })
@@ -1375,67 +1405,77 @@ export class ScheduleController {
 
     // Get ALL plays for this game (not just scoring plays)
     // This matches the behavior of background games which track every play
-    const allPlays = await db
-      .select()
-      .from(plays)
-      .where(eq(plays.gameId, gameId));
+    const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
 
     // Get players from both teams to auto-assign when playerId is missing
-    const homePlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.teamId, homeTeamId));
+    const homePlayers = await db.select().from(players).where(eq(players.teamId, homeTeamId));
 
-    const awayPlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.teamId, awayTeamId));
+    const awayPlayers = await db.select().from(players).where(eq(players.teamId, awayTeamId));
 
     // Helper to get player by position from a team
     const getPlayerByPosition = (teamId: string, position: string): string | null => {
       const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
-      const player = teamPlayers.find(p => p.position === position);
+      const player = teamPlayers.find((p) => p.position === position);
       return player?.id || null;
+    };
+
+    // Helper to get ALL players at a position, sorted by OVR
+    const getPlayersByPosition = (
+      teamId: string,
+      position: string
+    ): Array<{ id: string; ovr: number }> => {
+      const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
+      return teamPlayers
+        .filter((p) => p.position === position)
+        .map((p) => ({ id: p.id, ovr: p.overallRating || 70 }))
+        .sort((a, b) => b.ovr - a.ovr); // Sort by OVR descending
     };
 
     // Get starters for auto-assignment
     const homeQB = getPlayerByPosition(homeTeamId, 'QB');
     const homeRB1 = getPlayerByPosition(homeTeamId, 'RB');
-    const homeWR1 = getPlayerByPosition(homeTeamId, 'WR');
+    const homeWRs = getPlayersByPosition(homeTeamId, 'WR'); // Get ALL WRs
     const homeK = getPlayerByPosition(homeTeamId, 'K');
     const awayQB = getPlayerByPosition(awayTeamId, 'QB');
     const awayRB1 = getPlayerByPosition(awayTeamId, 'RB');
-    const awayWR1 = getPlayerByPosition(awayTeamId, 'WR');
+    const awayWRs = getPlayersByPosition(awayTeamId, 'WR'); // Get ALL WRs
     const awayK = getPlayerByPosition(awayTeamId, 'K');
 
     console.log(`[ScheduleController] Auto-assigning players for game ${gameId}:`);
-    console.log(`  Home: QB=${homeQB}, RB=${homeRB1}, WR=${homeWR1}, K=${homeK}`);
-    console.log(`  Away: QB=${awayQB}, RB=${awayRB1}, WR=${awayWR1}, K=${awayK}`);
+    console.log(
+      `  Home: QB=${homeQB}, RB=${homeRB1}, ${homeWRs.length} WRs (OVR: ${homeWRs.map((w) => w.ovr).join(', ')}), K=${homeK}`
+    );
+    console.log(
+      `  Away: QB=${awayQB}, RB=${awayRB1}, ${awayWRs.length} WRs (OVR: ${awayWRs.map((w) => w.ovr).join(', ')}), K=${awayK}`
+    );
 
     // Group stats by player with ALL stat fields initialized
-    const playerStatsMap = new Map<string, {
-      gamesPlayed: number;
-      attempts: number;
-      completions: number;
-      passingYards: number;
-      passingTouchdowns: number;
-      interceptions: number;
-      carries: number;
-      rushingYards: number;
-      rushingTouchdowns: number;
-      targets: number;
-      receptions: number;
-      receivingYards: number;
-      receivingTouchdowns: number;
-      tackles: number;
-      sacks: number;
-      forcedFumbles: number;
-      defensiveInterceptions: number;
-      fieldGoalsAttempted: number;
-      fieldGoalsMade: number;
-      extraPointsAttempted: number;
-      extraPointsMade: number;
-    }>();
+    const playerStatsMap = new Map<
+      string,
+      {
+        gamesPlayed: number;
+        attempts: number;
+        completions: number;
+        passingYards: number;
+        passingTouchdowns: number;
+        interceptions: number;
+        carries: number;
+        rushingYards: number;
+        rushingTouchdowns: number;
+        targets: number;
+        receptions: number;
+        receivingYards: number;
+        receivingTouchdowns: number;
+        tackles: number;
+        sacks: number;
+        forcedFumbles: number;
+        defensiveInterceptions: number;
+        fieldGoalsAttempted: number;
+        fieldGoalsMade: number;
+        extraPointsAttempted: number;
+        extraPointsMade: number;
+      }
+    >();
 
     for (const play of allPlays) {
       // Auto-assign player IDs if missing (frontend doesn't send them)
@@ -1447,12 +1487,27 @@ export class ScheduleController {
           playerId = play.teamId === homeTeamId ? homeK : awayK;
         } else if (play.playType === 'pass') {
           playerId = play.teamId === homeTeamId ? homeQB : awayQB;
-          // Also auto-assign receiver if missing
+          // Also auto-assign receiver if missing - distribute among ALL WRs based on OVR
           if (!play.secondaryPlayerId) {
-            const receiverId = play.teamId === homeTeamId ? homeWR1 : awayWR1;
-            // Note: We'd need to update the play record to persist this, but for now
-            // we'll just track stats for the receiver directly
-            if (receiverId) {
+            const teamWRs = play.teamId === homeTeamId ? homeWRs : awayWRs;
+
+            if (teamWRs.length > 0) {
+              // Weighted random selection based on OVR
+              // Higher OVR = higher chance to be selected
+              const totalOVR = teamWRs.reduce((sum, wr) => sum + wr.ovr, 0);
+              let random = Math.random() * totalOVR;
+              let selectedWR = teamWRs[0];
+
+              for (const wr of teamWRs) {
+                random -= wr.ovr;
+                if (random <= 0) {
+                  selectedWR = wr;
+                  break;
+                }
+              }
+
+              const receiverId = selectedWR.id;
+
               if (!playerStatsMap.has(receiverId)) {
                 playerStatsMap.set(receiverId, {
                   gamesPlayed: 1,
@@ -1499,7 +1554,9 @@ export class ScheduleController {
 
       // Skip if still no player ID (can't track stats without knowing who did it)
       if (!playerId) {
-        console.log(`[ScheduleController] Skipping play ${play.id} - no player assignable for playType ${play.playType}`);
+        console.log(
+          `[ScheduleController] Skipping play ${play.id} - no player assignable for playType ${play.playType}`
+        );
         continue;
       }
 
@@ -1633,11 +1690,7 @@ export class ScheduleController {
     }
 
     // Get current season
-    const currentSeason = await db
-      .select()
-      .from(seasons)
-      .orderBy(desc(seasons.year))
-      .limit(1);
+    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
     const seasonId = currentSeason[0]?.id;
     if (!seasonId) return;
@@ -1699,14 +1752,20 @@ export class ScheduleController {
         });
     }
 
-    console.log(`[ScheduleController] Saved player stats for game ${gameId}: ${playerStatsMap.size} players`);
+    console.log(
+      `[ScheduleController] Saved player stats for game ${gameId}: ${playerStatsMap.size} players`
+    );
     for (const [playerId, stats] of playerStatsMap) {
       const statSummary = [];
-      if (stats.fieldGoalsAttempted > 0) statSummary.push(`FG:${stats.fieldGoalsMade}/${stats.fieldGoalsAttempted}`);
-      if (stats.extraPointsAttempted > 0) statSummary.push(`XP:${stats.extraPointsMade}/${stats.extraPointsAttempted}`);
-      if (stats.attempts > 0) statSummary.push(`PASS:${stats.completions}/${stats.attempts} (${stats.passingYards}yds)`);
+      if (stats.fieldGoalsAttempted > 0)
+        statSummary.push(`FG:${stats.fieldGoalsMade}/${stats.fieldGoalsAttempted}`);
+      if (stats.extraPointsAttempted > 0)
+        statSummary.push(`XP:${stats.extraPointsMade}/${stats.extraPointsAttempted}`);
+      if (stats.attempts > 0)
+        statSummary.push(`PASS:${stats.completions}/${stats.attempts} (${stats.passingYards}yds)`);
       if (stats.carries > 0) statSummary.push(`RUSH:${stats.carries} (${stats.rushingYards}yds)`);
-      if (stats.receptions > 0) statSummary.push(`REC:${stats.receptions} (${stats.receivingYards}yds)`);
+      if (stats.receptions > 0)
+        statSummary.push(`REC:${stats.receptions} (${stats.receivingYards}yds)`);
       console.log(`  Player ${playerId}: ${statSummary.join(', ') || 'no stats'}`);
     }
   }
@@ -1734,7 +1793,10 @@ export class ScheduleController {
       const quarter = typeof event.quarter === 'number' ? event.quarter : 1;
       const time = typeof event.time === 'string' ? event.time : '00:00';
       const description = typeof event.description === 'string' ? event.description : '';
-      const details = event.details && typeof event.details === 'object' ? (event.details as Record<string, unknown>) : {};
+      const details =
+        event.details && typeof event.details === 'object'
+          ? (event.details as Record<string, unknown>)
+          : {};
 
       // Determine team ID from details
       let teamId = homeTeamId;
@@ -1767,8 +1829,8 @@ export class ScheduleController {
         playType,
         result: typeof details.result === 'string' ? details.result : 'complete',
         yardsGained: typeof details.yardsGained === 'number' ? details.yardsGained : 0,
-        playerId: details.primaryPlayerId as string || null,
-        secondaryPlayerId: details.secondaryPlayerId as string || null,
+        playerId: (details.primaryPlayerId as string) || null,
+        secondaryPlayerId: (details.secondaryPlayerId as string) || null,
         description,
         teamId,
         isScoring: typeof details.isScoring === 'boolean' ? details.isScoring : false,
@@ -1789,7 +1851,9 @@ export class ScheduleController {
       const { gameId } = req.params;
       const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays } = req.body;
 
-      console.log(`[ScheduleController] 💾 Saving live game result for ${gameId}: ${homeScore}-${awayScore}`);
+      console.log(
+        `[ScheduleController] 💾 Saving live game result for ${gameId}: ${homeScore}-${awayScore}`
+      );
 
       const db = getDatabase();
       if (!db) {
@@ -1827,7 +1891,13 @@ export class ScheduleController {
       console.log(`[ScheduleController] Received ${plays?.length || 0} plays for game ${gameId}`);
       if (plays && plays.length > 0) {
         console.log(`[ScheduleController] First play sample:`, JSON.stringify(plays[0], null, 2));
-        await ScheduleController.savePlaysFromFrontend(db, plays, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
+        await ScheduleController.savePlaysFromFrontend(
+          db,
+          plays,
+          gameId,
+          gameData[0].homeTeamId,
+          gameData[0].awayTeamId
+        );
         console.log(`[ScheduleController] ✅ Saved ${plays.length} plays for ${gameId}`);
       } else {
         console.warn(`[ScheduleController] ⚠️ No plays received for game ${gameId}`);
@@ -1835,18 +1905,35 @@ export class ScheduleController {
 
       // Save team stats if provided
       if (homeTeamStats) {
-        await ScheduleController.saveTeamGameStatsFromFrontend(db, homeTeamStats, gameId, gameData[0].homeTeamId);
+        await ScheduleController.saveTeamGameStatsFromFrontend(
+          db,
+          homeTeamStats,
+          gameId,
+          gameData[0].homeTeamId
+        );
         console.log(`[ScheduleController] Saved home team stats for ${gameId}`);
       }
       if (awayTeamStats) {
-        await ScheduleController.saveTeamGameStatsFromFrontend(db, awayTeamStats, gameId, gameData[0].awayTeamId);
+        await ScheduleController.saveTeamGameStatsFromFrontend(
+          db,
+          awayTeamStats,
+          gameId,
+          gameData[0].awayTeamId
+        );
         console.log(`[ScheduleController] Saved away team stats for ${gameId}`);
       }
 
       // Calculate and save player stats from plays (for live games where player stats aren't sent)
       if (plays && plays.length > 0) {
-        await ScheduleController.calculateAndSavePlayerStatsFromPlays(db, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
-        console.log(`[ScheduleController] Calculated and saved player stats from plays for ${gameId}`);
+        await ScheduleController.calculateAndSavePlayerStatsFromPlays(
+          db,
+          gameId,
+          gameData[0].homeTeamId,
+          gameData[0].awayTeamId
+        );
+        console.log(
+          `[ScheduleController] Calculated and saved player stats from plays for ${gameId}`
+        );
       }
 
       res.json({
@@ -1862,49 +1949,48 @@ export class ScheduleController {
    * Simulate game result
    * @route POST /api/schedule/game/:gameId/simulate
    */
-  static simulateGame = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static simulateGame = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { gameId } = req.params;
-      console.log(`[ScheduleController] 🚨 simulateGame called for game ${gameId} - THIS SHOULD NOT HAPPEN FOR USER GAMES!`);
+      console.log(
+        `[ScheduleController] 🚨 simulateGame called for game ${gameId} - THIS SHOULD NOT HAPPEN FOR USER GAMES!`
+      );
 
       const result = await simulateGameQuick(gameId);
 
-       res.json({
-         success: true,
-         data: {
-           game: {
-             id: gameId,
-             status: 'completed',
-             homeScore: result.finalScore.home,
-             awayScore: result.finalScore.away,
-             quarter: 4,
-             timeRemaining: '00:00',
-           },
-           result: {
-             homeScore: result.finalScore.home,
-             awayScore: result.finalScore.away,
-             winner: result.finalScore.home > result.finalScore.away ? 'home' : result.finalScore.away > result.finalScore.home ? 'away' : 'tie',
-           },
-         },
-       });
-     } catch (error) {
-       next(error);
-     }
-   };
+      res.json({
+        success: true,
+        data: {
+          game: {
+            id: gameId,
+            status: 'completed',
+            homeScore: result.finalScore.home,
+            awayScore: result.finalScore.away,
+            quarter: 4,
+            timeRemaining: '00:00',
+          },
+          result: {
+            homeScore: result.finalScore.home,
+            awayScore: result.finalScore.away,
+            winner:
+              result.finalScore.home > result.finalScore.away
+                ? 'home'
+                : result.finalScore.away > result.finalScore.home
+                  ? 'away'
+                  : 'tie',
+          },
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 
   /**
    * Advance season to next week
    * @route POST /api/schedule/advance-week
    */
-  static advanceWeek = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static advanceWeek = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -1918,11 +2004,7 @@ export class ScheduleController {
       let targetSeasonId = seasonId;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -1969,7 +2051,7 @@ export class ScheduleController {
       for (const game of inProgressGames) {
         // Get final scores from the worker if available
         const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
-        const worker = workerStatus.find(w => w.gameId === game.id);
+        const worker = workerStatus.find((w) => w.gameId === game.id);
 
         if (worker) {
           // Use the final scores from the simulation
@@ -1994,7 +2076,9 @@ export class ScheduleController {
           const homeStatsResult = await db
             .select()
             .from(teamStats)
-            .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
+            .where(
+              and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId))
+            )
             .limit(1);
 
           if (homeStatsResult.length > 0) {
@@ -2009,14 +2093,18 @@ export class ScheduleController {
                 pointsAgainst: stats.pointsAgainst + worker.awayScore,
                 updatedAt: new Date().toISOString(),
               })
-              .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)));
+              .where(
+                and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId))
+              );
           }
 
           // Away team stats
           const awayStatsResult = await db
             .select()
             .from(teamStats)
-            .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
+            .where(
+              and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId))
+            )
             .limit(1);
 
           if (awayStatsResult.length > 0) {
@@ -2031,7 +2119,9 @@ export class ScheduleController {
                 pointsAgainst: stats.pointsAgainst + worker.homeScore,
                 updatedAt: new Date().toISOString(),
               })
-              .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)));
+              .where(
+                and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId))
+              );
           }
         } else {
           // No worker found - complete with current scores
@@ -2076,11 +2166,7 @@ export class ScheduleController {
    * Reset season (development only)
    * @route POST /api/schedule/reset-season
    */
-  static resetSeason = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static resetSeason = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -2094,11 +2180,7 @@ export class ScheduleController {
       let targetSeasonId = seasonId;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -2126,7 +2208,7 @@ export class ScheduleController {
         .from(games)
         .where(eq(games.seasonId, targetSeasonId));
 
-      const gameIds = seasonGames.map(g => g.id);
+      const gameIds = seasonGames.map((g) => g.id);
 
       // Delete in correct order to avoid FOREIGN KEY constraint errors
       // 1. Delete plays that reference games
@@ -2154,7 +2236,7 @@ export class ScheduleController {
 
       // Recreate team stats with zeros for this season
       const allTeams = await db.select().from(teams);
-      const freshTeamStats = allTeams.map(team => ({
+      const freshTeamStats = allTeams.map((team) => ({
         teamId: team.id,
         seasonId: targetSeasonId,
         wins: 0,
@@ -2223,18 +2305,16 @@ export class ScheduleController {
       const { excludeGameId } = req.body;
       const weekNumber = parseInt(week, 10);
 
-      console.log(`[BackgroundSim] simulateWeekBackgroundGames called for week ${weekNumber}, excludeGameId: ${excludeGameId || 'none'}`);
+      console.log(
+        `[BackgroundSim] simulateWeekBackgroundGames called for week ${weekNumber}, excludeGameId: ${excludeGameId || 'none'}`
+      );
 
       if (isNaN(weekNumber)) {
         throw BadRequestError('Invalid week number');
       }
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       if (currentSeason.length === 0) {
         throw NotFoundError('No season found');
@@ -2246,21 +2326,22 @@ export class ScheduleController {
       const weekGamesQuery = db
         .select()
         .from(games)
-        .where(and(
-          eq(games.seasonId, seasonId),
-          eq(games.week, weekNumber)
-        ));
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, weekNumber)));
 
       const allWeekGames = await weekGamesQuery;
-      console.log(`[BackgroundSim] Found ${allWeekGames.length} total games for week ${weekNumber}`);
+      console.log(
+        `[BackgroundSim] Found ${allWeekGames.length} total games for week ${weekNumber}`
+      );
 
       // Only simulate scheduled games (not in_progress or completed)
-      const weekGames = allWeekGames.filter(g => g.status === 'scheduled');
-      console.log(`[BackgroundSim] Found ${weekGames.length} scheduled games for week ${weekNumber}`);
+      const weekGames = allWeekGames.filter((g) => g.status === 'scheduled');
+      console.log(
+        `[BackgroundSim] Found ${weekGames.length} scheduled games for week ${weekNumber}`
+      );
 
       // Filter out the user's game if provided
       const gamesToSimulate = excludeGameId
-        ? weekGames.filter(g => g.id !== excludeGameId)
+        ? weekGames.filter((g) => g.id !== excludeGameId)
         : weekGames;
 
       console.log(`[BackgroundSim] After filtering, ${gamesToSimulate.length} games to simulate`);
@@ -2269,8 +2350,10 @@ export class ScheduleController {
       }
 
       // Log all games for debugging
-      allWeekGames.forEach(game => {
-        console.log(`[BackgroundSim] Game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId} - Status: ${game.status}`);
+      allWeekGames.forEach((game) => {
+        console.log(
+          `[BackgroundSim] Game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId} - Status: ${game.status}`
+        );
       });
 
       if (gamesToSimulate.length === 0) {
@@ -2287,13 +2370,18 @@ export class ScheduleController {
       // Simulate each game using the simulation engine
       const simulatedGames = [];
 
-      console.log(`[BackgroundSim] Starting simulation of ${gamesToSimulate.length} games:`, gamesToSimulate.map(g => `${g.homeTeamId} vs ${g.awayTeamId} (${g.id})`));
+      console.log(
+        `[BackgroundSim] Starting simulation of ${gamesToSimulate.length} games:`,
+        gamesToSimulate.map((g) => `${g.homeTeamId} vs ${g.awayTeamId} (${g.id})`)
+      );
 
       for (const game of gamesToSimulate) {
-        console.log(`[BackgroundSim] Simulating game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId}`);
+        console.log(
+          `[BackgroundSim] Simulating game ${game.id}: ${game.homeTeamId} vs ${game.awayTeamId}`
+        );
         try {
-          // Use the simulation service to actually simulate the game
-          const result = await simulateGameQuick(game.id);
+          // Use the background simulation service with NFL-realistic play-by-play logic
+          const result = await backgroundGameSimulation.simulateGameInstant(game.id);
 
           simulatedGames.push({
             id: game.id,
@@ -2309,7 +2397,7 @@ export class ScheduleController {
         }
       }
 
-      // Team stats are already updated by simulateGameQuick
+      // Team stats are already updated by simulateGameInstant
 
       res.json({
         success: true,
@@ -2349,11 +2437,7 @@ export class ScheduleController {
       }
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       if (currentSeason.length === 0) {
         throw NotFoundError('No season found');
@@ -2374,10 +2458,7 @@ export class ScheduleController {
           timeRemaining: games.timeRemaining,
         })
         .from(games)
-        .where(and(
-          eq(games.seasonId, seasonId),
-          eq(games.week, weekNumber)
-        ));
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, weekNumber)));
 
       res.json({
         success: true,
@@ -2414,11 +2495,7 @@ export class ScheduleController {
       }
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       if (currentSeason.length === 0) {
         throw NotFoundError('No season found');
@@ -2498,7 +2575,10 @@ export class ScheduleController {
 
       const { simulationSpeed = 'fast' } = req.body;
 
-      backgroundGameSimulation.accelerateWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
+      backgroundGameSimulation.accelerateWeekSimulation(
+        weekNumber,
+        simulationSpeed as SimulationSpeed
+      );
 
       res.json({
         success: true,
@@ -2605,11 +2685,7 @@ export class ScheduleController {
       const simulationStatus = await backgroundGameSimulation.getSimulationStatus(weekNumber);
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       if (currentSeason.length === 0) {
         throw NotFoundError('No season found');
@@ -2630,14 +2706,11 @@ export class ScheduleController {
           timeRemaining: games.timeRemaining,
         })
         .from(games)
-        .where(and(
-          eq(games.seasonId, seasonId),
-          eq(games.week, weekNumber)
-        ));
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, weekNumber)));
 
       // Merge database data with live simulation data
-      const enhancedGames = weekGames.map(game => {
-        const simStatus = simulationStatus.find(s => s.gameId === game.id);
+      const enhancedGames = weekGames.map((game) => {
+        const simStatus = simulationStatus.find((s) => s.gameId === game.id);
 
         if (simStatus) {
           return {
@@ -2669,11 +2742,7 @@ export class ScheduleController {
    * This allows the user to restart a game from the beginning
    * @route POST /api/schedule/game/:gameId/reset
    */
-  static resetGame = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static resetGame = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -2699,14 +2768,10 @@ export class ScheduleController {
         .where(eq(games.id, gameId));
 
       // Delete all plays for this game
-      await db
-        .delete(plays)
-        .where(eq(plays.gameId, gameId));
+      await db.delete(plays).where(eq(plays.gameId, gameId));
 
       // Reset team game stats for this game
-      await db
-        .delete(teamGameStats)
-        .where(eq(teamGameStats.gameId, gameId));
+      await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
 
       console.log(`[ScheduleController] Game ${gameId} has been reset to scheduled state`);
 

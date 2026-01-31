@@ -6,8 +6,17 @@
   "workspaces": [
     "packages/*"
   ],
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,mdx}": [
+      "prettier --write"
+    ]
+  },
   "scripts": {
-    "dev": "concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev": "concurrently --prefix-colors \"\" --prefix \"[{name}]\" --names \"SHARED,BACKEND,FRONTEND\" \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:web": "concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run _dev:frontend\"",
     "dev:shared": "npm run dev --workspace=@endzone/shared",
     "dev:frontend": "npm run dev --workspace=@endzone/frontend",
@@ -56,15 +65,21 @@
     "db:seed:fresh": "npm run db:seed:fresh --workspace=@endzone/backend",
     "db:seed:verify": "npm run db:seed:verify --workspace=@endzone/backend",
     "hooks:install": "bash scripts/hooks/install-hooks.sh",
-    "postinstall": "bash scripts/hooks/install-hooks.sh 2>/dev/null || true"
+    "postinstall": "bash scripts/hooks/install-hooks.sh 2>/dev/null || true",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "20.4.0",
+    "@commitlint/config-conventional": "20.4.0",
     "@playwright/test": "1.57.0",
     "@typescript-eslint/eslint-plugin": "^6.17.0",
     "@typescript-eslint/parser": "^6.17.0",
     "concurrently": "^8.2.2",
     "eslint": "^8.56.0",
+    "husky": "9.1.7",
+    "lint-staged": "16.2.7",
     "playwright": "1.57.0",
+    "prettier": "3.8.1",
     "typescript": "^5.3.3"
   },
   "engines": {

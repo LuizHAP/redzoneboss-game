@@ -2,6 +2,55 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import path from 'path';
+import type { Logger } from 'vite';
+
+// Custom logger to reduce HMR noise while keeping important info
+function createQuietLogger(): Logger {
+  let loggedError = false;
+
+  return {
+    hasWarned: false,
+    hasErrorLogged(_error) {
+      return loggedError;
+    },
+    info(msg) {
+      // Filter out noisy HMR messages
+      if (
+        msg.includes('hmr update') ||
+        msg.includes('hmr invalidate') ||
+        msg.includes('page reload') ||
+        msg.includes('force reload') ||
+        msg.includes('sync reload')
+      ) {
+        return;
+      }
+      // Show important server info
+      if (msg.includes('Local:') || msg.includes('Network:') || msg.includes('ready in')) {
+        console.log(msg);
+      }
+    },
+    warn(msg) {
+      this.hasWarned = true;
+      // Still show warnings but without noisy HMR warnings
+      if (!msg.includes('Fast Refresh')) {
+        console.warn(msg);
+      }
+    },
+    warnOnce(msg) {
+      this.hasWarned = true;
+      if (!msg.includes('Fast Refresh')) {
+        console.warn(msg);
+      }
+    },
+    error(msg) {
+      loggedError = true;
+      console.error(msg);
+    },
+    clearScreen() {
+      // Don't clear screen
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -24,6 +73,8 @@ export default defineConfig({
     strictPort: false,
     host: true,
   },
+  // Reduce HMR logging noise
+  customLogger: createQuietLogger(),
   build: {
     outDir: 'dist',
     sourcemap: true,

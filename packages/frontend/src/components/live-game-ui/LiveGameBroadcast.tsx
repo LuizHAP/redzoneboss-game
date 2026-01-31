@@ -180,12 +180,14 @@ function LiveGameBroadcastInner({
       // 4. Simulate all games that are not completed (excluding the current game)
       const gamesToSimulate = Array.isArray(weekGames)
         ? weekGames.filter(
-          (game: { id: string; status: string }) =>
-            game.status !== 'completed' && game.id !== gameId
-        )
+            (game: { id: string; status: string }) =>
+              game.status !== 'completed' && game.id !== gameId
+          )
         : [];
 
-      console.log(`[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`);
+      console.log(
+        `[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`
+      );
 
       if (gamesToSimulate.length === 0) {
         console.log('[LiveGame] No games to simulate');
@@ -239,7 +241,12 @@ function LiveGameBroadcastInner({
         }, 1000);
       } else {
         const errorText = await advanceResponse.text();
-        console.error('[LiveGame] Failed to advance week. Status:', advanceResponse.status, 'Error:', errorText);
+        console.error(
+          '[LiveGame] Failed to advance week. Status:',
+          advanceResponse.status,
+          'Error:',
+          errorText
+        );
         setAdvanceMessage('Error advancing week');
         // Still navigate back even if advance fails
         setTimeout(() => {
@@ -256,10 +263,8 @@ function LiveGameBroadcastInner({
   const toggleFullscreen = React.useCallback(() => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen();
-      setIsFullscreen(false);
     }
   }, []);
 
@@ -285,7 +290,15 @@ function LiveGameBroadcastInner({
         pauseGame();
       }
     }
-  }, [isAwaitingDecision, showPauseModal, pendingPauseModal, isPlaying, isPaused, pauseGame, aiDecisionMaker]);
+  }, [
+    isAwaitingDecision,
+    showPauseModal,
+    pendingPauseModal,
+    isPlaying,
+    isPaused,
+    pauseGame,
+    aiDecisionMaker,
+  ]);
 
   // Keyboard shortcuts
   React.useEffect(() => {
@@ -379,11 +392,7 @@ function LiveGameBroadcastInner({
         <div className="error max-w-md p-6">
           <h2 className="text-lg font-bold mb-2">Error Loading Game</h2>
           <p className="text-muted-foreground">{error}</p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => navigate({ to: '/dashboard' })}
-          >
+          <Button variant="outline" className="mt-4" onClick={() => navigate({ to: '/dashboard' })}>
             Return to Dashboard
           </Button>
         </div>
@@ -397,15 +406,14 @@ function LiveGameBroadcastInner({
   // For tactical decisions, always show the user's team (since only user makes decisions)
   // Otherwise show the team with possession
   const currentTeam = isAwaitingDecision
-    ? (userTeamId === homeTeam?.id ? homeTeam : awayTeam)
+    ? userTeamId === homeTeam?.id
+      ? homeTeam
+      : awayTeam
     : possessionTeam;
 
   return (
     <div
-      className={cn(
-        'min-h-screen bg-gradient-to-b from-black via-zinc-900 to-black',
-        className
-      )}
+      className={cn('min-h-screen bg-gradient-to-b from-black via-zinc-900 to-black', className)}
       data-testid="live-game-broadcast"
     >
       {/* Broadcast Header */}
@@ -432,11 +440,7 @@ function LiveGameBroadcastInner({
               onClick={() => setShowField(!showField)}
               title={showField ? 'Hide field' : 'Show field'}
             >
-              {showField ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showField ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>
             <Button
               variant="ghost"
@@ -444,11 +448,7 @@ function LiveGameBroadcastInner({
               onClick={() => setIsMuted(!isMuted)}
               className="hidden sm:flex"
             >
-              {isMuted ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </Button>
             <Button
               variant="ghost"
@@ -462,29 +462,29 @@ function LiveGameBroadcastInner({
         </div>
       </header>
 
-       <main className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-         {/* Score Display */}
-         <ScoreDisplay
-           homeTeam={homeTeam}
-           awayTeam={awayTeam}
-           score={gameState?.score ?? null}
-           clock={gameState?.clock ?? null}
-           homeTimeouts={gameState?.homeTimeouts ?? 3}
-           awayTimeouts={gameState?.awayTimeouts ?? 3}
-           isHomePossession={isHomePossession}
-         />
+      <main className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Score Display */}
+        <ScoreDisplay
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          score={gameState?.score ?? null}
+          clock={gameState?.clock ?? null}
+          homeTimeouts={gameState?.homeTimeouts ?? 3}
+          awayTimeouts={gameState?.awayTimeouts ?? 3}
+          isHomePossession={isHomePossession}
+        />
 
-         {/* Stadium Display */}
-         {stadium && (
-           <div className="text-center p-4 border border-white/10 rounded-lg bg-gradient-to-r from-zinc-800/50 to-zinc-900/50">
-             <div className="flex items-center justify-center gap-2 text-muted-foreground">
-               <div className="w-4 h-4 rounded-full bg-green-600"></div>
-               <span className="text-sm font-medium">
-                 {stadium.name} - {stadium.city}
-               </span>
-             </div>
-           </div>
-         )}
+        {/* Stadium Display */}
+        {stadium && (
+          <div className="text-center p-4 border border-white/10 rounded-lg bg-gradient-to-r from-zinc-800/50 to-zinc-900/50">
+            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+              <div className="w-4 h-4 rounded-full bg-green-600"></div>
+              <span className="text-sm font-medium">
+                {stadium.name} - {stadium.city}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Field Visualization - Only show after coin toss and when toggled on */}
         {ceremonyPhase === 'none' && showField && (
@@ -509,7 +509,8 @@ function LiveGameBroadcastInner({
                 <p className="text-lg font-bold">Game Starting Soon</p>
                 <p className="text-sm">
                   {ceremonyPhase === 'coin_toss' && 'Coin Toss in Progress...'}
-                  {(ceremonyPhase === 'kickoff_pending' || ceremonyPhase === 'kickoff_result') && 'Preparing for Kickoff...'}
+                  {(ceremonyPhase === 'kickoff_pending' || ceremonyPhase === 'kickoff_result') &&
+                    'Preparing for Kickoff...'}
                 </p>
               </div>
             </div>
@@ -535,7 +536,7 @@ function LiveGameBroadcastInner({
         {/* Week Scoreboard - Full Width */}
         {backgroundGames.length > 0 ? (
           <WeekScoreboard
-            games={backgroundGames.map(game => ({
+            games={backgroundGames.map((game) => ({
               ...game,
               isUserGame: game.id === gameId,
             }))}
@@ -550,7 +551,8 @@ function LiveGameBroadcastInner({
         {/* Info Banner */}
         <div className="text-center p-6 border border-primary/20 rounded-lg bg-gradient-to-r from-primary/5 to-accent/5">
           <p className="text-muted-foreground">
-            Press <kbd className="px-2 py-1 bg-black/40 rounded text-primary font-mono">ESC</kbd> to view detailed stats, play-by-play, and make tactical decisions
+            Press <kbd className="px-2 py-1 bg-black/40 rounded text-primary font-mono">ESC</kbd> to
+            view detailed stats, play-by-play, and make tactical decisions
           </p>
         </div>
 
@@ -611,7 +613,8 @@ function LiveGameBroadcastInner({
         <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-40 animate-bounce">
           <div className="bg-primary/90 text-primary-foreground px-6 py-3 rounded-lg shadow-xl border-2 border-primary">
             <p className="text-sm font-medium">
-              🚨 Tactical Decision Required - Press <kbd className="px-2 py-1 bg-white/20 rounded mx-1">ESC</kbd> to decide
+              🚨 Tactical Decision Required - Press{' '}
+              <kbd className="px-2 py-1 bg-white/20 rounded mx-1">ESC</kbd> to decide
             </p>
           </div>
         </div>
@@ -656,7 +659,9 @@ function LiveGameBroadcastInner({
                 <div className="grid grid-cols-2 gap-4">
                   {/* Home Team Stats */}
                   <div className="text-center p-3 rounded-lg bg-background/50">
-                    <div className="text-sm font-medium text-muted-foreground mb-1">{homeTeam.abbreviation}</div>
+                    <div className="text-sm font-medium text-muted-foreground mb-1">
+                      {homeTeam.abbreviation}
+                    </div>
                     <div className="text-xs text-muted-foreground mb-1">
                       Possessions: {homeTeamStats?.possessions || 0}
                     </div>
@@ -664,13 +669,16 @@ function LiveGameBroadcastInner({
                       {homeTeamStats?.totalYards || 0} YDS
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {homeTeamStats?.passingYards || 0} PASS / {homeTeamStats?.rushingYards || 0} RUSH
+                      {homeTeamStats?.passingYards || 0} PASS / {homeTeamStats?.rushingYards || 0}{' '}
+                      RUSH
                     </div>
                   </div>
 
                   {/* Away Team Stats */}
                   <div className="text-center p-3 rounded-lg bg-background/50">
-                    <div className="text-sm font-medium text-muted-foreground mb-1">{awayTeam.abbreviation}</div>
+                    <div className="text-sm font-medium text-muted-foreground mb-1">
+                      {awayTeam.abbreviation}
+                    </div>
                     <div className="text-xs text-muted-foreground mb-1">
                       Possessions: {awayTeamStats?.possessions || 0}
                     </div>
@@ -678,7 +686,8 @@ function LiveGameBroadcastInner({
                       {awayTeamStats?.totalYards || 0} YDS
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {awayTeamStats?.passingYards || 0} PASS / {awayTeamStats?.rushingYards || 0} RUSH
+                      {awayTeamStats?.passingYards || 0} PASS / {awayTeamStats?.rushingYards || 0}{' '}
+                      RUSH
                     </div>
                   </div>
                 </div>
@@ -710,7 +719,8 @@ function LiveGameBroadcastInner({
                   <div className="text-center p-2 rounded bg-orange-500/10">
                     <div className="text-sm font-medium">Field Goals</div>
                     <div className="text-lg font-bold text-orange-500">
-                      {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} - {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
+                      {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} -{' '}
+                      {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
                     </div>
                   </div>
                 </div>
@@ -725,9 +735,25 @@ function LiveGameBroadcastInner({
               >
                 {isAdvancing ? (
                   <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <svg
+                      className="animate-spin h-4 w-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
                     </svg>
                     {advanceMessage}
                   </span>
