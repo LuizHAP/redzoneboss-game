@@ -1,0 +1,532 @@
+# Roadmap
+
+**Project:** Endzone Simulator Refactor
+**Version:** 1.0
+**Last Updated:** 2026-02-02
+**Estimated Duration:** 6-9 weeks (steady pace, no rush)
+
+## Overview
+
+This roadmap breaks down the Endzone Simulator refactoring into 5 phases, following a bottom-up approach (backend → frontend → cleanup). Each phase delivers incremental value while keeping the game continuously playable.
+
+**Phase Strategy:**
+
+- **Bottom-up refactoring:** Extract pure logic first (simulation), then data access (repositories), then business logic (services), then HTTP layer (controllers), then UI layer (contexts/components)
+- **Incremental delivery:** Each phase completes in 1-2 weeks with working software
+- **Safety first:** Test coverage before refactoring fragile logic (especially scoring system)
+- **User constraints honored:** Game remains playable, tech stack unchanged, steady progress
+
+---
+
+## Phase 1: Test Safety Net & Foundation
+
+**Duration:** 1-2 weeks
+**Requirements:** REQ-001, REQ-002, REQ-004, REQ-005, REQ-006
+**Complexity:** MEDIUM
+**Value:** Establishes regression detection and refactoring tooling
+
+### Goal
+
+Create a safety net of tests and tooling that prevents breaking existing functionality during refactoring. Focus on fragile logic with recurring bugs (scoring system has 3+ recent fixes).
+
+### Deliverables
+
+- [ ] **Comprehensive test suite for scoring logic**
+  - Unit tests for all scoring calculations (touchdowns, field goals, extra points, safeties, two-point conversions)
+  - Characterization tests capturing current behavior
+  - Property-based tests using fast-check for invariants (scores >= 0, OVR 1-100, down 1-4, quarter 1-4+OT)
+  - 60% minimum coverage for simulation engine
+
+- [ ] **Refactoring tools installed and configured**
+  - ts-morph: AST-based transformations
+  - jscodeshift: Codemod toolkit for large-scale changes
+  - dependency-cruiser: Enforces dependency rules, prevents circular dependencies
+  - madge: Visualizes dependency graphs
+  - ESLint 9 flat config: Modern linting with type-aware rules
+
+- [ ] **Architectural boundaries configured**
+  - ESLint rules enforcing layer separation (no barrel re-exports, UI → Services → Data)
+  - Dependency graph analysis identifying circular dependencies
+  - Strict TypeScript flags enabled (`strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)
+
+- [ ] **Build system integrity verified**
+  - Shared package hot-reload working via `npm run dev` at root
+  - TypeScript compilation passes across all workspaces
+  - Build completes successfully for all packages
+
+- [ ] **Architecture Decision Record (ADR) created**
+  - Documenting refactoring approach (Strangler Fig, bottom-up, gradual migration)
+  - Commit strategy (atomic, revertable commits)
+  - Risk mitigation strategies
+
+### Success Criteria
+
+- [ ] All tests pass on every commit (CI integration)
+- [ ] 60% coverage for simulation engine
+- [ ] No circular dependencies detected by dependency-cruiser
+- [ ] `npm run typecheck` passes across all workspaces
+- [ ] Shared package hot-reload works without manual backend restart
+- [ ] Scoring logic has comprehensive test coverage (prevents recurring bugs)
+
+### Avoided Pitfalls
+
+- **PITFALLS.md #2:** Tight coupling through implicit dependencies → Enforced with ESLint rules and dependency-cruiser
+- **PITFALLS.md #4:** Refactoring fragile logic without tests → Comprehensive tests before touching scoring code
+- **FEATURES.md Anti-Feature:** Big bang rewrite → Incremental, revertable commits only
+
+### Dependencies
+
+- **Blocks:** Phase 2 (Service Layer Extraction) — needs test safety net before extracting controllers
+- **Blocked by:** None (foundation phase)
+
+---
+
+## Phase 2: Backend Service Layer Extraction
+
+**Duration:** 1-2 weeks
+**Requirements:** REQ-003, REQ-010
+**Complexity:** HIGH
+**Value:** Separates business logic from HTTP layer, improves testability
+
+### Goal
+
+Extract business logic from bloated controllers into focused services following Single Responsibility Principle. Schedule controller (2,617 lines) and background simulation (2,603 lines) are priority targets.
+
+### Deliverables
+
+- [ ] **Repository layer implemented**
+  - Repository interfaces for all entities (Player, Team, Game, Schedule, Season)
+  - Drizzle-based repository implementations
+  - Repository unit tests with in-memory database
+  - Transaction support for complex operations
+  - Proper error handling (not generic catch blocks)
+
+- [ ] **Services extracted from controllers**
+  - `ScheduleGeneratorService`: Schedule generation logic (from scheduleController: 2,617 lines)
+  - `StandingsCalculatorService`: Standings calculation logic
+  - `BackgroundGameSimulationService`: Split 2,603 lines into focused services (max 150 lines each)
+  - All services follow STYLE_GUIDE.md (max 150 lines, single responsibility)
+
+- [ ] **Controllers updated to thin HTTP layer**
+  - Controllers handle only HTTP concerns (request/response, status codes)
+  - All business logic delegated to services
+  - Controller tests verify HTTP layer only
+
+- [ ] **Service integration tests**
+  - Tests verifying service orchestration works correctly
+  - Tests covering service-to-service interactions
+  - Database integration tests for repository operations
+
+### Success Criteria
+
+- [ ] All services max 150 lines (STYLE_GUIDE.md compliance)
+- [ ] Controllers are thin HTTP layer (< 100 lines each)
+- [ ] All business logic is in services, not controllers
+- [ ] Service integration tests pass
+- [ ] No controller directly accesses database (all via repositories)
+- [ ] Frontend API contracts unchanged (backward compatibility)
+
+### Avoided Pitfalls
+
+- **CONCERNS.md #12:** Database access in controllers → All database access via repositories
+- **ARCHITECTURE.md Anti-Pattern:** Controller bloat → Business logic extracted to services
+- **PITFALLS.md #3:** "Can't stop the business" trap → Incremental extraction, controller + service coexist temporarily
+
+### Dependencies
+
+- **Blocked by:** Phase 1 (Test Safety Net) — Need tests before refactoring controllers
+- **Blocks:** Phase 3 (Simulation Engine) — Services need stable repository layer
+
+---
+
+## Phase 3: Simulation Engine Decoupling
+
+**Duration:** 1-2 weeks
+**Requirements:** REQ-008
+**Complexity:** MEDIUM
+**Value:** Makes simulation logic testable and maintainable
+
+### Goal
+
+Apply SOLID principles to simulation engine. Extract position-specific logic from playGenerator (1,652 lines) and implement dependency injection. Fix scoring bugs during this phase.
+
+### Deliverables
+
+- [ ] **Dependency injection for simulation components**
+  - Factory functions for component instantiation (not direct `new` calls)
+  - Mockable dependencies for testing
+  - Clear interfaces between simulation components
+
+- [ ] **Position-specific logic extracted**
+  - `playGenerator/runPlay/index.ts`: Run play logic
+  - `playGenerator/passPlay/index.ts`: Pass play logic
+  - `playGenerator/fieldGoal/index.ts`: Field goal logic
+  - `playGenerator/punt/index.ts`: Punting logic
+  - Each module max 150 lines (STYLE_GUIDE.md compliance)
+
+- [ ] **GameState types separated from logic**
+  - `simulation/types/GameState.ts`: Type definitions
+  - `simulation/GameState/`: Logic separate from types
+  - Clear separation between data and behavior
+
+- [ ] **Comprehensive scoring tests**
+  - Unit tests for all scoring calculations
+  - Property-based tests for scoring invariants
+  - Integration tests for full game simulation
+  - Regression tests for known scoring bugs
+
+- [ ] **SOLID compliance verified**
+  - Single Responsibility: One reason to change per service
+  - Open/Closed: Extend through composition (Strategy pattern for play types)
+  - Dependency Inversion: Depend on abstractions (interfaces), not concretions
+  - Liskov Substitution: Subtypes interchangeable via interfaces
+
+### Success Criteria
+
+- [ ] All simulation modules max 150 lines
+- [ ] Scoring logic has 100% test coverage (prevents recurring bugs)
+- [ ] All scoring tests pass (no regressions)
+- [ ] Simulation components use dependency injection
+- [ ] Property-based tests cover scoring invariants (scores >= 0, OVR 1-100)
+- [ ] Game simulation produces correct results (verified by integration tests)
+
+### Avoided Pitfalls
+
+- **PITFALLS.md #4:** Refactoring fragile logic without tests → Comprehensive tests BEFORE touching scoring code
+- **CONCERNS.md #11:** Tight coupling in simulation engine → Dependency injection breaks coupling
+- **ARCHITECTURE.md Anti-Pattern:** Mixed concerns → Clear separation between GameState types and logic
+
+### Dependencies
+
+- **Blocked by:** Phase 2 (Service Layer) — Simulation engine needs repository layer for data access
+- **Blocks:** Phase 4 (Frontend) — Frontend depends on stable simulation API
+
+---
+
+## Phase 4: Monolithic Context Splitting
+
+**Duration:** 1-2 weeks
+**Requirements:** REQ-007, REQ-009
+**Complexity:** HIGH
+**Value:** Improves frontend performance and maintainability
+
+### Goal
+
+Split monolithic GamePlay context (3,074 lines) into focused contexts by update frequency. Break down large components into composable pieces following STYLE_GUIDE.md.
+
+### Deliverables
+
+- [ ] **Performance baseline established**
+  - React DevTools Profiler run on current monolithic context
+  - Re-render frequency documented for each context data slice
+  - Performance metrics recorded (render time, component count)
+
+- [ ] **Contexts split by update frequency**
+  - `GameSelectionContext`: Rarely-changing data (selected team, season) — renders < 1% of time
+  - `GameStatsContext`: Moderate frequency (game stats, player stats) — renders ~10% of time
+  - `GameStateContext`: High frequency (game state updates every play) — renders every play
+  - `GamePlaysContext`: High frequency (play array updates every play) — renders every play
+  - `GameUIContext`: Separate (simulation speed, modals, panels) — renders on UI interaction
+
+- [ ] **Context factory implemented**
+  - Consistent provider API for all contexts
+  - Type-safe context hooks (`useGameSelection()`, `useGameState()`, etc.)
+  - Memoized context values to prevent unnecessary re-renders
+
+- [ ] **Component composition implemented**
+  - `gamePlay.tsx` (3,074 lines) split into components (max 200 lines each)
+  - Children props, render props, compound components used throughout
+  - Sub-components in `ComponentName/components/SubName/index.tsx`
+  - All components have co-located test files (`index.test.tsx`)
+
+- [ ] **Performance validated**
+  - React DevTools Profiler shows no performance regression
+  - Re-render count reduced or maintained (not increased)
+  - Render time within acceptable bounds
+
+### Success Criteria
+
+- [ ] All components max 200 lines (STYLE_GUIDE.md compliance)
+- [ ] Contexts split by update frequency, not just domain
+- [ ] Performance metrics show no regression (profiler comparison)
+- [ ] All context values memoized
+- [ ] No barrel re-exports (STYLE_GUIDE.md requirement)
+- [ ] Component tests pass for all new components
+
+### Avoided Pitfalls
+
+- **PITFALLS.md #1:** Big bang context splitting without performance testing → Profile BEFORE splitting, validate AFTER
+- **CONCERNS.md #3:** Monolithic Context Provider → Split by update frequency prevents cascading re-renders
+- **FEATURES.md Anti-Feature:** Cosmetic refactoring only → Focus on behavior (render performance), not just code organization
+
+### Dependencies
+
+- **Blocked by:** Phase 3 (Simulation Engine) — Frontend depends on stable backend simulation API
+- **Blocks:** Phase 5 (Type Safety) — Frontend structure must be stable before type cleanup
+
+---
+
+## Phase 5: Type Safety & Cleanup
+
+**Duration:** 1 week
+**Requirements:** REQ-004 (completion)
+**Complexity:** LOW
+**Value:** Eliminates technical debt, improves code quality
+
+### Goal
+
+Eliminate all `any` types, replace console.log with structured logging, enable strict TypeScript flags. Final polish to create maintainable codebase.
+
+### Deliverables
+
+- [ ] **`any` types eliminated**
+  - All 10+ `any` instances replaced with proper types
+  - `unknown` used when type is truly unknown (with type guards)
+  - ESLint rule `@typescript-eslint/no-explicit-any` enforced
+
+- [ ] **Structured logging implemented**
+  - All 431 `console.log` instances replaced with proper logger (Winston or Pino)
+  - Log levels configured (debug, info, warn, error)
+  - Production build excludes debug logs
+
+- [ ] **Strict TypeScript flags enabled**
+  - `noUncheckedIndexedAccess`: Prevents undefined access on arrays/objects
+  - `exactOptionalPropertyTypes`: Strict optional property types
+  - All `@ts-ignore` comments removed
+
+- [ ] **Discriminated unions for domain modeling**
+  - Game state modeled as discriminated union (pregame | playing | halftime | final)
+  - Play types modeled as discriminated union (run | pass | fieldGoal | punt | kickoff)
+  - Down/distance modeled as discriminated union (1st & 10, 2nd & 8, etc.)
+
+- [ ] **Dead code removed**
+  - ts-prune audit to identify unused code
+  - All unused imports, variables, functions removed
+  - Commented-out code removed (unless TODO with active issue)
+
+- [ ] **ADR completed**
+  - Refactoring approach documented with lessons learned
+  - Phase summaries and outcomes recorded
+  - Recommendations for future refactoring
+
+### Success Criteria
+
+- [ ] Zero `any` types in codebase
+- [ ] Zero `console.log` instances in production code
+- [ ] Zero `@ts-ignore` comments
+- [ ] Strict TypeScript flags enabled and passing
+- [ ] Discriminated unions for domain modeling
+- [ ] Dead code removed (< 1% unused code)
+
+### Avoided Pitfalls
+
+- **PITFALLS.md #5:** Losing type safety during refactor → Track `any` count, aim for zero
+- **PITFALLS.md #8:** Generic types instead of discriminated unions → Use discriminated unions for domain modeling
+- **CONCERNS.md #6:** Excessive console logging → Replace with structured logging
+
+### Dependencies
+
+- **Blocked by:** Phase 4 (Frontend) — Frontend structure must be stable before type cleanup
+- **Blocks:** None (final phase)
+
+---
+
+## Future Phases (Post-Refactoring)
+
+### Phase 6: OVR Progression System
+
+**Duration:** 2-3 weeks
+**Requirements:** REQ-011
+**Complexity:** HIGH
+**Value:** Player ratings evolve based on age and performance
+
+**Trigger:** All refactoring phases (1-5) complete and validated
+
+### Goal
+
+Implement player overall rating progression system. OVR changes as players age and perform well/poorly in games.
+
+### Deliverables
+
+- [ ] **Progression algorithm implemented**
+  - Age-based progression (develop 21-26, peak 27-31, decline 32+)
+  - Performance-based adjustments (good games → OVR increase, bad games → OVR decrease)
+  - Documented formula for OVR changes
+
+- [ ] **Database schema updated**
+  - New tables for OVR history
+  - New tables for progression events
+  - Migration script for existing data
+
+- [ ] **UI implemented**
+  - Show player OVR progression in franchise dashboard
+  - Visual charts for OVR over time
+  - Filters for age, position, performance
+
+- [ ] **Tests implemented**
+  - Unit tests for progression algorithm
+  - Integration tests for seasonal updates
+  - Property-based tests for OVR invariants (1-100 range)
+
+### Success Criteria
+
+- [ ] OVR progression formula documented
+- [ ] OVR stays within 1-100 range (property-based tests)
+- [ ] Seasonal OVR updates work correctly
+- [ ] UI displays OVR progression accurately
+
+---
+
+### Phase 7: Trading System
+
+**Duration:** 2-3 weeks
+**Requirements:** REQ-012
+**Complexity:** HIGH
+**Value:** Full negotiation system for player trades between teams
+
+**Trigger:** Phase 6 (OVR Progression) complete and validated
+
+### Goal
+
+Implement full negotiation system for player trades. Teams propose trades, counter-offer, and negotiate players/picks.
+
+### Deliverables
+
+- [ ] **Trade proposal system implemented**
+  - User can propose trades (players, draft picks) to AI teams
+  - AI evaluates trade offers based on team needs, player OVR, future potential
+  - Trade validation (salary cap rules, roster size limits, trade deadline)
+
+- [ ] **Negotiation system implemented**
+  - Back-and-forth negotiation with counter-offers
+  - AI accepts/rejects/counters based on trade value assessment
+  - Negotiation history tracked
+
+- [ ] **Database schema updated**
+  - New tables for trade proposals
+  - New tables for trade history
+  - New tables for trade assets (players, picks)
+
+- [ ] **UI implemented**
+  - Trade screen with player selection
+  - Offer composition interface
+  - Negotiation chat/history
+  - Trade evaluation display
+
+- [ ] **Tests implemented**
+  - Unit tests for AI trade logic
+  - Integration tests for trade execution
+  - End-to-end tests for full negotiation flow
+
+### Success Criteria
+
+- [ ] Trade proposals work correctly
+- [ ] AI trade logic is balanced (not too easy/hard)
+- [ ] Trade validation prevents illegal trades
+- [ ] UI supports full negotiation flow
+- [ ] Trades execute correctly in database
+
+---
+
+## Phase Dependencies
+
+```
+Phase 1: Test Safety Net & Foundation
+    └──enables──> Phase 2: Service Layer Extraction
+                  └──enables──> Phase 3: Simulation Engine Decoupling
+                                └──enables──> Phase 4: Context Splitting
+                                              └──enables──> Phase 5: Type Safety & Cleanup
+                                                            └──enables──> Phase 6: OVR Progression
+                                                                              └──enables──> Phase 7: Trading System
+```
+
+**Dependency Rationale:**
+
+- **Phase 1 enables Phase 2:** Tests needed before extracting controllers (regression prevention)
+- **Phase 2 enables Phase 3:** Repository layer needed before simulation engine refactoring
+- **Phase 3 enables Phase 4:** Backend simulation must be stable before frontend context splitting
+- **Phase 4 enables Phase 5:** Frontend structure must be stable before type cleanup
+- **Phase 5 enables Phase 6:** Codebase must be maintainable before adding OVR progression
+- **Phase 6 enables Phase 7:** OVR system needed before trading (AI evaluates player OVR in trades)
+
+---
+
+## Progress Tracking
+
+### Phase Completion Checklist
+
+- [ ] **Phase 1: Test Safety Net & Foundation** — Status: Not Started
+- [ ] **Phase 2: Service Layer Extraction** — Status: Not Started
+- [ ] **Phase 3: Simulation Engine Decoupling** — Status: Not Started
+- [ ] **Phase 4: Monolithic Context Splitting** — Status: Not Started
+- [ ] **Phase 5: Type Safety & Cleanup** — Status: Not Started
+- [ ] **Phase 6: OVR Progression System** — Status: Not Started (Future)
+- [ ] **Phase 7: Trading System** — Status: Not Started (Future)
+
+### Requirements Progress
+
+| REQ ID  | Requirement                 | Phase   | Status  |
+| ------- | --------------------------- | ------- | ------- |
+| REQ-001 | Test Coverage Baseline      | Phase 1 | Pending |
+| REQ-002 | Gradual Migration Strategy  | Phase 1 | Pending |
+| REQ-003 | Service Layer Extraction    | Phase 2 | Pending |
+| REQ-004 | Type Safety Foundation      | Phase 1 | Pending |
+| REQ-005 | Build System Integrity      | Phase 1 | Pending |
+| REQ-006 | Automated Refactoring Tools | Phase 1 | Pending |
+| REQ-007 | Component Composition       | Phase 4 | Pending |
+| REQ-008 | SOLID Implementation        | Phase 3 | Pending |
+| REQ-009 | Context Splitting           | Phase 4 | Pending |
+| REQ-010 | Repository Pattern          | Phase 2 | Pending |
+| REQ-011 | OVR Progression System      | Future  | Pending |
+| REQ-012 | Trading System              | Future  | Pending |
+
+---
+
+## Risk Management
+
+### High-Risk Areas
+
+1. **Scoring Logic Refactoring (Phase 3)**
+   - **Risk:** Introducing scoring bugs (3+ recent fixes indicate fragility)
+   - **Mitigation:** Comprehensive tests BEFORE touching code (characterization tests, property-based tests)
+   - **Fallback:** Git bisect to identify breaking commit, revert immediately
+
+2. **Context Splitting (Phase 4)**
+   - **Risk:** Performance regression from cascading re-renders
+   - **Mitigation:** React DevTools Profiler baseline BEFORE splitting, validate AFTER
+   - **Fallback:** Revert to monolithic context if regression detected
+
+3. **Service Layer Extraction (Phase 2)**
+   - **Risk:** Breaking frontend API contracts
+   - **Mitigation:** Integration tests verify API compatibility, gradual extraction (controller + service coexist)
+   - **Fallback:** Keep old controller code until all tests pass
+
+### Risk Response Strategies
+
+- **Prevention:** Comprehensive tests, architectural boundaries, gradual migration
+- **Detection:** CI on every commit, coverage thresholds, integration tests
+- **Recovery:** Atomic commits (easy revert), git bisect for bug isolation, feature flags for rollback
+
+---
+
+## Validation Criteria
+
+**Roadmap validation checklist:**
+
+- [x] All phases mapped to requirements from REQUIREMENTS.md
+- [x] Phase dependencies follow bottom-up approach (backend → frontend → cleanup)
+- [x] Duration estimates realistic (1-2 weeks per phase, steady pace)
+- [x] Each phase delivers incremental value (working software)
+- [x] User constraints honored (gameplay stable, tech stack unchanged, steady progress)
+- [x] Pitfalls from PITFALLS.md addressed in each phase
+- [x] Success criteria are specific and measurable
+- [x] Future features (OVR, Trading) clearly separated from refactoring work
+- [x] Risk management strategies documented for high-risk areas
+
+**Ready for Execution:** Yes
+
+---
+
+_Roadmap created: 2026-02-02_
+_roadmap approach: Bottom-up refactoring (backend → frontend → cleanup)_
+_Estimated duration: 6-9 weeks for Phases 1-5 (refactoring foundation)_
