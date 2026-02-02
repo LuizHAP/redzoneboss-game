@@ -24,10 +24,24 @@ This roadmap breaks down the Endzone Simulator refactoring into 5 phases, follow
 **Requirements:** REQ-001, REQ-002, REQ-004, REQ-005, REQ-006
 **Complexity:** MEDIUM
 **Value:** Establishes regression detection and refactoring tooling
+**Status:** Planning Complete
 
 ### Goal
 
 Create a safety net of tests and tooling that prevents breaking existing functionality during refactoring. Focus on fragile logic with recurring bugs (scoring system has 3+ recent fixes).
+
+### Plans
+
+**Wave 1 (parallel execution):**
+
+- [ ] 01-01-PLAN.md — Scoring logic test suite (TDD approach)
+- [ ] 01-02-PLAN.md — Refactoring tools installation
+- [ ] 01-03-PLAN.md — Build system integrity verification
+- [ ] 01-04-PLAN.md — ADR creation
+
+**Wave 2 (after tools installed):**
+
+- [ ] 01-05-PLAN.md — ESLint 9 flat config with architectural boundaries
 
 ### Deliverables
 
