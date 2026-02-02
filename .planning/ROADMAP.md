@@ -113,6 +113,22 @@ Create a safety net of tests and tooling that prevents breaking existing functio
 
 Extract business logic from bloated controllers into focused services following Single Responsibility Principle. Schedule controller (2,617 lines) and background simulation (2,603 lines) are priority targets.
 
+### Plans
+
+**Wave 1 (repository layer - foundation):**
+
+- [ ] 02-01-PLAN.md — Repository layer implementation (Game, Team, Season, Player repositories)
+
+**Wave 2 (service extraction - parallel after Wave 1):**
+
+- [ ] 02-02-PLAN.md — ScheduleGeneratorService extraction from scheduleController
+- [ ] 02-03-PLAN.md — StandingsCalculatorService extraction from standingsController
+- [ ] 02-04-PLAN.md — BackgroundGameSimulation split into focused services
+
+**Wave 3 (controller refactoring - depends on Wave 2):**
+
+- [ ] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer
+
 ### Deliverables
 
 - [ ] **Repository layer implemented**
@@ -476,8 +492,8 @@ Phase 1: Test Safety Net & Foundation
 
 ### Phase Completion Checklist
 
-- [ ] **Phase 1: Test Safety Net & Foundation** — Status: Not Started
-- [ ] **Phase 2: Service Layer Extraction** — Status: Not Started
+- [x] **Phase 1: Test Safety Net & Foundation** — Status: ✅ Complete (2026-02-02)
+- [ ] **Phase 2: Service Layer Extraction** — Status: Planned (5 plans in 3 waves)
 - [ ] **Phase 3: Simulation Engine Decoupling** — Status: Not Started
 - [ ] **Phase 4: Monolithic Context Splitting** — Status: Not Started
 - [ ] **Phase 5: Type Safety & Cleanup** — Status: Not Started
@@ -486,20 +502,20 @@ Phase 1: Test Safety Net & Foundation
 
 ### Requirements Progress
 
-| REQ ID  | Requirement                 | Phase   | Status  |
-| ------- | --------------------------- | ------- | ------- |
-| REQ-001 | Test Coverage Baseline      | Phase 1 | Pending |
-| REQ-002 | Gradual Migration Strategy  | Phase 1 | Pending |
-| REQ-003 | Service Layer Extraction    | Phase 2 | Pending |
-| REQ-004 | Type Safety Foundation      | Phase 1 | Pending |
-| REQ-005 | Build System Integrity      | Phase 1 | Pending |
-| REQ-006 | Automated Refactoring Tools | Phase 1 | Pending |
-| REQ-007 | Component Composition       | Phase 4 | Pending |
-| REQ-008 | SOLID Implementation        | Phase 3 | Pending |
-| REQ-009 | Context Splitting           | Phase 4 | Pending |
-| REQ-010 | Repository Pattern          | Phase 2 | Pending |
-| REQ-011 | OVR Progression System      | Future  | Pending |
-| REQ-012 | Trading System              | Future  | Pending |
+| REQ ID  | Requirement                 | Phase   | Status      |
+| ------- | --------------------------- | ------- | ----------- |
+| REQ-001 | Test Coverage Baseline      | Phase 1 | ✅ Complete |
+| REQ-002 | Gradual Migration Strategy  | Phase 1 | ✅ Complete |
+| REQ-003 | Service Layer Extraction    | Phase 2 | Planned     |
+| REQ-004 | Type Safety Foundation      | Phase 1 | ✅ Complete |
+| REQ-005 | Build System Integrity      | Phase 1 | ✅ Complete |
+| REQ-006 | Automated Refactoring Tools | Phase 1 | ✅ Complete |
+| REQ-007 | Component Composition       | Phase 4 | Pending     |
+| REQ-008 | SOLID Implementation        | Phase 3 | Pending     |
+| REQ-009 | Context Splitting           | Phase 4 | Pending     |
+| REQ-010 | Repository Pattern          | Phase 2 | Planned     |
+| REQ-011 | OVR Progression System      | Future  | Pending     |
+| REQ-012 | Trading System              | Future  | Pending     |
 
 ---
 
@@ -549,5 +565,5 @@ Phase 1: Test Safety Net & Foundation
 ---
 
 _Roadmap created: 2026-02-02_
-_roadmap approach: Bottom-up refactoring (backend → frontend → cleanup)_
+_Roadmap approach: Bottom-up refactoring (backend → frontend → cleanup)_
 _Estimated duration: 6-9 weeks for Phases 1-5 (refactoring foundation)_
