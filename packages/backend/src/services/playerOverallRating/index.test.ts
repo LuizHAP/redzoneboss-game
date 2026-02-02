@@ -137,10 +137,8 @@ describe('PlayerOverallRatingService', () => {
       expect(result.breakdown[0]).toHaveProperty('contribution');
 
       // Verify accuracy has highest weight (0.30)
-      const accuracyBreakdown = result.breakdown.find(
-        (b) => b.attributeName === 'accuracy'
-      );
-      expect(accuracyBreakdown?.weight).toBe(0.30);
+      const accuracyBreakdown = result.breakdown.find((b) => b.attributeName === 'accuracy');
+      expect(accuracyBreakdown?.weight).toBe(0.3);
     });
 
     it('calculates contributions correctly', () => {
@@ -152,12 +150,10 @@ describe('PlayerOverallRatingService', () => {
 
       const result = service.calculateOVRWithBreakdown('K', attributes);
 
-      const accuracyBreakdown = result.breakdown.find(
-        (b) => b.attributeName === 'accuracy'
-      );
+      const accuracyBreakdown = result.breakdown.find((b) => b.attributeName === 'accuracy');
 
       // accuracy weight is 0.50 for kickers
-      expect(accuracyBreakdown?.contribution).toBe(90 * 0.50);
+      expect(accuracyBreakdown?.contribution).toBe(90 * 0.5);
     });
   });
 
@@ -204,9 +200,9 @@ describe('PlayerOverallRatingService', () => {
 
       expect(importance).toHaveLength(6);
       expect(importance[0].attribute).toBe('accuracy');
-      expect(importance[0].weight).toBe(0.30);
+      expect(importance[0].weight).toBe(0.3);
       expect(importance[1].attribute).toBe('vision');
-      expect(importance[1].weight).toBe(0.20);
+      expect(importance[1].weight).toBe(0.2);
     });
 
     it('returns attributes sorted by weight for RB', () => {
@@ -214,9 +210,7 @@ describe('PlayerOverallRatingService', () => {
 
       expect(importance).toHaveLength(6);
       // RB has multiple 0.20 weights, so we just check the structure
-      expect(importance[0].weight).toBeGreaterThanOrEqual(
-        importance[importance.length - 1].weight
-      );
+      expect(importance[0].weight).toBeGreaterThanOrEqual(importance[importance.length - 1].weight);
     });
   });
 
@@ -241,7 +235,7 @@ describe('PlayerOverallRatingService', () => {
   describe('edge cases', () => {
     it('throws error for unsupported position', () => {
       expect(() => {
-        service.calculateOVR('INVALID' as any, {});
+        service.calculateOVR('INVALID' as never, {});
       }).toThrow('No OVR weights defined for position');
     });
 
@@ -275,17 +269,7 @@ describe('PlayerOverallRatingService', () => {
         press: 70,
       };
 
-      const positions = [
-        'DE',
-        'DT',
-        'NT',
-        'OLB',
-        'ILB',
-        'MLB',
-        'CB',
-        'FS',
-        'SS',
-      ] as const;
+      const positions = ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS'] as const;
 
       positions.forEach((position) => {
         const ovr = service.calculateOVR(position, defAttributes);

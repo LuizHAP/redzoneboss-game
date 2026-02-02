@@ -1,7 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response, NextFunction } from 'express';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
-import { teams, teamStats, seasons, games, teamGameStats, players, playerStats, plays } from '@/db/schema';
+import {
+  teams,
+  teamStats,
+  seasons,
+  games,
+  teamGameStats,
+  players,
+  playerStats,
+  plays,
+} from '@/db/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 
 /**
@@ -13,11 +23,7 @@ export class StandingsController {
    * Get all standings grouped by division
    * @route GET /api/standings
    */
-  static getStandings = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getStandings = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -32,11 +38,7 @@ export class StandingsController {
       let targetSeasonId = seasonId as string | undefined;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -71,7 +73,13 @@ export class StandingsController {
             targetSeasonId ? eq(teamStats.seasonId, targetSeasonId) : sql`1=1`
           )
         )
-        .orderBy(teams.conference, teams.division, desc(teamStats.wins), teamStats.losses, desc(teamStats.pointsFor));
+        .orderBy(
+          teams.conference,
+          teams.division,
+          desc(teamStats.wins),
+          teamStats.losses,
+          desc(teamStats.pointsFor)
+        );
 
       // Group by conference and division
       const grouped: Record<string, Record<string, typeof standingsData>> = {
@@ -118,11 +126,7 @@ export class StandingsController {
       const maxTeams = limit ? Number.parseInt(limit as string, 10) : 32;
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       const seasonId = currentSeason[0]?.id;
 
@@ -170,10 +174,7 @@ export class StandingsController {
             rank: index + 1,
             winPercentage:
               team.wins !== null && team.losses !== null
-                ? (
-                    (team.wins / (team.wins + team.losses + (team.ties || 0))) *
-                    100
-                  ).toFixed(1)
+                ? ((team.wins / (team.wins + team.losses + (team.ties || 0))) * 100).toFixed(1)
                 : '0.0',
             pointDifferential:
               team.pointsFor !== null && team.pointsAgainst !== null
@@ -192,11 +193,7 @@ export class StandingsController {
    * Get team statistics
    * @route GET /api/standings/team/:teamId/stats
    */
-  static getTeamStats = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getTeamStats = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -209,11 +206,7 @@ export class StandingsController {
       const { seasonId, all } = req.query;
 
       // Get team info
-      const team = await db
-        .select()
-        .from(teams)
-        .where(eq(teams.id, teamId))
-        .limit(1);
+      const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
 
       if (team.length === 0) {
         throw NotFoundError(`Team with ID '${teamId}' not found`);
@@ -224,11 +217,7 @@ export class StandingsController {
 
       // If no seasonId provided and not requesting all seasons, use current season
       if (!targetSeasonId && all !== 'true') {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -270,10 +259,7 @@ export class StandingsController {
         .innerJoin(games, eq(teamGameStats.gameId, games.id))
         .where(
           targetSeasonId
-            ? and(
-                eq(teamGameStats.teamId, teamId),
-                eq(games.seasonId, targetSeasonId)
-              )
+            ? and(eq(teamGameStats.teamId, teamId), eq(games.seasonId, targetSeasonId))
             : eq(teamGameStats.teamId, teamId)
         );
 
@@ -309,7 +295,8 @@ export class StandingsController {
         : [{ count: 0 }];
 
       const completedGamesCount = Number(completedGamesForSeason[0]?.count || 0);
-      const hasCompletedGamesButNoStats = completedGamesCount > 0 && aggregateStats.gamesPlayed === 0;
+      const hasCompletedGamesButNoStats =
+        completedGamesCount > 0 && aggregateStats.gamesPlayed === 0;
 
       res.json({
         success: true,
@@ -321,8 +308,8 @@ export class StandingsController {
           note: hasCompletedGamesButNoStats
             ? `Team has ${completedGamesCount} completed game(s), but detailed stats are only tracked for games simulated after the latest update. New games will have full statistics.`
             : aggregateStats.gamesPlayed === 0
-            ? 'No games played yet this season'
-            : undefined,
+              ? 'No games played yet this season'
+              : undefined,
         },
       });
     } catch (error) {
@@ -334,11 +321,7 @@ export class StandingsController {
    * Get game plays for a specific game
    * @route GET /api/standings/game/:gameId/plays
    */
-  static getGamePlays = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getGamePlays = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -383,11 +366,7 @@ export class StandingsController {
    * Get team games with play information
    * @route GET /api/standings/team/:teamId/games
    */
-  static getTeamGames = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getTeamGames = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -458,11 +437,7 @@ export class StandingsController {
    * Get team record (wins, losses, ties)
    * @route GET /api/standings/team/:teamId/record
    */
-  static getTeamRecord = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getTeamRecord = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -477,11 +452,7 @@ export class StandingsController {
       let targetSeasonId = seasonId as string | undefined;
 
       if (!targetSeasonId) {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
         if (currentSeason.length > 0) {
           targetSeasonId = currentSeason[0].id;
@@ -553,11 +524,7 @@ export class StandingsController {
       if (querySeasonId && typeof querySeasonId === 'string') {
         targetSeasonId = querySeasonId;
       } else {
-        const currentSeason = await db
-          .select()
-          .from(seasons)
-          .orderBy(desc(seasons.year))
-          .limit(1);
+        const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
         targetSeasonId = currentSeason[0]?.id;
       }
 
@@ -609,22 +576,25 @@ export class StandingsController {
         .where(baseConditions.length > 0 ? and(...baseConditions) : sql`1=1`);
 
       // Get players data - if sorting by stat, get more players first
-      const queryLimit = sortBy && typeof sortBy === 'string' ? Math.max(maxPlayers * 20, 200) : maxPlayers;
-      const query = sortBy && typeof sortBy === 'string'
-        ? baseQuery.limit(queryLimit)  // Don't pre-sort by rating when sorting by stat
-        : baseQuery.orderBy(desc(players.overallRating)).limit(queryLimit);
+      const queryLimit =
+        sortBy && typeof sortBy === 'string' ? Math.max(maxPlayers * 20, 200) : maxPlayers;
+      const query =
+        sortBy && typeof sortBy === 'string'
+          ? baseQuery.limit(queryLimit) // Don't pre-sort by rating when sorting by stat
+          : baseQuery.orderBy(desc(players.overallRating)).limit(queryLimit);
       const playerData = await query;
 
       // Apply sorting by stat if requested
-      const finalPlayerData = sortBy && typeof sortBy === 'string'
-        ? playerData
-            .sort((a, b) => {
-              const aVal = (a as Record<string, unknown>)[sortBy] as number || 0;
-              const bVal = (b as Record<string, unknown>)[sortBy] as number || 0;
-              return bVal - aVal;
-            })
-            .slice(0, maxPlayers)
-        : playerData.slice(0, maxPlayers);
+      const finalPlayerData =
+        sortBy && typeof sortBy === 'string'
+          ? playerData
+              .sort((a, b) => {
+                const aVal = ((a as Record<string, unknown>)[sortBy] as number) || 0;
+                const bVal = ((b as Record<string, unknown>)[sortBy] as number) || 0;
+                return bVal - aVal;
+              })
+              .slice(0, maxPlayers)
+          : playerData.slice(0, maxPlayers);
 
       res.json({
         success: true,
@@ -668,7 +638,9 @@ export class StandingsController {
         conditions.push(eq(games.week, Number.parseInt(week as string, 10)));
       }
       if (status) {
-        conditions.push(eq(games.status, status as 'scheduled' | 'in_progress' | 'completed' | 'postponed'));
+        conditions.push(
+          eq(games.status, status as 'scheduled' | 'in_progress' | 'completed' | 'postponed')
+        );
       }
 
       // Get games with team details
@@ -766,11 +738,7 @@ export class StandingsController {
    * Compare two teams head-to-head
    * @route GET /api/standings/compare/:teamId1/:teamId2
    */
-  static compareTeams = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static compareTeams = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -793,11 +761,7 @@ export class StandingsController {
       }
 
       // Get current season
-      const currentSeason = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year))
-        .limit(1);
+      const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
       const seasonId = currentSeason[0]?.id;
 
@@ -806,10 +770,7 @@ export class StandingsController {
         .select()
         .from(teamStats)
         .where(
-          and(
-            eq(teamStats.teamId, teamId1),
-            seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`
-          )
+          and(eq(teamStats.teamId, teamId1), seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`)
         )
         .limit(1);
 
@@ -817,10 +778,7 @@ export class StandingsController {
         .select()
         .from(teamStats)
         .where(
-          and(
-            eq(teamStats.teamId, teamId2),
-            seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`
-          )
+          and(eq(teamStats.teamId, teamId2), seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`)
         )
         .limit(1);
 
@@ -880,11 +838,7 @@ export class StandingsController {
    * Get all available seasons
    * @route GET /api/standings/seasons
    */
-  static getSeasons = async (
-    _req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getSeasons = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       initDatabase();
       const db = getDatabase();
@@ -893,10 +847,7 @@ export class StandingsController {
         throw new Error('Database not initialized');
       }
 
-      const allSeasons = await db
-        .select()
-        .from(seasons)
-        .orderBy(desc(seasons.year));
+      const allSeasons = await db.select().from(seasons).orderBy(desc(seasons.year));
 
       res.json({
         success: true,

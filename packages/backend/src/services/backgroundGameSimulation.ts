@@ -7,7 +7,7 @@
 
 import { eq, and, or } from 'drizzle-orm';
 import { getDatabase } from '@/db/connection';
-import { games, teamStats, teams, plays, players, teamGameStats } from '@/db/schema';
+import { games, teams, plays, players, teamGameStats, teamStats } from '@/db/schema';
 import { v4 as uuidv4 } from 'uuid';
 import { playerStatsTrackerService } from './playerStatsTracker';
 
@@ -16,6 +16,7 @@ interface PlayResult {
   result: string;
   points: number;
   playerId?: string;
+  receiverId?: string;
   description: string;
   timeElapsed: number;
 }
@@ -91,6 +92,10 @@ interface BackgroundGameStatus {
   gameId: string;
   homeTeamId: string;
   awayTeamId: string;
+  homeTeamAbbreviation?: string;
+  awayTeamAbbreviation?: string;
+  homeTeamRecord?: string; // W-L-T format
+  awayTeamRecord?: string; // W-L-T format
   homeScore: number;
   awayScore: number;
   quarter: number;
@@ -619,6 +624,49 @@ class BackgroundGameSimulationService {
     if (!db) return;
 
     try {
+      // Execute opening kickoff if this is the first play of the game
+      if (worker.playCount === 0) {
+        // Determine who kicks off (coin toss winner usually defers, so we'll randomize)
+        // For simplicity, the team with "possession" will receive the kickoff
+        const kickingTeam = worker.possession === 'home' ? 'away' : 'home';
+
+        // Set kicking team's position for kickoff
+        worker.possession = kickingTeam;
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 35; // Kicking from own 35
+
+        // Execute kickoff
+        const kickoffResult = this.executePlay('kickoff', worker);
+
+        // Track the kickoff play
+        await db.insert(plays).values({
+          id: uuidv4(),
+          gameId,
+          quarter: worker.quarter,
+          time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
+          down: 1,
+          distance: 10,
+          yardLine: 35,
+          playType: 'kickoff',
+          result: kickoffResult.result,
+          yardsGained: kickoffResult.yards,
+          playerId: kickoffResult.playerId || null,
+          secondaryPlayerId: kickoffResult.receiverId || null,
+          description: kickoffResult.description,
+          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          isScoring: false,
+        });
+
+        // Update yard line based on kickoff result
+        worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+        // Flip possession to receiving team (they now have the ball)
+        worker.possession = kickingTeam === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+      }
+
       // Check if game is over (4th quarter, time expired)
       if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
         await this.completeGame(gameId);
@@ -690,12 +738,81 @@ class BackgroundGameSimulationService {
         worker.distance = 10;
         worker.yardLine = 20;
       } else if (playResult.result === 'touchdown') {
-        // Touchdown - don't advance yardLine since it's already set in executePlay
+        // Touchdown + extra point completed, execute kickoff
+        // First, flip possession for the kickoff
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 20;
-      } else if (playResult.result === 'punt' || playResult.result === 'field_goal') {
-        // Punt or field goal - possession changes to other team
+        worker.yardLine = 35; // Kicking team kicks from their 35
+
+        // Execute kickoff
+        const kickoffResult = this.executePlay('kickoff', worker);
+
+        // Track the kickoff play
+        await db.insert(plays).values({
+          id: uuidv4(),
+          gameId,
+          quarter: worker.quarter,
+          time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
+          down: 1,
+          distance: 10,
+          yardLine: worker.yardLine,
+          playType: 'kickoff',
+          result: kickoffResult.result,
+          yardsGained: kickoffResult.yards,
+          playerId: kickoffResult.playerId || null,
+          secondaryPlayerId: kickoffResult.receiverId || null,
+          description: kickoffResult.description,
+          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          isScoring: false,
+        });
+
+        // Update yard line based on kickoff result
+        worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+        // Flip possession to receiving team
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+      } else if (playResult.result === 'field_goal') {
+        // Field goal completed, execute kickoff
+        // First, flip possession for the kickoff
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 35; // Kicking team kicks from their 35
+
+        // Execute kickoff
+        const kickoffResult = this.executePlay('kickoff', worker);
+
+        // Track the kickoff play
+        await db.insert(plays).values({
+          id: uuidv4(),
+          gameId,
+          quarter: worker.quarter,
+          time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
+          down: 1,
+          distance: 10,
+          yardLine: worker.yardLine,
+          playType: 'kickoff',
+          result: kickoffResult.result,
+          yardsGained: kickoffResult.yards,
+          playerId: kickoffResult.playerId || null,
+          secondaryPlayerId: kickoffResult.receiverId || null,
+          description: kickoffResult.description,
+          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          isScoring: false,
+        });
+
+        // Update yard line based on kickoff result
+        worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+        // Flip possession to receiving team
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+      } else if (playResult.result === 'punt') {
+        // Punt - possession changes to other team
         // Yard line was already adjusted in executePlay(), so just move the ball there
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
@@ -770,6 +887,16 @@ class BackgroundGameSimulationService {
         worker.lastScoringTeam = worker.possession;
       }
 
+      // Handle field goal points (3 points)
+      if (playResult.result === 'field_goal' && playResult.points > 0) {
+        if (worker.possession === 'home') {
+          worker.homeScore += playResult.points;
+        } else {
+          worker.awayScore += playResult.points;
+        }
+        worker.lastScoringTeam = worker.possession;
+      }
+
       // Handle safety (2 points for other team)
       if (playResult.result === 'safety') {
         if (worker.possession === 'home') {
@@ -778,15 +905,12 @@ class BackgroundGameSimulationService {
           worker.homeScore += 2;
         }
         worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
-      }
 
-      // Check if yardLine reached 100 (touchdown) - reset for next possession
-      if (worker.yardLine >= 100 && playResult.result === 'touchdown') {
-        // Reset for next possession (kickoff)
+        // After safety, kick the ball to the other team (free kick)
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 20;
+        worker.yardLine = 35; // Free kick from 35
       }
 
       // Check for turnover on downs
@@ -799,13 +923,52 @@ class BackgroundGameSimulationService {
 
       // Handle end of quarter
       if (worker.timeRemaining <= 0 && worker.quarter < 4) {
+        const previousQuarter = worker.quarter;
         worker.quarter++;
         worker.timeRemaining = 900;
-        // Flip possession at end of quarter
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
-        worker.down = 1;
-        worker.distance = 10;
-        worker.yardLine = 20;
+
+        // After 1st and 3rd quarters, execute kickoff to start next half
+        if (previousQuarter === 1 || previousQuarter === 3) {
+          // Flip possession for kickoff (other team receives)
+          worker.possession = worker.possession === 'home' ? 'away' : 'home';
+          worker.down = 1;
+          worker.distance = 10;
+          worker.yardLine = 35; // Kicking team kicks from their 35
+
+          // Execute kickoff
+          const kickoffResult = this.executePlay('kickoff', worker);
+
+          // Track the kickoff play
+          await db.insert(plays).values({
+            id: uuidv4(),
+            gameId,
+            quarter: worker.quarter,
+            time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
+            down: 1,
+            distance: 10,
+            yardLine: worker.yardLine,
+            playType: 'kickoff',
+            result: kickoffResult.result,
+            yardsGained: kickoffResult.yards,
+            playerId: kickoffResult.playerId || null,
+            secondaryPlayerId: kickoffResult.receiverId || null,
+            description: kickoffResult.description,
+            teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+            isScoring: false,
+          });
+
+          // Update yard line based on kickoff result
+          worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+          // Flip possession to receiving team
+          worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        } else {
+          // After 2nd quarter (halftime), just flip possession, no kickoff
+          worker.possession = worker.possession === 'home' ? 'away' : 'home';
+          worker.down = 1;
+          worker.distance = 10;
+          worker.yardLine = 20;
+        }
       }
 
       // Check if game is over after play execution (4th quarter, time expired)
@@ -834,30 +997,48 @@ class BackgroundGameSimulationService {
     }
 
     if (down === 4) {
-      // Go for it on 4th & short (less than 3 yards) when in FG range or close
-      if (distance < 3) {
-        if (yardLine >= 45) {
-          // In FG range, might as well kick
-          if (roll < 0.5) return 'field_goal';
-        }
-        // Go for it
+      // Calculate field goal distance
+      const yardsToEndzone = 100 - yardLine;
+      const fgDistance = yardsToEndzone + 17; // Add 17 yards for snap + hold
+      const isInShortFGRange = fgDistance <= 30; // 30-yard FG or shorter = almost automatic
+      const isInFGRange = fgDistance <= 50; // 50-yard FG or shorter = makeable
+      const isInLongFGRange = fgDistance <= 55; // 55-yard FG or shorter = possible
+
+      // Go for it on 4th & very short (1-2 yards) when very close to endzone
+      if (distance <= 2 && yardsToEndzone <= 3) {
+        // 1st & goal from 2 or less - go for it
         if (roll < 0.7) return 'pass';
         return 'run';
       }
 
-      // Field goal range: yardLine >= 45 (55-yard FG or shorter)
-      // NFL average FG made is from ~40 yards out
-      if (yardLine >= 45) {
+      // Field goal range - prioritize FG when in range
+      if (isInShortFGRange) {
+        // 30 yards or less - almost automatic, always kick
         return 'field_goal';
       }
 
+      if (isInFGRange) {
+        // 50 yards or less - good chance, usually kick
+        if (distance <= 2) {
+          // 4th & short - might go for it
+          if (roll < 0.3) return 'pass';
+          return 'field_goal';
+        }
+        return 'field_goal';
+      }
+
+      if (isInLongFGRange) {
+        // 50-55 yards - 50/50 chance
+        if (roll < 0.5) return 'field_goal';
+      }
+
       // Punt if not in FG range and distance is too long
-      if (distance > 5) {
+      if (distance > 4) {
         return 'punt';
       }
 
-      // Go for it on 4th & medium when close to midfield
-      if (yardLine >= 40) {
+      // Go for it on 4th & short-medium when close to midfield or in enemy territory
+      if (yardLine >= 50 || (yardLine >= 40 && distance <= 3)) {
         if (roll < 0.6) return 'pass';
         return 'run';
       }
@@ -876,6 +1057,7 @@ class BackgroundGameSimulationService {
     let result = '';
     let points = 0;
     let playerId: string | undefined;
+    let receiverId: string | undefined;
     let description = '';
 
     const teamAbbr =
@@ -894,14 +1076,23 @@ class BackgroundGameSimulationService {
     switch (playType) {
       case 'run': {
         // NFL realistic rushing distribution (YPC ~4.2-4.5)
+        const selectedRB = rbs && rbs.length > 0 ? this.weightedPickByOVR(rbs) : undefined;
+        const rbName = selectedRB ? worker.playerNames.get(selectedRB) : null;
+        const qbName = qb ? worker.playerNames.get(qb) : null;
+
         if (roll < 0.015) {
           result = 'fumble';
-          description = `${defenseAbbr} team recovers fumble!`;
+          receiverId = selectedRB;
+          description = `${defenseAbbr} team recovers fumble!${rbName ? ` (Fumble by ${rbName})` : ''}`;
         } else if (roll < 0.095) {
           // Tackle for loss: 8% (reduced from 12.5%)
           yards = -(Math.floor(Math.random() * 3) + 1);
           result = 'run';
-          description = `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
+          playerId = selectedRB || qb || undefined;
+          receiverId = selectedRB;
+          description = rbName
+            ? `${rbName} tackled for ${Math.abs(yards)} yard loss.`
+            : `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
         } else if (roll < 0.955) {
           // Normal run: 86% - 2-8 yards (avg ~5)
           yards = Math.floor(Math.random() * 7) + 2;
@@ -910,24 +1101,32 @@ class BackgroundGameSimulationService {
             yards = Math.max(1, Math.floor(yards * 0.85)); // Reduced from 0.6 to 0.85
           }
           result = 'run';
-          const selectedRB1 = rbs && rbs.length > 0 ? this.weightedPickByOVR(rbs) : undefined;
-          playerId = selectedRB1 || undefined;
-          description = `${teamAbbr} runs for ${yards} yards.`;
+          playerId = selectedRB || qb || undefined;
+          receiverId = selectedRB;
+          description = rbName
+            ? `${qbName ? `${qbName} to ${rbName}` : rbName} runs for ${yards} yards.`
+            : `${teamAbbr} runs for ${yards} yards.`;
 
           // Check for touchdown - automatic if reaching end zone
           if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
-            const selectedRBTD1 = this.weightedPickByOVR(rbs);
-            playerId = selectedRBTD1 || qb || undefined;
-            description = `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
+            const tdRB = this.weightedPickByOVR(rbs);
+            const tdRBName = tdRB ? worker.playerNames.get(tdRB) : null;
+            playerId = tdRB || qb || undefined;
+            receiverId = tdRB;
+            description = tdRBName
+              ? `${qbName ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
           } else if (worker.yardLine + yards >= 100 && qb) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
             playerId = qb;
-            description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+            description = qbName
+              ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
           }
         } else {
           // Breakaway: 4.5% - 10-25 yards (avg ~17.5)
@@ -937,24 +1136,34 @@ class BackgroundGameSimulationService {
             yards = Math.max(1, Math.floor(yards * 0.75)); // Reduced from 0.5 to 0.75
           }
           result = 'run';
-          const selectedRB2 = rbs && rbs.length > 0 ? this.weightedPickByOVR(rbs) : undefined;
-          playerId = selectedRB2 || undefined;
-          description = `${teamAbbr} breaks free for a ${yards} yard run!`;
+          const breakawayRB = rbs && rbs.length > 0 ? this.weightedPickByOVR(rbs) : undefined;
+          const breakawayRBName = breakawayRB ? worker.playerNames.get(breakawayRB) : null;
+          playerId = breakawayRB || qb || undefined;
+          receiverId = breakawayRB;
+          description = breakawayRBName
+            ? `${qbName ? `${qbName} to ${breakawayRBName}` : breakawayRBName} breaks free for ${yards} yards!`
+            : `${teamAbbr} breaks free for a ${yards} yard run!`;
 
           // Check for touchdown - automatic if reaching end zone
           if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
-            const selectedRBTD2 = this.weightedPickByOVR(rbs);
-            playerId = selectedRBTD2 || qb || undefined;
-            description = `${teamAbbr} breaks free for a ${yards} yard TOUCHDOWN!`;
+            const tdRB = this.weightedPickByOVR(rbs);
+            const tdRBName = tdRB ? worker.playerNames.get(tdRB) : null;
+            playerId = tdRB || qb || undefined;
+            receiverId = tdRB;
+            description = tdRBName
+              ? `${qbName ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} breaks free for a ${yards} yard TOUCHDOWN!`;
           } else if (worker.yardLine + yards >= 100 && qb) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
             playerId = qb;
-            description = `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+            description = qbName
+              ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
           }
         }
         break;
@@ -963,20 +1172,35 @@ class BackgroundGameSimulationService {
       case 'pass': {
         // NFL realistic passing distribution (completion ~61%, YPA ~7.0, ~250 yards/game)
         const passRoll = Math.random();
+        const qbName = qb ? worker.playerNames.get(qb) : null;
+
+        // Select a target receiver for all pass attempts (including incomplete)
+        const targetWR = wrs && wrs.length > 0 ? this.weightedPickByOVR(wrs) : undefined;
+        const targetWRName = targetWR ? worker.playerNames.get(targetWR) : null;
+
         if (passRoll < 0.025) {
           result = 'interception';
-          description = `${defenseAbbr} intercepts the pass!`;
+          receiverId = targetWR;
+          description = targetWRName
+            ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} INTERCEPTED!`
+            : `${defenseAbbr} intercepts the pass!`;
         } else if (passRoll < 0.385) {
           // Incomplete: 36% (NFL avg)
           yards = 0;
           result = 'incomplete';
-          description = `${teamAbbr} pass is incomplete.`;
+          receiverId = targetWR;
+          description = targetWRName
+            ? `${qbName ? qbName : teamAbbr} to ${targetWRName} - incomplete.`
+            : `${teamAbbr} pass is incomplete.`;
         } else if (passRoll < 0.415) {
           // Sack: 3%
           yards = -(Math.floor(Math.random() * 6) + 2);
           result = 'sack';
           playerId = qb || undefined;
-          description = `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
+          receiverId = targetWR;
+          description = qbName
+            ? `${qbName} SACKED for ${Math.abs(yards)} yards!`
+            : `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
         } else if (passRoll < 0.875) {
           // Short complete: 46% - 4-13 yards (avg ~8.5)
           yards = Math.floor(Math.random() * 10) + 4;
@@ -986,16 +1210,23 @@ class BackgroundGameSimulationService {
           }
           result = 'complete';
           playerId = qb || undefined;
-          description = `${teamAbbr} pass complete for ${yards} yards.`;
+          receiverId = targetWR;
+          description = targetWRName
+            ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} complete for ${yards} yards.`
+            : `${teamAbbr} pass complete for ${yards} yards.`;
 
           // Check for touchdown - automatic if reaching end zone
           if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
-            const selectedWR = this.weightedPickByOVR(wrs);
-            playerId = selectedWR || qb || undefined;
-            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+            const tdWR = this.weightedPickByOVR(wrs);
+            const tdWRName = tdWR ? worker.playerNames.get(tdWR) : null;
+            playerId = tdWR || qb || undefined;
+            receiverId = tdWR;
+            description = tdWRName
+              ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
           }
         } else if (passRoll < 0.97) {
           // Medium complete: 9.5% - 14-26 yards (avg ~20)
@@ -1006,16 +1237,23 @@ class BackgroundGameSimulationService {
           }
           result = 'complete';
           playerId = qb || undefined;
-          description = `${teamAbbr} connects for ${yards} yards.`;
+          receiverId = targetWR;
+          description = targetWRName
+            ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} connects for ${yards} yards.`
+            : `${teamAbbr} connects for ${yards} yards.`;
 
           // Check for touchdown - automatic if reaching end zone
           if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
-            const selectedWR = this.weightedPickByOVR(wrs);
-            playerId = selectedWR || qb || undefined;
-            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+            const tdWR = this.weightedPickByOVR(wrs);
+            const tdWRName = tdWR ? worker.playerNames.get(tdWR) : null;
+            playerId = tdWR || qb || undefined;
+            receiverId = tdWR;
+            description = tdWRName
+              ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
           }
         } else {
           // Long complete: 3% - 29-45 yards (avg ~37)
@@ -1026,16 +1264,23 @@ class BackgroundGameSimulationService {
           }
           result = 'complete';
           playerId = qb || undefined;
-          description = `${teamAbbr} connects deep for ${yards} yards!`;
+          receiverId = targetWR;
+          description = targetWRName
+            ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} deep for ${yards} yards!`
+            : `${teamAbbr} connects deep for ${yards} yards!`;
 
           // Check for touchdown - automatic if reaching end zone
           if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
             yards = 100 - worker.yardLine;
             result = 'touchdown';
             points = 6;
-            const selectedWR = this.weightedPickByOVR(wrs);
-            playerId = selectedWR || qb || undefined;
-            description = `${teamAbbr} finds ${playerId} in the endzone for a ${yards} yard TOUCHDOWN!`;
+            const tdWR = this.weightedPickByOVR(wrs);
+            const tdWRName = tdWR ? worker.playerNames.get(tdWR) : null;
+            playerId = tdWR || qb || undefined;
+            receiverId = tdWR;
+            description = tdWRName
+              ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+              : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
           }
         }
         break;
@@ -1048,7 +1293,8 @@ class BackgroundGameSimulationService {
         const netYards = puntDistance - returnYards;
         // Calculate new yard line from current position
         const newYardLine = worker.yardLine + netYards;
-        yards = Math.max(1, Math.min(99, newYardLine)) - worker.yardLine; // Clamp to 1-99
+        // For punting team, they're losing field position (negative yards from their perspective)
+        yards = -(Math.max(1, Math.min(99, newYardLine)) - worker.yardLine);
         description = `${teamAbbr} punts ${puntDistance} yards, ${defenseAbbr} returns for ${returnYards} yards.`;
         break;
       }
@@ -1075,6 +1321,35 @@ class BackgroundGameSimulationService {
         break;
       }
 
+      case 'kickoff': {
+        // NFL kickoff rules: kick from 35 yard line, return team receives
+        // Touchback: ball placed at 25 yard line (~15% of kickoffs)
+        const isTouchback = roll < 0.15;
+
+        if (isTouchback) {
+          // Touchback - ball placed at 25
+          result = 'touchback';
+          yards = 0;
+          // From kicking team's perspective (at 35), touchback means ball goes to 25 (opponent's 25)
+          // For the receiving team starting at their 25
+          description = `${teamAbbr} kicks it deep... Touchback! ${defenseAbbr} will start at their 25.`;
+        } else {
+          // Return play
+          const kickDistance = Math.floor(Math.random() * 15) + 60; // 60-75 yard kick
+          const returnYards = Math.floor(Math.random() * 40) + 10; // 10-50 yard return
+
+          // Calculate where return ends (from kicking team's 35)
+          const startAt = 35; // Kicking from own 35
+          const endAt = Math.min(99, Math.max(1, startAt + kickDistance - returnYards));
+
+          result = 'kickoff';
+          // From kicking team's perspective, they gain field position relative to opponent
+          yards = endAt - startAt;
+          description = `${teamAbbr} kicks it ${kickDistance} yards, ${defenseAbbr} returns it ${returnYards} yards to the ${100 - endAt}.`;
+        }
+        break;
+      }
+
       default:
         result = 'run';
         yards = Math.floor(Math.random() * 5) + 1;
@@ -1088,7 +1363,7 @@ class BackgroundGameSimulationService {
     // Note: yardLine is advanced by the caller (executeBackgroundPlay)
     // to ensure it's only updated once per play
 
-    return { yards, result, points, playerId, description, timeElapsed: timeToAdvance };
+    return { yards, result, points, playerId, receiverId, description, timeElapsed: timeToAdvance };
   }
 
   /**
@@ -1378,6 +1653,12 @@ class BackgroundGameSimulationService {
       return [];
     }
 
+    const db = getDatabase();
+    if (!db) {
+      console.warn('[BackgroundSim] Database not available for getSimulationStatus');
+      return [];
+    }
+
     const statuses: BackgroundGameStatus[] = [];
 
     for (const gameId of gameIds) {
@@ -1389,10 +1670,42 @@ class BackgroundGameSimulationService {
       const seconds = worker.timeRemaining % 60;
       const timeRemaining = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
+      // Fetch team stats for records
+      const [homeStats, awayStats] = await Promise.all([
+        db
+          .select()
+          .from(teamStats)
+          .where(
+            and(eq(teamStats.teamId, worker.homeTeamId), eq(teamStats.seasonId, worker.seasonId))
+          )
+          .limit(1),
+        db
+          .select()
+          .from(teamStats)
+          .where(
+            and(eq(teamStats.teamId, worker.awayTeamId), eq(teamStats.seasonId, worker.seasonId))
+          )
+          .limit(1),
+      ]);
+
+      const homeRecord =
+        homeStats.length > 0
+          ? `${homeStats[0].wins}-${homeStats[0].losses}${homeStats[0].ties > 0 ? `-${homeStats[0].ties}` : ''}`
+          : '0-0';
+
+      const awayRecord =
+        awayStats.length > 0
+          ? `${awayStats[0].wins}-${awayStats[0].losses}${awayStats[0].ties > 0 ? `-${awayStats[0].ties}` : ''}`
+          : '0-0';
+
       statuses.push({
         gameId,
         homeTeamId: worker.homeTeamId,
         awayTeamId: worker.awayTeamId,
+        homeTeamAbbreviation: worker.homeTeamAbbreviation,
+        awayTeamAbbreviation: worker.awayTeamAbbreviation,
+        homeTeamRecord: homeRecord,
+        awayTeamRecord: awayRecord,
         homeScore: worker.homeScore,
         awayScore: worker.awayScore,
         quarter: worker.quarter,
@@ -1741,6 +2054,7 @@ class BackgroundGameSimulationService {
       distance: number;
       yardLine: number;
       possession: 'home' | 'away';
+      fieldPosition?: string;
       isCompleted: boolean;
     };
     nextDown: {
@@ -1748,6 +2062,7 @@ class BackgroundGameSimulationService {
       distance: number;
       yardLine: number;
       possession: 'home' | 'away';
+      fieldPosition?: string;
     };
   }> {
     const db = getDatabase();
@@ -1851,6 +2166,50 @@ class BackgroundGameSimulationService {
       this.workers.set(gameId, worker);
     }
 
+    // Execute opening kickoff if this is the first play of the game
+    if (worker.playCount === 0) {
+      // Determine who kicks off (coin toss winner usually defers, so we'll randomize)
+      // For simplicity, the team with "possession" will receive the kickoff
+      const kickingTeam = worker.possession === 'home' ? 'away' : 'home';
+
+      // Set kicking team's position for kickoff
+      worker.possession = kickingTeam;
+      worker.down = 1;
+      worker.distance = 10;
+      worker.yardLine = 35; // Kicking from own 35
+
+      // Execute kickoff
+      const kickoffResult = this.executePlay('kickoff', worker);
+
+      // Track the kickoff play
+      const kickoffTime = `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`;
+      await db.insert(plays).values({
+        id: uuidv4(),
+        gameId: worker.gameId,
+        quarter: worker.quarter,
+        time: kickoffTime,
+        down: 1,
+        distance: 10,
+        yardLine: 35,
+        playType: 'kickoff',
+        result: kickoffResult.result,
+        yardsGained: kickoffResult.yards,
+        playerId: kickoffResult.playerId || null,
+        secondaryPlayerId: kickoffResult.receiverId || null,
+        description: kickoffResult.description,
+        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        isScoring: false,
+      });
+
+      // Update yard line based on kickoff result
+      worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+      // Flip possession to receiving team (they now have the ball)
+      worker.possession = kickingTeam === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+    }
+
     // Override playType based on tactical decision (for 4th down)
     if (worker.down === 4 && tacticalDecision) {
       if (tacticalDecision === 'punt') {
@@ -1943,16 +2302,85 @@ class BackgroundGameSimulationService {
       worker.distance = 10;
       worker.yardLine = 20;
     } else if (playResult.result === 'touchdown') {
-      worker.down = 1;
-      worker.distance = 10;
-      worker.yardLine = 20;
-    } else if (playResult.result === 'punt' || playResult.result === 'field_goal') {
-      // Punt or field goal - possession changes to other team
-      // Yard line was already moved in executePlay(), so don't reset it
+      // Touchdown + extra point completed, execute kickoff
+      // First, flip possession for the kickoff
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      // yardLine stays where it landed after punt/FG (set in executePlay)
+      worker.yardLine = 35; // Kicking team kicks from their 35
+
+      // Execute kickoff
+      const kickoffResult = this.executePlay('kickoff', worker);
+
+      // Track the kickoff play
+      await db.insert(plays).values({
+        id: uuidv4(),
+        gameId: worker.gameId,
+        quarter: worker.quarter,
+        time: timeStr,
+        down: 1,
+        distance: 10,
+        yardLine: 35,
+        playType: 'kickoff',
+        result: kickoffResult.result,
+        yardsGained: kickoffResult.yards,
+        playerId: kickoffResult.playerId || null,
+        secondaryPlayerId: kickoffResult.receiverId || null,
+        description: kickoffResult.description,
+        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        isScoring: false,
+      });
+
+      // Update yard line based on kickoff result
+      worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+      // Flip possession to receiving team
+      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+    } else if (playResult.result === 'field_goal') {
+      // Field goal completed, execute kickoff
+      // First, flip possession for the kickoff
+      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+      worker.yardLine = 35; // Kicking team kicks from their 35
+
+      // Execute kickoff
+      const kickoffResult = this.executePlay('kickoff', worker);
+
+      // Track the kickoff play
+      await db.insert(plays).values({
+        id: uuidv4(),
+        gameId: worker.gameId,
+        quarter: worker.quarter,
+        time: timeStr,
+        down: 1,
+        distance: 10,
+        yardLine: 35,
+        playType: 'kickoff',
+        result: kickoffResult.result,
+        yardsGained: kickoffResult.yards,
+        playerId: kickoffResult.playerId || null,
+        secondaryPlayerId: kickoffResult.receiverId || null,
+        description: kickoffResult.description,
+        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        isScoring: false,
+      });
+
+      // Update yard line based on kickoff result
+      worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+      // Flip possession to receiving team
+      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+    } else if (playResult.result === 'punt') {
+      // Punt - possession changes to other team
+      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+      // yardLine stays where it landed after punt (set in executePlay)
     } else if (playResult.yards >= worker.distance) {
       // First down
       worker.down = 1;
@@ -2019,6 +2447,16 @@ class BackgroundGameSimulationService {
       worker.lastScoringTeam = worker.possession;
     }
 
+    // Handle field goal points (3 points)
+    if (playResult.result === 'field_goal' && playResult.points > 0) {
+      if (worker.possession === 'home') {
+        worker.homeScore += playResult.points;
+      } else {
+        worker.awayScore += playResult.points;
+      }
+      worker.lastScoringTeam = worker.possession;
+    }
+
     // Handle safety (2 points for other team)
     if (playResult.result === 'safety') {
       if (worker.possession === 'home') {
@@ -2027,14 +2465,12 @@ class BackgroundGameSimulationService {
         worker.homeScore += 2;
       }
       worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
-    }
 
-    // Check if yardLine reached 100 (touchdown) - reset for next possession
-    if (worker.yardLine >= 100 && playResult.result === 'touchdown') {
+      // After safety, kick the ball to the other team (free kick)
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      worker.yardLine = 20;
+      worker.yardLine = 35; // Free kick from 35
     }
 
     // Check for turnover on downs
@@ -2047,12 +2483,52 @@ class BackgroundGameSimulationService {
 
     // Handle end of quarter
     if (worker.timeRemaining <= 0 && worker.quarter < 4) {
+      const previousQuarter = worker.quarter;
       worker.quarter++;
       worker.timeRemaining = 900;
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
-      worker.down = 1;
-      worker.distance = 10;
-      worker.yardLine = 20;
+
+      // After 1st and 3rd quarters, execute kickoff to start next half
+      if (previousQuarter === 1 || previousQuarter === 3) {
+        // Flip possession for kickoff (other team receives)
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 35; // Kicking team kicks from their 35
+
+        // Execute kickoff
+        const kickoffResult = this.executePlay('kickoff', worker);
+
+        // Track the kickoff play
+        await db.insert(plays).values({
+          id: uuidv4(),
+          gameId: worker.gameId,
+          quarter: worker.quarter,
+          time: '15:00',
+          down: 1,
+          distance: 10,
+          yardLine: 35,
+          playType: 'kickoff',
+          result: kickoffResult.result,
+          yardsGained: kickoffResult.yards,
+          playerId: kickoffResult.playerId || null,
+          secondaryPlayerId: kickoffResult.receiverId || null,
+          description: kickoffResult.description,
+          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          isScoring: false,
+        });
+
+        // Update yard line based on kickoff result
+        worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+        // Flip possession to receiving team
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      } else {
+        // After 2nd quarter (halftime), just flip possession, no kickoff
+        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        worker.down = 1;
+        worker.distance = 10;
+        worker.yardLine = 20;
+      }
     }
 
     worker.playCount++;
@@ -2072,6 +2548,31 @@ class BackgroundGameSimulationService {
     const responseSeconds = worker.timeRemaining % 60;
     const timeRemainingStr = `${responseMinutes}:${responseSeconds.toString().padStart(2, '0')}`;
 
+    // Format field position for display (e.g., "Own 25" or "Opp 25")
+    const formatFieldPosition = (yardLine: number, possession: 'home' | 'away'): string => {
+      if (possession === 'home') {
+        // Home team has possession
+        if (yardLine < 50) {
+          // Home's own territory
+          return `Own ${yardLine}`;
+        } else {
+          // Opponent's territory
+          return `Opp ${100 - yardLine}`;
+        }
+      } else {
+        // Away team has possession
+        if (yardLine > 50) {
+          // Away's own territory (from their perspective)
+          return `Own ${100 - yardLine}`;
+        } else {
+          // Opponent's territory (home's side)
+          return `Opp ${yardLine}`;
+        }
+      }
+    };
+
+    const fieldPosition = formatFieldPosition(worker.yardLine, worker.possession);
+
     // Return play result and updated game state
     return {
       play: playResponse,
@@ -2084,6 +2585,7 @@ class BackgroundGameSimulationService {
         distance: worker.distance,
         yardLine: worker.yardLine,
         possession: worker.possession,
+        fieldPosition,
         isCompleted: worker.isCompleted,
       },
       nextDown: {
@@ -2091,6 +2593,7 @@ class BackgroundGameSimulationService {
         distance: worker.distance,
         yardLine: worker.yardLine,
         possession: worker.possession,
+        fieldPosition,
       },
     };
   }

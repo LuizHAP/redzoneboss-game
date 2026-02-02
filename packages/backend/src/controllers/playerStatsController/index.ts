@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response, NextFunction } from 'express';
 import { eq, sql } from 'drizzle-orm';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
@@ -29,7 +30,11 @@ export class PlayerStatsController {
       // If userId is provided, add user team player info for each category
       // ONLY if not already in top 10 to avoid duplication
       if (userId) {
-        const userTeamPlayer = await PlayerStatsController.getUserTeamPlayerForStats(seasonId, userId, leaders);
+        const userTeamPlayer = await PlayerStatsController.getUserTeamPlayerForStats(
+          seasonId,
+          userId,
+          leaders
+        );
         if (Object.keys(userTeamPlayer).length > 0) {
           (leaders as unknown as Record<string, unknown>).userTeamPlayer = userTeamPlayer;
         }
@@ -81,6 +86,7 @@ export class PlayerStatsController {
    * Get user team player for each stat category
    * Only includes player if NOT already in top 10 leaders to avoid duplication
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static getUserTeamPlayerForStats = async (
     seasonId: string,
     userId: string,
@@ -108,23 +114,19 @@ export class PlayerStatsController {
     const userTeamId = userQuery[0].favoriteTeamId;
 
     // Get team info
-    const teamQuery = await db
-      .select()
-      .from(teams)
-      .where(eq(teams.id, userTeamId))
-      .limit(1);
+    const teamQuery = await db.select().from(teams).where(eq(teams.id, userTeamId)).limit(1);
 
     if (!teamQuery.length) return {};
 
     // Get real players from the team
-    const teamPlayers = await db
+    const teamPlayers = (await db
       .select({
         playerId: players.id,
         playerName: sql<string>`${players.firstName} || ' ' || ${players.lastName}`,
         position: players.position,
       })
       .from(players)
-      .where(eq(players.teamId, userTeamId)) as any[];
+      .where(eq(players.teamId, userTeamId))) as any[];
 
     // Create a simple mapping of positions to players
     const playersByPosition: Record<string, any> = {};
@@ -138,7 +140,7 @@ export class PlayerStatsController {
 
     // For QB categories, try to find real stats
     try {
-      const qbStats = await db
+      const qbStats = (await db
         .select({
           // Player stats fields
           playerId: playerStats.playerId,
@@ -169,8 +171,10 @@ export class PlayerStatsController {
         .from(playerStats)
         .innerJoin(players, eq(playerStats.playerId, players.id))
         .innerJoin(teams, eq(players.teamId, teams.id))
-        .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'QB'`)
-        .limit(1) as any[];
+        .where(
+          sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'QB'`
+        )
+        .limit(1)) as any[];
 
       if (qbStats.length > 0) {
         const qb = qbStats[0];
@@ -178,11 +182,13 @@ export class PlayerStatsController {
         console.log(`Found QB stats: ${playerName}`);
 
         // Check if QB is already in top 10 passing leaders
-        const qbAlreadyInLeaders = leaders?.passingYards?.some((leader: any) => leader.playerId === qb.playerId);
+        const qbAlreadyInLeaders = leaders?.passingYards?.some(
+          (leader: any) => leader.playerId === qb.playerId
+        );
 
         if (!qbAlreadyInLeaders) {
           // Calculate QB rank
-          const allQbStats = await db
+          const allQbStats = (await db
             .select({
               playerId: playerStats.playerId,
               passingYards: playerStats.passingYards,
@@ -190,7 +196,7 @@ export class PlayerStatsController {
             .from(playerStats)
             .innerJoin(players, eq(playerStats.playerId, players.id))
             .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'QB'`)
-            .orderBy(sql`COALESCE(${playerStats.passingYards}, 0) DESC`) as any[];
+            .orderBy(sql`COALESCE(${playerStats.passingYards}, 0) DESC`)) as any[];
 
           const qbRank = allQbStats.findIndex((p: any) => p.playerId === qb.playerId) + 1;
 
@@ -226,7 +232,7 @@ export class PlayerStatsController {
 
     // For RB categories, try to find real stats
     try {
-      const rbStats = await db
+      const rbStats = (await db
         .select({
           playerId: playerStats.playerId,
           seasonId: playerStats.seasonId,
@@ -257,9 +263,11 @@ export class PlayerStatsController {
         .from(playerStats)
         .innerJoin(players, eq(playerStats.playerId, players.id))
         .innerJoin(teams, eq(players.teamId, teams.id))
-        .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'RB'`)
+        .where(
+          sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'RB'`
+        )
         .orderBy(sql`COALESCE(${playerStats.rushingYards}, 0) DESC`)
-        .limit(1) as any[];
+        .limit(1)) as any[];
 
       if (rbStats.length > 0) {
         const rb = rbStats[0];
@@ -267,10 +275,12 @@ export class PlayerStatsController {
         console.log(`Found RB stats: ${playerName}`);
 
         // Check if RB is already in top 10 rushing leaders
-        const rbAlreadyInLeaders = leaders?.rushingYards?.some((leader: any) => leader.playerId === rb.playerId);
+        const rbAlreadyInLeaders = leaders?.rushingYards?.some(
+          (leader: any) => leader.playerId === rb.playerId
+        );
 
         if (!rbAlreadyInLeaders) {
-          const allRbStats = await db
+          const allRbStats = (await db
             .select({
               playerId: playerStats.playerId,
               rushingYards: playerStats.rushingYards,
@@ -278,7 +288,7 @@ export class PlayerStatsController {
             .from(playerStats)
             .innerJoin(players, eq(playerStats.playerId, players.id))
             .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'RB'`)
-            .orderBy(sql`COALESCE(${playerStats.rushingYards}, 0) DESC`) as any[];
+            .orderBy(sql`COALESCE(${playerStats.rushingYards}, 0) DESC`)) as any[];
 
           const rbRank = allRbStats.findIndex((p: any) => p.playerId === rb.playerId) + 1;
 
@@ -324,7 +334,7 @@ export class PlayerStatsController {
 
     // For Kicker (K) - Field Goals
     try {
-      const kickerStats = await db
+      const kickerStats = (await db
         .select({
           // Player stats fields
           playerId: playerStats.playerId,
@@ -358,8 +368,10 @@ export class PlayerStatsController {
         .from(playerStats)
         .innerJoin(players, eq(playerStats.playerId, players.id))
         .innerJoin(teams, eq(players.teamId, teams.id))
-        .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'K'`)
-        .limit(1) as any[];
+        .where(
+          sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'K'`
+        )
+        .limit(1)) as any[];
 
       if (kickerStats.length > 0) {
         const kicker = kickerStats[0];
@@ -367,52 +379,55 @@ export class PlayerStatsController {
         console.log(`Found Kicker stats: ${playerName}`);
 
         // Check if Kicker is already in top 10 field goals leaders
-        const kickerAlreadyInLeaders = leaders?.fieldGoalsMade?.some((leader: any) => leader.playerId === kicker.playerId);
+        const kickerAlreadyInLeaders = leaders?.fieldGoalsMade?.some(
+          (leader: any) => leader.playerId === kicker.playerId
+        );
 
         if (!kickerAlreadyInLeaders) {
           // Calculate Kicker rank for field goals made
-          const allKickerStats = await db
-          .select({
-            playerId: playerStats.playerId,
-            fieldGoalsMade: playerStats.fieldGoalsMade,
-          })
-          .from(playerStats)
-          .innerJoin(players, eq(playerStats.playerId, players.id))
-          .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'K'`)
-          .orderBy(sql`COALESCE(${playerStats.fieldGoalsMade}, 0) DESC`) as any[];
+          const allKickerStats = (await db
+            .select({
+              playerId: playerStats.playerId,
+              fieldGoalsMade: playerStats.fieldGoalsMade,
+            })
+            .from(playerStats)
+            .innerJoin(players, eq(playerStats.playerId, players.id))
+            .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'K'`)
+            .orderBy(sql`COALESCE(${playerStats.fieldGoalsMade}, 0) DESC`)) as any[];
 
-        const kickerRank = allKickerStats.findIndex((p: any) => p.playerId === kicker.playerId) + 1;
+          const kickerRank =
+            allKickerStats.findIndex((p: any) => p.playerId === kicker.playerId) + 1;
 
-        result.fieldGoalsMade = {
-          playerId: kicker.playerId,
-          playerName: playerName,
-          position: kicker.position,
-          teamId: kicker.teamId,
-          teamName: kicker.teamName,
-          teamCity: kicker.teamCity,
-          teamAbbreviation: kicker.teamAbbreviation,
-          teamPrimaryColor: kicker.teamPrimaryColor,
-          teamSecondaryColor: kicker.teamSecondaryColor,
-          seasonId: kicker.seasonId,
-          gamesPlayed: kicker.gamesPlayed,
-          passingYards: kicker.passingYards || 0,
-          passingTouchdowns: kicker.passingTouchdowns || 0,
-          interceptions: kicker.interceptions || 0,
-          completions: kicker.completions || 0,
-          attempts: kicker.attempts || 0,
-          rushingYards: kicker.rushingYards || 0,
-          rushingTouchdowns: kicker.rushingTouchdowns || 0,
-          carries: kicker.carries || 0,
-          receivingYards: kicker.receivingYards || 0,
-          receivingTouchdowns: kicker.receivingTouchdowns || 0,
-          receptions: kicker.receptions || 0,
-          targets: kicker.targets || 0,
-          fieldGoalsMade: kicker.fieldGoalsMade || 0,
-          fieldGoalsAttempted: kicker.fieldGoalsAttempted || 0,
-          extraPointsMade: kicker.extraPointsMade || 0,
-          extraPointsAttempted: kicker.extraPointsAttempted || 0,
-          rank: kickerRank,
-        };
+          result.fieldGoalsMade = {
+            playerId: kicker.playerId,
+            playerName: playerName,
+            position: kicker.position,
+            teamId: kicker.teamId,
+            teamName: kicker.teamName,
+            teamCity: kicker.teamCity,
+            teamAbbreviation: kicker.teamAbbreviation,
+            teamPrimaryColor: kicker.teamPrimaryColor,
+            teamSecondaryColor: kicker.teamSecondaryColor,
+            seasonId: kicker.seasonId,
+            gamesPlayed: kicker.gamesPlayed,
+            passingYards: kicker.passingYards || 0,
+            passingTouchdowns: kicker.passingTouchdowns || 0,
+            interceptions: kicker.interceptions || 0,
+            completions: kicker.completions || 0,
+            attempts: kicker.attempts || 0,
+            rushingYards: kicker.rushingYards || 0,
+            rushingTouchdowns: kicker.rushingTouchdowns || 0,
+            carries: kicker.carries || 0,
+            receivingYards: kicker.receivingYards || 0,
+            receivingTouchdowns: kicker.receivingTouchdowns || 0,
+            receptions: kicker.receptions || 0,
+            targets: kicker.targets || 0,
+            fieldGoalsMade: kicker.fieldGoalsMade || 0,
+            fieldGoalsAttempted: kicker.fieldGoalsAttempted || 0,
+            extraPointsMade: kicker.extraPointsMade || 0,
+            extraPointsAttempted: kicker.extraPointsAttempted || 0,
+            rank: kickerRank,
+          };
         }
       } else {
         // No stats found - return placeholder with 0 stats
@@ -458,7 +473,7 @@ export class PlayerStatsController {
 
     // For WR (Wide Receiver) - Receiving
     try {
-      const wrStats = await db
+      const wrStats = (await db
         .select({
           playerId: playerStats.playerId,
           seasonId: playerStats.seasonId,
@@ -480,33 +495,37 @@ export class PlayerStatsController {
         .from(playerStats)
         .innerJoin(players, eq(playerStats.playerId, players.id))
         .innerJoin(teams, eq(players.teamId, teams.id))
-        .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'WR'`)
+        .where(
+          sql`${playerStats.seasonId} = ${seasonId} AND ${players.teamId} = ${userTeamId} AND ${players.position} = 'WR'`
+        )
         .orderBy(sql`COALESCE(${playerStats.receivingYards}, 0) DESC`)
-        .limit(1) as any[];
+        .limit(1)) as any[];
 
       if (wrStats.length > 0) {
         const wr = wrStats[0];
         const playerName = `${wr.firstName} ${wr.lastName}`;
 
         // Check if WR is already in top 10 receiving leaders
-        const wrAlreadyInLeaders = leaders?.receivingYards?.some((leader: any) => leader.playerId === wr.playerId);
+        const wrAlreadyInLeaders = leaders?.receivingYards?.some(
+          (leader: any) => leader.playerId === wr.playerId
+        );
 
         if (!wrAlreadyInLeaders) {
-          const allWrStats = await db
-          .select({ playerId: playerStats.playerId, receivingYards: playerStats.receivingYards })
-          .from(playerStats)
-          .innerJoin(players, eq(playerStats.playerId, players.id))
-          .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'WR'`)
-          .orderBy(sql`COALESCE(${playerStats.receivingYards}, 0) DESC`) as any[];
+          const allWrStats = (await db
+            .select({ playerId: playerStats.playerId, receivingYards: playerStats.receivingYards })
+            .from(playerStats)
+            .innerJoin(players, eq(playerStats.playerId, players.id))
+            .where(sql`${playerStats.seasonId} = ${seasonId} AND ${players.position} = 'WR'`)
+            .orderBy(sql`COALESCE(${playerStats.receivingYards}, 0) DESC`)) as any[];
 
-        const wrRank = allWrStats.findIndex((p: any) => p.playerId === wr.playerId) + 1;
+          const wrRank = allWrStats.findIndex((p: any) => p.playerId === wr.playerId) + 1;
 
-        result.receivingYards = {
-          ...wr,
-          playerName,
-          rank: wrRank,
-        };
-        result.receivingTouchdowns = result.receivingYards;
+          result.receivingYards = {
+            ...wr,
+            playerName,
+            rank: wrRank,
+          };
+          result.receivingTouchdowns = result.receivingYards;
         }
       }
     } catch (error) {
@@ -595,9 +614,7 @@ export class PlayerStatsController {
       console.log(`[PlayerStats] Found ${seasonGames.length} games in season`);
 
       // Delete existing player stats for this season
-      await db
-        .delete(playerStats)
-        .where(eq(playerStats.seasonId, seasonId));
+      await db.delete(playerStats).where(eq(playerStats.seasonId, seasonId));
 
       console.log(`[PlayerStats] Deleted existing player stats for season`);
 
@@ -621,7 +638,9 @@ export class PlayerStatsController {
         }
       }
 
-      console.log(`[PlayerStats] Recalculation complete: ${processedGames}/${seasonGames.length} games processed`);
+      console.log(
+        `[PlayerStats] Recalculation complete: ${processedGames}/${seasonGames.length} games processed`
+      );
 
       res.json({
         success: true,

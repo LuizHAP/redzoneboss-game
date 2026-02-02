@@ -41,7 +41,18 @@ import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
 import { ScheduleController } from './';
 
 describe('ScheduleController', () => {
-  let mockDb: any;
+  let mockDb: {
+    select: Mock;
+    from: Mock;
+    where: Mock;
+    orderBy: Mock;
+    limit: Mock;
+    insert: Mock;
+    values: Mock;
+    returning: Mock;
+    update: Mock;
+    set: Mock;
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -56,6 +67,8 @@ describe('ScheduleController', () => {
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
     };
     // Configure mocks: getDatabase always returns mockDb
     // initDatabase can be a no-op (like in franchiseController) or return mockDb
@@ -73,8 +86,10 @@ describe('ScheduleController', () => {
       // Ensure mocks are properly configured
       // The controller calls initDatabase() then getDatabase()
       // Both should return mockDb
-      vi.mocked(initDatabase).mockReturnValue(mockDb);
-      vi.mocked(getDatabase).mockReturnValue(mockDb);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      vi.mocked(initDatabase).mockReturnValue(mockDb as any);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const mockNext = vi.fn();
       const { req, res } = createMockContext({
@@ -108,11 +123,15 @@ describe('ScheduleController', () => {
   describe('getWeekSchedule', () => {
     it('should return week schedule successfully', async () => {
       // Ensure database mocks are set up
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.mocked(initDatabase).mockImplementation(() => {
-        vi.mocked(getDatabase).mockReturnValue(mockDb);
-        return mockDb;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        vi.mocked(getDatabase).mockReturnValue(mockDb as any);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return mockDb as any;
       });
-      vi.mocked(getDatabase).mockReturnValue(mockDb);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const mockGames = [
         {
@@ -334,8 +353,6 @@ describe('ScheduleController', () => {
       // Reset mocks for this test
       mockDb.limit.mockReset();
       mockDb.insert.mockReset();
-      mockDb.update = vi.fn().mockReturnThis();
-      mockDb.set = vi.fn().mockReturnThis();
 
       // First query: Check if season exists (returns empty)
       mockDb.limit.mockResolvedValueOnce([]);
@@ -487,7 +504,7 @@ describe('ScheduleController', () => {
       expect(res._json).toBeDefined();
       const response = res._json as {
         success: boolean;
-        data: { season: typeof mockSeason; teamStats: any[]; currentWeek: number };
+        data: { season: typeof mockSeason; teamStats: unknown[]; currentWeek: number };
       };
 
       expect(response.success).toBe(true);
@@ -602,9 +619,94 @@ describe('ScheduleController', () => {
       // Mock simulateGameQuick
       const { simulateGameQuick } = await import('@/simulation/SimulationService');
       vi.mocked(simulateGameQuick).mockResolvedValue({
-        finalScore: { home: 24, away: 21 },
+        gameId: 'game-1',
+        homeTeamId: 'team-1',
+        awayTeamId: 'team-2',
+        finalScore: {
+          home: 24,
+          away: 21,
+          homeByQuarter: [0, 0, 0, 0, 0],
+          awayByQuarter: [0, 0, 0, 0, 0],
+        },
+        homeTeamStats: {
+          teamId: 'team-1',
+          gameId: 'game-1',
+          totalPlays: 0,
+          totalYards: 0,
+          passingYards: 0,
+          rushingYards: 0,
+          passingAttempts: 0,
+          passingCompletions: 0,
+          passingTouchdowns: 0,
+          rushingAttempts: 0,
+          rushingTouchdowns: 0,
+          receivingTouchdowns: 0,
+          firstDowns: 0,
+          thirdDownAttempts: 0,
+          thirdDownConversions: 0,
+          fourthDownAttempts: 0,
+          fourthDownConversions: 0,
+          redZoneAttempts: 0,
+          redZoneTouchdowns: 0,
+          redZoneFieldGoals: 0,
+          turnovers: 0,
+          penalties: 0,
+          penaltyYards: 0,
+          timeOfPossessionSeconds: 0,
+          sacksAllowed: 0,
+          sacksRecorded: 0,
+          punts: 0,
+          fieldGoalAttempts: 0,
+          fieldGoalsMade: 0,
+          possessions: 0,
+        },
+        awayTeamStats: {
+          teamId: 'team-2',
+          gameId: 'game-1',
+          totalPlays: 0,
+          totalYards: 0,
+          passingYards: 0,
+          rushingYards: 0,
+          passingAttempts: 0,
+          passingCompletions: 0,
+          passingTouchdowns: 0,
+          rushingAttempts: 0,
+          rushingTouchdowns: 0,
+          receivingTouchdowns: 0,
+          firstDowns: 0,
+          thirdDownAttempts: 0,
+          thirdDownConversions: 0,
+          fourthDownAttempts: 0,
+          fourthDownConversions: 0,
+          redZoneAttempts: 0,
+          redZoneTouchdowns: 0,
+          redZoneFieldGoals: 0,
+          turnovers: 0,
+          penalties: 0,
+          penaltyYards: 0,
+          timeOfPossessionSeconds: 0,
+          sacksAllowed: 0,
+          sacksRecorded: 0,
+          punts: 0,
+          fieldGoalAttempts: 0,
+          fieldGoalsMade: 0,
+          possessions: 0,
+        },
+        playerStats: [],
         plays: [],
-      } as any);
+        scoringPlays: [],
+        duration: 1000,
+        config: {
+          quarterLength: 15,
+          playClockDuration: 40,
+          enableDetailedLogging: false,
+          enableInjuries: false,
+          enableWeatherEffects: false,
+          skillWeight: 0.9,
+          upsetProbability: 0.1,
+          simulationSpeed: 'instant',
+        },
+      });
 
       const { req, res } = createMockContext({
         params: { week: '1' },

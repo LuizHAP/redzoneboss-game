@@ -44,7 +44,16 @@ const mockSettings = {
 };
 
 describe('GameSettingsController', () => {
-  let dbMock: any;
+  let dbMock: {
+    select: Mock;
+    from: Mock;
+    where: Mock;
+    limit: Mock;
+    insert: Mock;
+    values: Mock;
+    update: Mock;
+    set: Mock;
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -72,12 +81,14 @@ describe('GameSettingsController', () => {
       // First call: settings don't exist
       dbMock.limit.mockResolvedValueOnce([]);
       // After insert, settings exist
-      dbMock.limit.mockResolvedValueOnce([{
-        id: 'default',
-        selectedFranchiseId: null,
-        selectedFranchiseData: null,
-        localStorageMigrated: false,
-      }]);
+      dbMock.limit.mockResolvedValueOnce([
+        {
+          id: 'default',
+          selectedFranchiseId: null,
+          selectedFranchiseData: null,
+          localStorageMigrated: false,
+        },
+      ]);
 
       await GameSettingsController.getSettings(req, res, next);
 
@@ -271,11 +282,13 @@ describe('GameSettingsController', () => {
       });
 
       // Settings exist with migration flag set
-      dbMock.limit.mockResolvedValueOnce([{
-        id: 'default',
-        localStorageMigrated: true,
-        selectedFranchiseId: 'team-test-1',
-      }]);
+      dbMock.limit.mockResolvedValueOnce([
+        {
+          id: 'default',
+          localStorageMigrated: true,
+          selectedFranchiseId: 'team-test-1',
+        },
+      ]);
 
       await GameSettingsController.migrateFromLocalStorage(req, res, next);
 
@@ -300,11 +313,13 @@ describe('GameSettingsController', () => {
       });
 
       // Settings exist but not migrated
-      dbMock.limit.mockResolvedValueOnce([{
-        id: 'default',
-        localStorageMigrated: false,
-        selectedFranchiseId: null,
-      }]);
+      dbMock.limit.mockResolvedValueOnce([
+        {
+          id: 'default',
+          localStorageMigrated: false,
+          selectedFranchiseId: null,
+        },
+      ]);
       // Team exists
       dbMock.limit.mockResolvedValueOnce([{ id: 'team-test-1' }]);
 
@@ -344,10 +359,12 @@ describe('GameSettingsController', () => {
     it('should return correct migration status', async () => {
       const { req, res, next } = createMockContext();
 
-      dbMock.limit.mockResolvedValueOnce([{
-        localStorageMigrated: true,
-        hasSelectedFranchise: 'team-test-1',
-      }]);
+      dbMock.limit.mockResolvedValueOnce([
+        {
+          localStorageMigrated: true,
+          hasSelectedFranchise: 'team-test-1',
+        },
+      ]);
 
       await GameSettingsController.getMigrationStatus(req, res, next);
 

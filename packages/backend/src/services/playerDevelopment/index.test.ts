@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  PlayerDevelopmentService,
-  playerDevelopmentService,
-} from './index';
+import { PlayerDevelopmentService, playerDevelopmentService } from './index';
 import { createPlayerDevelopmentService } from './index';
 import type { DevelopmentPlayer, SeasonPerformance } from './index';
+import type { Player } from '@endzone/shared/types/player';
 
 const createPlayer = (
   id: string,
@@ -131,9 +129,9 @@ describe('PlayerDevelopmentService', () => {
 
   describe('predictDevelopment', () => {
     it('predicts development for young player', () => {
-      const player = createPlayer('1', 'Young QB', 'QB', 23, 78, 1);
+      const player = createPlayer('1', 'Young QB', 'QB', 23, 78, 1) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 5);
+      const predictions = service.predictDevelopment(player, 5);
 
       expect(predictions).toHaveLength(5);
       expect(predictions[0].year).toBe(1);
@@ -141,9 +139,9 @@ describe('PlayerDevelopmentService', () => {
     });
 
     it('shows growth trend for developing players', () => {
-      const player = createPlayer('1', 'Developing WR', 'WR', 24, 75, 2);
+      const player = createPlayer('1', 'Developing WR', 'WR', 24, 75, 2) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 3);
+      const predictions = service.predictDevelopment(player, 3);
 
       const firstYearOVR = predictions[0].projectedOVR;
       const lastYearOVR = predictions[2].projectedOVR;
@@ -152,9 +150,9 @@ describe('PlayerDevelopmentService', () => {
     });
 
     it('shows decline trend for old players', () => {
-      const player = createPlayer('1', 'Aging Vet', 'RB', 32, 85, 10);
+      const player = createPlayer('1', 'Aging Vet', 'RB', 32, 85, 10) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 3);
+      const predictions = service.predictDevelopment(player, 3);
 
       const lastYearOVR = predictions[2].projectedOVR;
 
@@ -162,9 +160,9 @@ describe('PlayerDevelopmentService', () => {
     });
 
     it('updates development stage over time', () => {
-      const player = createPlayer('1', 'Player', 'TE', 23, 80, 1);
+      const player = createPlayer('1', 'Player', 'TE', 23, 80, 1) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 10);
+      const predictions = service.predictDevelopment(player, 10);
 
       const stages = predictions.map((p) => p.stage);
       expect(stages).toContain('developing');
@@ -172,9 +170,9 @@ describe('PlayerDevelopmentService', () => {
     });
 
     it('clamps predicted OVR within bounds', () => {
-      const player = createPlayer('1', 'Superstar', 'QB', 22, 95, 0);
+      const player = createPlayer('1', 'Superstar', 'QB', 22, 95, 0) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 5);
+      const predictions = service.predictDevelopment(player, 5);
 
       predictions.forEach((pred) => {
         expect(pred.projectedOVR).toBeGreaterThanOrEqual(40);
@@ -185,35 +183,35 @@ describe('PlayerDevelopmentService', () => {
 
   describe('calculatePotential', () => {
     it('calculates high potential for young talented players', () => {
-      const player = createPlayer('1', 'Young Talent', 'QB', 22, 78, 0);
+      const player = createPlayer('1', 'Young Talent', 'QB', 22, 78, 0) as unknown as Player;
 
-      const potential = service.calculatePotential(player as any);
+      const potential = service.calculatePotential(player);
 
       expect(potential.potentialCeiling).toBeGreaterThan(70);
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
     });
 
     it('calculates lower potential for older players', () => {
-      const player = createPlayer('1', 'Veteran', 'RB', 32, 85, 10);
+      const player = createPlayer('1', 'Veteran', 'RB', 32, 85, 10) as unknown as Player;
 
-      const potential = service.calculatePotential(player as any);
+      const potential = service.calculatePotential(player);
 
       expect(potential.potentialCeiling).toBeLessThanOrEqual(80);
     });
 
     it('handles elite young players', () => {
-      const player = createPlayer('1', 'Prodigy', 'WR', 21, 88, 0);
+      const player = createPlayer('1', 'Prodigy', 'WR', 21, 88, 0) as unknown as Player;
 
-      const potential = service.calculatePotential(player as any);
+      const potential = service.calculatePotential(player);
 
       expect(potential.potentialCeiling).toBeGreaterThanOrEqual(85);
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
     });
 
     it('accounts for limited room to grow', () => {
-      const player = createPlayer('1', 'Elite Player', 'QB', 28, 96, 6);
+      const player = createPlayer('1', 'Elite Player', 'QB', 28, 96, 6) as unknown as Player;
 
-      const potential = service.calculatePotential(player as any);
+      const potential = service.calculatePotential(player);
 
       expect(potential.potentialCeiling).toBeLessThanOrEqual(99);
     });
@@ -221,15 +219,10 @@ describe('PlayerDevelopmentService', () => {
 
   describe('singleton instance', () => {
     it('exports a default singleton instance', () => {
-      expect(playerDevelopmentService).toBeInstanceOf(
-        PlayerDevelopmentService
-      );
+      expect(playerDevelopmentService).toBeInstanceOf(PlayerDevelopmentService);
 
       const player = createPlayer('1', 'Player', 'QB', 25, 80, 3);
-      const stage = playerDevelopmentService.getDevelopmentStage(
-        player.age,
-        player.experience
-      );
+      const stage = playerDevelopmentService.getDevelopmentStage(player.age, player.experience);
 
       expect(stage).toBeTruthy();
     });
@@ -257,23 +250,17 @@ describe('PlayerDevelopmentService', () => {
       const youngPlayer = createPlayer('1', 'Very Young', 'QB', 18, 65, 0);
       const oldPlayer = createPlayer('2', 'Very Old', 'QB', 40, 70, 18);
 
-      const youngStage = service.getDevelopmentStage(
-        youngPlayer.age,
-        youngPlayer.experience
-      );
-      const oldStage = service.getDevelopmentStage(
-        oldPlayer.age,
-        oldPlayer.experience
-      );
+      const youngStage = service.getDevelopmentStage(youngPlayer.age, youngPlayer.experience);
+      const oldStage = service.getDevelopmentStage(oldPlayer.age, oldPlayer.experience);
 
       expect(youngStage).toBe('rookie');
       expect(oldStage).toBe('veteran');
     });
 
     it('handles zero years prediction', () => {
-      const player = createPlayer('1', 'Player', 'QB', 25, 80, 3);
+      const player = createPlayer('1', 'Player', 'QB', 25, 80, 3) as unknown as Player;
 
-      const predictions = service.predictDevelopment(player as any, 0);
+      const predictions = service.predictDevelopment(player, 0);
 
       expect(predictions).toHaveLength(0);
     });

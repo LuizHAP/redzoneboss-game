@@ -399,7 +399,8 @@ export async function executeBackendPlay(
       return `${teamAbbr} ${playType}: ${yardsGained} yards`;
     };
 
-    const betterDescription = generateDescription(play);
+    // Use backend description if available, otherwise generate one
+    const betterDescription = play.description || generateDescription(play);
 
     // Map backend response to frontend SimulationEvent format
     // Add team abbreviation to time display (e.g., "Q1 14:37 TB")
@@ -419,9 +420,9 @@ export async function executeBackendPlay(
         points: play.points,
         isScoring: play.points > 0,
         down: play.down,
-        distance: play.distance, // ✅ Adicionado
+        distance: play.distance,
         yardLine: play.yardLine,
-        fieldPosition: play.fieldPosition, // ✅ Adicionado
+        fieldPosition: nextDown.fieldPosition, // ✅ Usa nextDown.fieldPosition
         offenseTeamId: possession.teamId,
       },
     };
@@ -438,7 +439,7 @@ export async function executeBackendPlay(
       description: betterDescription,
       timeElapsed: 0, // Backend handles time
       offenseTeamId: possession.teamId,
-      offenseTeamAbbreviation: teamAbbr, // Use backend team abbreviation
+      offenseTeamAbbreviation: offensiveTeam.abbreviation, // Use frontend team abbreviation to match colors
       offenseTeamPrimaryColor: offensiveTeam.primaryColor,
       offenseTeamSecondaryColor: offensiveTeam.secondaryColor,
     };

@@ -239,8 +239,16 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
   const processedDescription = replaceTeamIdentifiers(description, homeTeamName, awayTeamName);
 
   const yardsGained = outcome?.yardsGained ?? 0;
-  const isFirstDown = outcome?.isFirstDown ?? description.includes('FIRST DOWN');
-  const isTouchdown = outcome?.isScoring ?? description.includes('TOUCHDOWN');
+  const playType = details?.playType as string | undefined;
+  // Punts never count as first down (always change possession)
+  const isFirstDown =
+    !playType?.includes('punt') && (outcome?.isFirstDown ?? description.includes('FIRST DOWN'));
+  // Check if specifically a touchdown (not just any scoring play like field goals)
+  const isTouchdown =
+    outcome?.result === 'touchdown' ||
+    description.includes('TOUCHDOWN') ||
+    (outcome?.isScoring && playType !== 'field_goal');
+  const isFieldGoal = playType === 'field_goal' && description.includes('GOOD');
   const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
 
   const yardsClass =
@@ -360,6 +368,11 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
             {isTouchdown && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
                 TD!
+              </span>
+            )}
+            {isFieldGoal && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-500/30 text-yellow-400 font-bold">
+                FG!
               </span>
             )}
             {isTurnover && (

@@ -46,22 +46,21 @@ describe('franchiseController', () => {
 
     // Create fresh mock database for each test with proper chaining
     const createMockDb = () => {
-      const mock: any = {
-        select: vi.fn(),
-        from: vi.fn(),
-        where: vi.fn(),
-        leftJoin: vi.fn(),
-        orderBy: vi.fn(),
-        limit: vi.fn(),
+      const mock: {
+        select: Mock;
+        from: Mock;
+        where: Mock;
+        leftJoin: Mock;
+        orderBy: Mock;
+        limit: Mock;
+      } = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        leftJoin: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
       };
-
-      // Make all methods return the mock for chaining
-      mock.select.mockReturnValue(mock);
-      mock.from.mockReturnValue(mock);
-      mock.where.mockReturnValue(mock);
-      mock.leftJoin.mockReturnValue(mock);
-      mock.orderBy.mockReturnValue(mock);
-      mock.limit.mockReturnValue(mock);
 
       return mock;
     };
@@ -234,9 +233,7 @@ describe('franchiseController', () => {
 
       const team1Players = mockPlayers.filter((p) => p.teamId === 'team-1');
 
-      mockDb.limit.mockResolvedValueOnce([
-        { id: 'team-1', name: 'Patriots', city: 'New England' },
-      ]);
+      mockDb.limit.mockResolvedValueOnce([{ id: 'team-1', name: 'Patriots', city: 'New England' }]);
       mockDb.orderBy.mockResolvedValueOnce(team1Players);
 
       await getFranchiseRoster(req, res, next);
@@ -306,7 +303,9 @@ describe('franchiseController', () => {
       // The controller does: db.select().from(stadiums).where().limit()
       // Then: db.select().from(teams).where()
       const stadiumResult = [mockStadiums[0]];
-      const teamsResult = [{ id: 'team-1', name: 'Patriots', city: 'New England', abbreviation: 'NE' }];
+      const teamsResult = [
+        { id: 'team-1', name: 'Patriots', city: 'New England', abbreviation: 'NE' },
+      ];
 
       // Create a proper chain mock
       mockDb.select.mockReturnThis();

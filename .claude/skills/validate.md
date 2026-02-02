@@ -1,0 +1,42 @@
+# Validate Tests
+
+Run tests for recently modified files to ensure code quality.
+
+## Usage
+
+Run this skill after making code changes to validate that all tests pass.
+
+## Instructions
+
+1. **Check git status** to see modified files
+2. **Find test files** for each modified source file
+3. **Run relevant tests** based on what was modified:
+   - For frontend changes: `npm run test:frontend -- <test-file>`
+   - For backend changes: `npm run test:backend -- <test-file>`
+   - For shared package changes: `npm run test --workspace=@endzone/shared -- <test-file>`
+   - If no specific test found, run the full test suite for that workspace
+4. **Report results**:
+   - ✅ All tests passing
+   - ❌ Tests failing with details
+
+## Test File Conventions
+
+- Frontend components: `ComponentName/index.test.tsx` or `ComponentName/index.test.ts`
+- Backend controllers/services: `index.test.ts` next to the source file
+- Shared utilities: `__tests__/` directory or `*.test.ts` files
+
+## Example
+
+```bash
+# After modifying packages/frontend/src/components/Alert/index.tsx
+npm run test:frontend -- src/components/Alert/index.test.tsx
+
+# After modifying packages/backend/src/services/playerGenerator.ts
+npm run test:backend -- src/services/playerGenerator/index.test.ts
+```
+
+## Notes
+
+- Tests should always pass before considering changes complete
+- If tests fail, analyze the failure and fix the issue
+- Some test files may be new/untracked (check git status for `??` entries)

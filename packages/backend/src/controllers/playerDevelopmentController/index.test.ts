@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PlayerDevelopmentController } from './';
 import { createMockContext } from '../../tests/helpers';
 import { playerDevelopmentService } from '@/services/playerDevelopment';
+import type { DevelopmentResult } from '@/services/playerDevelopment/types';
 
 // Mock the services
 vi.mock('@/services/playerDevelopment', () => ({
@@ -62,9 +63,9 @@ describe('PlayerDevelopmentController', () => {
 
     it('should handle errors and pass to next middleware', async () => {
       const mockError = new Error('Development processing failed');
-      vi.mocked(
-        playerDevelopmentService.processAllPlayersSeasonDevelopment
-      ).mockRejectedValue(mockError);
+      vi.mocked(playerDevelopmentService.processAllPlayersSeasonDevelopment).mockRejectedValue(
+        mockError
+      );
 
       const mockNext = vi.fn();
       const { req, res } = createMockContext({
@@ -78,9 +79,9 @@ describe('PlayerDevelopmentController', () => {
 
     it('should handle database errors', async () => {
       const mockError = new Error('Database not initialized');
-      vi.mocked(
-        playerDevelopmentService.processAllPlayersSeasonDevelopment
-      ).mockRejectedValue(mockError);
+      vi.mocked(playerDevelopmentService.processAllPlayersSeasonDevelopment).mockRejectedValue(
+        mockError
+      );
 
       const mockNext = vi.fn();
       const { req, res } = createMockContext({
@@ -180,7 +181,7 @@ describe('PlayerDevelopmentController', () => {
     });
 
     it('should handle empty seasons query parameter', async () => {
-      const mockHistory: any[] = [];
+      const mockHistory = [] as DevelopmentResult[];
       vi.mocked(playerDevelopmentService.getPlayerDevelopmentHistory).mockResolvedValue(
         mockHistory
       );
@@ -231,9 +232,7 @@ describe('PlayerDevelopmentController', () => {
 
     it('should handle errors and pass to next middleware', async () => {
       const mockError = new Error('Player not found');
-      vi.mocked(playerDevelopmentService.getPlayerDevelopmentHistory).mockRejectedValue(
-        mockError
-      );
+      vi.mocked(playerDevelopmentService.getPlayerDevelopmentHistory).mockRejectedValue(mockError);
 
       const mockNext = vi.fn();
       const { req, res } = createMockContext({
@@ -247,7 +246,7 @@ describe('PlayerDevelopmentController', () => {
     });
 
     it('should return empty array when no history found', async () => {
-      const mockHistory: any[] = [];
+      const mockHistory = [] as DevelopmentResult[];
       vi.mocked(playerDevelopmentService.getPlayerDevelopmentHistory).mockResolvedValue(
         mockHistory
       );

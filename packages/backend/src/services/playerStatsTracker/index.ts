@@ -210,6 +210,7 @@ export class PlayerStatsTrackerService {
 
       // Custom sorting for field goals with proper tiebreaker
       if (statColumn === 'field_goals_made') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const sorted = results.sort((a: any, b: any) => {
           // Primary sort: field goals made (descending)
           if (b.fieldGoalsMade !== a.fieldGoalsMade) {
