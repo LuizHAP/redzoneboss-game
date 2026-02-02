@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 01-test-safety-net-foundation
-**Status:** In Progress - Plan 03/05 Complete
+**Status:** In Progress - Plan 02/05 Complete
 
 ---
 
@@ -64,6 +64,9 @@
 ### Git History
 
 ```
+fce3da2 feat(01-02): enable strict TypeScript flags
+34d2712 feat(01-02): configure madge for dependency graphs
+13a9b1f feat(01-02): configure dependency-cruiser
 df82f05 feat(01-03): Create build verification script
 dacc8ea verify(01-03): TypeScript compilation passes across all workspaces
 aba391e docs(01): create phase 1 plans (Test Safety Net & Foundation)
@@ -82,13 +85,13 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 1 execution in progress (3 of 5 plans complete)
+**Status:** Phase 1 execution in progress (2 of 5 plans complete)
 
 **Phase 1 Progress:**
 
-- [x] 01-01-PLAN.md — Scoring logic test suite (TDD approach)
-- [x] 01-02-PLAN.md — Refactoring tools installation
-- [x] 01-03-PLAN.md — Build system integrity verification ✅
+- [x] 01-02-PLAN.md — Refactoring tools installation ✅
+- [ ] 01-01-PLAN.md — Scoring logic test suite (TDD approach)
+- [ ] 01-03-PLAN.md — Build system integrity verification
 - [ ] 01-04-PLAN.md — ADR creation
 - [ ] 01-05-PLAN.md — ESLint 9 flat config with architectural boundaries
 
@@ -364,15 +367,46 @@ packages/
 
 ---
 
+## Decisions Made
+
+**Accumulated decisions from completed phases/plans:**
+
+### Phase 1 - Plan 02: Install Refactoring Tools
+
+1. **Architectural boundary validation with dependency-cruiser**
+   - Configured rules: no circular dependencies, no backend-to-frontend dependencies
+   - Skipped complex rules (barrel exports, frontend-to-backend API restrictions) for simplicity
+   - Validates 404 modules, 882 dependencies with no violations
+
+2. **Dependency graph visualization with madge**
+   - Installed Graphviz via Homebrew for PNG generation
+   - Automated script: `scripts/check-deps.sh` with fallback to text output
+   - Generated graphs: backend (137 files, 1.0M PNG), frontend (123 files, 863K PNG)
+
+3. **Strict TypeScript flags enabled early**
+   - Added `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
+   - Documented 795 existing type errors in `.planning/known-type-issues.md`
+   - Will fix systematically in Phase 5 (Type Safety)
+
+4. **Tooling choices**
+   - ts-morph for AST-based refactoring (large file splitting)
+   - jscodeshift for code transformations (codemods)
+   - dependency-cruiser for architectural validation
+   - madge for dependency visualization
+   - Deferred react-codemod to Phase 4
+
+---
+
 ## Metrics
 
 ### Code Health (Baseline)
 
 - **Files exceeding limits:** 10 out of ~50 major files (20%)
 - **Test coverage:** Unknown (needs measurement, Phase 1 target: 60%)
-- **Type safety:** 10+ `any` type violations
+- **Type safety:** 795 TypeScript errors (documented in .planning/known-type-issues.md, Phase 5)
 - **Console logging:** 431 instances in production code
 - **Recent bugs:** 3+ scoring-related fixes in recent commits
+- **Dependencies:** 404 modules, 882 dependencies, 0 circular dependencies
 
 ### Target Metrics (Post-Refactoring)
 
@@ -413,7 +447,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 1 execution in progress - 3 of 5 plans complete
+**Current status:** Phase 1 execution in progress - Plan 02/05 complete (Refactoring Tools)
+
+**Last session:** 2026-02-02T16:51:45Z
+**Stopped at:** Completed Phase 1 Plan 02 (Install Refactoring Tools)
+**Resume file:** .planning/phases/01-test-safety-net-foundation/01-02-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -423,5 +461,5 @@ packages/
 
 _Project state initialized: 2026-02-02_
 _Initialization complete: 6 documents created, 5 commits_
-_Phase 1 execution ongoing: 3 additional commits (01-03)_
-_Total progress: 7 documents, 10 commits_
+_Phase 1 execution ongoing: 3 additional commits (01-02)_
+_Total progress: 7 documents, 13 commits_
