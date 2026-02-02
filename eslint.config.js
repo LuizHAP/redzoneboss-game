@@ -58,6 +58,14 @@ export default [
         'newlines-between': 'always',
         alphabetize: { order: 'asc', caseInsensitive: true },
       }],
+
+      // Architectural boundaries - STYLE_GUIDE.md compliance
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['/*/index'],
+          message: 'Barrel imports (index.ts re-exports) are forbidden by STYLE_GUIDE.md. Import directly from the component folder: use "@/components/Button/index" instead of "@/components".',
+        }],
+      }],
     },
   },
 
