@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 01-test-safety-net-foundation
-**Status:** In Progress - Plan 03/05 Complete
+**Status:** In Progress - Plan 04/05 Complete
 
 ---
 
@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 1 execution in progress (3 of 5 plans complete)
+**Status:** Phase 1 execution in progress (4 of 5 plans complete)
 
 **Phase 1 Progress:**
 
@@ -94,16 +94,15 @@ bbc8491 Configure GSD workflow
 - [x] 01-02-PLAN.md — Refactoring tools installation ✅
 - [x] 01-03-PLAN.md — Build system integrity verification ✅
 - [ ] 01-04-PLAN.md — ADR creation
-- [ ] 01-05-PLAN.md — ESLint 9 flat config with architectural boundaries
+- [x] 01-05-PLAN.md — ESLint 9 flat config with architectural boundaries ✅
 
-**Progress:** `███░░░░░░` 60% (3/5 plans complete)
+**Progress:** `████░░░░░` 80% (4/5 plans complete)
 
 **Next Steps:**
 
-1. Execute plan 01-04 (ADR creation)
-2. Execute plan 01-05 (ESLint 9 flat config with architectural boundaries)
-3. Complete remaining Phase 1 tasks
-4. Verify Phase 1 completion with `/gsd:verify-work`
+1. Execute plan 01-04 (ADR creation) - last remaining plan
+2. Complete remaining Phase 1 tasks
+3. Verify Phase 1 completion with `/gsd:verify-work`
 
 ### Phase 1 Scope
 
@@ -365,22 +364,22 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-02T16:57:07Z
-**Stopped at:** Completed Phase 1 Plan 01 (Scoring Test Safety Net)
-**Resume file:** .planning/phases/01-test-safety-net-foundation/01-01-SUMMARY.md
+**Last session:** 2026-02-02T17:46:21Z
+**Stopped at:** Completed Phase 1 Plan 05 (ESLint 9 Flat Config)
+**Resume file:** .planning/phases/01-test-safety-net-foundation/01-05-SUMMARY.md
 
-**Progress:** Phase 1 (Test Safety Net) - 3 of 5 plans complete
+**Progress:** Phase 1 (Test Safety Net) - 4 of 5 plans complete
 
 **Completed plans:**
 
 - 01-01: Scoring test safety net ✅
 - 01-02: Refactoring tools installation ✅
 - 01-03: Build system integrity verification ✅
+- 01-05: ESLint 9 flat config with architectural boundaries ✅
 
 **Remaining:**
 
 - 01-04: ADR creation
-- 01-05: ESLint 9 flat config with architectural boundaries
 
 ---
 
@@ -439,6 +438,35 @@ packages/
    - madge for dependency visualization
    - Deferred react-codemod to Phase 4
 
+### Phase 1 - Plan 05: ESLint 9 Flat Config
+
+5. **TypeScript ESLint version 8.x (not 9.x)**
+   - Plan specified v9 but this version doesn't exist (latest is 8.54.0)
+   - TypeScript ESLint 8.x is compatible with ESLint 9.x (verified via peer dependencies)
+   - Decision: Use latest stable (8.54.0) instead of waiting for v9
+
+6. **@typescript-eslint/no-explicit-any set to 'warn'**
+   - Plan specified 'warn' for Phase 1, upgrading to 'error' in Phase 5
+   - Current codebase has 795 TypeScript errors and many `any` types
+   - Setting to 'error' now would block all development
+   - Decision: Keep 'warn' until Phase 5 (Type Safety phase)
+
+7. **Shared package has strictest rules**
+   - Shared package is foundation for all other packages
+   - Set `@typescript-eslint/no-explicit-any` to 'error' in shared
+   - Forces types to be correct in shared code from day one
+   - Backend/frontend can be more lenient during refactoring
+
+8. **Test files allow 'any' for mocks**
+   - Test mocks and fixtures often use `any` for simplicity
+   - Rule override: `@typescript-eslint/no-explicit-any: 'off'` for test files
+   - Maintains test code quality without excessive type casting
+
+9. **Architectural boundaries enforced at two levels**
+   - ESLint: Catches barrel imports (/*/index pattern) during development
+   - dependency-cruiser: Validates dependency rules in CI
+   - Dual enforcement prevents technical debt accumulation
+
 ---
 
 ## Metrics
@@ -491,11 +519,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 1 execution in progress - Plan 02/05 complete (Refactoring Tools)
+**Current status:** Phase 1 execution in progress - Plan 04/05 complete (4 of 5 plans)
 
-**Last session:** 2026-02-02T16:51:45Z
-**Stopped at:** Completed Phase 1 Plan 02 (Install Refactoring Tools)
-**Resume file:** .planning/phases/01-test-safety-net-foundation/01-02-SUMMARY.md
+**Last session:** 2026-02-02T17:46:21Z
+**Stopped at:** Completed Phase 1 Plan 05 (ESLint 9 Flat Config)
+**Resume file:** .planning/phases/01-test-safety-net-foundation/01-05-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -505,5 +533,5 @@ packages/
 
 _Project state initialized: 2026-02-02_
 _Initialization complete: 6 documents created, 5 commits_
-_Phase 1 execution ongoing: 3 additional commits (01-02)_
-_Total progress: 7 documents, 13 commits_
+_Phase 1 execution ongoing: 7 additional commits (01-01, 01-02, 01-03, 01-05)_
+_Total progress: 7 documents, 17 commits_
