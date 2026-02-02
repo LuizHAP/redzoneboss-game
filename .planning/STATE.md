@@ -1,0 +1,347 @@
+# Project State
+
+**Project:** Endzone Simulator Refactor
+**Initialized:** 2026-02-02
+**Current Phase:** Pre-Execution (Planning Complete)
+**Status:** Ready to begin Phase 1
+
+---
+
+## Project Overview
+
+**Vision:** Transform Endzone Simulator from a monolithic, fragile codebase into a maintainable, testable architecture following SOLID principles, then add OVR progression and Trading features.
+
+**Core Value:** Code that is easy to understand, modify, and expand without breaking existing functionality.
+
+**User:**
+
+- Language: Portuguese (communicates in English, prefers Portuguese for natural language)
+- Platform: z.ai
+- Approach: "Steady progress over speed" — "constante"
+- Constraints:
+  - Cannot break gameplay during refactoring
+  - Tech stack locked (React, Express, Electron, SQLite)
+  - Refactor FIRST, then add OVR/Trading features
+
+---
+
+## Current State
+
+### Completed Work
+
+1. **Codebase Mapping** (.planning/codebase/)
+   - CONCERNS.md: Technical debt analysis (10 files 4-17x over limits)
+   - STRUCTURE.md: Directory layout and naming conventions
+   - TESTING.md: Test framework and patterns
+   - TECH.md, ARCHITECTURE.md, CONVENTIONS.md: Architecture analysis
+
+2. **Research** (.planning/research/)
+   - STACK.md: Refactoring tool recommendations (ts-morph, jscodeshift, dependency-cruiser, madge)
+   - FEATURES.md: Table stakes, differentiators, anti-features
+   - ARCHITECTURE.md: Strangler Fig, Branch by Abstraction, Repository + Service Layer, Context Splitting
+   - PITFALLS.md: 12 pitfalls with prevention strategies
+   - SUMMARY.md: Executive summary and recommended phase structure
+
+3. **Requirements** (.planning/REQUIREMENTS.md)
+   - 12 requirements defined (P1: 5, P2: 5, P3: 2)
+   - REQ-001 through REQ-012 with acceptance criteria
+   - Dependencies documented
+   - Mapped to phases
+
+4. **Roadmap** (.planning/ROADMAP.md)
+   - 7 phases defined (5 refactoring + 2 future features)
+   - Phase 1-5: Refactoring foundation (6-9 weeks estimated)
+   - Phase 6-7: OVR Progression and Trading (post-refactoring)
+   - Bottom-up strategy (backend → frontend → cleanup)
+
+5. **Project Configuration** (.planning/config.json)
+   - Mode: Interactive
+   - Depth: Standard
+   - Parallelization: Enabled
+   - Model Profile: Balanced (Sonnet)
+   - Workflow: Research ✓, Plan Check ✓, Verifier ✓
+
+### Git History
+
+```
+8bc0f36 Create roadmap for Endzone Simulator refactoring
+f629bc8 Define requirements for Endzone Simulator refactoring
+876368e Synthesize research findings (SUMMARY.md)
+bbc8491 Configure GSD workflow
+2314910 Initialize PROJECT.md
+366a2d2 Create CONCERNS.md (technical debt analysis)
+```
+
+---
+
+## Current Context
+
+### Active Phase
+
+**Status:** Planning complete, ready to begin Phase 1
+
+**Next Steps:**
+
+1. Run `/gsd:plan-phase` for Phase 1 (Test Safety Net & Foundation)
+2. Execute Phase 1 tasks incrementally
+3. Verify Phase 1 completion with `/gsd:verify-work`
+
+### Phase 1 Scope
+
+**Requirements:** REQ-001, REQ-002, REQ-004, REQ-005, REQ-006
+
+**Deliverables:**
+
+- Comprehensive test suite for scoring logic
+- Refactoring tools installed (ts-morph, jscodeshift, dependency-cruiser, madge)
+- Architectural boundaries configured (ESLint rules)
+- Build system integrity verified (shared package hot-reload)
+- ADR documenting refactoring approach
+
+**Duration:** 1-2 weeks
+
+**Success Criteria:**
+
+- All tests pass on every commit (CI integration)
+- 60% coverage for simulation engine
+- No circular dependencies detected
+- `npm run typecheck` passes across all workspaces
+- Shared package hot-reload works without manual backend restart
+
+### Known Issues
+
+**From CONCERNS.md:**
+
+- **Critical:** 10 files 4-17x over line limits (worst: gamePlay.tsx 3,074 lines)
+- **High:** Recurring scoring bugs (3+ recent fix attempts in git history)
+- **Medium:** 431 console.log instances, 10+ `any` types, generic error handling
+- **Low:** Large test files, missing error boundaries
+
+**From Git History:**
+
+- Recent commits show scoring fragility: "Fix scoring low" (aed59e5, f518dff, f983ff4)
+- "Modify ovr simulation" (d5dfcad) indicates OVR work started but incomplete
+
+---
+
+## Architecture
+
+### Tech Stack
+
+**Frontend:** React 18.3.1, Vite 6.0.5, TanStack Router, Tailwind CSS, Radix UI
+**Backend:** Express.js, Drizzle ORM, SQLite (better-sqlite3)
+**Desktop:** Electron 28.1.0
+**Shared:** Zod schemas, TypeScript 5.3.3
+**Testing:** Vitest, React Testing Library
+
+**Key Constraint:** Keep existing stack. Add refactoring tools, don't replace frameworks.
+
+### Monorepo Structure
+
+```
+packages/
+├── frontend/       (@endzone/frontend) — React UI + Electron
+├── backend/        (@endzone/backend) — REST API + simulation
+└── shared/         (@endzone/shared) — Types, schemas, constants
+```
+
+### Critical Files
+
+**Frontend:**
+
+- `src/lib/gamePlay.tsx` (3,074 lines) — Monolithic context, split in Phase 4
+- `src/components/live-game-ui/LiveGameBroadcast.tsx` (809 lines) — Split in Phase 4
+
+**Backend:**
+
+- `src/controllers/scheduleController/index.ts` (2,617 lines) — Extract services in Phase 2
+- `src/services/backgroundGameSimulation.ts` (2,603 lines) — Split in Phase 2
+- `src/simulation/playGenerator/index.ts` (1,652 lines) — Split by position in Phase 3
+- `src/simulation/matchEngine/index.ts` (1,457 lines) — Decouple in Phase 3
+- `src/simulation/GameState.ts` (1,167 lines) — Separate types/logic in Phase 3
+
+---
+
+## Development Environment
+
+**Critical Requirement:** CLAUDE.md states "NEVER attempt to start the frontend or backend servers. They are always running during development."
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:3001
+- User manages servers manually; tooling must not interfere
+
+**Hot Reload:**
+
+- `npm run dev` at root now automatically watches `@endzone/shared` and rebuilds on changes
+- If running services separately, must manually rebuild: `npm run build:shared`
+
+**Testing:**
+
+- `npm run test` — Run all workspace tests
+- `npm run test:backend` — Backend tests only
+- `npm run test:frontend` — Frontend tests only
+- `npm run test --workspace=@endzone/backend -- path/to/test.ts` — Run specific test file
+
+**Database:**
+
+- `npm run db:migrate` — Apply migrations
+- `npm run db:generate` — Generate migration from schema changes
+- `npm run db:seed` — Seed database with initial data
+
+---
+
+## Preferences & Constraints
+
+### User Preferences
+
+- **Communication:** Portuguese (can communicate in English)
+- **Pace:** Steady, constant progress — "pode demorar o tempo que quiser, mas que seja constante"
+- **Approach:** Refactor first, then add features (OVR progression, Trading)
+- **Tech Stack:** Locked — Cannot change frameworks
+- **Gameplay:** Must remain playable during refactoring
+
+### Project Constraints
+
+**From PROJECT.md:**
+
+- Scope: Refactor critical files, establish SOLID patterns, then implement OVR/Trading
+- Out of scope: Adding features before refactoring, changing tech stack, rushing, rewriting from scratch
+- Tech stack: Must use existing stack (React, Express, Electron, SQLite)
+- Gameplay stability: Game must remain playable throughout
+- Time: Steady progress, no rush — Quality over speed
+- Backward compatibility: Don't break existing saves or data
+
+### Workflow Configuration
+
+**From .planning/config.json:**
+
+- Mode: Interactive (user confirms decisions)
+- Depth: Standard (comprehensive planning)
+- Parallelization: Enabled (agents run in parallel)
+- Commit docs: Enabled (track progress in git)
+- Model profile: Balanced (Sonnet)
+- Workflow:
+  - Research: ✓ Complete
+  - Plan check: ✓ Enabled
+  - Verifier: ✓ Enabled
+
+---
+
+## Next Actions
+
+### Immediate
+
+1. **Plan Phase 1** — Run `/gsd:plan-phase` to create detailed PLAN.md for Phase 1
+2. **Begin Phase 1 Execution** — Run `/gsd:execute-phase` to execute Phase 1 plan
+3. **Track Progress** — Update STATE.md after each phase completion
+
+### Phase 1 Planning
+
+**Research needed:** No (well-documented testing patterns, skip `/gsd:research-phase`)
+
+**Planning approach:**
+
+- Break down Phase 1 into tasks (test setup, tool installation, boundary configuration, build verification, ADR)
+- Define acceptance criteria for each task
+- Identify dependencies between tasks
+- Create task checklist for execution
+
+### Future Phase Research
+
+**Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
+
+**Phase 3 (Simulation Engine):** Scoring logic complex with recurring bugs — needs `/gsd:research-phase`
+
+**Phase 4 (Context Splitting):** Well-established patterns — skip research
+
+**Phase 5 (Type Safety):** Standard practices — skip research
+
+---
+
+## Risk Management
+
+### High-Risk Areas
+
+1. **Scoring Logic Refactoring (Phase 3)**
+   - Risk: Introducing scoring bugs
+   - Mitigation: Comprehensive tests BEFORE touching code
+   - Fallback: Git bisect to identify breaking commit, revert immediately
+
+2. **Context Splitting (Phase 4)**
+   - Risk: Performance regression from cascading re-renders
+   - Mitigation: React DevTools Profiler baseline BEFORE splitting
+   - Fallback: Revert to monolithic context if regression detected
+
+3. **Service Layer Extraction (Phase 2)**
+   - Risk: Breaking frontend API contracts
+   - Mitigation: Integration tests verify compatibility
+   - Fallback: Keep old controller code until all tests pass
+
+### Risk Response
+
+- **Prevention:** Tests, architectural boundaries, gradual migration
+- **Detection:** CI on every commit, coverage thresholds, integration tests
+- **Recovery:** Atomic commits (easy revert), git bisect, feature flags
+
+---
+
+## Metrics
+
+### Code Health (Baseline)
+
+- **Files exceeding limits:** 10 out of ~50 major files (20%)
+- **Test coverage:** Unknown (needs measurement, Phase 1 target: 60%)
+- **Type safety:** 10+ `any` type violations
+- **Console logging:** 431 instances in production code
+- **Recent bugs:** 3+ scoring-related fixes in recent commits
+
+### Target Metrics (Post-Refactoring)
+
+- **Files exceeding limits:** 0 (all files within STYLE_GUIDE.md limits)
+- **Test coverage:** 80%+ (simulation engine 100% for scoring logic)
+- **Type safety:** 0 `any` types
+- **Console logging:** 0 `console.log` (structured logging only)
+- **Scoring bugs:** 0 recurring bugs (comprehensive tests prevent re-introduction)
+
+---
+
+## Validation
+
+**Project Initialization Checklist:**
+
+- [x] Codebase mapped (CONCERNS.md, STRUCTURE.md, TESTING.md, TECH.md, ARCHITECTURE.md, CONVENTIONS.md)
+- [x] Research complete (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md, SUMMARY.md)
+- [x] Requirements defined (REQUIREMENTS.md with 12 requirements)
+- [x] Roadmap created (ROADMAP.md with 7 phases)
+- [x] Configuration set (config.json with workflow preferences)
+- [x] Git initialized and tracked (5 commits in planning)
+- [x] STATE.md created (project memory for context handoff)
+
+**Ready for Execution:** Yes
+
+---
+
+## Context Handoff
+
+**For next session or agent handoff:**
+
+1. Read `.planning/STATE.md` (this file) for current context
+2. Read `.planning/ROADMAP.md` for phase breakdown
+3. Read `.planning/REQUIREMENTS.md` for detailed requirements
+4. Run `/gsd:progress` to check current progress and next action
+5. Run `/gsd:plan-phase` for current phase to create detailed plan
+6. Run `/gsd:execute-phase` to execute phase plan
+
+**Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
+
+**Current status:** Planning complete, ready to begin Phase 1 (Test Safety Net & Foundation)
+
+**User language:** Portuguese (communicates in English)
+
+**User constraints:** Cannot break gameplay, tech stack locked, steady pace
+
+---
+
+_Project state initialized: 2026-02-02_
+_Initialization complete: 6 documents created, 5 commits_
+_Ready for Phase 1 planning and execution_
