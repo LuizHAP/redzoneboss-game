@@ -42,7 +42,7 @@ vi.mock('@/middleware/errorHandler', () => ({
 
 // Import after mocking
 import { getDatabase, initDatabase } from '../../db/connection';
-import { OnboardingController } from './';
+import { getOnboardingStatus, updateOnboardingProgress, completeOnboarding } from './';
 
 describe('OnboardingController', () => {
   let mockDb: {
@@ -73,7 +73,7 @@ describe('OnboardingController', () => {
 
   describe('getOnboardingStatus', () => {
     it('should return onboarding status for existing user with settings', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
@@ -87,11 +87,9 @@ describe('OnboardingController', () => {
       ];
 
       // First query for user, second for settings
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockSettings);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
+      await getOnboardingStatus(req, res);
 
       expect(initDatabase).toHaveBeenCalled();
       expect(getDatabase).toHaveBeenCalled();
@@ -117,18 +115,16 @@ describe('OnboardingController', () => {
     });
 
     it('should return default status when user exists but settings do not', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       const mockUser = [{ id: 'user-1' }];
 
       // First query for user returns data, second for settings returns empty
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce([]);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce([]);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
+      await getOnboardingStatus(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -150,7 +146,7 @@ describe('OnboardingController', () => {
     });
 
     it('should handle invalid JSON in tutorialProgress gracefully', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
@@ -163,11 +159,9 @@ describe('OnboardingController', () => {
         },
       ];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockSettings);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
+      await getOnboardingStatus(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -181,7 +175,7 @@ describe('OnboardingController', () => {
     });
 
     it('should return null for tutorialProgress when it is null', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
@@ -194,11 +188,9 @@ describe('OnboardingController', () => {
         },
       ];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockSettings);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
+      await getOnboardingStatus(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -211,50 +203,41 @@ describe('OnboardingController', () => {
       expect(response.data.tutorialProgress).toBe(null);
     });
 
-    it('should call next with NotFoundError when user does not exist', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw NotFoundError when user does not exist', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'non-existent' },
       });
 
       mockDb.limit.mockResolvedValue([]);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('not found');
+      await expect(getOnboardingStatus(req, res)).rejects.toThrow('not found');
     });
 
-    it('should call next with error when database is not initialized', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when database is not initialized', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database not initialized');
+      await expect(getOnboardingStatus(req, res)).rejects.toThrow('Database not initialized');
     });
 
     it('should handle database errors gracefully', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       const dbError = new Error('Database connection failed');
       mockDb.limit.mockRejectedValue(dbError);
 
-      await OnboardingController.getOnboardingStatus(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database connection failed');
+      await expect(getOnboardingStatus(req, res)).rejects.toThrow('Database connection failed');
     });
   });
 
   describe('updateOnboardingProgress', () => {
     it('should update tutorial progress with object', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           tutorialProgress: { step1: true, step2: true },
@@ -277,7 +260,7 @@ describe('OnboardingController', () => {
         .mockResolvedValueOnce(mockExistingSettings)
         .mockResolvedValueOnce(mockUpdatedSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
+      await updateOnboardingProgress(req, res);
 
       expect(mockDb.update).toHaveBeenCalled();
       expect(mockDb.set).toHaveBeenCalled();
@@ -302,7 +285,7 @@ describe('OnboardingController', () => {
     });
 
     it('should update tutorial progress with JSON string', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           tutorialProgress: JSON.stringify({ step1: true }),
@@ -324,7 +307,7 @@ describe('OnboardingController', () => {
         .mockResolvedValueOnce(mockExistingSettings)
         .mockResolvedValueOnce(mockUpdatedSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
+      await updateOnboardingProgress(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -340,7 +323,7 @@ describe('OnboardingController', () => {
     });
 
     it('should update only lastTutorialStep when only that field is provided', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           lastTutorialStep: 'step3',
@@ -362,7 +345,7 @@ describe('OnboardingController', () => {
         .mockResolvedValueOnce(mockExistingSettings)
         .mockResolvedValueOnce(mockUpdatedSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
+      await updateOnboardingProgress(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -377,20 +360,17 @@ describe('OnboardingController', () => {
       expect(response.data.lastTutorialStep).toBe('step3');
     });
 
-    it('should call next with BadRequestError when no fields provided', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw BadRequestError when no fields provided', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {},
       });
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('At least one field');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('At least one field');
     });
 
-    it('should call next with BadRequestError when tutorialProgress is invalid JSON string', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw BadRequestError when tutorialProgress is invalid JSON string', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           tutorialProgress: 'invalid-json{',
@@ -400,18 +380,13 @@ describe('OnboardingController', () => {
       const mockUser = [{ id: 'user-1' }];
       const mockExistingSettings = [{ id: 'settings-1' }];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockExistingSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockExistingSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('valid JSON');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('valid JSON');
     });
 
-    it('should call next with BadRequestError when tutorialProgress is not object or string', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw BadRequestError when tutorialProgress is not object or string', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           tutorialProgress: 123,
@@ -421,18 +396,13 @@ describe('OnboardingController', () => {
       const mockUser = [{ id: 'user-1' }];
       const mockExistingSettings = [{ id: 'settings-1' }];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockExistingSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockExistingSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('object or JSON string');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('object or JSON string');
     });
 
-    it('should call next with BadRequestError when lastTutorialStep is not a string', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw BadRequestError when lastTutorialStep is not a string', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           lastTutorialStep: 123,
@@ -442,18 +412,13 @@ describe('OnboardingController', () => {
       const mockUser = [{ id: 'user-1' }];
       const mockExistingSettings = [{ id: 'settings-1' }];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce(mockExistingSettings);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce(mockExistingSettings);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('must be a string');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('must be a string');
     });
 
-    it('should call next with NotFoundError when user does not exist', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw NotFoundError when user does not exist', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'non-existent' },
         body: {
           lastTutorialStep: 'step1',
@@ -462,14 +427,11 @@ describe('OnboardingController', () => {
 
       mockDb.limit.mockResolvedValue([]);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('not found');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('not found');
     });
 
-    it('should call next with NotFoundError when user settings do not exist', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw NotFoundError when user settings do not exist', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           lastTutorialStep: 'step1',
@@ -478,18 +440,13 @@ describe('OnboardingController', () => {
 
       const mockUser = [{ id: 'user-1' }];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce([]);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce([]);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('Settings for user');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('Settings for user');
     });
 
-    it('should call next with error when database is not initialized', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when database is not initialized', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           lastTutorialStep: 'step1',
@@ -498,14 +455,11 @@ describe('OnboardingController', () => {
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database not initialized');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('Database not initialized');
     });
 
     it('should handle database errors gracefully', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
         body: {
           lastTutorialStep: 'step1',
@@ -515,16 +469,13 @@ describe('OnboardingController', () => {
       const dbError = new Error('Database update failed');
       mockDb.limit.mockRejectedValue(dbError);
 
-      await OnboardingController.updateOnboardingProgress(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database update failed');
+      await expect(updateOnboardingProgress(req, res)).rejects.toThrow('Database update failed');
     });
   });
 
   describe('completeOnboarding', () => {
     it('should mark tutorial as complete successfully', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
@@ -543,7 +494,7 @@ describe('OnboardingController', () => {
         .mockResolvedValueOnce(mockExistingSettings)
         .mockResolvedValueOnce(mockUpdatedSettings);
 
-      await OnboardingController.completeOnboarding(req, res, next);
+      await completeOnboarding(req, res);
 
       expect(mockDb.update).toHaveBeenCalled();
       expect(mockDb.set).toHaveBeenCalled();
@@ -569,7 +520,7 @@ describe('OnboardingController', () => {
     });
 
     it('should handle null tutorialProgress when completing', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
@@ -588,7 +539,7 @@ describe('OnboardingController', () => {
         .mockResolvedValueOnce(mockExistingSettings)
         .mockResolvedValueOnce(mockUpdatedSettings);
 
-      await OnboardingController.completeOnboarding(req, res, next);
+      await completeOnboarding(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -601,61 +552,47 @@ describe('OnboardingController', () => {
       expect(response.data.tutorialProgress).toBe(null);
     });
 
-    it('should call next with NotFoundError when user does not exist', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw NotFoundError when user does not exist', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'non-existent' },
       });
 
       mockDb.limit.mockResolvedValue([]);
 
-      await OnboardingController.completeOnboarding(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('not found');
+      await expect(completeOnboarding(req, res)).rejects.toThrow('not found');
     });
 
-    it('should call next with NotFoundError when user settings do not exist', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw NotFoundError when user settings do not exist', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       const mockUser = [{ id: 'user-1' }];
 
-      mockDb.limit
-        .mockResolvedValueOnce(mockUser)
-        .mockResolvedValueOnce([]);
+      mockDb.limit.mockResolvedValueOnce(mockUser).mockResolvedValueOnce([]);
 
-      await OnboardingController.completeOnboarding(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('Settings for user');
+      await expect(completeOnboarding(req, res)).rejects.toThrow('Settings for user');
     });
 
-    it('should call next with error when database is not initialized', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when database is not initialized', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await OnboardingController.completeOnboarding(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database not initialized');
+      await expect(completeOnboarding(req, res)).rejects.toThrow('Database not initialized');
     });
 
     it('should handle database errors gracefully', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-1' },
       });
 
       const dbError = new Error('Database update failed');
       mockDb.limit.mockRejectedValue(dbError);
 
-      await OnboardingController.completeOnboarding(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database update failed');
+      await expect(completeOnboarding(req, res)).rejects.toThrow('Database update failed');
     });
   });
 });

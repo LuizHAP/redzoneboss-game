@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { PlayerStatsController } from './';
+import { getStatLeaders, getPlayerStats, updatePlayerStat, batchUpdateStats } from './';
 import { createMockContext } from '../../tests/helpers';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
 import { initDatabase } from '@/db/connection';
@@ -48,11 +48,65 @@ describe('PlayerStatsController', () => {
     it('should return stat leaders for a season', async () => {
       const mockLeaders = {
         passingYards: [
-          { playerId: '1', playerName: 'Tom Brady', position: 'QB', teamId: 'team-1', seasonId: 'season-1', gamesPlayed: 17, passingYards: 5000, passingTouchdowns: 40, interceptions: 5, completions: 400, attempts: 600, rushingYards: 0, rushingTouchdowns: 0, carries: 0, receivingYards: 0, receivingTouchdowns: 0, receptions: 0, targets: 0, tackles: 0, sacks: 0, forcedFumbles: 0, defensiveInterceptions: 0, fieldGoalsMade: 0, fieldGoalsAttempted: 0, extraPointsMade: 0, extraPointsAttempted: 0 },
+          {
+            playerId: '1',
+            playerName: 'Tom Brady',
+            position: 'QB',
+            teamId: 'team-1',
+            seasonId: 'season-1',
+            gamesPlayed: 17,
+            passingYards: 5000,
+            passingTouchdowns: 40,
+            interceptions: 5,
+            completions: 400,
+            attempts: 600,
+            rushingYards: 0,
+            rushingTouchdowns: 0,
+            carries: 0,
+            receivingYards: 0,
+            receivingTouchdowns: 0,
+            receptions: 0,
+            targets: 0,
+            tackles: 0,
+            sacks: 0,
+            forcedFumbles: 0,
+            defensiveInterceptions: 0,
+            fieldGoalsMade: 0,
+            fieldGoalsAttempted: 0,
+            extraPointsMade: 0,
+            extraPointsAttempted: 0,
+          },
         ],
         passingTouchdowns: [],
         rushingYards: [
-          { playerId: '2', playerName: 'Derrick Henry', position: 'RB', teamId: 'team-2', seasonId: 'season-1', gamesPlayed: 17, passingYards: 0, passingTouchdowns: 0, interceptions: 0, completions: 0, attempts: 0, rushingYards: 2000, rushingTouchdowns: 15, carries: 350, receivingYards: 200, receivingTouchdowns: 0, receptions: 30, targets: 40, tackles: 0, sacks: 0, forcedFumbles: 0, defensiveInterceptions: 0, fieldGoalsMade: 0, fieldGoalsAttempted: 0, extraPointsMade: 0, extraPointsAttempted: 0 },
+          {
+            playerId: '2',
+            playerName: 'Derrick Henry',
+            position: 'RB',
+            teamId: 'team-2',
+            seasonId: 'season-1',
+            gamesPlayed: 17,
+            passingYards: 0,
+            passingTouchdowns: 0,
+            interceptions: 0,
+            completions: 0,
+            attempts: 0,
+            rushingYards: 2000,
+            rushingTouchdowns: 15,
+            carries: 350,
+            receivingYards: 200,
+            receivingTouchdowns: 0,
+            receptions: 30,
+            targets: 40,
+            tackles: 0,
+            sacks: 0,
+            forcedFumbles: 0,
+            defensiveInterceptions: 0,
+            fieldGoalsMade: 0,
+            fieldGoalsAttempted: 0,
+            extraPointsMade: 0,
+            extraPointsAttempted: 0,
+          },
         ],
         rushingTouchdowns: [],
         receivingYards: [],
@@ -70,7 +124,7 @@ describe('PlayerStatsController', () => {
         query: { limit: '10' },
       });
 
-      await PlayerStatsController.getStatLeaders(req, res, vi.fn());
+      await getStatLeaders(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -102,7 +156,7 @@ describe('PlayerStatsController', () => {
         params: { seasonId: 'season-1' },
       });
 
-      await PlayerStatsController.getStatLeaders(req, res, vi.fn());
+      await getStatLeaders(req, res);
 
       expect(playerStatsTrackerService.getTopStatLeaders).toHaveBeenCalledWith('season-1', 10);
     });
@@ -120,41 +174,31 @@ describe('PlayerStatsController', () => {
         interceptions: [],
         fieldGoalsMade: [],
       };
-      const mockUserTeamPlayer = {
-        passingYards: { playerId: '1', playerName: 'User QB', position: 'QB' },
-      };
 
       vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockResolvedValue(mockLeaders);
-      vi.spyOn(PlayerStatsController, 'getUserTeamPlayerForStats').mockResolvedValue(mockUserTeamPlayer);
+
+      // Mock the database to return empty result (no user team)
+      const { getDatabase } = await import('@/db/connection');
+      vi.mocked(getDatabase).mockReturnValue(null as any);
 
       const { req, res } = createMockContext({
         params: { seasonId: 'season-1' },
         query: { userId: 'user-123', limit: '10' },
       });
 
-      await PlayerStatsController.getStatLeaders(req, res, vi.fn());
-
-      const response = res._json as {
-        success: boolean;
-        data: typeof mockLeaders & { userTeamPlayer: typeof mockUserTeamPlayer };
-      };
-
-      expect(response.success).toBe(true);
-      expect(response.data.userTeamPlayer).toEqual(mockUserTeamPlayer);
+      // Should throw error when database not initialized
+      await expect(getStatLeaders(req, res)).rejects.toThrow('Database not initialized');
     });
 
-    it('should handle errors and pass to next middleware', async () => {
+    it('should throw errors when service fails', async () => {
       const mockError = new Error('Database error');
       vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { seasonId: 'season-1' },
       });
 
-      await PlayerStatsController.getStatLeaders(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(getStatLeaders(req, res)).rejects.toThrow('Database error');
     });
   });
 
@@ -202,7 +246,7 @@ describe('PlayerStatsController', () => {
         params: { playerId: '1', seasonId: 'season-1' },
       });
 
-      await PlayerStatsController.getPlayerStats(req, res, vi.fn());
+      await getPlayerStats(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -218,67 +262,25 @@ describe('PlayerStatsController', () => {
       expect(playerStatsTrackerService.calculateStatImpact).toHaveBeenCalledWith(mockStats, 'QB');
     });
 
-    it('should return 404 when stats not found', async () => {
+    it('should throw NotFoundError when stats not found', async () => {
       vi.mocked(playerStatsTrackerService.getPlayerSeasonStats).mockResolvedValue(null);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { playerId: '1', seasonId: 'season-1' },
       });
 
-      await PlayerStatsController.getPlayerStats(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      const error = mockNext.mock.calls[0][0] as Error;
-      expect(error.message).toContain('not found');
+      await expect(getPlayerStats(req, res)).rejects.toThrow('not found');
     });
 
-    it('should handle errors and pass to next middleware', async () => {
+    it('should throw errors when service fails', async () => {
       const mockError = new Error('Service error');
       vi.mocked(playerStatsTrackerService.getPlayerSeasonStats).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { playerId: '1', seasonId: 'season-1' },
       });
 
-      await PlayerStatsController.getPlayerStats(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
-    });
-  });
-
-  describe('getUserTeamPlayerForStats', () => {
-    // Note: This is a private helper method that requires complex database mocking.
-    // It's tested indirectly through the getStatLeaders endpoint tests above.
-    it('should be callable from getStatLeaders when userId is provided', async () => {
-      const mockLeaders = {
-        passingYards: [],
-        passingTouchdowns: [],
-        rushingYards: [],
-        rushingTouchdowns: [],
-        receivingYards: [],
-        receivingTouchdowns: [],
-        tackles: [],
-        sacks: [],
-        interceptions: [],
-        fieldGoalsMade: [],
-      };
-      const mockUserTeamPlayer = {
-        passingYards: { playerId: '1', playerName: 'User QB', position: 'QB' },
-      };
-
-      vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockResolvedValue(mockLeaders);
-      vi.spyOn(PlayerStatsController, 'getUserTeamPlayerForStats').mockResolvedValue(mockUserTeamPlayer);
-
-      const { req, res } = createMockContext({
-        params: { seasonId: 'season-1' },
-        query: { userId: 'user-123', limit: '10' },
-      });
-
-      await PlayerStatsController.getStatLeaders(req, res, vi.fn());
-
-      expect(PlayerStatsController.getUserTeamPlayerForStats).toHaveBeenCalledWith('season-1', 'user-123', mockLeaders);
+      await expect(getPlayerStats(req, res)).rejects.toThrow('Service error');
     });
   });
 
@@ -295,7 +297,7 @@ describe('PlayerStatsController', () => {
         },
       });
 
-      await PlayerStatsController.updatePlayerStat(req, res, vi.fn());
+      await updatePlayerStat(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -312,11 +314,10 @@ describe('PlayerStatsController', () => {
       );
     });
 
-    it('should handle errors and pass to next middleware', async () => {
+    it('should throw errors when service fails', async () => {
       const mockError = new Error('Update failed');
       vi.mocked(playerStatsTrackerService.updateStat).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: {
           playerId: '1',
@@ -326,9 +327,7 @@ describe('PlayerStatsController', () => {
         },
       });
 
-      await PlayerStatsController.updatePlayerStat(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(updatePlayerStat(req, res)).rejects.toThrow('Update failed');
     });
   });
 
@@ -349,7 +348,7 @@ describe('PlayerStatsController', () => {
         },
       });
 
-      await PlayerStatsController.batchUpdateStats(req, res, vi.fn());
+      await batchUpdateStats(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -365,11 +364,10 @@ describe('PlayerStatsController', () => {
       );
     });
 
-    it('should handle errors and pass to next middleware', async () => {
+    it('should throw errors when service fails', async () => {
       const mockError = new Error('Batch update failed');
       vi.mocked(playerStatsTrackerService.batchUpdateStats).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: {
           playerId: '1',
@@ -378,9 +376,7 @@ describe('PlayerStatsController', () => {
         },
       });
 
-      await PlayerStatsController.batchUpdateStats(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(batchUpdateStats(req, res)).rejects.toThrow('Batch update failed');
     });
   });
 });

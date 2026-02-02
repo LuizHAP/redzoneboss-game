@@ -27,7 +27,7 @@ import {
   ensureUserSettings,
   isUsernameAvailable,
 } from '@/services/userSyncService';
-import { UserProfileController } from './index';
+import { getProfile, updateProfile, getSettings, updateSettings } from './index';
 
 describe('UserProfileController', () => {
   let mockDb: {
@@ -68,7 +68,7 @@ describe('UserProfileController', () => {
 
   describe('getProfile', () => {
     it('should return user profile', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
       });
 
@@ -77,7 +77,7 @@ describe('UserProfileController', () => {
       ]);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ theme: 'dark' }]);
 
-      await UserProfileController.getProfile(req, res, next);
+      await getProfile(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
@@ -86,7 +86,7 @@ describe('UserProfileController', () => {
 
   describe('updateProfile', () => {
     it('should update profile', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { displayName: 'New Name' },
       });
@@ -96,14 +96,14 @@ describe('UserProfileController', () => {
         { id: 'user-123', displayName: 'New Name' },
       ]);
 
-      await UserProfileController.updateProfile(req, res, next);
+      await updateProfile(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
     });
 
-    it('should validate username availability', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when username is taken', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { username: 'taken' },
       });
@@ -111,15 +111,13 @@ describe('UserProfileController', () => {
       (isUsernameAvailable as Mock).mockResolvedValue(false);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
 
-      await UserProfileController.updateProfile(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updateProfile(req, res)).rejects.toThrow('already taken');
     });
   });
 
   describe('getSettings', () => {
     it('should return settings', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
       });
 
@@ -128,7 +126,7 @@ describe('UserProfileController', () => {
         { theme: 'dark', difficultyLevel: 'pro' },
       ]);
 
-      await UserProfileController.getSettings(req, res, next);
+      await getSettings(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
@@ -137,7 +135,7 @@ describe('UserProfileController', () => {
 
   describe('updateSettings', () => {
     it('should update settings', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { theme: 'light' },
       });
@@ -146,49 +144,43 @@ describe('UserProfileController', () => {
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'settings-1' }]);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ theme: 'light' }]);
 
-      await UserProfileController.updateSettings(req, res, next);
+      await updateSettings(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
     });
 
-    it('should validate theme', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when theme is invalid', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { theme: 'invalid' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
 
-      await UserProfileController.updateSettings(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updateSettings(req, res)).rejects.toThrow('Invalid theme');
     });
 
-    it('should validate difficulty', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when difficulty is invalid', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { difficultyLevel: 'invalid' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
 
-      await UserProfileController.updateSettings(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updateSettings(req, res)).rejects.toThrow('Invalid difficulty');
     });
 
-    it('should validate gameSpeed', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when gameSpeed is invalid', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { gameSpeed: 'invalid' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
 
-      await UserProfileController.updateSettings(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updateSettings(req, res)).rejects.toThrow('Invalid game speed');
     });
   });
 });

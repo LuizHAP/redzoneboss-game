@@ -38,7 +38,19 @@ vi.mock('uuid', () => ({
 // Import after mocking
 import { getDatabase, initDatabase } from '@/db/connection';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
-import { ScheduleController } from './';
+import {
+  generateSchedule,
+  getWeekSchedule,
+  getTeamSchedule,
+  createSeason,
+  getCurrentSeason,
+  simulateWeekBackgroundGames,
+  startBackgroundSimulation,
+  stopBackgroundSimulation,
+  accelerateBackgroundSimulation,
+  pauseBackgroundSimulation,
+  resumeBackgroundSimulation,
+} from './';
 
 describe('ScheduleController', () => {
   let mockDb: {
@@ -91,32 +103,22 @@ describe('ScheduleController', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: {},
       });
 
-      await ScheduleController.generateSchedule(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      const error = mockNext.mock.calls[0][0] as Error;
-      expect(error.message).toContain('Season ID');
+      await expect(generateSchedule(req, res)).rejects.toThrow('Season ID');
     });
 
     it('should return error when database not initialized', async () => {
       vi.mocked(getDatabase).mockReturnValue(null);
       vi.mocked(initDatabase);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: { seasonId: 'season-1' },
       });
 
-      await ScheduleController.generateSchedule(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      const error = mockNext.mock.calls[0][0] as Error;
-      expect(error.message).toContain('Database not initialized');
+      await expect(generateSchedule(req, res)).rejects.toThrow('Database not initialized');
     });
   });
 
@@ -227,7 +229,7 @@ describe('ScheduleController', () => {
       });
 
       const mockNext = vi.fn();
-      await ScheduleController.getWeekSchedule(req, res, mockNext);
+      await getWeekSchedule(req, res);
 
       // Check if an error was thrown
       if (mockNext.mock.calls.length > 0) {
@@ -326,7 +328,7 @@ describe('ScheduleController', () => {
         query: { seasonId: 'season-1' },
       });
 
-      await ScheduleController.getTeamSchedule(req, res, vi.fn());
+      await getTeamSchedule(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -377,7 +379,7 @@ describe('ScheduleController', () => {
         body: { year: 2024, type: 'regular' },
       });
 
-      await ScheduleController.createSeason(req, res, vi.fn());
+      await createSeason(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -405,14 +407,11 @@ describe('ScheduleController', () => {
         values: vi.fn().mockRejectedValue(mockError),
       });
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         body: { year: 2024, type: 'regular' },
       });
 
-      await ScheduleController.createSeason(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(createSeason(req, res)).rejects.toThrow('Database error');
     });
   });
 
@@ -499,7 +498,7 @@ describe('ScheduleController', () => {
 
       const { req, res } = createMockContext();
 
-      await ScheduleController.getCurrentSeason(req, res, vi.fn());
+      await getCurrentSeason(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -548,10 +547,9 @@ describe('ScheduleController', () => {
         return mockDb;
       });
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext();
 
-      await ScheduleController.getCurrentSeason(req, res, mockNext);
+      await getCurrentSeason(req, res);
 
       // The controller returns success with null season, not an error
       expect(res._json).toBeDefined();
@@ -713,7 +711,7 @@ describe('ScheduleController', () => {
         body: { seasonId: 'season-1' },
       });
 
-      await ScheduleController.simulateWeekBackgroundGames(req, res, vi.fn());
+      await simulateWeekBackgroundGames(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -779,13 +777,12 @@ describe('ScheduleController', () => {
       const { simulateGameQuick } = await import('@/simulation/SimulationService');
       vi.mocked(simulateGameQuick).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
         body: { seasonId: 'season-1' },
       });
 
-      await ScheduleController.simulateWeekBackgroundGames(req, res, mockNext);
+      await simulateWeekBackgroundGames(req, res);
 
       // The controller continues even if one game fails, so we check the response
       expect(res._json).toBeDefined();
@@ -821,7 +818,7 @@ describe('ScheduleController', () => {
         },
       });
 
-      await ScheduleController.startBackgroundSimulation(req, res, vi.fn());
+      await startBackgroundSimulation(req, res);
 
       expect(res._json).toBeDefined();
       const response = res._json as {
@@ -854,7 +851,6 @@ describe('ScheduleController', () => {
       const mockError = new Error('Failed to start simulation');
       vi.mocked(backgroundGameSimulation.startWeekSimulation).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
         body: {
@@ -864,9 +860,9 @@ describe('ScheduleController', () => {
         },
       });
 
-      await ScheduleController.startBackgroundSimulation(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(startBackgroundSimulation(req, res)).rejects.toThrow(
+        'Failed to start simulation'
+      );
     });
   });
 
@@ -878,7 +874,7 @@ describe('ScheduleController', () => {
         params: { week: '1' },
       });
 
-      await ScheduleController.stopBackgroundSimulation(req, res, vi.fn());
+      await stopBackgroundSimulation(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -894,14 +890,11 @@ describe('ScheduleController', () => {
       const mockError = new Error('Failed to stop simulation');
       vi.mocked(backgroundGameSimulation.stopWeekSimulation).mockRejectedValue(mockError);
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
       });
 
-      await ScheduleController.stopBackgroundSimulation(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(stopBackgroundSimulation(req, res)).rejects.toThrow('Failed to stop simulation');
     });
   });
 
@@ -913,7 +906,7 @@ describe('ScheduleController', () => {
         params: { week: '1' },
       });
 
-      await ScheduleController.pauseBackgroundSimulation(req, res, vi.fn());
+      await pauseBackgroundSimulation(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -931,14 +924,13 @@ describe('ScheduleController', () => {
         throw mockError;
       });
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
       });
 
-      await ScheduleController.pauseBackgroundSimulation(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(pauseBackgroundSimulation(req, res)).rejects.toThrow(
+        'Failed to pause simulation'
+      );
     });
   });
 
@@ -951,7 +943,7 @@ describe('ScheduleController', () => {
         body: { simulationSpeed: 'normal' },
       });
 
-      await ScheduleController.resumeBackgroundSimulation(req, res, vi.fn());
+      await resumeBackgroundSimulation(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -969,14 +961,13 @@ describe('ScheduleController', () => {
         throw mockError;
       });
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
       });
 
-      await ScheduleController.resumeBackgroundSimulation(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(resumeBackgroundSimulation(req, res)).rejects.toThrow(
+        'Failed to resume simulation'
+      );
     });
   });
 
@@ -989,7 +980,7 @@ describe('ScheduleController', () => {
         body: { simulationSpeed: 'fast' },
       });
 
-      await ScheduleController.accelerateBackgroundSimulation(req, res, vi.fn());
+      await accelerateBackgroundSimulation(req, res);
 
       const response = res._json as {
         success: boolean;
@@ -1007,15 +998,14 @@ describe('ScheduleController', () => {
         throw mockError;
       });
 
-      const mockNext = vi.fn();
       const { req, res } = createMockContext({
         params: { week: '1' },
         body: { simulationSpeed: 'fast' },
       });
 
-      await ScheduleController.accelerateBackgroundSimulation(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(mockError);
+      await expect(accelerateBackgroundSimulation(req, res)).rejects.toThrow(
+        'Failed to accelerate simulation'
+      );
     });
   });
 });

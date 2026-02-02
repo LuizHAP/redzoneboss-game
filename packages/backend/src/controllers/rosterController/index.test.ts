@@ -17,7 +17,17 @@ vi.mock('@/db/schema', () => ({
 }));
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { RosterController } from './index';
+import {
+  getTeamRoster,
+  updatePlayerStatus,
+  getTeamLineup,
+  updateTeamLineup,
+  signPlayer,
+  releasePlayer,
+  tradePlayer,
+  getFreeAgents,
+  getSalaryCap,
+} from './index';
 
 describe('RosterController', () => {
   let mockDb: unknown;
@@ -42,19 +52,17 @@ describe('RosterController', () => {
 
   describe('getTeamRoster', () => {
     it('should throw NotFoundError when team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.getTeamRoster(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(getTeamRoster(req, res)).rejects.toThrow('not found');
     });
 
     it('should handle empty roster', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
       });
 
@@ -63,7 +71,7 @@ describe('RosterController', () => {
       ]);
       (mockDb as { orderBy: Mock }).orderBy.mockResolvedValueOnce([]);
 
-      await RosterController.getTeamRoster(req, res, next);
+      await getTeamRoster(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect((res._json as { data: { roster: { all: unknown[] } } }).data.roster.all).toHaveLength(
@@ -77,54 +85,48 @@ describe('RosterController', () => {
 
   describe('updatePlayerStatus', () => {
     it('should validate status parameter', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1', playerId: 'player-1' },
         body: { status: 'invalid_status' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'team-1' }]);
 
-      await RosterController.updatePlayerStatus(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updatePlayerStatus(req, res)).rejects.toThrow('Invalid status');
     });
 
     it('should throw error when team not found', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999', playerId: 'player-1' },
         body: { status: 'active' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.updatePlayerStatus(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updatePlayerStatus(req, res)).rejects.toThrow('not found');
     });
   });
 
   describe('getTeamLineup', () => {
     it('should throw NotFoundError when team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.getTeamLineup(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(getTeamLineup(req, res)).rejects.toThrow('not found');
     });
 
     it('should handle empty lineup', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'team-1', name: 'Team' }]);
       (mockDb as { orderBy: Mock }).orderBy.mockResolvedValueOnce([]);
 
-      await RosterController.getTeamLineup(req, res, next);
+      await getTeamLineup(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect(
@@ -138,113 +140,89 @@ describe('RosterController', () => {
 
   describe('updateTeamLineup', () => {
     it('should validate input parameters', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: {},
       });
 
-      await RosterController.updateTeamLineup(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('Must provide');
+      await expect(updateTeamLineup(req, res)).rejects.toThrow('Must provide');
     });
 
     it('should throw NotFoundError when team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
         body: { starterIds: ['player-1'] },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.updateTeamLineup(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(updateTeamLineup(req, res)).rejects.toThrow('not found');
     });
   });
 
   describe('signPlayer', () => {
     it('should validate required fields', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: { salary: 5000000 },
       });
 
-      await RosterController.signPlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('playerId is required');
+      await expect(signPlayer(req, res)).rejects.toThrow('playerId is required');
     });
 
     it('should validate salary amount', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: { playerId: 'player-1', salary: -1000, contractYears: 4 },
       });
 
-      await RosterController.signPlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('Valid salary is required');
+      await expect(signPlayer(req, res)).rejects.toThrow('Valid salary is required');
     });
 
     it('should validate contract years', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: { playerId: 'player-1', salary: 5000000, contractYears: 0 },
       });
 
-      await RosterController.signPlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain(
-        'Valid contractYears is required'
-      );
+      await expect(signPlayer(req, res)).rejects.toThrow('Valid contractYears is required');
     });
   });
 
   describe('releasePlayer', () => {
     it('should validate playerId', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: {},
       });
 
-      await RosterController.releasePlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('playerId is required');
+      await expect(releasePlayer(req, res)).rejects.toThrow('playerId is required');
     });
 
     it('should throw NotFoundError when team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
         body: { playerId: 'player-1' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.releasePlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(releasePlayer(req, res)).rejects.toThrow('not found');
     });
   });
 
   describe('tradePlayer', () => {
     it('should validate required fields', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: {},
       });
 
-      await RosterController.tradePlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('targetTeamId is required');
+      await expect(tradePlayer(req, res)).rejects.toThrow('targetTeamId is required');
     });
 
     it('should validate player ID arrays', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
         body: {
           targetTeamId: 'team-2',
@@ -253,14 +231,11 @@ describe('RosterController', () => {
         },
       });
 
-      await RosterController.tradePlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
-      expect((next as { error?: Error }).error?.message).toContain('non-empty array');
+      await expect(tradePlayer(req, res)).rejects.toThrow('non-empty array');
     });
 
     it('should throw NotFoundError when source team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
         body: {
           targetTeamId: 'team-2',
@@ -271,15 +246,13 @@ describe('RosterController', () => {
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.tradePlayer(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(tradePlayer(req, res)).rejects.toThrow('not found');
     });
   });
 
   describe('getFreeAgents', () => {
     it('should return free agents', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: {},
         query: {},
       });
@@ -289,7 +262,7 @@ describe('RosterController', () => {
         { id: 'player-2', firstName: 'Jane', lastName: 'Smith', position: 'RB', overallRating: 80 },
       ]);
 
-      await RosterController.getFreeAgents(req, res, next);
+      await getFreeAgents(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect((res._json as { data: { freeAgents: unknown[] } }).data.freeAgents).toHaveLength(2);
@@ -302,7 +275,7 @@ describe('RosterController', () => {
     });
 
     it('should filter by position', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: {},
         query: { position: 'QB' },
       });
@@ -312,7 +285,7 @@ describe('RosterController', () => {
         { id: 'player-2', firstName: 'Jane', lastName: 'Smith', position: 'RB', overallRating: 80 },
       ]);
 
-      await RosterController.getFreeAgents(req, res, next);
+      await getFreeAgents(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect((res._json as { data: { freeAgents: unknown[] } }).data.freeAgents).toHaveLength(1);
@@ -322,14 +295,14 @@ describe('RosterController', () => {
     });
 
     it('should handle empty free agent list', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: {},
         query: {},
       });
 
       (mockDb as { orderBy: Mock }).orderBy.mockResolvedValueOnce([]);
 
-      await RosterController.getFreeAgents(req, res, next);
+      await getFreeAgents(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect((res._json as { data: { freeAgents: unknown[] } }).data.freeAgents).toHaveLength(0);
@@ -339,19 +312,17 @@ describe('RosterController', () => {
 
   describe('getSalaryCap', () => {
     it('should throw NotFoundError when team does not exist', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-999' },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
 
-      await RosterController.getSalaryCap(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(getSalaryCap(req, res)).rejects.toThrow('not found');
     });
 
     it('should handle team with no players', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { teamId: 'team-1' },
       });
 
@@ -360,7 +331,7 @@ describe('RosterController', () => {
       ]);
       (mockDb as { orderBy: Mock }).orderBy.mockResolvedValueOnce([]);
 
-      await RosterController.getSalaryCap(req, res, next);
+      await getSalaryCap(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect(

@@ -1,5 +1,15 @@
 import { Router } from 'express';
-import { RosterController } from '@/controllers/rosterController';
+import {
+  getFreeAgents,
+  getTeamRoster,
+  getTeamLineup,
+  updateTeamLineup,
+  getSalaryCap,
+  updatePlayerStatus,
+  signPlayer,
+  releasePlayer,
+  tradePlayer,
+} from '@/controllers/rosterController';
 
 export const rostersRouter = Router();
 
@@ -9,21 +19,21 @@ export const rostersRouter = Router();
  * @access  Public
  * @query   position - Optional filter by position (e.g., QB, WR, RB)
  */
-rostersRouter.get('/free-agents', RosterController.getFreeAgents);
+rostersRouter.get('/free-agents', getFreeAgents);
 
 /**
  * @route   GET /api/rosters/:teamId
  * @desc    Get full team roster with salary cap information
  * @access  Public
  */
-rostersRouter.get('/:teamId', RosterController.getTeamRoster);
+rostersRouter.get('/:teamId', getTeamRoster);
 
 /**
  * @route   GET /api/rosters/:teamId/lineup
  * @desc    Get team lineup (starters and depth chart)
  * @access  Public
  */
-rostersRouter.get('/:teamId/lineup', RosterController.getTeamLineup);
+rostersRouter.get('/:teamId/lineup', getTeamLineup);
 
 /**
  * @route   PUT /api/rosters/:teamId/lineup
@@ -31,14 +41,14 @@ rostersRouter.get('/:teamId/lineup', RosterController.getTeamLineup);
  * @access  Public
  * @body    { starterIds?: string[], depthChart?: { [playerId]: number } }
  */
-rostersRouter.put('/:teamId/lineup', RosterController.updateTeamLineup);
+rostersRouter.put('/:teamId/lineup', updateTeamLineup);
 
 /**
  * @route   GET /api/rosters/:teamId/salary-cap
  * @desc    Get detailed salary cap information for a team
  * @access  Public
  */
-rostersRouter.get('/:teamId/salary-cap', RosterController.getSalaryCap);
+rostersRouter.get('/:teamId/salary-cap', getSalaryCap);
 
 /**
  * @route   PUT /api/rosters/:teamId/players/:playerId/status
@@ -46,7 +56,7 @@ rostersRouter.get('/:teamId/salary-cap', RosterController.getSalaryCap);
  * @access  Public
  * @body    { status: 'active' | 'inactive' | 'injured_reserve' | 'practice_squad' | 'free_agent' | 'suspended' }
  */
-rostersRouter.put('/:teamId/players/:playerId/status', RosterController.updatePlayerStatus);
+rostersRouter.put('/:teamId/players/:playerId/status', updatePlayerStatus);
 
 /**
  * @route   POST /api/rosters/:teamId/transactions/sign
@@ -54,7 +64,7 @@ rostersRouter.put('/:teamId/players/:playerId/status', RosterController.updatePl
  * @access  Public
  * @body    { playerId: string, salary: number, contractYears: number }
  */
-rostersRouter.post('/:teamId/transactions/sign', RosterController.signPlayer);
+rostersRouter.post('/:teamId/transactions/sign', signPlayer);
 
 /**
  * @route   POST /api/rosters/:teamId/transactions/release
@@ -62,7 +72,7 @@ rostersRouter.post('/:teamId/transactions/sign', RosterController.signPlayer);
  * @access  Public
  * @body    { playerId: string }
  */
-rostersRouter.post('/:teamId/transactions/release', RosterController.releasePlayer);
+rostersRouter.post('/:teamId/transactions/release', releasePlayer);
 
 /**
  * @route   POST /api/rosters/:teamId/transactions/trade
@@ -70,6 +80,6 @@ rostersRouter.post('/:teamId/transactions/release', RosterController.releasePlay
  * @access  Public
  * @body    { targetTeamId: string, outgoingPlayerIds: string[], incomingPlayerIds: string[] }
  */
-rostersRouter.post('/:teamId/transactions/trade', RosterController.tradePlayer);
+rostersRouter.post('/:teamId/transactions/trade', tradePlayer);
 
 export default rostersRouter;

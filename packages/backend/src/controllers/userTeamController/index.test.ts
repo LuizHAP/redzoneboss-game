@@ -22,7 +22,7 @@ vi.mock('@/services/userSyncService', () => ({
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { ensureLocalUser } from '@/services/userSyncService';
-import { UserTeamController } from './index';
+import { getUserTeam, setUserTeam, createUser, getUserById } from './index';
 
 describe('UserTeamController', () => {
   let mockDb: {
@@ -63,7 +63,7 @@ describe('UserTeamController', () => {
 
   describe('getUserTeam', () => {
     it('should return user without favorite team', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
       });
 
@@ -71,28 +71,26 @@ describe('UserTeamController', () => {
         { id: 'user-123', username: 'test', favoriteTeamId: null },
       ]);
 
-      await UserTeamController.getUserTeam(req, res, next);
+      await getUserTeam(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
     });
 
-    it('should handle database not initialized', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when database not initialized', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
       });
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await UserTeamController.getUserTeam(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(getUserTeam(req, res)).rejects.toThrow('Database not initialized');
     });
   });
 
   describe('setUserTeam', () => {
     it('should set favorite team', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
         body: { teamId: 'team-1' },
       });
@@ -101,7 +99,7 @@ describe('UserTeamController', () => {
         .mockResolvedValueOnce([{ id: 'user-123' }])
         .mockResolvedValueOnce([{ id: 'team-1' }]);
 
-      await UserTeamController.setUserTeam(req, res, next);
+      await setUserTeam(req, res);
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
@@ -110,7 +108,7 @@ describe('UserTeamController', () => {
 
   describe('createUser', () => {
     it('should create new user', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { username: 'newuser', email: 'new@test.com' },
       });
 
@@ -119,14 +117,14 @@ describe('UserTeamController', () => {
         { id: 'user-456', username: 'newuser' },
       ]);
 
-      await UserTeamController.createUser(req, res, next);
+      await createUser(req, res);
 
       expect(res._status).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
     });
 
     it('should return existing user if username exists', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { username: 'existing' },
       });
 
@@ -134,7 +132,7 @@ describe('UserTeamController', () => {
         { id: 'user-1', username: 'existing' },
       ]);
 
-      await UserTeamController.createUser(req, res, next);
+      await createUser(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
       expect((res._json as { data: { existed: boolean } }).data.existed).toBe(true);
@@ -143,18 +141,18 @@ describe('UserTeamController', () => {
 
   describe('getUserById', () => {
     it('should sync and return user', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         params: { userId: 'user-123' },
       });
 
-      await UserTeamController.getUserById(req, res, next);
+      await getUserById(req, res);
 
       expect(ensureLocalUser).toHaveBeenCalledWith('user-123');
       expect((res._json as { success: boolean }).success).toBe(true);
     });
 
-    it('should return error when user not found', async () => {
-      const { req, res, next } = createMockContext({
+    it('should throw error when user not found', async () => {
+      const { req, res } = createMockContext({
         params: { userId: 'user-999' },
       });
 
@@ -165,9 +163,7 @@ describe('UserTeamController', () => {
         error: 'Not found',
       });
 
-      await UserTeamController.getUserById(req, res, next);
-
-      expect((next as { error?: Error }).error).toBeDefined();
+      await expect(getUserById(req, res)).rejects.toThrow('not found');
     });
   });
 });

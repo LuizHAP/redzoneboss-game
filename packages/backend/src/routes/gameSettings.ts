@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { GameSettingsController } from '@/controllers/gameSettingsController';
+import {
+  getSettings,
+  getFranchise,
+  setFranchise,
+  clearFranchise,
+  migrateFromLocalStorage,
+  getMigrationStatus,
+} from '@/controllers/gameSettingsController';
 
 export const gameSettingsRouter = Router();
 
@@ -8,14 +15,14 @@ export const gameSettingsRouter = Router();
  * @desc    Get all game settings including selected franchise
  * @access  Public
  */
-gameSettingsRouter.get('/', GameSettingsController.getSettings);
+gameSettingsRouter.get('/', getSettings);
 
 /**
  * @route   GET /api/game-settings/franchise
  * @desc    Get the currently selected franchise
  * @access  Public
  */
-gameSettingsRouter.get('/franchise', GameSettingsController.getFranchise);
+gameSettingsRouter.get('/franchise', getFranchise);
 
 /**
  * @route   PUT /api/game-settings/franchise
@@ -23,14 +30,14 @@ gameSettingsRouter.get('/franchise', GameSettingsController.getFranchise);
  * @access  Public
  * @body    { franchiseId: string, franchiseData?: SelectedFranchise }
  */
-gameSettingsRouter.put('/franchise', GameSettingsController.setFranchise);
+gameSettingsRouter.put('/franchise', setFranchise);
 
 /**
  * @route   DELETE /api/game-settings/franchise
  * @desc    Clear the selected franchise
  * @access  Public
  */
-gameSettingsRouter.delete('/franchise', GameSettingsController.clearFranchise);
+gameSettingsRouter.delete('/franchise', clearFranchise);
 
 /**
  * @route   POST /api/game-settings/migrate
@@ -38,13 +45,13 @@ gameSettingsRouter.delete('/franchise', GameSettingsController.clearFranchise);
  * @access  Public
  * @body    { franchiseData?: SelectedFranchise }
  */
-gameSettingsRouter.post('/migrate', GameSettingsController.migrateFromLocalStorage);
+gameSettingsRouter.post('/migrate', migrateFromLocalStorage);
 
 /**
  * @route   GET /api/game-settings/migration-status
  * @desc    Check if localStorage migration has been completed
  * @access  Public
  */
-gameSettingsRouter.get('/migration-status', GameSettingsController.getMigrationStatus);
+gameSettingsRouter.get('/migration-status', getMigrationStatus);
 
 export default gameSettingsRouter;

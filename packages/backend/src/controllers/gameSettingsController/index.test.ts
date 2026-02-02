@@ -21,7 +21,14 @@ vi.mock('@/db/schema', () => ({
 
 // Import after mocking
 import { getDatabase, initDatabase } from '@/db/connection';
-import { GameSettingsController } from './';
+import {
+  getSettings,
+  getFranchise,
+  setFranchise,
+  clearFranchise,
+  migrateFromLocalStorage,
+  getMigrationStatus,
+} from './';
 
 const mockTeam = {
   id: 'team-test-1',
@@ -76,7 +83,7 @@ describe('GameSettingsController', () => {
 
   describe('getSettings', () => {
     it('should return empty settings when none exist and create default', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       // First call: settings don't exist
       dbMock.limit.mockResolvedValueOnce([]);
@@ -90,7 +97,7 @@ describe('GameSettingsController', () => {
         },
       ]);
 
-      await GameSettingsController.getSettings(req, res, next);
+      await getSettings(req, res);
 
       expect(initDatabase).toHaveBeenCalled();
       expect(getDatabase).toHaveBeenCalled();
@@ -110,11 +117,11 @@ describe('GameSettingsController', () => {
     });
 
     it('should return settings with selected franchise from cache', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.limit.mockResolvedValueOnce([mockSettings]);
 
-      await GameSettingsController.getSettings(req, res, next);
+      await getSettings(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -131,25 +138,22 @@ describe('GameSettingsController', () => {
       expect(response.data.localStorageMigrated).toBe(true);
     });
 
-    it('should call next with error when database is not initialized', async () => {
-      const { req, res, next } = createMockContext();
+    it('should throw error when database is not initialized', async () => {
+      const { req, res } = createMockContext();
 
       (getDatabase as Mock).mockReturnValue(null);
 
-      await GameSettingsController.getSettings(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toBe('Database not initialized');
+      await expect(getSettings(req, res)).rejects.toThrow('Database not initialized');
     });
   });
 
   describe('getFranchise', () => {
     it('should return null when no franchise is selected', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.limit.mockResolvedValueOnce([]);
 
-      await GameSettingsController.getFranchise(req, res, next);
+      await getFranchise(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -163,11 +167,11 @@ describe('GameSettingsController', () => {
     });
 
     it('should return franchise data from cache', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.limit.mockResolvedValueOnce([mockSettings]);
 
-      await GameSettingsController.getFranchise(req, res, next);
+      await getFranchise(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -183,31 +187,25 @@ describe('GameSettingsController', () => {
 
   describe('setFranchise', () => {
     it('should require franchiseId', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: {},
       });
 
-      await GameSettingsController.setFranchise(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('franchiseId is required');
+      await expect(setFranchise(req, res)).rejects.toThrow('franchiseId is required');
     });
 
     it('should fail for non-existent team', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { franchiseId: 'non-existent-team' },
       });
 
       dbMock.limit.mockResolvedValueOnce([]);
 
-      await GameSettingsController.setFranchise(req, res, next);
-
-      expect(next.error).toBeDefined();
-      expect(next.error?.message).toContain('not found');
+      await expect(setFranchise(req, res)).rejects.toThrow('not found');
     });
 
     it('should call database methods when setting franchise', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { franchiseId: 'team-test-1' },
       });
 
@@ -216,7 +214,7 @@ describe('GameSettingsController', () => {
       // Settings exist
       dbMock.limit.mockResolvedValueOnce([{ id: 'default' }]);
 
-      await GameSettingsController.setFranchise(req, res, next);
+      await setFranchise(req, res);
 
       // Verify database methods were called
       expect(dbMock.select).toHaveBeenCalled();
@@ -228,11 +226,11 @@ describe('GameSettingsController', () => {
 
   describe('clearFranchise', () => {
     it('should clear selected franchise', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.where.mockResolvedValueOnce(undefined);
 
-      await GameSettingsController.clearFranchise(req, res, next);
+      await clearFranchise(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -251,14 +249,14 @@ describe('GameSettingsController', () => {
 
   describe('migrateFromLocalStorage', () => {
     it('should handle migration with no data', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: {},
       });
 
       // Settings don't exist
       dbMock.limit.mockResolvedValueOnce([]);
 
-      await GameSettingsController.migrateFromLocalStorage(req, res, next);
+      await migrateFromLocalStorage(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -277,7 +275,7 @@ describe('GameSettingsController', () => {
     });
 
     it('should skip if already migrated', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { franchiseData: mockTeam },
       });
 
@@ -290,7 +288,7 @@ describe('GameSettingsController', () => {
         },
       ]);
 
-      await GameSettingsController.migrateFromLocalStorage(req, res, next);
+      await migrateFromLocalStorage(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -308,7 +306,7 @@ describe('GameSettingsController', () => {
     });
 
     it('should call database methods when migrating valid franchise data', async () => {
-      const { req, res, next } = createMockContext({
+      const { req, res } = createMockContext({
         body: { franchiseData: mockTeam },
       });
 
@@ -323,7 +321,7 @@ describe('GameSettingsController', () => {
       // Team exists
       dbMock.limit.mockResolvedValueOnce([{ id: 'team-test-1' }]);
 
-      await GameSettingsController.migrateFromLocalStorage(req, res, next);
+      await migrateFromLocalStorage(req, res);
 
       // Verify database methods were called
       expect(dbMock.select).toHaveBeenCalled();
@@ -335,11 +333,11 @@ describe('GameSettingsController', () => {
 
   describe('getMigrationStatus', () => {
     it('should return not migrated when no settings exist', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.limit.mockResolvedValueOnce([]);
 
-      await GameSettingsController.getMigrationStatus(req, res, next);
+      await getMigrationStatus(req, res);
 
       expect(res._json).toBeDefined();
 
@@ -357,7 +355,7 @@ describe('GameSettingsController', () => {
     });
 
     it('should return correct migration status', async () => {
-      const { req, res, next } = createMockContext();
+      const { req, res } = createMockContext();
 
       dbMock.limit.mockResolvedValueOnce([
         {
@@ -366,7 +364,7 @@ describe('GameSettingsController', () => {
         },
       ]);
 
-      await GameSettingsController.getMigrationStatus(req, res, next);
+      await getMigrationStatus(req, res);
 
       expect(res._json).toBeDefined();
 

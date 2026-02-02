@@ -1,5 +1,28 @@
 import { Router } from 'express';
-import { ScheduleController } from '@/controllers/scheduleController';
+import {
+  generateSchedule,
+  getWeekSchedule,
+  getTeamSchedule,
+  getPlayoffSeeding,
+  generatePlayoffBracket,
+  getPlayoffBracket,
+  createSeason,
+  getCurrentSeason,
+  setCurrentSeason,
+  saveLiveGameResult,
+  simulateGame,
+  advanceWeek,
+  resetSeason,
+  simulateWeekBackgroundGames,
+  getWeekGamesLiveStatus,
+  startBackgroundSimulation,
+  stopBackgroundSimulation,
+  accelerateBackgroundSimulation,
+  pauseBackgroundSimulation,
+  resumeBackgroundSimulation,
+  getWeekGamesLiveStatusEnhanced,
+  resetGame,
+} from '@/controllers/scheduleController';
 
 const router = Router();
 
@@ -9,42 +32,42 @@ const router = Router();
  */
 
 // Season management
-router.post('/season', ScheduleController.createSeason);
-router.get('/season/current', ScheduleController.getCurrentSeason);
-router.put('/season/current', ScheduleController.setCurrentSeason);
+router.post('/season', createSeason);
+router.get('/season/current', getCurrentSeason);
+router.put('/season/current', setCurrentSeason);
 // Alias for /api/seasons/current (dashboard compatibility)
-router.get('/current', ScheduleController.getCurrentSeason);
-router.put('/current', ScheduleController.setCurrentSeason);
+router.get('/current', getCurrentSeason);
+router.put('/current', setCurrentSeason);
 
 // Schedule generation
-router.post('/generate', ScheduleController.generateSchedule);
+router.post('/generate', generateSchedule);
 
 // Schedule viewing
-router.get('/week/:week', ScheduleController.getWeekSchedule);
-router.get('/week/:week/live-status', ScheduleController.getWeekGamesLiveStatus);
-router.get('/week/:week/live-status-enhanced', ScheduleController.getWeekGamesLiveStatusEnhanced);
-router.get('/team/:teamId', ScheduleController.getTeamSchedule);
+router.get('/week/:week', getWeekSchedule);
+router.get('/week/:week/live-status', getWeekGamesLiveStatus);
+router.get('/week/:week/live-status-enhanced', getWeekGamesLiveStatusEnhanced);
+router.get('/team/:teamId', getTeamSchedule);
 
 // Game management
-router.post('/game/:gameId/simulate', ScheduleController.simulateGame);
-router.post('/game/:gameId/save-live-result', ScheduleController.saveLiveGameResult);
-router.post('/game/:gameId/reset', ScheduleController.resetGame);
-router.post('/week/:week/simulate-background', ScheduleController.simulateWeekBackgroundGames);
-router.post('/advance-week', ScheduleController.advanceWeek);
+router.post('/game/:gameId/simulate', simulateGame);
+router.post('/game/:gameId/save-live-result', saveLiveGameResult);
+router.post('/game/:gameId/reset', resetGame);
+router.post('/week/:week/simulate-background', simulateWeekBackgroundGames);
+router.post('/advance-week', advanceWeek);
 
 // Background simulation (gradual play-by-play)
-router.post('/week/:week/start-background-simulation', ScheduleController.startBackgroundSimulation);
-router.post('/week/:week/stop-background-simulation', ScheduleController.stopBackgroundSimulation);
-router.post('/week/:week/accelerate-background-simulation', ScheduleController.accelerateBackgroundSimulation);
-router.post('/week/:week/pause-background-simulation', ScheduleController.pauseBackgroundSimulation);
-router.post('/week/:week/resume-background-simulation', ScheduleController.resumeBackgroundSimulation);
+router.post('/week/:week/start-background-simulation', startBackgroundSimulation);
+router.post('/week/:week/stop-background-simulation', stopBackgroundSimulation);
+router.post('/week/:week/accelerate-background-simulation', accelerateBackgroundSimulation);
+router.post('/week/:week/pause-background-simulation', pauseBackgroundSimulation);
+router.post('/week/:week/resume-background-simulation', resumeBackgroundSimulation);
 
 // Playoffs
-router.get('/playoffs/seeding', ScheduleController.getPlayoffSeeding);
-router.post('/playoffs/generate', ScheduleController.generatePlayoffBracket);
-router.get('/playoffs/bracket', ScheduleController.getPlayoffBracket);
+router.get('/playoffs/seeding', getPlayoffSeeding);
+router.post('/playoffs/generate', generatePlayoffBracket);
+router.get('/playoffs/bracket', getPlayoffBracket);
 
 // Development tools
-router.post('/reset-season', ScheduleController.resetSeason);
+router.post('/reset-season', resetSeason);
 
 export { router as scheduleRouter };

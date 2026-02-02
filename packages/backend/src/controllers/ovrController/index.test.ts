@@ -121,7 +121,7 @@ describe('ovrController', () => {
       expect(response.error).toBe('Position and attributes are required');
     });
 
-    it('should handle errors gracefully', async () => {
+    it('should throw error when service fails', async () => {
       const { req, res } = createMockContext({
         body: {
           position: 'INVALID',
@@ -133,12 +133,7 @@ describe('ovrController', () => {
         throw new Error('Invalid position');
       });
 
-      await calculateOVR(req, res);
-
-      expect(res._status).toBe(500);
-      const response = res._json as { success: boolean; error: string };
-      expect(response.success).toBe(false);
-      expect(response.error).toBe('Failed to calculate OVR');
+      await expect(calculateOVR(req, res)).rejects.toThrow('Invalid position');
     });
   });
 
@@ -163,7 +158,7 @@ describe('ovrController', () => {
       expect(response.data).toEqual(mockImportance);
     });
 
-    it('should handle errors gracefully', async () => {
+    it('should throw error when service fails', async () => {
       const { req, res } = createMockContext({
         params: { position: 'INVALID' },
       });
@@ -172,11 +167,7 @@ describe('ovrController', () => {
         throw new Error('Invalid position');
       });
 
-      await getAttributeImportance(req, res);
-
-      expect(res._status).toBe(500);
-      const response = res._json as { success: boolean; error: string };
-      expect(response.success).toBe(false);
+      await expect(getAttributeImportance(req, res)).rejects.toThrow('Invalid position');
     });
   });
 

@@ -1,40 +1,43 @@
 # Refatoração do Projeto - Progresso
 
 Este documento rastreia o progresso da refatoração para:
+
 - ✅ Componentes funcionais no frontend (já estão funcionais)
 - 🔄 Backend: Converter controllers de classes para funções puras
-- 🔄 Remover barrel exports (index.ts com export *)
+- 🔄 Remover barrel exports (index.ts com export \*)
 - 🔄 Adicionar testes unitários onde faltam
 - 🔄 Garantir princípios SOLID
 
 ## Progresso dos Controllers do Backend
 
 ### ✅ Completados
+
 1. **healthController** - Convertido para funções puras
 2. **franchiseController** - Convertido para funções puras
 3. **gamesController** - Convertido para funções puras
+4. **onboardingController** - Convertido para funções puras
+5. **ovrController** - Convertido para funções puras
+6. **userProfileController** - Convertido para funções puras
+7. **userTeamController** - Convertido para funções puras
 
 ### 🔄 Em Progresso
-4. **onboardingController** - Em refatoração
+
+8. **gameSettingsController** (534 linhas)
 
 ### ⏳ Pendentes
-5. **userProfileController** (407 linhas)
-6. **userTeamController** (486 linhas)
-7. **gameSettingsController** (534 linhas)
-8. **standingsController** (672 linhas)
-9. **rosterController** (979 linhas)
-10. **scheduleController** (1533 linhas)
+
+9. **playerStatsController** (656 linhas)
+10. **standingsController** (865 linhas)
+11. **rosterController** (979 linhas)
+12. **scheduleController** (2808 linhas)
 
 ## Padrão de Refatoração
 
 ### Antes (Classe com Métodos Estáticos)
+
 ```typescript
 export class ExampleController {
-  static getSomething = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
+  static getSomething = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // código...
     } catch (error) {
@@ -45,36 +48,36 @@ export class ExampleController {
 ```
 
 ### Depois (Função Pura)
+
 ```typescript
 /**
  * Get something
  * @route GET /api/something
  */
-export async function getSomething(
-  req: Request,
-  res: Response,
-  _next: NextFunction
-): Promise<void> {
+export async function getSomething(req: Request, res: Response): Promise<void> {
   // código (sem try/catch, erros são capturados automaticamente pelo Express)
   // throw errors diretamente, não precisa chamar next(error)
 }
 ```
 
 ### Mudanças Principais
+
 1. Remover a classe e usar `export function` diretamente
 2. Remover `static`
 3. Remover `try/catch` (Express middleware de erro captura automaticamente)
 4. Remover chamadas a `next(error)`, apenas `throw` os erros
-5. Parâmetro `next` pode ser prefixado com `_` se não for usado
+5. Remover parâmetro `next` completamente quando não for necessário
 6. Atualizar imports nas rotas de `ControllerName.method` para `method`
-7. Atualizar testes para importar e chamar as funções diretamente
+7. Atualizar testes para usar `await expect(...).rejects.toThrow()` ao invés de verificar `next.error`
 
 ## Barrel Exports Removidos
 
 ### ✅ Backend
+
 - `packages/backend/src/controllers/index.ts` - Removido
 
 ### ⏳ Pendentes
+
 - `packages/frontend/src/components/index.ts`
 - `packages/frontend/src/components/ui/index.ts`
 - `packages/frontend/src/components/dashboard/index.ts`
