@@ -1,14 +1,16 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import dotenv from 'dotenv';
 import fs from 'node:fs';
 import net from 'node:net';
+
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
-import routes from './routes';
-import { requestLogger } from './middleware/logger';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import express from 'express';
+import helmet from 'helmet';
+
 import { initDatabase } from './db/connection';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/logger';
+import routes from './routes';
 
 dotenv.config();
 

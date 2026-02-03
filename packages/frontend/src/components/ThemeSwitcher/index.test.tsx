@@ -2,10 +2,13 @@
  * ThemeSwitcher Component Tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ThemeSwitcher } from './index';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
 import { ThemeProvider } from '../ThemeProvider';
+
+import { ThemeSwitcher } from './index';
+
 
 describe('ThemeSwitcher', () => {
   beforeEach(() => {

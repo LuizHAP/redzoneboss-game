@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+
 import { createMockContext } from '../../tests/helpers';
 
 // Mock dependencies BEFORE imports
@@ -36,8 +37,6 @@ vi.mock('uuid', () => ({
 }));
 
 // Import after mocking
-import { getDatabase, initDatabase } from '@/db/connection';
-import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
 import {
   generateSchedule,
   getWeekSchedule,
@@ -51,6 +50,9 @@ import {
   pauseBackgroundSimulation,
   resumeBackgroundSimulation,
 } from './';
+
+import { getDatabase, initDatabase } from '@/db/connection';
+import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
 
 describe('ScheduleController', () => {
   let mockDb: {
@@ -98,9 +100,9 @@ describe('ScheduleController', () => {
       // Ensure mocks are properly configured
       // The controller calls initDatabase() then getDatabase()
       // Both should return mockDb
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       vi.mocked(initDatabase).mockReturnValue(mockDb as any);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const { req, res } = createMockContext({
@@ -125,14 +127,14 @@ describe('ScheduleController', () => {
   describe('getWeekSchedule', () => {
     it('should return week schedule successfully', async () => {
       // Ensure database mocks are set up
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       vi.mocked(initDatabase).mockImplementation(() => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         vi.mocked(getDatabase).mockReturnValue(mockDb as any);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         return mockDb as any;
       });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const mockGames = [

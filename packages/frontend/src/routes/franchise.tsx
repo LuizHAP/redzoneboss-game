@@ -1,15 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, ShieldAlert } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { useState, useEffect, useMemo } from 'react';
+
+import { FranchiseFilters, type Conference, type Division } from '@/components/franchise/FranchiseFilters';
 import { TeamCard } from '@/components/franchise/TeamCard';
 import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/TeamDetailsModal';
-import { FranchiseFilters, type Conference, type Division } from '@/components/franchise/FranchiseFilters';
-import { Button } from '@/components/ui/Button';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
-import { useFranchise } from '@/lib/franchise';
 import { useAuth } from '@/lib/auth';
+import { useFranchise } from '@/lib/franchise';
 
 export interface FranchiseSearch {
   change?: boolean;

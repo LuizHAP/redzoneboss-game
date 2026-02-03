@@ -1,5 +1,5 @@
-import { Request, Response } from 'express';
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
+import { Request, Response } from 'express';
 
 /**
  * Get basic health status

@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+
 import { createMockContext } from '@/tests/helpers';
 
 vi.mock('@/db/connection', () => ({
@@ -27,6 +28,7 @@ import {
   ensureUserSettings,
   isUsernameAvailable,
 } from '@/services/userSyncService';
+
 import { getProfile, updateProfile, getSettings, updateSettings } from './index';
 
 describe('UserProfileController', () => {

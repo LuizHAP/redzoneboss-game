@@ -1,10 +1,12 @@
-import * as React from 'react';
-import { Users, Star, Trophy, TrendingUp, Target } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { useFranchise } from '@/lib/franchise';
-import { useAuth } from '@/lib/auth';
+import { Users, Star, Trophy, TrendingUp, Target } from 'lucide-react';
 import { useQueryState, parseAsString } from 'nuqs';
+import * as React from 'react';
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { useAuth } from '@/lib/auth';
+import { useFranchise } from '@/lib/franchise';
+
 
 interface PlayerSeasonStats {
   playerId: string;

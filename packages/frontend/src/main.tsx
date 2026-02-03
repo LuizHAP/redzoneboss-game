@@ -1,21 +1,21 @@
+import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createRouter } from '@tanstack/react-router';
 
 // Import the generated route tree
-import { routeTree } from './routeTree.gen';
+import { ThemeProvider } from './components/ThemeProvider';
+import { AuthProvider } from './lib/auth';
 
 // Import auth provider
-import { AuthProvider } from './lib/auth';
 
 // Import franchise provider
 import { FranchiseProvider } from './lib/franchise';
 
 // Import onboarding provider
 import { OnboardingProvider } from './lib/onboarding';
+import { routeTree } from './routeTree.gen';
 
 // Import theme provider
-import { ThemeProvider } from './components/ThemeProvider';
 
 // Import global styles
 import './styles/globals.css';

@@ -2,9 +2,11 @@
  * OVRBreakdown Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+
 import { OVRBreakdown } from './index';
+
 import type { OVRCalculationResult } from '@/services/ovrService';
 
 describe('OVRBreakdown', () => {

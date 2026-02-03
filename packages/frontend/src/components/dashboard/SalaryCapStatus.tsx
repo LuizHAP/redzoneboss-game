@@ -1,5 +1,6 @@
-import * as React from 'react';
 import { DollarSign, TrendingDown, TrendingUp, AlertTriangle } from 'lucide-react';
+import * as React from 'react';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 
 interface Player {

@@ -5,12 +5,12 @@
  * including account settings and preferences.
  */
 
-import * as React from 'react';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, CheckCircle, X, ShieldAlert, RotateCcw } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { useAuth } from '@/lib/auth';
-import { useOnboarding } from '@/lib/onboarding';
+import * as React from 'react';
+
+import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import {
   Card,
@@ -20,9 +20,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/Card';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
-import { Alert, AlertDescription } from '@/components/ui/Alert';
 import {
   Select,
   SelectContent,
@@ -30,7 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/Select';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { useAuth } from '@/lib/auth';
+import { useOnboarding } from '@/lib/onboarding';
 
 export const Route = createFileRoute('/profile')({
   component: ProfilePage,

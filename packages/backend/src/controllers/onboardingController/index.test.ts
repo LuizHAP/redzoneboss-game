@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+
 import { createMockContext } from '@/tests/helpers';
 
 // Mock the database connection
@@ -42,6 +43,7 @@ vi.mock('@/middleware/errorHandler', () => ({
 
 // Import after mocking
 import { getDatabase, initDatabase } from '../../db/connection';
+
 import { getOnboardingStatus, updateOnboardingProgress, completeOnboarding } from './';
 
 describe('OnboardingController', () => {

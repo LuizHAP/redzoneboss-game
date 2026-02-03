@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Request, Response } from 'express';
 import { eq, desc, and, sql } from 'drizzle-orm';
+import { Request, Response } from 'express';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import {
   teams,

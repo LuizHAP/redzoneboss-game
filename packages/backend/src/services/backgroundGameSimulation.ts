@@ -6,10 +6,12 @@
  */
 
 import { eq, and, or } from 'drizzle-orm';
+import { v4 as uuidv4 } from 'uuid';
+
+import { playerStatsTrackerService } from './playerStatsTracker';
+
 import { getDatabase } from '@/db/connection';
 import { games, teams, plays, players, teamGameStats, teamStats } from '@/db/schema';
-import { v4 as uuidv4 } from 'uuid';
-import { playerStatsTrackerService } from './playerStatsTracker';
 
 interface PlayResult {
   yards: number;

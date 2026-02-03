@@ -1,26 +1,30 @@
 module.exports = {
   forbidden: [
+    /* No circular dependencies */
     {
-      name: 'no-circular-deps',
-      comment: 'Prevent circular dependencies',
+      name: 'no-circular',
       severity: 'error',
+      comment: 'No circular dependencies allowed',
       from: {},
       to: {
         circular: true,
       },
     },
+    /* No backend-to-frontend dependencies */
     {
       name: 'no-backend-to-frontend',
-      comment: 'Backend must not depend on frontend',
       severity: 'error',
-      from: { path: 'packages\\/backend\\/src' },
-      to: { path: 'packages\\/frontend\\/src' },
+      comment: 'Backend cannot depend on frontend',
+      from: {
+        path: 'packages/backend',
+      },
+      to: {
+        path: 'packages/frontend',
+      },
     },
   ],
   options: {
-    enhancedResolveOptions: {
-      extensions: ['.ts', '.tsx', '.js', '.jsx'],
-    },
+    /* Don't follow these dependency paths */
     doNotFollow: 'node_modules',
   },
 };

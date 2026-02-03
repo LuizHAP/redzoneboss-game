@@ -4,8 +4,9 @@
  * Custom render function with providers for testing React components.
  */
 
-import { type ReactElement, type ReactNode } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
+import { type ReactElement, type ReactNode } from 'react';
+
 import { AuthProvider } from '@/lib/auth';
 
 // Mock auth context for testing

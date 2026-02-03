@@ -2,10 +2,13 @@
  * WeekScoreboard Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { WeekScoreboard } from './index';
+import { describe, it, expect } from 'vitest';
+
 import type { WeekGame } from './types';
+
+import { WeekScoreboard } from './index';
+
 
 describe('WeekScoreboard', () => {
   const mockGames: WeekGame[] = [

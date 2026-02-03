@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+
 import { createMockContext, mockTeams, mockStadiums, mockPlayers } from '@/tests/helpers';
 
 // Mock the database connection
@@ -22,6 +23,7 @@ vi.mock('@/db/schema', () => ({
 
 // Import after mocking
 import { getDatabase, initDatabase } from '@/db/connection';
+
 import {
   getAllFranchises,
   getFranchiseById,

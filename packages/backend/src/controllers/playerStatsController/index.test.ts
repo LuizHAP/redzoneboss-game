@@ -5,10 +5,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getStatLeaders, getPlayerStats, updatePlayerStat, batchUpdateStats } from './';
+
 import { createMockContext } from '../../tests/helpers';
-import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+
+import { getStatLeaders, getPlayerStats, updatePlayerStat, batchUpdateStats } from './';
+
 import { initDatabase } from '@/db/connection';
+import { playerStatsTrackerService } from '@/services/playerStatsTracker';
 
 // Mock the services
 vi.mock('@/services/playerStatsTracker', () => ({

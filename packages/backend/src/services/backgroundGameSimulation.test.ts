@@ -5,13 +5,17 @@
  * and proper game state management.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { eq } from 'drizzle-orm';
-import { backgroundGameSimulation } from './backgroundGameSimulation';
-import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { games, teams, seasons, stadiums } from '@/db/schema';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { eq } from 'drizzle-orm';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
+import { backgroundGameSimulation } from './backgroundGameSimulation';
+
+import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
+import { games, teams, seasons, stadiums } from '@/db/schema';
+
 
 const __dirname = import.meta.dirname;
 

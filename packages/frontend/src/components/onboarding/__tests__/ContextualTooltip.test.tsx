@@ -5,8 +5,9 @@
  * auto-dismiss behavior, localStorage tracking, positioning, and accessibility.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import { ContextualTooltip, resetContextualTooltips } from '../ContextualTooltip';
 
 describe('ContextualTooltip Component', () => {

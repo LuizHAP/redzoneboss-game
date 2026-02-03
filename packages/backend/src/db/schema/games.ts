@@ -1,7 +1,8 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
-import { teams } from './teams';
-import { stadiums } from './stadiums';
+
 import { seasons } from './seasons';
+import { stadiums } from './stadiums';
+import { teams } from './teams';
 
 export const games = sqliteTable('games', {
   id: text('id').primaryKey(),

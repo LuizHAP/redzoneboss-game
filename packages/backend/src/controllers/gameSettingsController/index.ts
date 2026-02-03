@@ -1,5 +1,6 @@
-import { Request, Response } from 'express';
 import { eq } from 'drizzle-orm';
+import { Request, Response } from 'express';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import { gameSettings, teams } from '@/db/schema';
 import { BadRequestError } from '@/middleware/errorHandler';

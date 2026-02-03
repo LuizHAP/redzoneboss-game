@@ -7,9 +7,10 @@ import {
   Trophy,
   Minus,
 } from 'lucide-react';
+
+import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
-import { Button } from '@/components/ui/Button';
 
 interface TeamInfo {
   id: string;

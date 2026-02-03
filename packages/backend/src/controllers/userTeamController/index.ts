@@ -1,6 +1,8 @@
-import { Request, Response } from 'express';
-import { eq } from 'drizzle-orm';
 import crypto from 'crypto';
+
+import { eq } from 'drizzle-orm';
+import { Request, Response } from 'express';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, teams, stadiums } from '@/db/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';

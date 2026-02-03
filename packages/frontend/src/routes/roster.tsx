@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   Loader2,
@@ -10,12 +10,10 @@ import {
   List,
   RefreshCw,
 } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { useFranchise } from '@/lib/franchise';
-import { Button } from '@/components/ui/Button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
-import { Card, CardContent } from '@/components/ui/Card';
+import React, { useState, useEffect, useCallback } from 'react';
+
 import { PlayerCard } from '@/components/roster/PlayerCard';
+import type { Player } from '@/components/roster/PlayerCard';
 import { PlayerDetailsModal } from '@/components/roster/PlayerDetailsModal';
 import {
   RosterFilters,
@@ -23,7 +21,10 @@ import {
   POSITION_GROUPS,
   type RosterFiltersState,
 } from '@/components/roster/RosterFilters';
-import type { Player } from '@/components/roster/PlayerCard';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent } from '@/components/ui/Card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/roster')({
   component: RosterPage,

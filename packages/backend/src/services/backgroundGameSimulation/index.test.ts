@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+
 import { getPlayInterval, formatTimeRemaining, formatPossessionTime } from './simulationControl';
 
 describe('simulationControl', () => {

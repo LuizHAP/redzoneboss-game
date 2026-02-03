@@ -1,4 +1,16 @@
 import { Router, Request, Response, NextFunction } from 'express';
+
+import {
+  getOnboardingStatus,
+  updateOnboardingProgress,
+  completeOnboarding,
+} from '@/controllers/onboardingController';
+import {
+  getProfile,
+  updateProfile,
+  getSettings,
+  updateSettings,
+} from '@/controllers/userProfileController';
 import {
   getUserTeam,
   setUserTeam,
@@ -7,17 +19,6 @@ import {
   createUser,
   getUserById,
 } from '@/controllers/userTeamController';
-import {
-  getProfile,
-  updateProfile,
-  getSettings,
-  updateSettings,
-} from '@/controllers/userProfileController';
-import {
-  getOnboardingStatus,
-  updateOnboardingProgress,
-  completeOnboarding,
-} from '@/controllers/onboardingController';
 import { syncUserFromSupabase, ensureUserSettings } from '@/services/userSyncService';
 
 export const usersRouter = Router();

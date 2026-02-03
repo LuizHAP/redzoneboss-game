@@ -5,11 +5,12 @@
  * including state management, API integration, and localStorage fallback.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, renderHook, act } from '@testing-library/react';
-import { OnboardingProvider, useOnboarding } from '../onboarding';
 import type { ReactNode } from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
+
+import { OnboardingProvider, useOnboarding } from '../onboarding';
 
 // Mock the env module
 vi.mock('@/lib/env', () => ({

@@ -5,8 +5,6 @@
  * including stadiums, teams, players, seasons, and team stats.
  */
 
-import { initDatabase, getDatabase, getSqlite } from '@/db/connection';
-import { stadiums, teams, players, seasons, teamStats } from '@/db/schema';
 import {
   stadiumsData,
   teamsData,
@@ -14,6 +12,9 @@ import {
   seasonsData,
   generateTeamStats,
 } from './data';
+
+import { initDatabase, getDatabase, getSqlite } from '@/db/connection';
+import { stadiums, teams, players, seasons, teamStats } from '@/db/schema';
 
 export interface SeederOptions {
   /** Path to the database file (optional, uses default if not provided) */

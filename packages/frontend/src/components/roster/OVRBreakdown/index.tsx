@@ -1,5 +1,5 @@
-import { Progress } from '@/components/ui/Progress';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Progress } from '@/components/ui/Progress';
 import type { OVRCalculationResult } from '@/services/ovrService';
 
 interface OVRBreakdownProps {

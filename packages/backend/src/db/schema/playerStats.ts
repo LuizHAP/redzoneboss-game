@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+
 import { players } from './players';
 import { seasons } from './seasons';
 

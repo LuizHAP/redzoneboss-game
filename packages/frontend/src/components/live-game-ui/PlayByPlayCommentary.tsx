@@ -5,15 +5,17 @@
  * color-coded results and detailed descriptions.
  */
 
-import * as React from 'react';
-import { ScrollText, AlertTriangle, Trophy, Flag, Clock, Filter } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type {
   SimulationEvent,
   SimulationEventType,
   PlayOutcome,
 } from '@endzone/shared/types/simulation';
+import { ScrollText, AlertTriangle, Trophy, Flag, Clock, Filter } from 'lucide-react';
+import * as React from 'react';
+
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { cn } from '@/lib/utils';
+
 
 type TeamFilter = 'all' | 'home' | 'away';
 

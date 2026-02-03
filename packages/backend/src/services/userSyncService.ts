@@ -6,8 +6,10 @@
  * is maintained in SQLite for game-related queries and relationships.
  */
 
-import { eq } from 'drizzle-orm';
 import crypto from 'crypto';
+
+import { eq } from 'drizzle-orm';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, userSettings } from '@/db/schema';
 import { isSupabaseConfigured, getSupabaseAdminClient } from '@/lib/supabase';

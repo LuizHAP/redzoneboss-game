@@ -15,8 +15,9 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { env } from './env';
+
 import { useAuth } from './auth';
+import { env } from './env';
 
 /**
  * Tutorial progress data structure

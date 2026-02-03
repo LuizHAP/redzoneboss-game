@@ -1,16 +1,17 @@
-import { useState, useEffect } from 'react';
+ import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
 import { useQueryState, parseAsString } from 'nuqs';
- import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { useState, useEffect } from 'react';
+
+import { DivisionStandings } from '@/components/standings/DivisionStandings';
+import { GameRecords } from '@/components/standings/GameRecords';
+import { LeagueRankings } from '@/components/standings/LeagueRankings';
+import { PlayerPerformance } from '@/components/standings/PlayerPerformance';
+import { TeamComparison } from '@/components/standings/TeamComparison';
+import { TeamStatistics } from '@/components/standings/TeamStatistics';
 import { Button } from '@/components/ui/Button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
-import { DivisionStandings } from '@/components/standings/DivisionStandings';
-import { LeagueRankings } from '@/components/standings/LeagueRankings';
-import { TeamStatistics } from '@/components/standings/TeamStatistics';
-import { PlayerPerformance } from '@/components/standings/PlayerPerformance';
-import { GameRecords } from '@/components/standings/GameRecords';
-import { TeamComparison } from '@/components/standings/TeamComparison';
 
 export const Route = createFileRoute('/standings')({
   component: StandingsPage,

@@ -1,11 +1,12 @@
-import * as React from 'react';
+import { APP_NAME, APP_VERSION, API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
-import { APP_NAME, APP_VERSION, API_BASE_URL } from '@endzone/shared/constants/app';
-import { useAuth } from '@/lib/auth';
-import { useFranchise } from '@/lib/franchise';
+import * as React from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useAuth } from '@/lib/auth';
+import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/')({
   component: HomePage,

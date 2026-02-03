@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+
 import { teams } from './teams';
 
 export const users = sqliteTable('users', {

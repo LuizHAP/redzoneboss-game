@@ -1,9 +1,11 @@
 import { eq, and } from 'drizzle-orm';
+import { v4 as uuidv4 } from 'uuid';
+
+import { formatTimeRemaining } from './simulationControl';
+import type { BackgroundGameWorker, PlayResult } from './types';
+
 import { getDatabase } from '@/db/connection';
 import { games, teams, plays, teamGameStats, teamStats } from '@/db/schema';
-import { v4 as uuidv4 } from 'uuid';
-import type { BackgroundGameWorker, PlayResult } from './types';
-import { formatTimeRemaining } from './simulationControl';
 
 export async function loadWeekGames(week: number, seasonId: string): Promise<typeof games.$inferSelect[]> {
   const db = getDatabase();

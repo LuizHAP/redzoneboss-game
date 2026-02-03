@@ -6,12 +6,13 @@
  * Includes title, description, progress indicator, and navigation controls.
  */
 
-import * as React from 'react';
 import { X, ChevronRight, ChevronLeft, SkipForward } from 'lucide-react';
+import * as React from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
-import { cn } from '@/lib/utils';
 import { TUTORIAL_CONFIG } from '@/lib/tutorial/tutorialContent';
+import { cn } from '@/lib/utils';
 
 /**
  * Position of the tooltip

@@ -1,5 +1,6 @@
-import * as React from 'react';
 import { Home, Trophy, Users, Loader2 } from 'lucide-react';
+import * as React from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/Dialog';

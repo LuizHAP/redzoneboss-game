@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
-import { playerOVRService } from '@/services/playerOverallRating';
-import { playerMatchupService } from '@/services/playerMatchup';
+
 import { depthChartService } from '@/services/depthChart';
 import { playerDevelopmentService } from '@/services/playerDevelopment';
+import { playerMatchupService } from '@/services/playerMatchup';
+import { playerOVRService } from '@/services/playerOverallRating';
 import type { Position } from '@/services/playerOverallRating/types';
 
 /**

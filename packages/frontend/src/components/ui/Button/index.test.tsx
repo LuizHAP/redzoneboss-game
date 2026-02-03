@@ -4,8 +4,9 @@
  * Unit tests for the Button component with various variants and states.
  */
 
-import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+
 import { Button, buttonVariants } from './index';
 
 describe('Button Component', () => {

@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
+import type { MatchupPlayer } from './types';
+
 import {
   PlayerMatchupService,
   createPlayerMatchupService,
   playerMatchupService,
 } from './index';
-import type { MatchupPlayer } from './types';
 
 describe('PlayerMatchupService', () => {
   let service: PlayerMatchupService;

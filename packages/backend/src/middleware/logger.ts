@@ -1,5 +1,5 @@
-import morgan from 'morgan';
 import { Request } from 'express';
+import morgan from 'morgan';
 
 // Custom token for request body (useful for debugging)
 morgan.token('body', (req: Request) => {

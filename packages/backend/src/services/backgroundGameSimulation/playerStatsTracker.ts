@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
-import { getDatabase } from '@/db/connection';
-import { players } from '@/db/schema';
+
 import { playerStatsTrackerService } from '../playerStatsTracker';
 import type { BackgroundGameWorker, PlayResult } from './types';
+
+import { getDatabase } from '@/db/connection';
+import { players } from '@/db/schema';
 
 export async function loadTeamPlayers(teamId: string): Promise<{
   qb?: string;

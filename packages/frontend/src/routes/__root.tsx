@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet, Link } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/router-devtools';
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
+
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 
 export const Route = createRootRoute({

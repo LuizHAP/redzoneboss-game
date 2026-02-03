@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { PlayerStatsTrackerService, playerStatsTrackerService } from './index';
+
 import type { PlayerSeasonStats } from './types';
+
+import { PlayerStatsTrackerService, playerStatsTrackerService } from './index';
 
 describe('PlayerStatsTrackerService', () => {
   let service: PlayerStatsTrackerService;

@@ -2,8 +2,9 @@
  * DepthChartAnalysis Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+
 import { DepthChartAnalysis } from './index';
 
 describe('DepthChartAnalysis', () => {

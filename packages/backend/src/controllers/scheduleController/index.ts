@@ -1,5 +1,7 @@
-import type { Request, Response } from 'express';
 import { eq, and, desc, sql, or } from 'drizzle-orm';
+import type { Request, Response } from 'express';
+import { v4 as uuidv4 } from 'uuid';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import {
   games,
@@ -15,7 +17,6 @@ import {
 } from '@/db/schema';
 import type { Team } from '@/db/schema/teams';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
-import { v4 as uuidv4 } from 'uuid';
 import {
   backgroundGameSimulation,
   type SimulationSpeed,

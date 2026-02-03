@@ -1,16 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Request, Response } from 'express';
 import { eq, sql } from 'drizzle-orm';
-import { playerStatsTrackerService } from '@/services/playerStatsTracker';
-import { NotFoundError } from '@/middleware/errorHandler';
+import { Request, Response } from 'express';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, players, playerStats, teams, games } from '@/db/schema';
+import { NotFoundError } from '@/middleware/errorHandler';
+import { playerStatsTrackerService } from '@/services/playerStatsTracker';
 
 /**
  * Get user team player for each stat category
  * Only includes player if NOT already in top 10 leaders to avoid duplication
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 async function getUserTeamPlayerForStats(
   seasonId: string,
   userId: string,

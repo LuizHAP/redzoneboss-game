@@ -1,8 +1,9 @@
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play } from 'lucide-react';
 import * as React from 'react';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 
 interface TeamInfo {
   id: string;

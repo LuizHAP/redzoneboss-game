@@ -5,14 +5,16 @@
  */
 
 import * as React from 'react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
+
 import { AnimatedCoin } from './components/AnimatedCoin';
 import { TeamDisplay } from './components/TeamDisplay';
 import type {
   CoinTossModalProps,
   CoinSide,
 } from './types';
+
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/utils';
 
 type ExtendedPhase = 'choose_call' | 'flipping' | 'toss_result' | 'choose_decision' | 'final';
 

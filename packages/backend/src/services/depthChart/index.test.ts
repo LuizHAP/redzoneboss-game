@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
+import type { DepthChartPlayer } from './types';
+
 import {
   DepthChartService,
   createDepthChartService,
   depthChartService,
 } from './index';
-import type { DepthChartPlayer } from './types';
 
 describe('DepthChartService', () => {
   let service: DepthChartService;

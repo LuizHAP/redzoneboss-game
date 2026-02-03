@@ -1,9 +1,10 @@
-import * as React from 'react';
-import { Loader2, Trophy, ChevronRight, Medal, Star } from 'lucide-react';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Loader2, Trophy, ChevronRight, Medal, Star } from 'lucide-react';
+import * as React from 'react';
+
 import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 
 interface Team {
   teamId: string;

@@ -2,9 +2,11 @@
  * DevelopmentProjection Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+
 import { DevelopmentProjection } from './index';
+
 import type { DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
 
 describe('DevelopmentProjection', () => {

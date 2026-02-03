@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import {
   ApiError,
   NotFoundError,
@@ -15,6 +16,7 @@ import {
   errorHandler,
   notFoundHandler,
 } from './errorHandler';
+
 import { createMockContext } from '@/tests/helpers';
 
 describe('Error Handler Middleware', () => {

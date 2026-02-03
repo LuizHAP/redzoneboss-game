@@ -5,15 +5,7 @@
  * with play-by-play updates, score tracking, and tactical decision prompts.
  */
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useRef,
-  useEffect,
-  type ReactNode,
-} from 'react';
+import type { CoinTossResult, KickoffResult, CeremonyPhase } from '@endzone/shared/types/ceremony';
 import type {
   SimulationGameState,
   SimulationEvent,
@@ -24,7 +16,15 @@ import type {
   DefensivePlayCall,
   GamePhase,
 } from '@endzone/shared/types/simulation';
-import type { CoinTossResult, KickoffResult, CeremonyPhase } from '@endzone/shared/types/ceremony';
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from 'react';
 
 /**
  * Simulation speed settings

@@ -2,9 +2,11 @@
  * MatchupAnalysis Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+
 import { MatchupAnalysis } from './index';
+
 import type { MatchupAnalysis as MatchupAnalysisType } from '@/services/ovrService';
 
 describe('MatchupAnalysis', () => {

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+
 import { getAllStadiums, getStadiumById } from '@/controllers/franchiseController';
 
 export const stadiumsRouter = Router();

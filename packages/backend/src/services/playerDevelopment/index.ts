@@ -1,9 +1,13 @@
+import type { Player } from '@endzone/shared/types/player';
+import { eq, sql } from 'drizzle-orm';
+
+import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis, DevelopmentPlayer, SeasonPerformance } from './types';
+
 import { getDatabase } from '@/db/connection';
 import { players } from '@/db/schema';
-import { eq, sql } from 'drizzle-orm';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
-import type { Player } from '@endzone/shared/types/player';
-import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis, DevelopmentPlayer, SeasonPerformance } from './types';
+
+
 
 /**
  * Player Development Service

@@ -1,3 +1,4 @@
+import { POSITION_WEIGHTS, DEFAULT_OVR_CONFIG } from './config';
 import type {
   Position,
   PlayerAttributes,
@@ -5,7 +6,6 @@ import type {
   OVRConfig,
   PositionWeights,
 } from './types';
-import { POSITION_WEIGHTS, DEFAULT_OVR_CONFIG } from './config';
 
 /**
  * Calculates overall rating (OVR) for a player based on position-specific attributes

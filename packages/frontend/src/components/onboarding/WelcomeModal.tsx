@@ -5,8 +5,11 @@
  * Includes options to start tutorial, skip for now, or never show again.
  */
 
-import * as React from 'react';
 import { Rocket, BookOpen } from 'lucide-react';
+import * as React from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
 import {
   Dialog,
   DialogContent,
@@ -15,8 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
-import { Button } from '@/components/ui/Button';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { Label } from '@/components/ui/Label';
 
 /**

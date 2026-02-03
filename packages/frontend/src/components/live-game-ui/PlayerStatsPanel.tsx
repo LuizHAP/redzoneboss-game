@@ -5,13 +5,15 @@
  * during game simulation.
  */
 
-import * as React from 'react';
+import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 import { BarChart3, TrendingUp, Target, Shield, Goal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import * as React from 'react';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import type { TeamInfo } from '@/lib/gamePlay';
-import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
+import { cn } from '@/lib/utils';
+
 
 interface PlayerStatsPanelProps {
   /** Home team info */

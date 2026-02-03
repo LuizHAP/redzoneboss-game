@@ -4,11 +4,14 @@
  * Shows all games of the current week, highlighting the user's game
  */
 
-import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { useEffect, useState } from 'react';
+
 import type { WeekScoreboardProps, WeekGame } from './types';
+
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { cn } from '@/lib/utils';
+
 
 // Football Icon Component
 function FootballIcon({ className }: { className?: string }) {

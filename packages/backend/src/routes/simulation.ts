@@ -5,8 +5,9 @@
  */
 
 import { Router, Request, Response } from 'express';
-import { simulationService, recalculateSeasonStats } from '@/simulation/SimulationService';
+
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
+import { simulationService, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 const router = Router();
 

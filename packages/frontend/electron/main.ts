@@ -1,3 +1,8 @@
+import { spawn, ChildProcess } from 'child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'url';
+
 import {
   app,
   BrowserWindow,
@@ -10,10 +15,6 @@ import {
   Certificate,
   screen,
 } from 'electron';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'url';
-import { spawn, ChildProcess } from 'child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -633,8 +634,8 @@ app.whenReady().then(initializeApp).catch((error) => {
 });
 
 app.on('window-all-closed', () => {
-  stopViteDevServer();
-  stopBackendServer();
+  stopViteDevServer().catch((err) => console.error('stopViteDevServer:', err));
+  stopBackendServer().catch((err) => console.error('stopBackendServer:', err));
   if (process.platform !== 'darwin') {
     app.quit();
   }
@@ -650,7 +651,7 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   stopViteDevServer();
-  stopBackendServer();
+  void stopBackendServer();
 });
 
 if (isDev) {

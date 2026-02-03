@@ -5,7 +5,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { createMockContext } from '@/tests/helpers';
+
 import {
   calculateOVR,
   getAttributeImportance,
@@ -46,10 +48,10 @@ vi.mock('@/services/playerDevelopment', () => ({
   },
 }));
 
-import { playerOVRService } from '@/services/playerOverallRating';
-import { playerMatchupService } from '@/services/playerMatchup';
 import { depthChartService } from '@/services/depthChart';
 import { playerDevelopmentService } from '@/services/playerDevelopment';
+import { playerMatchupService } from '@/services/playerMatchup';
+import { playerOVRService } from '@/services/playerOverallRating';
 
 describe('ovrController', () => {
   beforeEach(() => {

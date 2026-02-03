@@ -5,19 +5,21 @@
  * into a broadcast-style interface.
  */
 
-import * as React from 'react';
-import { Tv, Volume2, VolumeX, Maximize2, BarChart3, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
-import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
+import { Tv, Volume2, VolumeX, Maximize2, BarChart3, Eye, EyeOff } from 'lucide-react';
+import * as React from 'react';
+
+import { CoinTossModal } from './CoinTossModal';
 import { FieldVisualization } from './FieldVisualization';
+import { KickoffModal } from './KickoffModal';
+import { PauseModal } from './PauseModal';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameControls } from './TacticalPrompts';
-import { CoinTossModal } from './CoinTossModal';
-import { KickoffModal } from './KickoffModal';
 import { WeekScoreboard } from './WeekScoreboard';
-import { PauseModal } from './PauseModal';
+
+import { Button } from '@/components/ui/Button';
+import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
+import { cn } from '@/lib/utils';
 
 interface LiveGameBroadcastProps {
   /** Game ID */

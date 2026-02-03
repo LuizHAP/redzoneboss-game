@@ -5,12 +5,13 @@
  * allowing users to make strategic choices.
  */
 
+import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import type { TacticalPrompt, TeamInfo } from '@/lib/gamePlay';
-import type { SimulationGameState } from '@endzone/shared/types/simulation';
+import { cn } from '@/lib/utils';
 
 interface TacticalPromptsProps {
   /** Current tactical prompt */

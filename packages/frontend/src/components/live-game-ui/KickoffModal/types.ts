@@ -6,6 +6,7 @@ import type {
   KickoffResult,
   KickoffAnimationPhase,
 } from '@endzone/shared/types/ceremony';
+
 import type { TeamDisplayInfo } from '../CoinTossModal/types';
 
 /**

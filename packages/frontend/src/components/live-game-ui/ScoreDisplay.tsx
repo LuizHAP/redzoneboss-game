@@ -5,9 +5,10 @@
  * game clock, quarter, timeouts, and possession indicator.
  */
 
-import { cn } from '@/lib/utils';
-import type { TeamInfo } from '@/lib/gamePlay';
 import type { GameClock, GameScore } from '@endzone/shared/types/simulation';
+
+import type { TeamInfo } from '@/lib/gamePlay';
+import { cn } from '@/lib/utils';
 
 interface ScoreDisplayProps {
   /** Home team info */

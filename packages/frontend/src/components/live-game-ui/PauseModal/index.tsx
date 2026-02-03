@@ -5,15 +5,18 @@
  * Contains Play-by-Play, Stats, and Tactical Decisions
  */
 
-import * as React from 'react';
+import type { SimulationEvent, PlayerGameStats, TeamSimulationStats, SimulationGameState } from '@endzone/shared/types/simulation';
 import { X, Play, BookOpen, BarChart3, Crosshair, Bot } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
+import * as React from 'react';
+
+
 import { PlayByPlayCommentary } from '../PlayByPlayCommentary';
 import { PlayerStatsPanel } from '../PlayerStatsPanel';
 import { TacticalPrompts } from '../TacticalPrompts';
-import type { SimulationEvent, PlayerGameStats, TeamSimulationStats, SimulationGameState } from '@endzone/shared/types/simulation';
+
+import { Button } from '@/components/ui/Button';
 import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay';
+import { cn } from '@/lib/utils';
 
 interface PauseModalProps {
   isOpen: boolean;

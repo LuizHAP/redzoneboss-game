@@ -6,10 +6,12 @@
  * Ball travels left-to-right towards receiving team's end zone, then returns.
  */
 
-import * as React from 'react';
-import { cn } from '@/lib/utils';
 import type { KickoffAnimationPhase } from '@endzone/shared/types/ceremony';
+import * as React from 'react';
+
 import type { FieldVisualizationProps } from '../../types';
+
+import { cn } from '@/lib/utils';
 
 export function FieldVisualization({
   ballCaughtAt,

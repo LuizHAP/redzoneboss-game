@@ -6,7 +6,6 @@
  * Uses tabbed interface for easy navigation between topics.
  */
 
-import * as React from 'react';
 import {
   BookOpen,
   Users,
@@ -21,8 +20,10 @@ import {
   DollarSign,
   Activity,
 } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import * as React from 'react';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { cn } from '@/lib/utils';
 
 /**

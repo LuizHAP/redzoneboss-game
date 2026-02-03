@@ -5,8 +5,9 @@
  */
 
 import { Navigate, useLocation } from '@tanstack/react-router';
-import { useAuth } from '@/lib/auth';
 import type { ReactNode } from 'react';
+
+import { useAuth } from '@/lib/auth';
 
 interface ProtectedRouteProps {
   children: ReactNode;

@@ -1,18 +1,19 @@
 import { Router } from 'express';
-import { healthRouter } from './health';
+
 import { databaseRouter } from './database';
 import { franchisesRouter } from './franchises';
-import { stadiumsRouter } from './stadiums';
-import { usersRouter } from './users';
-import { rostersRouter } from './rosters';
-import { gameSettingsRouter } from './gameSettings';
-import { standingsRouter } from './standings';
-import { scheduleRouter } from './schedule';
 import { gamesRouter } from './games';
-import simulationRouter from './simulation';
+import { gameSettingsRouter } from './gameSettings';
+import { healthRouter } from './health';
 import { ovrRouter } from './ovr';
-import { playerStatsRouter } from './playerStats';
 import { playerDevelopmentRouter } from './playerDevelopment';
+import { playerStatsRouter } from './playerStats';
+import { rostersRouter } from './rosters';
+import { scheduleRouter } from './schedule';
+import simulationRouter from './simulation';
+import { stadiumsRouter } from './stadiums';
+import { standingsRouter } from './standings';
+import { usersRouter } from './users';
 
 const router = Router();
 

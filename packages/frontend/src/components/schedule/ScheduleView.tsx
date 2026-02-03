@@ -1,12 +1,14 @@
-import * as React from 'react';
-import { Loader2, Calendar, AlertCircle, Trophy, Play } from 'lucide-react';
-import { useLocation } from '@tanstack/react-router';
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
-import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { useLocation } from '@tanstack/react-router';
+import { Loader2, Calendar, AlertCircle, Trophy, Play } from 'lucide-react';
+import * as React from 'react';
+
 import { GameCard } from './GameCard';
 import { WeekSelector } from './WeekSelector';
+
+import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 
 interface Team {
   id: string;

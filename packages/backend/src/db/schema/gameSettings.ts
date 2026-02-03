@@ -1,6 +1,7 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
-import { teams } from './teams';
+
 import { seasons } from './seasons';
+import { teams } from './teams';
 
 /**
  * Game Settings Table

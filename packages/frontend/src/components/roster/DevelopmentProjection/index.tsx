@@ -1,8 +1,9 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import type { DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
+
+import { Badge } from '@/components/ui/Badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
+import type { DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
 
 interface DevelopmentProjectionProps {
   predictions: DevelopmentPrediction[];

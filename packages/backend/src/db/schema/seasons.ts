@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+
 import { teams } from './teams';
 
 export const seasons = sqliteTable('seasons', {

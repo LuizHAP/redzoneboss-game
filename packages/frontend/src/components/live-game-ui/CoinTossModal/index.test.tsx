@@ -8,10 +8,13 @@
  * - Pre-existing result handling
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { CoinTossModal } from './index';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import type { TeamDisplayInfo } from './types';
+
+import { CoinTossModal } from './index';
+
 
 // Mock teams for testing
 const mockHomeTeam: TeamDisplayInfo = {

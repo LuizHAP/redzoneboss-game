@@ -2,11 +2,15 @@
  * KickoffModal Component Tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { KickoffModal } from './index';
-import type { TeamDisplayInfo } from '../CoinTossModal/types';
 import type { KickoffResult } from '@endzone/shared/types/ceremony';
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+
+import type { TeamDisplayInfo } from '../CoinTossModal/types';
+
+import { KickoffModal } from './index';
+
+
 
 describe('KickoffModal', () => {
   const mockHomeTeam: TeamDisplayInfo = {

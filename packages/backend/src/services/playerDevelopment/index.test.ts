@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { PlayerDevelopmentService, playerDevelopmentService } from './index';
-import { createPlayerDevelopmentService } from './index';
-import type { DevelopmentPlayer, SeasonPerformance } from './index';
 import type { Player } from '@endzone/shared/types/player';
+import { describe, it, expect, beforeEach } from 'vitest';
+
+import { PlayerDevelopmentService, playerDevelopmentService , createPlayerDevelopmentService } from './index';
+import type { DevelopmentPlayer, SeasonPerformance } from './index';
 
 const createPlayer = (
   id: string,

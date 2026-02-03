@@ -4,9 +4,10 @@
  * Unit tests for the Input component.
  */
 
+import { render, screen, fireEvent } from '@testing-library/react';
 import * as React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+
 import { Input } from './index';
 
 describe('Input Component', () => {

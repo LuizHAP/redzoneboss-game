@@ -2,8 +2,10 @@
  * Select Component Tests
  */
 
-import { describe, it, expect } from 'vitest';
+import type { SelectProps } from '@radix-ui/react-select';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+
 import {
   Select,
   SelectContent,
@@ -14,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from './index';
-import type { SelectProps } from '@radix-ui/react-select';
+
 
 describe('Select Component', () => {
   const renderWithSelect = (props: Partial<SelectProps> = {}) => {

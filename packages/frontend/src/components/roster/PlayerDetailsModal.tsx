@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {
   User,
   DollarSign,
@@ -19,14 +18,17 @@ import {
   Loader2,
   TrendingUp,
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/Dialog';
-import { Button } from '@/components/ui/Button';
+import * as React from 'react';
+
+import type { Player } from './PlayerCard';
+
+import { DevelopmentProjection } from '@/components/roster/DevelopmentProjection';
+import { OVRBreakdown } from '@/components/roster/OVRBreakdown';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/Dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { cn } from '@/lib/utils';
-import type { Player } from './PlayerCard';
-import { OVRBreakdown } from '@/components/roster/OVRBreakdown';
-import { DevelopmentProjection } from '@/components/roster/DevelopmentProjection';
 import { calculateOVR, predictDevelopment, calculatePotential } from '@/services/ovrService';
 import type { OVRCalculationResult, DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
 

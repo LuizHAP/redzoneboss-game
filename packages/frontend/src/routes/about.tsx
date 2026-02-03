@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
+import { createFileRoute, Link } from '@tanstack/react-router';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 

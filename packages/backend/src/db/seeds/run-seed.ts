@@ -12,6 +12,7 @@
  */
 
 import { seedAll, verifySeedData, clearAllData } from './seeder';
+
 import { initDatabase, closeDatabase } from '@/db/connection';
 
 async function main(): Promise<void> {

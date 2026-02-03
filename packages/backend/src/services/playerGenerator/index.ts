@@ -1,7 +1,8 @@
+import type { GeneratedPlayer } from './types';
+
 import { playerOVRService } from '@/services/playerOverallRating';
 import { POSITION_WEIGHTS } from '@/services/playerOverallRating/config';
 import type { Position } from '@/services/playerOverallRating/types';
-import type { GeneratedPlayer } from './types';
 
 /**
  * Service for generating realistic player attributes and OVR

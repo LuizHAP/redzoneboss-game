@@ -4,13 +4,14 @@
  * Displays the live game broadcast UI for a specific game.
  */
 
-import * as React from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import * as React from 'react';
+
 import { LiveGameBroadcast } from '@/components/live-game-ui/LiveGameBroadcast';
-import { useFranchise } from '@/lib/franchise';
+import { Button } from '@/components/ui/Button';
 import { env } from '@/lib/env';
+import { useFranchise } from '@/lib/franchise';
 import type { TeamInfo } from '@/lib/gamePlay';
 
 // Note: Route types will be properly generated when dev server runs

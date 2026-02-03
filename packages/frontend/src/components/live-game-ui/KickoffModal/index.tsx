@@ -6,10 +6,12 @@
  */
 
 import * as React from 'react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
+
 import { FieldVisualization } from './components/FieldVisualization';
 import type { KickoffModalProps } from './types';
+
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/utils';
 
 export function KickoffModal({
   isOpen,

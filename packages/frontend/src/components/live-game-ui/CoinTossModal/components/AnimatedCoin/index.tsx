@@ -4,8 +4,9 @@
  * Displays a 3D animated coin flip for the coin toss ceremony.
  */
 
-import { cn } from '@/lib/utils';
 import type { CoinSide } from '../../types';
+
+import { cn } from '@/lib/utils';
 
 interface AnimatedCoinProps {
   isFlipping: boolean;

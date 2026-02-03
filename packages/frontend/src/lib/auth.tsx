@@ -5,6 +5,7 @@
  * with JWT token management, session persistence, and secure token refresh.
  */
 
+import type { User, Session, AuthError } from '@supabase/supabase-js';
 import {
   createContext,
   useContext,
@@ -14,9 +15,9 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import type { User, Session, AuthError } from '@supabase/supabase-js';
-import { getSupabaseClient, isSupabaseConfigured } from './supabase';
+
 import { env } from './env';
+import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 
 /**
  * Sync user to backend after Supabase authentication

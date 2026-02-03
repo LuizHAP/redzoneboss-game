@@ -4,9 +4,10 @@
  * Unit tests for the Progress component.
  */
 
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+
 import { Progress } from './index';
 
 describe('Progress Component', () => {

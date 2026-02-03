@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, LogOut, Wrench } from 'lucide-react';
-import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { useFranchise } from '@/lib/franchise';
-import { Button } from '@/components/ui/Button';
+import React, { useState, useEffect } from 'react';
+
 import { FranchiseOverview } from '@/components/dashboard/FranchiseOverview';
+import { QuickActions } from '@/components/dashboard/QuickActions';
 import { RosterSummary } from '@/components/dashboard/RosterSummary';
 import { SalaryCapStatus } from '@/components/dashboard/SalaryCapStatus';
 import { SeasonProgress } from '@/components/dashboard/SeasonProgress';
-import { QuickActions } from '@/components/dashboard/QuickActions';
 import { ContextualTooltip } from '@/components/onboarding/ContextualTooltip';
+import { Button } from '@/components/ui/Button';
+import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
 import { initDatabase, getSqlite, closeDatabase, executeRaw } from '@/db/connection';
 
 const __filename = fileURLToPath(import.meta.url);

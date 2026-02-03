@@ -1,4 +1,5 @@
 import { Calendar, MapPin, Trophy } from 'lucide-react';
+
 import { Card, CardContent } from '@/components/ui/Card';
 
 interface Team {

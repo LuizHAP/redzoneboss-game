@@ -5,12 +5,13 @@
  * and displays step content in a positioned tooltip/popover.
  */
 
-import * as React from 'react';
 import { X, ChevronRight, ChevronLeft, SkipForward } from 'lucide-react';
+import * as React from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
-import { cn } from '@/lib/utils';
 import { TUTORIAL_CONFIG, type TutorialStep } from '@/lib/tutorial/tutorialContent';
+import { cn } from '@/lib/utils';
 
 /**
  * Position of the tooltip relative to the target element

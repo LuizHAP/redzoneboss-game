@@ -5,13 +5,14 @@
  * and option to replay tutorial. Includes keyboard shortcut hints.
  */
 
-import * as React from 'react';
-import { HelpCircle, BookOpen, RotateCcw, Keyboard } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
+import { HelpCircle, BookOpen, RotateCcw, Keyboard } from 'lucide-react';
+import * as React from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { cn } from '@/lib/utils';
 import { useOnboarding } from '@/lib/onboarding';
+import { cn } from '@/lib/utils';
 
 /**
  * Props for HelpMenu component

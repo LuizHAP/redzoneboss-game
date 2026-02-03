@@ -4,8 +4,9 @@
  * Unit tests for authentication protection logic.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { ProtectedRoute, useRequireAuth } from './ProtectedRoute';
 
 // Mock the auth hook
@@ -27,6 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 import { useAuth } from '@/lib/auth';
+
 import type { Mock } from 'vitest';
 
 describe('ProtectedRoute Component', () => {

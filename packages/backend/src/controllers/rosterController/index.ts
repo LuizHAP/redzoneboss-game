@@ -1,5 +1,6 @@
-import { Request, Response } from 'express';
 import { eq, and, sql, ne } from 'drizzle-orm';
+import { Request, Response } from 'express';
+
 import { getDatabase, initDatabase } from '@/db/connection';
 import { teams, players, playerStatuses } from '@/db/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';

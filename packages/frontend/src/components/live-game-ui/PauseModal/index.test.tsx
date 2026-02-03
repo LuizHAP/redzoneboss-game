@@ -2,15 +2,18 @@
  * PauseModal Component Tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { PauseModal } from './index';
 import type {
   SimulationEvent,
   PlayerGameStats,
   TeamSimulationStats,
   SimulationGameState,
 } from '@endzone/shared/types/simulation';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+
+import { PauseModal } from './index';
+
+
 import type { TeamInfo } from '@/lib/gamePlay';
 
 describe('PauseModal', () => {

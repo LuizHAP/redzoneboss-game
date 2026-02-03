@@ -1,8 +1,9 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { TrendingUp, TrendingDown, Minus, AlertCircle } from 'lucide-react';
-import type { MatchupAnalysis as MatchupAnalysisType } from '@/services/ovrService';
+
+import { Badge } from '@/components/ui/Badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
+import type { MatchupAnalysis as MatchupAnalysisType } from '@/services/ovrService';
 
 interface MatchupAnalysisProps {
   analysis: MatchupAnalysisType;

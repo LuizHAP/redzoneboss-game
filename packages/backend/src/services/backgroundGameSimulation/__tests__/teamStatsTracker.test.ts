@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { createTeamStats, trackTeamStats } from '../teamStatsTracker';
 import type { BackgroundGameWorker, PlayResult } from '../types';
 

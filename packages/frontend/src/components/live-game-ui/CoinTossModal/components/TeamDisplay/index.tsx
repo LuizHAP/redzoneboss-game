@@ -4,8 +4,9 @@
  * Displays a team card with logo, name, and optional winner indicator.
  */
 
-import { cn } from '@/lib/utils';
 import type { TeamDisplayInfo } from '../../types';
+
+import { cn } from '@/lib/utils';
 
 interface TeamDisplayProps {
   team: TeamDisplayInfo;
