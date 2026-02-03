@@ -14,6 +14,24 @@ import {
   plays,
 } from '@/db/schema';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
+import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
+import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
+import { StandingsCalculatorService } from '@/services/standings/StandingsCalculatorService';
+
+/**
+ * Helper function to get standings service instance
+ */
+function getStandingsCalculatorService(): StandingsCalculatorService {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+
+  const teamRepo = new DrizzleTeamRepository(db);
+  const seasonRepo = new DrizzleSeasonRepository(db);
+  const gameRepo = new DrizzleGameRepository(db);
+
+  return new StandingsCalculatorService(teamRepo, seasonRepo, gameRepo);
+}
 
 /**
  * Get all standings grouped by division
@@ -38,53 +56,50 @@ export async function getStandings(req: Request, res: Response): Promise<void> {
     if (row) targetSeasonId = row.id;
   }
 
-  // Get all teams with their stats
-  const standingsData = await db
-    .select({
-      teamId: teams.id,
-      teamName: teams.name,
-      teamCity: teams.city,
-      abbreviation: teams.abbreviation,
-      conference: teams.conference,
-      division: teams.division,
-      primaryColor: teams.primaryColor,
-      secondaryColor: teams.secondaryColor,
-      logoUrl: teams.logoUrl,
-      wins: teamStats.wins,
-      losses: teamStats.losses,
-      ties: teamStats.ties,
-      pointsFor: teamStats.pointsFor,
-      pointsAgainst: teamStats.pointsAgainst,
-      divisionRank: teamStats.divisionRank,
-      conferenceRank: teamStats.conferenceRank,
-    })
-    .from(teams)
-    .leftJoin(
-      teamStats,
-      and(
-        eq(teams.id, teamStats.teamId),
-        targetSeasonId ? eq(teamStats.seasonId, targetSeasonId) : sql`1=1`
-      )
-    )
-    .orderBy(
-      teams.conference,
-      teams.division,
-      desc(teamStats.wins),
-      teamStats.losses,
-      desc(teamStats.pointsFor)
-    );
+  if (!targetSeasonId) {
+    throw BadRequestError('No season found');
+  }
 
-  // Group by conference and division
-  const grouped: Record<string, Record<string, typeof standingsData>> = {
+  // Use service to calculate standings for all divisions
+  const service = getStandingsCalculatorService();
+  const conferences: Array<'AFC' | 'NFC'> = ['AFC', 'NFC'];
+  const divisions: Array<'North' | 'South' | 'East' | 'West'> = ['North', 'South', 'East', 'West'];
+
+  const grouped: Record<string, Record<string, any[]>> = {
     AFC: { North: [], South: [], East: [], West: [] },
     NFC: { North: [], South: [], East: [], West: [] },
   };
 
-  for (const team of standingsData) {
-    const conf = grouped[team.conference];
-    const div = conf?.[team.division];
-    if (conf && div) {
-      div.push(team);
+  for (const conference of conferences) {
+    for (const division of divisions) {
+      const divisionStandings = await service.calculateDivisionStandings(
+        targetSeasonId,
+        conference,
+        division
+      );
+
+      // Format to match original API response
+      const conferenceGroup = grouped[conference];
+      if (conferenceGroup) {
+        conferenceGroup[division] = divisionStandings.map((standing) => ({
+          teamId: standing.team.id,
+          teamName: standing.team.name,
+          teamCity: standing.team.city,
+          abbreviation: standing.team.abbreviation,
+          conference: standing.team.conference,
+          division: standing.team.division,
+          primaryColor: standing.team.primaryColor,
+          secondaryColor: standing.team.secondaryColor,
+          logoUrl: standing.team.logoUrl,
+          wins: standing.wins,
+          losses: standing.losses,
+          ties: standing.ties,
+          pointsFor: standing.pointsFor,
+          pointsAgainst: standing.pointsAgainst,
+          divisionRank: standing.divisionRank,
+          conferenceRank: 0, // Will be calculated
+        }));
+      }
     }
   }
 
