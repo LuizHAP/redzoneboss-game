@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 1/5 complete
+**Status:** Phase 2 In Progress - Plan 3/5 complete
 
 ---
 
@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 2 (Service Layer Extraction) in progress - 4/5 plans complete.
+**Status:** Phase 2 (Service Layer Extraction) in progress - 3/5 plans complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -104,7 +104,7 @@ bbc8491 Configure GSD workflow
 - [x] 02-04-PLAN.md — BackgroundGameSimulation split into focused services ✅
 - [ ] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer
 
-**Progress:** `████████░░` 69% (8/11 plans complete across all phases)
+**Progress:** `████████░░` 72% (8/11 plans complete across all phases)
 
 **Verification:** ✅ All 23 must-haves verified (100%), goal-backward analysis confirms phase objective achieved.
 
@@ -381,6 +381,20 @@ packages/
     - Only refactored location (controller → service), not behavior
     - Zero regression risk, immediate confidence in correctness
 
+**From Phase 2 Plan 03 (StandingsCalculatorService Extraction - 2026-02-03):**
+
+11. **Extract Helper Modules to Stay Under 150-Line Limit**
+    - Service exceeded 150 lines (194 lines) with tiebreaker logic
+    - Created tiebreakerHelper.ts with reusable functions (buildStanding, sortByWinPercentage, groupByWinPercentage, resolveHeadToHeadTiebreaker)
+    - Service focuses on orchestration, helper handles calculations
+    - Pattern: Extract domain logic to helpers when service grows too large
+
+12. **Maintain API Backward Compatibility During Refactoring**
+    - Controller returns same JSON structure as before (grouped by conference/division)
+    - Frontend requires no changes despite backend service extraction
+    - Controller formats service output to match legacy API contract
+    - Critical for gradual migration without breaking clients
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -393,9 +407,9 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-03T19:14:40Z
-**Stopped at:** Completed Phase 2 Plan 02 (ScheduleGeneratorService extraction)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-02-SUMMARY.md
+**Last session:** 2026-02-03T20:54:41Z
+**Stopped at:** Completed Phase 2 Plan 03 (StandingsCalculatorService extraction)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-03-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 
@@ -408,6 +422,7 @@ packages/
 - 01-05: ESLint 9 flat config ✅ (2,082 lint issues documented)
 - 02-01: Repository layer ✅ (IGameRepository, ITeamRepository, ISeasonRepository, IPlayerRepository with tests)
 - 02-02: ScheduleGeneratorService extraction ✅ (247 lines extracted, 5 tests passing)
+- 02-03: StandingsCalculatorService extraction ✅ (124-line service + 94-line helper, 4 tests passing)
 
 **Verification:**
 
