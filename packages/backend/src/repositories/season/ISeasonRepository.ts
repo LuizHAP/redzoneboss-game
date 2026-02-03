@@ -1,0 +1,35 @@
+import type { Season, NewSeason } from '@/db/schema/seasons';
+
+/**
+ * Repository interface for Season entity.
+ * Abstracts database operations, enabling testing without a real database.
+ */
+export interface ISeasonRepository {
+  /**
+   * Find a season by ID.
+   * @param id - Season ID
+   * @returns Season or null if not found
+   */
+  findById(id: string): Promise<Season | null>;
+
+  /**
+   * Find a season by year.
+   * @param year - Season year (e.g., 2024)
+   * @returns Season or null if not found
+   */
+  findByYear(year: number): Promise<Season | null>;
+
+  /**
+   * Create a new season.
+   * @param season - Season data
+   * @returns Created season with ID
+   */
+  create(season: NewSeason): Promise<Season>;
+
+  /**
+   * Update current week for a season.
+   * @param seasonId - Season ID
+   * @param week - Current week number
+   */
+  updateCurrentWeek(seasonId: string, week: number): Promise<void>;
+}
