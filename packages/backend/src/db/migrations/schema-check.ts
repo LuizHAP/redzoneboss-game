@@ -133,7 +133,10 @@ function getExpectedColumns(tableName: string): Map<string, ColumnDefinition> {
         // Extract column definitions
         for (const [colKey, colValue] of Object.entries(value)) {
           if (colKey !== '_' && colValue && typeof colValue === 'object') {
-            columns.set((colValue as { name?: string }).name || colKey, colValue as ColumnDefinition);
+            columns.set(
+              (colValue as { name?: string }).name || colKey,
+              colValue as ColumnDefinition
+            );
           }
         }
       }
@@ -192,7 +195,7 @@ function compareTable(tableName: string): SchemaComparison {
  */
 function generateDriftReport(dbPath?: string): SchemaDriftReport {
   // Initialize database
-  initDatabase({ dbPath });
+  initDatabase(dbPath !== undefined ? { dbPath } : {});
 
   const expectedTables = getExpectedTables();
   const actualTables = getActualTables();
@@ -355,7 +358,7 @@ async function main(): Promise<void> {
       }
 
       case 'tables':
-        initDatabase({ dbPath });
+        initDatabase(dbPath !== undefined ? { dbPath } : {});
         console.log('\nExpected Tables (from schema):');
         getExpectedTables().forEach((t) => console.log(`  - ${t}`));
         console.log('\nActual Tables (in database):');
@@ -393,5 +396,8 @@ export type { SchemaDriftReport };
 
 // Run CLI if executed directly
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 }

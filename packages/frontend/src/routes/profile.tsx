@@ -186,7 +186,7 @@ function ProfilePage() {
     };
 
     if (!authLoading && isAuthenticated) {
-      fetchProfile();
+      fetchProfile().catch((err) => console.error('[Profile] fetchProfile:', err));
     } else if (!authLoading) {
       setIsLoading(false);
     }
@@ -196,7 +196,9 @@ function ProfilePage() {
    * Sync or create user in the backend
    * Only handles authenticated Supabase users
    */
-  const syncOrCreateUser = async (userId: string): Promise<{ success: boolean; error?: string }> => {
+  const syncOrCreateUser = async (
+    userId: string
+  ): Promise<{ success: boolean; error?: string }> => {
     try {
       console.log('[Profile] Attempting to sync/create user:', userId);
 
@@ -253,10 +255,7 @@ function ProfilePage() {
   };
 
   // Handle settings form change
-  const handleSettingsChange = (
-    field: keyof typeof settingsData,
-    value: string | boolean
-  ) => {
+  const handleSettingsChange = (field: keyof typeof settingsData, value: string | boolean) => {
     setSettingsData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -268,18 +267,15 @@ function ProfilePage() {
       setIsSaving(true);
       setSaveSuccess(null);
 
-      const response = await fetch(
-        `${API_BASE_URL}/users/${profile.user.id}/profile`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: formData.username,
-            email: formData.email || null,
-            displayName: formData.displayName || null,
-          }),
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/users/${profile.user.id}/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: formData.username,
+          email: formData.email || null,
+          displayName: formData.displayName || null,
+        }),
+      });
 
       if (!response.ok) {
         const data = await response.json();
@@ -316,14 +312,11 @@ function ProfilePage() {
       setIsSaving(true);
       setSaveSuccess(null);
 
-      const response = await fetch(
-        `${API_BASE_URL}/users/${profile.user.id}/settings`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(settingsData),
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/users/${profile.user.id}/settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settingsData),
+      });
 
       if (!response.ok) {
         const data = await response.json();
@@ -434,9 +427,7 @@ function ProfilePage() {
                 <ShieldAlert className="h-12 w-12 text-muted-foreground" />
               </div>
               <CardTitle>Authentication Required</CardTitle>
-              <CardDescription>
-                You must be signed in to view your profile.
-              </CardDescription>
+              <CardDescription>You must be signed in to view your profile.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 items-center">
               <Link to="/login" search={{ returnUrl: '/profile' }}>
@@ -471,11 +462,7 @@ function ProfilePage() {
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>Error: {error}</AlertDescription>
           </Alert>
-          <Button
-            variant="outline"
-            onClick={() => window.location.reload()}
-            className="mb-4"
-          >
+          <Button variant="outline" onClick={() => window.location.reload()} className="mb-4">
             Try Again
           </Button>
           <Link to="/">
@@ -545,9 +532,7 @@ function ProfilePage() {
                   </Button>
                 )}
               </div>
-              <CardDescription>
-                Your personal account information
-              </CardDescription>
+              <CardDescription>Your personal account information</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {isEditingProfile ? (
@@ -559,9 +544,7 @@ function ProfilePage() {
                     <Input
                       id="username"
                       value={formData.username}
-                      onChange={(e) =>
-                        handleProfileChange('username', e.target.value)
-                      }
+                      onChange={(e) => handleProfileChange('username', e.target.value)}
                       placeholder="Enter username"
                       data-testid="username-input"
                     />
@@ -574,9 +557,7 @@ function ProfilePage() {
                       id="email"
                       type="email"
                       value={formData.email}
-                      onChange={(e) =>
-                        handleProfileChange('email', e.target.value)
-                      }
+                      onChange={(e) => handleProfileChange('email', e.target.value)}
                       placeholder="Enter email"
                       data-testid="email-input"
                     />
@@ -588,9 +569,7 @@ function ProfilePage() {
                     <Input
                       id="displayName"
                       value={formData.displayName}
-                      onChange={(e) =>
-                        handleProfileChange('displayName', e.target.value)
-                      }
+                      onChange={(e) => handleProfileChange('displayName', e.target.value)}
                       placeholder="Enter display name"
                       data-testid="display-name-input"
                     />
@@ -677,16 +656,13 @@ function ProfilePage() {
                       {profile.favoriteTeam.city} {profile.favoriteTeam.name}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {profile.favoriteTeam.conference}{' '}
-                      {profile.favoriteTeam.division}
+                      {profile.favoriteTeam.conference} {profile.favoriteTeam.division}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="text-center py-4">
-                  <p className="text-muted-foreground mb-4">
-                    No favorite team selected
-                  </p>
+                  <p className="text-muted-foreground mb-4">No favorite team selected</p>
                   <Link to="/franchise" search={{}}>
                     <Button variant="outline" data-testid="select-team-button">
                       Select a Team
@@ -722,9 +698,7 @@ function ProfilePage() {
                   </Button>
                 )}
               </div>
-              <CardDescription>
-                Customize your game experience
-              </CardDescription>
+              <CardDescription>Customize your game experience</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -734,9 +708,7 @@ function ProfilePage() {
                   {isEditingSettings ? (
                     <Select
                       value={settingsData.theme}
-                      onValueChange={(value: Theme) =>
-                        handleSettingsChange('theme', value)
-                      }
+                      onValueChange={(value: Theme) => handleSettingsChange('theme', value)}
                     >
                       <SelectTrigger data-testid="theme-select">
                         <SelectValue />
@@ -779,10 +751,7 @@ function ProfilePage() {
                       {profile?.settings?.difficultyLevel
                         ?.replace('_', '-')
                         .split('-')
-                        .map(
-                          (word) =>
-                            word.charAt(0).toUpperCase() + word.slice(1)
-                        )
+                        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
                         .join(' ') || 'Pro'}
                     </p>
                   )}
@@ -794,9 +763,7 @@ function ProfilePage() {
                   {isEditingSettings ? (
                     <Select
                       value={settingsData.gameSpeed}
-                      onValueChange={(value: GameSpeed) =>
-                        handleSettingsChange('gameSpeed', value)
-                      }
+                      onValueChange={(value: GameSpeed) => handleSettingsChange('gameSpeed', value)}
                     >
                       <SelectTrigger data-testid="game-speed-select">
                         <SelectValue />
@@ -857,9 +824,7 @@ function ProfilePage() {
                     </div>
                   ) : (
                     <p className="font-medium" data-testid="notifications-value">
-                      {profile?.settings?.notificationsEnabled
-                        ? 'Enabled'
-                        : 'Disabled'}
+                      {profile?.settings?.notificationsEnabled ? 'Enabled' : 'Disabled'}
                     </p>
                   )}
                 </div>
@@ -883,9 +848,7 @@ function ProfilePage() {
                     </div>
                   ) : (
                     <p className="font-medium" data-testid="autosave-value">
-                      {profile?.settings?.autoSaveEnabled
-                        ? 'Enabled'
-                        : 'Disabled'}
+                      {profile?.settings?.autoSaveEnabled ? 'Enabled' : 'Disabled'}
                     </p>
                   )}
                 </div>

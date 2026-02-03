@@ -5,6 +5,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 ## Project Overview
 
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
+
 - **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
 - **Backend**: Express.js + Drizzle ORM + SQLite
 - **Shared**: TypeScript types and Zod schemas
@@ -13,6 +14,7 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 ## Essential Commands
 
 ### Development
+
 ```bash
 npm run dev              # Start both frontend (:5173) and backend (:3001)
 npm run dev:frontend     # Frontend only
@@ -21,6 +23,7 @@ npm run dev:desktop      # Run as Electron app
 ```
 
 ### Testing
+
 ```bash
 npm run test             # Run all workspace tests
 npm run test:frontend    # Frontend tests only
@@ -32,6 +35,7 @@ npm run test:e2e         # Playwright E2E tests
 ```
 
 ### Database (Drizzle + SQLite)
+
 ```bash
 npm run db:migrate       # Apply migrations
 npm run db:generate      # Generate from schema changes
@@ -41,6 +45,7 @@ npm run db:studio        # Open Drizzle Studio
 ```
 
 ### Code Quality
+
 ```bash
 npm run typecheck        # Type check all workspaces
 npm run lint             # Lint all workspaces
@@ -50,6 +55,7 @@ npm run build            # Build all workspaces
 ## Code Style Guidelines
 
 ### File Structure Rules
+
 - **Each component** in its own folder: `ComponentName/index.tsx`
 - **NO BARREL RE-EXPORTS** - Never create `index.ts` that re-exports multiple modules
 - **Max file sizes**: Components 200 lines, Services 150 lines, Hooks 100 lines
@@ -57,6 +63,7 @@ npm run build            # Build all workspaces
 - **Sub-components**: In `ComponentName/components/SubComponent/index.tsx`
 
 ### Import Conventions
+
 ```typescript
 // Frontend - Use @ alias
 import { Button } from '@/components/ui/Button';
@@ -72,6 +79,7 @@ import { getDatabase } from '../db/connection';
 ```
 
 ### Import Order
+
 1. React/framework imports
 2. External libraries (zod, drizzle, etc.)
 3. Internal absolute imports (@/)
@@ -79,31 +87,33 @@ import { getDatabase } from '../db/connection';
 5. Type-only imports (last)
 
 ### Component Patterns
+
 ```typescript
 // ComponentName/index.tsx (max 200 lines)
 export function ComponentName({ prop1, prop2 }: ComponentProps) {
   // Hooks first
   const [state, setState] = useState('');
-  
+
   // Derived state
   const derived = useMemo(() => compute(state), [state]);
-  
+
   // Callbacks
   const handleClick = useCallback(() => {
     // logic
   }, [deps]);
-  
+
   // Effects
   useEffect(() => {
     // effect
   }, [deps]);
-  
+
   // Render
   return <div>{/* JSX */}</div>;
 }
 ```
 
 ### Naming Conventions
+
 - **Files**: PascalCase components (`GameCard.tsx`), camelCase utilities (`formatScore.ts`)
 - **Constants**: `SCREAMING_SNAKE_CASE`
 - **Types/Interfaces**: PascalCase
@@ -112,11 +122,13 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - **Event handlers**: `handle` prefix
 
 ### State Management
+
 - Split contexts by concern (GameState, GameActions, GameUI)
 - One hook per file, single responsibility
 - Use derived state hooks for computed values
 
 ### Backend Patterns
+
 - Controllers: Class-based with static methods
 - Routes: Express routes using controller methods
 - Services: Business logic layer
@@ -124,6 +136,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - All database operations use Drizzle ORM
 
 ### SOLID Principles
+
 - **SRP**: One reason to change per file
 - **OCP**: Open for extension, closed for modification
 - **LSP**: Subtypes substitutable for base types
@@ -131,6 +144,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - **DIP**: Depend on abstractions, not concretions
 
 ### Testing Standards
+
 - Co-locate tests with source files (`ComponentName.test.tsx`)
 - Use React Testing Library for components
 - Use MSW for API mocking
@@ -138,23 +152,27 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Aim for 80%+ coverage on critical paths
 
 ### Error Handling
+
 - Throw custom error classes for domain errors
 - Use Result/ Either pattern where appropriate
 - Frontend: Use error boundaries for React components
 - Backend: Use error middleware for consistent responses
 
 ### Styling
+
 - Use Tailwind CSS utility classes only
 - Leverage shadcn/ui components from `@/components/ui`
 - Use `cn()` utility for conditional styling
 - Avoid inline styles
 
 ## Path Aliases
+
 - Frontend: `@/` → `packages/frontend/src/`
 - Backend: `@/` → `packages/backend/src/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
 
 ## Monorepo Structure
+
 ```
 packages/
 ├── frontend/     # React + Vite + TanStack Router
@@ -162,16 +180,28 @@ packages/
 └── shared/       # Types, schemas, constants
 ```
 
+## Git Commits (Agents / AI Assistants)
+
+**Never use `git commit --no-verify` or `-n` when committing on behalf of the user.**
+
+- Always run the full pre-commit hook (typecheck, lint, related tests).
+- If typecheck, lint, or tests fail: fix the issues and retry the commit; do not suggest or use `--no-verify`.
+- The user may manually use `--no-verify` when they choose; automated tools (Cursor, Claude Code, Composer, etc.) must not.
+
 ## Before Committing
+
 - No barrel imports or deep imports
 - All files under line limits
 - Direct imports only (no `from '@/components'`)
 - Tests exist for new code
 - TypeScript strict mode compliance
-- `npm run lint` and `npm run typecheck` pass
+- `npm run typecheck`, `npm run lint`, and `npm run test` (or related tests) must pass
+- **Agents:** never bypass hooks with `--no-verify`
 
 ## Simulation Engine
+
 Located in `packages/backend/src/simulation/`:
+
 - GameState - Immutable game state
 - PlayGenerator - Play outcomes based on attributes
 - MatchEngine - Game flow orchestration
@@ -179,12 +209,14 @@ Located in `packages/backend/src/simulation/`:
 - SimulationService - High-level API
 
 ## Common Patterns
+
 - Player attributes: Position-specific 1-100 ratings
 - Play calls: Typed OffensivePlayCall and DefensivePlayCall
 - Game phases: pregame, playing, halftime, final
 - Simulation speeds: instant, fast, normal, detailed
 
 ## Documentation References
+
 - `docs/README.md` - Documentation index and overview
 - `docs/FILE_STRUCTURE.md` - File organization
 - `docs/TESTING.md` - Testing strategies

@@ -5,7 +5,7 @@
  */
 
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
 import { ProtectedRoute, useRequireAuth } from './ProtectedRoute';
 
@@ -28,8 +28,6 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 import { useAuth } from '@/lib/auth';
-
-import type { Mock } from 'vitest';
 
 describe('ProtectedRoute Component', () => {
   beforeEach(() => {

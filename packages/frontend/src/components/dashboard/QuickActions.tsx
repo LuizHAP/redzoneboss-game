@@ -1,12 +1,4 @@
-import {
-  Play,
-  Calendar,
-  TrendingUp,
-  Users,
-  Settings,
-  FileText,
-  Shuffle,
-} from 'lucide-react';
+import { Play, Calendar, TrendingUp, Users, Settings, FileText, Shuffle } from 'lucide-react';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/Button';
@@ -82,7 +74,7 @@ export function QuickActions({
       label: 'Play Game',
       description: nextGame && opponent ? getGameDescription() : 'Start the next game',
       icon: <Play className="h-6 w-6" />,
-      onClick: onPlayGame,
+      ...(onPlayGame != null && { onClick: onPlayGame }),
       disabled: !onPlayGame,
       variant: 'primary',
     },
@@ -91,7 +83,7 @@ export function QuickActions({
       label: 'Schedule',
       description: 'View upcoming games',
       icon: <Calendar className="h-6 w-6" />,
-      onClick: onViewSchedule,
+      ...(onViewSchedule != null && { onClick: onViewSchedule }),
       disabled: !onViewSchedule,
     },
     {
@@ -99,7 +91,7 @@ export function QuickActions({
       label: 'Standings',
       description: 'League standings',
       icon: <TrendingUp className="h-6 w-6" />,
-      onClick: onViewStandings,
+      ...(onViewStandings != null && { onClick: onViewStandings }),
       disabled: !onViewStandings,
     },
   ];
@@ -110,7 +102,7 @@ export function QuickActions({
       label: 'Manage Roster',
       description: 'Edit depth chart & lineup',
       icon: <Users className="h-5 w-5" />,
-      onClick: onManageRoster,
+      ...(onManageRoster != null && { onClick: onManageRoster }),
       disabled: !onManageRoster,
     },
     {
@@ -118,7 +110,7 @@ export function QuickActions({
       label: 'Contracts',
       description: 'View player contracts',
       icon: <FileText className="h-5 w-5" />,
-      onClick: onViewContracts,
+      ...(onViewContracts != null && { onClick: onViewContracts }),
       disabled: !onViewContracts,
     },
     {
@@ -126,7 +118,7 @@ export function QuickActions({
       label: 'Trade',
       description: 'Trade players',
       icon: <Shuffle className="h-5 w-5" />,
-      onClick: onTrade,
+      ...(onTrade != null && { onClick: onTrade }),
       disabled: !onTrade,
     },
     {
@@ -134,7 +126,7 @@ export function QuickActions({
       label: 'Settings',
       description: 'Team settings',
       icon: <Settings className="h-5 w-5" />,
-      onClick: onSettings,
+      ...(onSettings != null && { onClick: onSettings }),
       disabled: !onSettings,
     },
   ];
@@ -164,7 +156,9 @@ export function QuickActions({
                   }}
                 >
                   {React.cloneElement(action.icon as React.ReactElement, {
-                    style: action.disabled ? undefined : { color: action.id === 'play-game' ? undefined : teamPrimaryColor },
+                    style: action.disabled
+                      ? undefined
+                      : { color: action.id === 'play-game' ? undefined : teamPrimaryColor },
                   })}
                 </div>
                 <span className="font-medium">{action.label}</span>

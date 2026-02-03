@@ -16,7 +16,6 @@ import { backgroundGameSimulation } from './backgroundGameSimulation';
 import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
 import { games, teams, seasons, stadiums } from '@/db/schema';
 
-
 const __dirname = import.meta.dirname;
 
 async function setupTestDatabase() {
@@ -124,11 +123,11 @@ async function setupTestDatabase() {
 
 describe('BackgroundGameSimulation', () => {
   beforeEach(() => {
-    backgroundGameSimulation.stopAll();
+    void backgroundGameSimulation.stopAll();
   });
 
   afterEach(() => {
-    backgroundGameSimulation.stopAll();
+    void backgroundGameSimulation.stopAll();
   });
 
   describe('Realistic Scoring', () => {
@@ -158,20 +157,23 @@ describe('BackgroundGameSimulation', () => {
         updatedAt: new Date().toISOString(),
       });
 
-      await backgroundGameSimulation.startWeekSimulation(1, seasonId, 'exclude-user-game-id', 'fast');
+      await backgroundGameSimulation.startWeekSimulation(
+        1,
+        seasonId,
+        'exclude-user-game-id',
+        'fast'
+      );
 
       await new Promise((resolve) => {
-        const checkInterval = setInterval(async () => {
-          const gameResult = await db
-            .select()
-            .from(games)
-            .where(eq(games.id, gameId))
-            .limit(1);
+        const checkInterval = setInterval(() => {
+          void (async () => {
+            const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-          if (gameResult[0]?.status === 'completed') {
-            clearInterval(checkInterval);
-            resolve(null);
-          }
+            if (gameResult[0]?.status === 'completed') {
+              clearInterval(checkInterval);
+              resolve(null);
+            }
+          })();
         }, 500);
 
         setTimeout(() => {
@@ -180,14 +182,12 @@ describe('BackgroundGameSimulation', () => {
         }, 30000);
       });
 
-      const finalGame = await db
-        .select()
-        .from(games)
-        .where(eq(games.id, gameId))
-        .limit(1);
+      const finalGame = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-      const homeScore = finalGame[0].homeScore;
-      const awayScore = finalGame[0].awayScore;
+      const finalRow = finalGame[0];
+      expect(finalRow).toBeDefined();
+      const homeScore = finalRow!.homeScore;
+      const awayScore = finalRow!.awayScore;
 
       expect(homeScore).toBeGreaterThanOrEqual(0);
       expect(homeScore).toBeLessThanOrEqual(50);
@@ -259,10 +259,10 @@ describe('BackgroundGameSimulation', () => {
 
     it('should reach touchdown at exactly 100 yards', () => {
       const testCases = [
-        { startYard: 95, gain: 5, shouldScore: true },   // 95 + 5 = 100 ✓
-        { startYard: 95, gain: 10, shouldScore: true },  // 95 + 10 = 105 (capped at 100) ✓
-        { startYard: 95, gain: 4, shouldScore: false },  // 95 + 4 = 99 ✗
-        { startYard: 80, gain: 20, shouldScore: true },  // 80 + 20 = 100 ✓
+        { startYard: 95, gain: 5, shouldScore: true }, // 95 + 5 = 100 ✓
+        { startYard: 95, gain: 10, shouldScore: true }, // 95 + 10 = 105 (capped at 100) ✓
+        { startYard: 95, gain: 4, shouldScore: false }, // 95 + 4 = 99 ✗
+        { startYard: 80, gain: 20, shouldScore: true }, // 80 + 20 = 100 ✓
       ];
 
       for (const testCase of testCases) {
@@ -308,20 +308,23 @@ describe('BackgroundGameSimulation', () => {
       });
 
       const startTime = Date.now();
-      await backgroundGameSimulation.startWeekSimulation(1, seasonId, 'exclude-user-game-id', 'fast');
+      await backgroundGameSimulation.startWeekSimulation(
+        1,
+        seasonId,
+        'exclude-user-game-id',
+        'fast'
+      );
 
       await new Promise((resolve) => {
-        const checkInterval = setInterval(async () => {
-          const result = await db
-            .select()
-            .from(games)
-            .where(eq(games.id, gameId))
-            .limit(1);
+        const checkInterval = setInterval(() => {
+          void (async () => {
+            const result = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-          if (result[0]?.status === 'completed') {
-            clearInterval(checkInterval);
-            resolve(null);
-          }
+            if (result[0]?.status === 'completed') {
+              clearInterval(checkInterval);
+              resolve(null);
+            }
+          })();
         }, 500);
 
         setTimeout(() => {
@@ -362,27 +365,30 @@ describe('BackgroundGameSimulation', () => {
         updatedAt: new Date().toISOString(),
       });
 
-      await backgroundGameSimulation.startWeekSimulation(1, seasonId, 'exclude-user-game-id-2', 'fast');
+      await backgroundGameSimulation.startWeekSimulation(
+        1,
+        seasonId,
+        'exclude-user-game-id-2',
+        'fast'
+      );
 
       const quartersObserved = new Set<number>();
 
       await new Promise((resolve) => {
-        const checkInterval = setInterval(async () => {
-          const result = await db
-            .select()
-            .from(games)
-            .where(eq(games.id, gameId))
-            .limit(1);
+        const checkInterval = setInterval(() => {
+          void (async () => {
+            const result = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-          if (result[0]) {
-            quartersObserved.add(result[0].quarter);
+            if (result[0]) {
+              quartersObserved.add(result[0].quarter);
 
-            // Stop after Q2 or completion
-            if (result[0].quarter >= 2 || result[0].status === 'completed') {
-              clearInterval(checkInterval);
-              resolve(null);
+              // Stop after Q2 or completion
+              if (result[0].quarter >= 2 || result[0].status === 'completed') {
+                clearInterval(checkInterval);
+                resolve(null);
+              }
             }
-          }
+          })();
         }, 500);
 
         // Reduced timeout to 15 seconds

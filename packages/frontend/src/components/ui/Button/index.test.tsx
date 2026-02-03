@@ -153,7 +153,8 @@ describe('Button Component', () => {
       render(<Button ref={ref}>Ref Button</Button>);
 
       expect(ref).toHaveBeenCalled();
-      expect(ref.mock.calls[0][0]).toBeInstanceOf(HTMLButtonElement);
+      const firstCall = ref.mock.calls[0];
+      expect(firstCall?.[0]).toBeInstanceOf(HTMLButtonElement);
     });
   });
 

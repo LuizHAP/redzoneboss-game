@@ -2,11 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { MatchupPlayer } from './types';
 
-import {
-  PlayerMatchupService,
-  createPlayerMatchupService,
-  playerMatchupService,
-} from './index';
+import { PlayerMatchupService, createPlayerMatchupService, playerMatchupService } from './index';
 
 describe('PlayerMatchupService', () => {
   let service: PlayerMatchupService;
@@ -134,9 +130,9 @@ describe('PlayerMatchupService', () => {
       const results = service.calculateBatchMatchups(matchups);
 
       expect(results).toHaveLength(3);
-      expect(results[0].advantage).toBe('offense');
-      expect(results[1].advantage).toBe('defense');
-      expect(results[2].advantage).toBe('offense');
+      expect(results[0]!.advantage).toBe('offense');
+      expect(results[1]!.advantage).toBe('defense');
+      expect(results[2]!.advantage).toBe('offense');
     });
 
     it('handles empty array', () => {

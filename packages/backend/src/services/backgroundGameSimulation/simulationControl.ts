@@ -1,7 +1,8 @@
 import type { SimulationSpeed } from './types';
 
 export function getPlayInterval(speed: SimulationSpeed): number {
-  const intervals = {
+  const intervals: Record<SimulationSpeed, number> = {
+    instant: 0,
     fast: 500,
     normal: 2000,
     slow: 4000,

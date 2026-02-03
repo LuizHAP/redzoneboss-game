@@ -57,6 +57,7 @@ function generateUsername(email?: string | null, existingUsername?: string): str
   if (existingUsername) return existingUsername;
   if (email) {
     const localPart = email.split('@')[0];
+    if (localPart === undefined) return `user_${generateId().substring(0, 8)}`;
     // Clean the local part to only allow alphanumeric and underscores
     return localPart.replace(/[^a-zA-Z0-9_]/g, '_').substring(0, 30);
   }
@@ -81,11 +82,7 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
     }
 
     // First, check if user already exists locally with the Supabase ID
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, supabaseUserId))
-      .limit(1);
+    const existingUser = await db.select().from(users).where(eq(users.id, supabaseUserId)).limit(1);
 
     if (existingUser.length > 0) {
       // User exists, update lastLoginAt
@@ -119,7 +116,7 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
         if (!error && data?.user) {
           supabaseUserData = {
             id: data.user.id,
-            email: data.user.email,
+            email: data.user.email ?? null,
             user_metadata: data.user.user_metadata,
           };
         }
@@ -160,11 +157,7 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
       lastLoginAt: now,
     });
 
-    const newUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, supabaseUserId))
-      .limit(1);
+    const newUser = await db.select().from(users).where(eq(users.id, supabaseUserId)).limit(1);
 
     return {
       success: true,
@@ -208,11 +201,7 @@ export async function ensureLocalUser(
     }
 
     // Check if user exists
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
+    const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
 
     if (existingUser.length > 0) {
       return {
@@ -256,11 +245,7 @@ export async function ensureLocalUser(
       lastLoginAt: now,
     });
 
-    const newUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
+    const newUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
 
     return {
       success: true,
@@ -328,7 +313,10 @@ export async function ensureUserSettings(userId: string): Promise<boolean> {
 /**
  * Check if a username is available
  */
-export async function isUsernameAvailable(username: string, excludeUserId?: string): Promise<boolean> {
+export async function isUsernameAvailable(
+  username: string,
+  excludeUserId?: string
+): Promise<boolean> {
   try {
     initDatabase();
     const db = getDatabase();
@@ -348,7 +336,8 @@ export async function isUsernameAvailable(username: string, excludeUserId?: stri
     }
 
     // If excludeUserId is provided, check if the existing user is the same
-    if (excludeUserId && existingUser[0].id === excludeUserId) {
+    const existingRow = existingUser[0];
+    if (excludeUserId && existingRow !== undefined && existingRow.id === excludeUserId) {
       return true;
     }
 

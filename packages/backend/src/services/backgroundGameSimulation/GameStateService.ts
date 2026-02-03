@@ -3,6 +3,7 @@
  */
 
 import type { PlayResult, BackgroundGameWorker } from './types';
+
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 
 export interface GameState {

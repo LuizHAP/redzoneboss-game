@@ -3,7 +3,11 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 
-import { FranchiseFilters, type Conference, type Division } from '@/components/franchise/FranchiseFilters';
+import {
+  FranchiseFilters,
+  type Conference,
+  type Division,
+} from '@/components/franchise/FranchiseFilters';
 import { TeamCard } from '@/components/franchise/TeamCard';
 import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/TeamDetailsModal';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
@@ -19,9 +23,7 @@ export interface FranchiseSearch {
 export const Route = createFileRoute('/franchise')({
   component: FranchisePage,
   validateSearch: (search: Record<string, unknown>): FranchiseSearch => {
-    return {
-      change: search.change === 'true' || search.change === true ? true : undefined,
-    };
+    return search.change === 'true' || search.change === true ? { change: true } : {};
   },
 });
 
@@ -51,7 +53,13 @@ function FranchisePage() {
   const navigate = useNavigate();
   const { change } = Route.useSearch();
   const { user, isLoading: authLoading, isConfigured } = useAuth();
-  const { selectFranchise, hasSelectedFranchise, selectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
+  const {
+    selectFranchise,
+    hasSelectedFranchise,
+    selectedFranchise,
+    isLoading: isFranchiseLoading,
+    isAuthenticated,
+  } = useFranchise();
 
   // Track if user wants to change their franchise
   const [isChangingFranchise, setIsChangingFranchise] = useState(change);
@@ -115,7 +123,9 @@ function FranchisePage() {
       }
     };
 
-    fetchTeams();
+    fetchTeams().catch((err) =>
+      setError(err instanceof Error ? err.message : 'Failed to load teams')
+    );
   }, []);
 
   // Filter teams based on search and filters
@@ -153,8 +163,9 @@ function FranchisePage() {
     };
 
     filteredTeams.forEach((team) => {
-      if (grouped[team.conference] && grouped[team.conference][team.division]) {
-        grouped[team.conference][team.division].push(team);
+      const divisionTeams = grouped[team.conference]?.[team.division];
+      if (divisionTeams) {
+        divisionTeams.push(team);
       }
     });
 
@@ -199,11 +210,10 @@ function FranchisePage() {
           division: team.division,
           primaryColor: team.primaryColor,
           secondaryColor: team.secondaryColor,
-          logoUrl: team.logoUrl,
+          ...(team.logoUrl != null ? { logoUrl: team.logoUrl } : {}),
           stadium: team.stadium,
-          roster: roster,
+          roster,
           // Stats would come from a separate endpoint if available
-          stats: undefined,
         });
       }
     } catch (err) {
@@ -218,7 +228,15 @@ function FranchisePage() {
   const handleSelectFranchise = async (teamId: string) => {
     const team = teams.find((t) => t.id === teamId);
     if (team) {
-      console.log('[Franchise] Selecting franchise:', team.city, team.name, 'User authenticated:', isAuthenticated, 'User ID:', user?.id);
+      console.log(
+        '[Franchise] Selecting franchise:',
+        team.city,
+        team.name,
+        'User authenticated:',
+        isAuthenticated,
+        'User ID:',
+        user?.id
+      );
       try {
         // Save the selected franchise to context (persists to database)
         await selectFranchise({
@@ -230,7 +248,7 @@ function FranchisePage() {
           division: team.division,
           primaryColor: team.primaryColor,
           secondaryColor: team.secondaryColor,
-          logoUrl: team.logoUrl,
+          ...(team.logoUrl != null ? { logoUrl: team.logoUrl } : {}),
         });
 
         console.log('[Franchise] Franchise selected successfully, navigating to dashboard');
@@ -283,7 +301,8 @@ function FranchisePage() {
               </div>
               <CardTitle>Sign In Required</CardTitle>
               <CardDescription>
-                You must be signed in to select and manage a franchise. Your franchise selection will be saved to your account.
+                You must be signed in to select and manage a franchise. Your franchise selection
+                will be saved to your account.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 items-center">
@@ -320,10 +339,7 @@ function FranchisePage() {
             <AlertDescription>Error: {error}</AlertDescription>
           </Alert>
           <div className="flex flex-col sm:flex-row gap-4">
-            <Button
-              variant="outline"
-              onClick={() => window.location.reload()}
-            >
+            <Button variant="outline" onClick={() => window.location.reload()}>
               Try Again
             </Button>
             <Link to="/">
@@ -336,7 +352,8 @@ function FranchisePage() {
   }
 
   // Check if we should show grouped view (no search query, showing all)
-  const showGroupedView = !searchQuery && selectedConference === 'all' && selectedDivision === 'all';
+  const showGroupedView =
+    !searchQuery && selectedConference === 'all' && selectedDivision === 'all';
 
   return (
     <div className="page" data-testid="franchise-page">
@@ -393,7 +410,9 @@ function FranchisePage() {
         {/* Teams Display */}
         {filteredTeams.length === 0 ? (
           <div className="mt-8 text-center">
-            <p className="text-base sm:text-lg text-muted-foreground">No teams match your search criteria.</p>
+            <p className="text-base sm:text-lg text-muted-foreground">
+              No teams match your search criteria.
+            </p>
             <Button
               variant="link"
               onClick={() => {
@@ -417,15 +436,20 @@ function FranchisePage() {
                     color: conference === 'AFC' ? '#dc3545' : '#007bff',
                   }}
                 >
-                  {conference === 'AFC' ? 'American Football Conference' : 'National Football Conference'}
+                  {conference === 'AFC'
+                    ? 'American Football Conference'
+                    : 'National Football Conference'}
                 </h2>
                 <div className="space-y-4 sm:space-y-6">
                   {(['North', 'South', 'East', 'West'] as const).map((division) => {
-                    const divisionTeams = groupedTeams[conference][division];
-                    if (divisionTeams.length === 0) return null;
+                    const divisionTeams = groupedTeams[conference]?.[division];
+                    if (!divisionTeams || divisionTeams.length === 0) return null;
 
                     return (
-                      <div key={`${conference}-${division}`} data-tutorial-target="division-section">
+                      <div
+                        key={`${conference}-${division}`}
+                        data-tutorial-target="division-section"
+                      >
                         <h3 className="mb-2 sm:mb-3 text-base sm:text-lg font-medium text-muted-foreground">
                           {conference} {division}
                         </h3>

@@ -177,7 +177,11 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
 
               {/* Replay Tutorial */}
               <button
-                onClick={handleReplayTutorial}
+                onClick={() => {
+                  handleReplayTutorial().catch((err) =>
+                    console.error('[HelpMenu] handleReplayTutorial:', err)
+                  );
+                }}
                 disabled={isLoading}
                 className={cn(
                   'flex items-center gap-3 px-3 py-2 rounded-md text-sm',
@@ -196,7 +200,16 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
               {/* Keyboard Shortcuts Hint */}
               <div className="px-3 py-2 text-xs text-muted-foreground flex items-center gap-2">
                 <Keyboard className="h-3 w-3 shrink-0" />
-                <span>Press <kbd className="px-1.5 py-0.5 text-xs font-semibold bg-muted rounded border">?</kbd> or <kbd className="px-1.5 py-0.5 text-xs font-semibold bg-muted rounded border">F1</kbd></span>
+                <span>
+                  Press{' '}
+                  <kbd className="px-1.5 py-0.5 text-xs font-semibold bg-muted rounded border">
+                    ?
+                  </kbd>{' '}
+                  or{' '}
+                  <kbd className="px-1.5 py-0.5 text-xs font-semibold bg-muted rounded border">
+                    F1
+                  </kbd>
+                </span>
               </div>
             </div>
           </Card>

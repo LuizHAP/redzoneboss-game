@@ -1,4 +1,4 @@
- import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
 import { useQueryState, parseAsString } from 'nuqs';
@@ -113,8 +113,6 @@ interface StandingsByConference {
   [conference: string]: StandingsByDivision;
 }
 
-
-
 interface SeasonStats {
   wins: number;
   losses: number;
@@ -168,9 +166,16 @@ function StandingsPage() {
   // Standings data
   const [standings, setStandings] = useState<Record<string, Record<string, TeamStanding[]>>>({});
   const [rankings, setRankings] = useState<RankedTeam[]>([]);
-  const [conferenceFilterString, setConferenceFilterString] = useQueryState('conference', parseAsString.withDefault(''));
-  const conferenceFilter = (conferenceFilterString === 'AFC' || conferenceFilterString === 'NFC') ? conferenceFilterString : null;
-  const setConferenceFilter = (conference: 'AFC' | 'NFC' | null) => setConferenceFilterString(conference || '');
+  const [conferenceFilterString, setConferenceFilterString] = useQueryState(
+    'conference',
+    parseAsString.withDefault('')
+  );
+  const conferenceFilter =
+    conferenceFilterString === 'AFC' || conferenceFilterString === 'NFC'
+      ? conferenceFilterString
+      : null;
+  const setConferenceFilter = (conference: 'AFC' | 'NFC' | null) =>
+    setConferenceFilterString(conference || '');
 
   // Player stats
   const [players, setPlayers] = useState<PlayerStats[]>([]);
@@ -179,10 +184,16 @@ function StandingsPage() {
   // Game records
   const [games, setGames] = useState<Game[]>([]);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
-  const [gameStatusFilter, setGameStatusFilter] = useQueryState('status', { defaultValue: 'completed' });
-  const [gameWeekFilterString, setGameWeekFilterString] = useQueryState('week', parseAsString.withDefault(''));
+  const [gameStatusFilter, setGameStatusFilter] = useQueryState('status', {
+    defaultValue: 'completed',
+  });
+  const [gameWeekFilterString, setGameWeekFilterString] = useQueryState(
+    'week',
+    parseAsString.withDefault('')
+  );
   const gameWeekFilter = gameWeekFilterString ? Number.parseInt(gameWeekFilterString, 10) : null;
-  const setGameWeekFilter = (week: number | null) => setGameWeekFilterString(week?.toString() || '');
+  const setGameWeekFilter = (week: number | null) =>
+    setGameWeekFilterString(week?.toString() || '');
   const [gamePagination, setGamePagination] = useState({ limit: 10, offset: 0 });
   const [, setCurrentWeek] = useState<number | null>(null);
 
@@ -208,17 +219,19 @@ function StandingsPage() {
     seasonStats: SeasonStats[] | null;
     aggregateStats: AggregateStats | null;
   } | null>(null);
-  const [teamGames, setTeamGames] = useState<Array<{
-    id: string;
-    week: number;
-    status: string;
-    isHomeGame: boolean;
-    opponentName: string;
-    opponentAbbr: string;
-    teamScore: number;
-    opponentScore: number;
-    playCount: number;
-  }>>([]);
+  const [teamGames, setTeamGames] = useState<
+    Array<{
+      id: string;
+      week: number;
+      status: string;
+      isHomeGame: boolean;
+      opponentName: string;
+      opponentAbbr: string;
+      teamScore: number;
+      opponentScore: number;
+      playCount: number;
+    }>
+  >([]);
   const [isLoadingTeamDetails, setIsLoadingTeamDetails] = useState(false);
 
   // All teams list for comparison selector
@@ -242,23 +255,25 @@ function StandingsPage() {
 
             // Extract all teams for comparison selector
             const teams: TeamInfo[] = [];
-            Object.values(data.data.standings as StandingsByConference).forEach((conference: StandingsByDivision) => {
-              Object.values(conference).forEach((division: TeamStanding[]) => {
-                division.forEach((team: TeamStanding) => {
-                  teams.push({
-                    id: team.teamId,
-                    name: team.teamName,
-                    city: team.teamCity,
-                    abbreviation: team.abbreviation,
-                    conference: team.conference,
-                    division: team.division,
-                    primaryColor: team.primaryColor,
-                    secondaryColor: team.secondaryColor,
-                    logoUrl: team.logoUrl,
+            Object.values(data.data.standings as StandingsByConference).forEach(
+              (conference: StandingsByDivision) => {
+                Object.values(conference).forEach((division: TeamStanding[]) => {
+                  division.forEach((team: TeamStanding) => {
+                    teams.push({
+                      id: team.teamId,
+                      name: team.teamName,
+                      city: team.teamCity,
+                      abbreviation: team.abbreviation,
+                      conference: team.conference,
+                      division: team.division,
+                      primaryColor: team.primaryColor,
+                      secondaryColor: team.secondaryColor,
+                      logoUrl: team.logoUrl,
+                    });
                   });
                 });
-              });
-            });
+              }
+            );
             setAllTeams(teams);
           }
         }
@@ -284,7 +299,7 @@ function StandingsPage() {
       }
     };
 
-    fetchData();
+    fetchData().catch((err) => console.error('Error fetching standings:', err));
   }, []);
 
   // Sync activeTab to team-stats when teamId is set
@@ -313,7 +328,7 @@ function StandingsPage() {
           setIsLoadingPlayers(false);
         }
       };
-      fetchPlayers();
+      fetchPlayers().catch((err) => console.error('Error fetching players:', err));
     }
   }, [activeTab, players.length]);
 
@@ -346,7 +361,7 @@ function StandingsPage() {
           setIsLoadingGames(false);
         }
       };
-      fetchGames();
+      fetchGames().catch((err) => console.error('Error fetching games:', err));
     }
   }, [activeTab, gameStatusFilter, gameWeekFilter, gamePagination]);
 
@@ -358,7 +373,7 @@ function StandingsPage() {
         try {
           const [statsRes, gamesRes] = await Promise.all([
             fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/stats`),
-            fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/games`)
+            fetch(`${API_BASE_URL}/standings/team/${selectedTeamId}/games`),
           ]);
 
           if (statsRes.ok) {
@@ -380,7 +395,7 @@ function StandingsPage() {
           setIsLoadingTeamDetails(false);
         }
       };
-      fetchTeamDetails();
+      fetchTeamDetails().catch((err) => console.error('Error fetching team details:', err));
     }
   }, [selectedTeamId]);
 
@@ -405,7 +420,7 @@ function StandingsPage() {
           setIsLoadingComparison(false);
         }
       };
-      fetchComparison();
+      fetchComparison().catch((err) => console.error('Error fetching comparison:', err));
     }
   }, [selectedTeam1, selectedTeam2, activeTab]);
 
@@ -443,16 +458,12 @@ function StandingsPage() {
             <p className="text-muted-foreground text-sm mt-1">
               View league standings, player stats, and game records
             </p>
-           </div>
-           <Button
-             variant="ghost"
-             size="sm"
-             onClick={() => navigate({ to: '/dashboard' })}
-           >
-             Dashboard
-           </Button>
-         </div>
-       </header>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/dashboard' })}>
+            Dashboard
+          </Button>
+        </div>
+      </header>
 
       <main className="page-content">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -481,10 +492,7 @@ function StandingsPage() {
 
           {/* Division Standings Tab */}
           <TabsContent value="standings">
-            <DivisionStandings
-              standings={standings}
-              onTeamClick={handleTeamClick}
-            />
+            <DivisionStandings standings={standings} onTeamClick={handleTeamClick} />
           </TabsContent>
 
           {/* League Rankings Tab */}
@@ -499,10 +507,7 @@ function StandingsPage() {
 
           {/* Player Performance Tab */}
           <TabsContent value="players">
-            <PlayerPerformance
-              players={players}
-              isLoading={isLoadingPlayers}
-            />
+            <PlayerPerformance players={players} isLoading={isLoadingPlayers} />
           </TabsContent>
 
           {/* Game Records Tab */}
@@ -565,23 +570,23 @@ function StandingsPage() {
           {/* Team Statistics Detail View */}
           <TabsContent value="team-stats">
             <div className="space-y-4">
-               <Button
-                 variant="outline"
-                 size="sm"
-                 onClick={() => {
-                   setActiveTab('standings');
-                   setSelectedTeamId('');
-                 }}
-               >
-                 ← Back to Standings
-               </Button>
-               <TeamStatistics
-                 team={teamDetails?.team || null}
-                 seasonStats={teamDetails?.seasonStats || null}
-                 aggregateStats={teamDetails?.aggregateStats || null}
-                 games={teamGames}
-                 isLoading={isLoadingTeamDetails}
-               />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setActiveTab('standings');
+                  setSelectedTeamId('');
+                }}
+              >
+                ← Back to Standings
+              </Button>
+              <TeamStatistics
+                team={teamDetails?.team || null}
+                seasonStats={teamDetails?.seasonStats || null}
+                aggregateStats={teamDetails?.aggregateStats || null}
+                games={teamGames}
+                isLoading={isLoadingTeamDetails}
+              />
             </div>
           </TabsContent>
         </Tabs>

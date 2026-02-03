@@ -15,16 +15,19 @@ export async function loadTeamPlayers(teamId: string): Promise<{
     const db = getDatabase();
     if (!db) return { rbs: [], wrs: [] };
 
-    const teamPlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.teamId, teamId));
+    const teamPlayers = await db.select().from(players).where(eq(players.teamId, teamId));
 
-    const qb = teamPlayers.find(p => p.position === 'QB')?.id;
-    const rbs = teamPlayers.filter(p => p.position === 'RB').map(p => p.id).slice(0, 3);
-    const wrs = teamPlayers.filter(p => p.position === 'WR').map(p => p.id).slice(0, 5);
+    const qb = teamPlayers.find((p) => p.position === 'QB')?.id;
+    const rbs = teamPlayers
+      .filter((p) => p.position === 'RB')
+      .map((p) => p.id)
+      .slice(0, 3);
+    const wrs = teamPlayers
+      .filter((p) => p.position === 'WR')
+      .map((p) => p.id)
+      .slice(0, 5);
 
-    return { qb, rbs, wrs };
+    return { ...(qb !== undefined ? { qb } : {}), rbs, wrs };
   } catch (error) {
     console.error(`[BackgroundSim] Error loading players for team ${teamId}:`, error);
     return { rbs: [], wrs: [] };
@@ -46,8 +49,8 @@ export async function trackPlayerStats(
   if (worker.playersWithStats.has(playerId)) return;
 
   const isQB = playerId === worker.homeQB || playerId === worker.awayQB;
-  const isRB = (worker.homeRBs?.includes(playerId) || worker.awayRBs?.includes(playerId));
-  const isWR = (worker.homeWRs?.includes(playerId) || worker.awayWRs?.includes(playerId));
+  const isRB = worker.homeRBs?.includes(playerId) || worker.awayRBs?.includes(playerId);
+  const isWR = worker.homeWRs?.includes(playerId) || worker.awayWRs?.includes(playerId);
 
   if (!isQB && !isRB && !isWR) return;
 

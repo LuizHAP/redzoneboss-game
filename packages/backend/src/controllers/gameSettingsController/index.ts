@@ -54,6 +54,9 @@ export async function getSettings(_req: Request, res: Response): Promise<void> {
   }
 
   const currentSettings = settings[0];
+  if (!currentSettings) {
+    throw new Error('Settings not found after creation');
+  }
 
   // Parse cached franchise data if available
   let selectedFranchise: SelectedFranchiseData | null = null;
@@ -102,7 +105,7 @@ export async function getSettings(_req: Request, res: Response): Promise<void> {
     success: true,
     data: {
       selectedFranchise,
-      localStorageMigrated: currentSettings.localStorageMigrated,
+      localStorageMigrated: currentSettings?.localStorageMigrated ?? false,
     },
   });
 }
@@ -126,7 +129,8 @@ export async function getFranchise(_req: Request, res: Response): Promise<void> 
     .where(eq(gameSettings.id, 'default'))
     .limit(1);
 
-  if (settings.length === 0 || !settings[0].selectedFranchiseId) {
+  const firstSetting = settings[0];
+  if (settings.length === 0 || !firstSetting?.selectedFranchiseId) {
     res.json({
       success: true,
       data: {
@@ -136,7 +140,7 @@ export async function getFranchise(_req: Request, res: Response): Promise<void> 
     return;
   }
 
-  const currentSettings = settings[0];
+  const currentSettings = firstSetting;
 
   // Try to use cached data first
   if (currentSettings.selectedFranchiseData) {
@@ -370,7 +374,12 @@ export async function migrateFromLocalStorage(req: Request, res: Response): Prom
   }
 
   // Settings exist, check if already migrated
-  if (settings[0].localStorageMigrated) {
+  const existingSettings = settings[0];
+  if (!existingSettings) {
+    throw new Error('Settings not found');
+  }
+
+  if (existingSettings.localStorageMigrated) {
     res.json({
       success: true,
       data: {
@@ -383,7 +392,7 @@ export async function migrateFromLocalStorage(req: Request, res: Response): Prom
   }
 
   // Perform migration - only if database doesn't already have a franchise
-  if (!settings[0].selectedFranchiseId && franchiseData && franchiseData.id) {
+  if (!existingSettings.selectedFranchiseId && franchiseData && franchiseData.id) {
     // Verify the franchise exists
     const team = await db
       .select({ id: teams.id })
@@ -428,7 +437,7 @@ export async function migrateFromLocalStorage(req: Request, res: Response): Prom
     data: {
       message: 'Migration marked as complete',
       migrated: true,
-      hasFranchise: !!settings[0].selectedFranchiseId,
+      hasFranchise: !!existingSettings.selectedFranchiseId,
     },
   });
 }
@@ -465,11 +474,12 @@ export async function getMigrationStatus(_req: Request, res: Response): Promise<
     return;
   }
 
+  const setting = settings[0];
   res.json({
     success: true,
     data: {
-      migrated: settings[0].localStorageMigrated,
-      hasFranchise: !!settings[0].hasSelectedFranchise,
+      migrated: setting?.localStorageMigrated ?? false,
+      hasFranchise: !!setting?.hasSelectedFranchise,
     },
   });
 }

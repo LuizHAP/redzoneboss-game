@@ -29,9 +29,7 @@ export class DepthChartService {
    * Auto-sort players by OVR within a position
    */
   public sortByOVR(players: DepthChartPlayer[]): DepthChartPlayer[] {
-    const sorted = [...players].sort(
-      (a, b) => b.overallRating - a.overallRating
-    );
+    const sorted = [...players].sort((a, b) => b.overallRating - a.overallRating);
 
     return sorted.map((player, index) => ({
       ...player,
@@ -48,14 +46,11 @@ export class DepthChartService {
     starterCount: number = 1
   ): DepthChartUpdate[] {
     const updates: DepthChartUpdate[] = [];
-    const sorted = this.config.sortByOVR
-      ? this.sortByOVR(players)
-      : players;
+    const sorted = this.config.sortByOVR ? this.sortByOVR(players) : players;
 
     sorted.forEach((player, index) => {
       const oldDepth = players.find((p) => p.id === player.id)?.depth ?? 0;
-      const oldIsStarter =
-        players.find((p) => p.id === player.id)?.isStarter ?? false;
+      const oldIsStarter = players.find((p) => p.id === player.id)?.isStarter ?? false;
 
       const newDepth = index + 1;
       const newIsStarter = index < starterCount;
@@ -77,10 +72,7 @@ export class DepthChartService {
   /**
    * Get starters for a position
    */
-  public getStarters(
-    players: DepthChartPlayer[],
-    starterCount: number = 1
-  ): DepthChartPlayer[] {
+  public getStarters(players: DepthChartPlayer[], starterCount: number = 1): DepthChartPlayer[] {
     const sorted = this.config.sortByOVR
       ? this.sortByOVR(players)
       : players.sort((a, b) => a.depth - b.depth);
@@ -91,10 +83,7 @@ export class DepthChartService {
   /**
    * Get backups for a position
    */
-  public getBackups(
-    players: DepthChartPlayer[],
-    starterCount: number = 1
-  ): DepthChartPlayer[] {
+  public getBackups(players: DepthChartPlayer[], starterCount: number = 1): DepthChartPlayer[] {
     const sorted = this.config.sortByOVR
       ? this.sortByOVR(players)
       : players.sort((a, b) => a.depth - b.depth);
@@ -115,8 +104,7 @@ export class DepthChartService {
 
     const averageStarterOVR =
       starters.length > 0
-        ? starters.reduce((sum, p) => sum + p.overallRating, 0) /
-          starters.length
+        ? starters.reduce((sum, p) => sum + p.overallRating, 0) / starters.length
         : 0;
 
     const averageBackupOVR =
@@ -124,10 +112,7 @@ export class DepthChartService {
         ? backups.reduce((sum, p) => sum + p.overallRating, 0) / backups.length
         : 0;
 
-    const depthQuality = this.calculateDepthQuality(
-      averageStarterOVR,
-      averageBackupOVR
-    );
+    const depthQuality = this.calculateDepthQuality(averageStarterOVR, averageBackupOVR);
 
     return {
       position,
@@ -142,21 +127,17 @@ export class DepthChartService {
   /**
    * Find best available player for a position
    */
-  public findBestAvailable(
-    players: DepthChartPlayer[]
-  ): DepthChartPlayer | null {
+  public findBestAvailable(players: DepthChartPlayer[]): DepthChartPlayer | null {
     if (players.length === 0) return null;
 
     const sorted = this.sortByOVR(players);
-    return sorted[0];
+    return sorted[0] ?? null;
   }
 
   /**
    * Organize players by position
    */
-  public organizeByPosition(
-    players: DepthChartPlayer[]
-  ): Map<string, DepthChartPosition> {
+  public organizeByPosition(players: DepthChartPlayer[]): Map<string, DepthChartPosition> {
     const positionMap = new Map<string, DepthChartPosition>();
 
     players.forEach((player) => {
@@ -181,9 +162,7 @@ export class DepthChartService {
   /**
    * Calculate overall team depth quality
    */
-  public calculateTeamDepth(
-    positions: Map<string, DepthChartPosition>
-  ): number {
+  public calculateTeamDepth(positions: Map<string, DepthChartPosition>): number {
     let totalOVR = 0;
     let playerCount = 0;
 
@@ -248,9 +227,7 @@ export class DepthChartService {
 /**
  * Factory function for creating depth chart service
  */
-export function createDepthChartService(
-  config?: DepthChartConfig
-): DepthChartService {
+export function createDepthChartService(config?: DepthChartConfig): DepthChartService {
   return new DepthChartService(config);
 }
 

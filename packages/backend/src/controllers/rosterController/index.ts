@@ -32,6 +32,9 @@ export async function getTeamRoster(req: Request, res: Response): Promise<void> 
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
 
   // Verify team exists
   const team = await db
@@ -66,10 +69,15 @@ export async function getTeamRoster(req: Request, res: Response): Promise<void> 
   const injuredReserve = roster.filter((p) => p.status === 'injured_reserve');
   const practiceSquad = roster.filter((p) => p.status === 'practice_squad');
 
+  const teamRow = team[0];
+  if (!teamRow) {
+    throw NotFoundError(`Team with ID '${teamId}' not found`);
+  }
+
   res.json({
     success: true,
     data: {
-      team: team[0],
+      team: teamRow,
       roster: {
         all: roster,
         active: activePlayers,
@@ -109,6 +117,9 @@ export async function updatePlayerStatus(req: Request, res: Response): Promise<v
   }
 
   const { teamId, playerId } = req.params;
+  if (!teamId || !playerId) {
+    throw BadRequestError('Team ID and Player ID are required');
+  }
   const { status } = req.body;
 
   // Validate status
@@ -143,7 +154,8 @@ export async function updatePlayerStatus(req: Request, res: Response): Promise<v
         and(eq(players.teamId, teamId), eq(players.status, 'active'), ne(players.id, playerId))
       );
 
-    if (activeCount[0].count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
+    const activeCountRow = activeCount[0];
+    if (activeCountRow && activeCountRow.count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
       throw BadRequestError(
         `Cannot activate player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
       );
@@ -163,7 +175,8 @@ export async function updatePlayerStatus(req: Request, res: Response): Promise<v
         )
       );
 
-    if (psCount[0].count >= ROSTER_LIMITS.PRACTICE_SQUAD) {
+    const psCountRow = psCount[0];
+    if (psCountRow && psCountRow.count >= ROSTER_LIMITS.PRACTICE_SQUAD) {
       throw BadRequestError(
         `Cannot add to practice squad. Practice squad limit (${ROSTER_LIMITS.PRACTICE_SQUAD}) reached.`
       );
@@ -204,6 +217,9 @@ export async function getTeamLineup(req: Request, res: Response): Promise<void> 
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
 
   // Verify team exists
   const team = await db
@@ -236,23 +252,30 @@ export async function getTeamLineup(req: Request, res: Response): Promise<void> 
   const backupsByPosition: Record<string, typeof activePlayers> = {};
 
   starters.forEach((player) => {
-    if (!startersByPosition[player.position]) {
-      startersByPosition[player.position] = [];
+    const pos = player.position;
+    if (!startersByPosition[pos]) {
+      startersByPosition[pos] = [];
     }
-    startersByPosition[player.position].push(player);
+    startersByPosition[pos].push(player);
   });
 
   backups.forEach((player) => {
-    if (!backupsByPosition[player.position]) {
-      backupsByPosition[player.position] = [];
+    const pos = player.position;
+    if (!backupsByPosition[pos]) {
+      backupsByPosition[pos] = [];
     }
-    backupsByPosition[player.position].push(player);
+    backupsByPosition[pos].push(player);
   });
+
+  const teamRow = team[0];
+  if (!teamRow) {
+    throw NotFoundError(`Team with ID '${teamId}' not found`);
+  }
 
   res.json({
     success: true,
     data: {
-      team: team[0],
+      team: teamRow,
       lineup: {
         starters,
         backups,
@@ -281,6 +304,9 @@ export async function updateTeamLineup(req: Request, res: Response): Promise<voi
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { starterIds, depthChart } = req.body;
 
   // Validate input
@@ -364,6 +390,9 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { playerId, salary, contractYears } = req.body;
 
   // Validate input
@@ -395,9 +424,13 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
     throw NotFoundError(`Player with ID '${playerId}' not found`);
   }
 
-  if (player[0].teamId !== null && player[0].status !== 'free_agent') {
+  const playerRow = player[0];
+  if (!playerRow) {
+    throw NotFoundError(`Player with ID '${playerId}' not found`);
+  }
+  if (playerRow.teamId !== null && playerRow.status !== 'free_agent') {
     throw BadRequestError(
-      `Player '${player[0].firstName} ${player[0].lastName}' is not a free agent`
+      `Player '${playerRow.firstName} ${playerRow.lastName}' is not a free agent`
     );
   }
 
@@ -425,7 +458,8 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
     .from(players)
     .where(and(eq(players.teamId, teamId), eq(players.status, 'active')));
 
-  if (activeCount[0].count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
+  const activeCountRow = activeCount[0];
+  if (activeCountRow && activeCountRow.count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
     throw BadRequestError(
       `Cannot sign player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
     );
@@ -445,12 +479,17 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
 
   // Get updated player
   const signedPlayer = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
+  const signedRow = signedPlayer[0];
+  const teamRow = team[0];
+  if (!signedRow || !teamRow) {
+    throw NotFoundError('Player or team not found after sign');
+  }
 
   res.status(201).json({
     success: true,
     data: {
-      message: `Successfully signed ${signedPlayer[0].firstName} ${signedPlayer[0].lastName} to ${team[0].name}`,
-      player: signedPlayer[0],
+      message: `Successfully signed ${signedRow.firstName} ${signedRow.lastName} to ${teamRow.name}`,
+      player: signedRow,
       contract: {
         salary,
         years: contractYears,
@@ -478,6 +517,9 @@ export async function releasePlayer(req: Request, res: Response): Promise<void> 
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { playerId } = req.body;
 
   if (!playerId) {
@@ -506,7 +548,12 @@ export async function releasePlayer(req: Request, res: Response): Promise<void> 
     throw NotFoundError(`Player with ID '${playerId}' not found on team '${teamId}'`);
   }
 
-  const releasedSalary = player[0].salary;
+  const playerRow = player[0];
+  const teamRow = team[0];
+  if (!playerRow || !teamRow) {
+    throw NotFoundError('Player or team not found');
+  }
+  const releasedSalary = playerRow.salary;
 
   // Release the player
   await db
@@ -531,11 +578,11 @@ export async function releasePlayer(req: Request, res: Response): Promise<void> 
   res.json({
     success: true,
     data: {
-      message: `Released ${player[0].firstName} ${player[0].lastName} from ${team[0].name}`,
+      message: `Released ${playerRow.firstName} ${playerRow.lastName} from ${teamRow.name}`,
       player: {
-        id: player[0].id,
-        name: `${player[0].firstName} ${player[0].lastName}`,
-        position: player[0].position,
+        id: playerRow.id,
+        name: `${playerRow.firstName} ${playerRow.lastName}`,
+        position: playerRow.position,
       },
       salaryCap: {
         salaryFreed: releasedSalary,
@@ -559,6 +606,9 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { targetTeamId, outgoingPlayerIds, incomingPlayerIds } = req.body;
 
   // Validate input
@@ -632,16 +682,22 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
   const sourceNewSalary = sourceCurrentSalary - outgoingSalary + incomingSalary;
   const targetNewSalary = targetCurrentSalary - incomingSalary + outgoingSalary;
 
+  const sourceTeamRow = sourceTeam[0];
+  const targetTeamRow = targetTeam[0];
+  if (!sourceTeamRow || !targetTeamRow) {
+    throw NotFoundError('Source or target team not found');
+  }
+
   // Check salary caps
   if (sourceNewSalary > SALARY_CAP.TEAM_CAP) {
     throw BadRequestError(
-      `Trade would put ${sourceTeam[0].name} over salary cap by $${(sourceNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
+      `Trade would put ${sourceTeamRow.name} over salary cap by $${(sourceNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
     );
   }
 
   if (targetNewSalary > SALARY_CAP.TEAM_CAP) {
     throw BadRequestError(
-      `Trade would put ${targetTeam[0].name} over salary cap by $${(targetNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
+      `Trade would put ${targetTeamRow.name} over salary cap by $${(targetNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
     );
   }
 
@@ -677,8 +733,8 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
       message: 'Trade completed successfully',
       trade: {
         sourceTeam: {
-          id: sourceTeam[0].id,
-          name: sourceTeam[0].name,
+          id: sourceTeamRow.id,
+          name: sourceTeamRow.name,
           playersTraded: validOutgoing.map((p) => ({
             id: p.id,
             name: `${p.firstName} ${p.lastName}`,
@@ -698,8 +754,8 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
           },
         },
         targetTeam: {
-          id: targetTeam[0].id,
-          name: targetTeam[0].name,
+          id: targetTeamRow.id,
+          name: targetTeamRow.name,
           playersTraded: validIncoming.map((p) => ({
             id: p.id,
             name: `${p.firstName} ${p.lastName}`,
@@ -754,10 +810,11 @@ export async function getFreeAgents(req: Request, res: Response): Promise<void> 
   // Group by position
   const byPosition: Record<string, typeof freeAgents> = {};
   filteredAgents.forEach((player) => {
-    if (!byPosition[player.position]) {
-      byPosition[player.position] = [];
+    const pos = player.position;
+    if (!byPosition[pos]) {
+      byPosition[pos] = [];
     }
-    byPosition[player.position].push(player);
+    byPosition[pos].push(player);
   });
 
   res.json({
@@ -783,6 +840,9 @@ export async function getSalaryCap(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
 
   // Verify team exists
   const team = await db
@@ -823,16 +883,22 @@ export async function getSalaryCap(req: Request, res: Response): Promise<void> {
   // Salary by position group
   const salaryByPosition: Record<string, number> = {};
   teamPlayers.forEach((p) => {
-    if (!salaryByPosition[p.position]) {
-      salaryByPosition[p.position] = 0;
+    const pos = p.position;
+    if (!salaryByPosition[pos]) {
+      salaryByPosition[pos] = 0;
     }
-    salaryByPosition[p.position] += p.salary;
+    salaryByPosition[pos] += p.salary;
   });
+
+  const teamRow = team[0];
+  if (!teamRow) {
+    throw NotFoundError(`Team with ID '${teamId}' not found`);
+  }
 
   res.json({
     success: true,
     data: {
-      team: team[0],
+      team: teamRow,
       salaryCap: {
         teamCap: SALARY_CAP.TEAM_CAP,
         minimumSpend: SALARY_CAP.MINIMUM_SPEND,

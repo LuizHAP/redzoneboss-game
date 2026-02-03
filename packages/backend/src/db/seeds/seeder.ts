@@ -194,8 +194,8 @@ export async function seedAll(options: SeederOptions = {}): Promise<SeederResult
     // Initialize database
     log('Initializing database...', options.verbose ?? false);
     initDatabase({
-      dbPath: options.dbPath,
-      inMemory: options.inMemory,
+      ...(options.dbPath !== undefined && { dbPath: options.dbPath }),
+      ...(options.inMemory !== undefined && { inMemory: options.inMemory }),
     });
 
     // Clear existing data if requested
@@ -219,7 +219,6 @@ export async function seedAll(options: SeederOptions = {}): Promise<SeederResult
     log(`  Players: ${result.players}`, options.verbose ?? false);
     log(`  Seasons: ${result.seasons}`, options.verbose ?? false);
     log(`  Team Stats: ${result.teamStats}`, options.verbose ?? false);
-
   } catch (error) {
     result.errors.push(error instanceof Error ? error.message : String(error));
     result.duration = Date.now() - startTime;
@@ -249,7 +248,9 @@ export async function verifySeedData(): Promise<{
     teams: sqlite.prepare('SELECT COUNT(*) as count FROM teams').get() as { count: number },
     players: sqlite.prepare('SELECT COUNT(*) as count FROM players').get() as { count: number },
     seasons: sqlite.prepare('SELECT COUNT(*) as count FROM seasons').get() as { count: number },
-    teamStats: sqlite.prepare('SELECT COUNT(*) as count FROM team_stats').get() as { count: number },
+    teamStats: sqlite.prepare('SELECT COUNT(*) as count FROM team_stats').get() as {
+      count: number;
+    },
   };
 
   return {

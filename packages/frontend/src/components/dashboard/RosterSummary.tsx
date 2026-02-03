@@ -22,8 +22,8 @@ interface RosterSummaryProps {
 
 // Position group mappings
 const POSITION_GROUPS: Record<string, string[]> = {
-  'Offense': ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'],
-  'Defense': ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS'],
+  Offense: ['QB', 'RB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'],
+  Defense: ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS'],
   'Special Teams': ['K', 'P', 'LS'],
 };
 
@@ -37,7 +37,11 @@ function getPositionGroup(position: string): string {
   return 'Other';
 }
 
-export function RosterSummary({ roster, teamPrimaryColor, teamSecondaryColor }: RosterSummaryProps) {
+export function RosterSummary({
+  roster,
+  teamPrimaryColor,
+  teamSecondaryColor,
+}: RosterSummaryProps) {
   // Calculate roster statistics
   const rosterStats = React.useMemo(() => {
     if (roster.length === 0) {
@@ -60,26 +64,30 @@ export function RosterSummary({ roster, teamPrimaryColor, teamSecondaryColor }: 
       if (!positionBreakdown[player.position]) {
         positionBreakdown[player.position] = [];
       }
-      positionBreakdown[player.position].push(player);
+      const players = positionBreakdown[player.position];
+      if (players) {
+        players.push(player);
+      }
     });
 
     // Group breakdown (Offense/Defense/Special Teams)
     const groupBreakdown: Record<string, number> = {
-      'Offense': 0,
-      'Defense': 0,
+      Offense: 0,
+      Defense: 0,
       'Special Teams': 0,
     };
     roster.forEach((player) => {
       const group = getPositionGroup(player.position);
       if (group in groupBreakdown) {
-        groupBreakdown[group]++;
+        const count = groupBreakdown[group];
+        if (count !== undefined) {
+          groupBreakdown[group] = count + 1;
+        }
       }
     });
 
     // Top 5 players by rating
-    const topPlayers = [...roster]
-      .sort((a, b) => b.overallRating - a.overallRating)
-      .slice(0, 5);
+    const topPlayers = [...roster].sort((a, b) => b.overallRating - a.overallRating).slice(0, 5);
 
     return {
       totalPlayers: roster.length,
@@ -101,9 +109,7 @@ export function RosterSummary({ roster, teamPrimaryColor, teamSecondaryColor }: 
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground text-center py-4">
-            No roster data available
-          </p>
+          <p className="text-sm text-muted-foreground text-center py-4">No roster data available</p>
         </CardContent>
       </Card>
     );
@@ -202,9 +208,7 @@ export function RosterSummary({ roster, teamPrimaryColor, teamSecondaryColor }: 
                     >
                       {player.overallRating} OVR
                     </span>
-                    {index === 0 && (
-                      <Trophy className="h-4 w-4 text-yellow-500" />
-                    )}
+                    {index === 0 && <Trophy className="h-4 w-4 text-yellow-500" />}
                   </div>
                 </div>
               ))}
@@ -219,10 +223,7 @@ export function RosterSummary({ roster, teamPrimaryColor, teamSecondaryColor }: 
                 .sort((a, b) => b[1].length - a[1].length)
                 .slice(0, 12)
                 .map(([position, players]) => (
-                  <div
-                    key={position}
-                    className="rounded-lg bg-background/50 p-2 text-center"
-                  >
+                  <div key={position} className="rounded-lg bg-background/50 p-2 text-center">
                     <p className="text-sm font-bold">{players.length}</p>
                     <p className="text-xs text-muted-foreground">{position}</p>
                   </div>

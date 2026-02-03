@@ -10,3 +10,6 @@ export { GameStateService } from './GameStateService';
 export { PlayExecutionService } from './PlayExecutionService';
 export { WorkerOrchestrationService } from './WorkerOrchestrationService';
 export { TimeManagementService } from './TimeManagementService';
+
+// Export the main backgroundGameSimulation singleton (for backward compatibility)
+export { backgroundGameSimulation } from '../backgroundGameSimulation';

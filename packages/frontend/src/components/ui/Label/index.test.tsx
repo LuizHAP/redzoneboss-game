@@ -164,7 +164,8 @@ describe('Label Component', () => {
       render(<Label ref={ref}>Ref Label</Label>);
 
       expect(ref).toHaveBeenCalled();
-      expect(ref.mock.calls[0][0]).toBeInstanceOf(HTMLLabelElement);
+      const firstCall = ref.mock.calls[0];
+      expect(firstCall?.[0]).toBeInstanceOf(HTMLLabelElement);
     });
 
     it('should allow accessing label methods through ref', () => {
@@ -191,9 +192,7 @@ describe('Label Component', () => {
     });
 
     it('should provide accessible name for screen readers', () => {
-      render(
-        <Label htmlFor="search">Search</Label>
-      );
+      render(<Label htmlFor="search">Search</Label>);
 
       const label = screen.getByText('Search');
       expect(label).toHaveAttribute('for', 'search');

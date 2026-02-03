@@ -10,7 +10,14 @@ import { useState, useCallback, type FormEvent } from 'react';
 
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { useAuth } from '@/lib/auth';
@@ -100,25 +107,25 @@ function SignupPage() {
       <Card className="w-full max-w-md glass">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl text-primary">Create Account</CardTitle>
-          <CardDescription>
-            Join Redzone Boss and start your franchise
-          </CardDescription>
+          <CardDescription>Join Redzone Boss and start your franchise</CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            handleSubmit(e).catch((err) =>
+              setLocalError(err instanceof Error ? err.message : 'Sign-up failed')
+            );
+          }}
+        >
           <CardContent className="space-y-4">
             {(error || localError) && (
               <Alert variant="destructive">
-                <AlertDescription>
-                  {localError || error?.message}
-                </AlertDescription>
+                <AlertDescription>{localError || error?.message}</AlertDescription>
               </Alert>
             )}
             {successMessage && (
               <Alert variant="success">
                 <CheckCircle className="h-4 w-4" />
-                <AlertDescription>
-                  {successMessage}
-                </AlertDescription>
+                <AlertDescription>{successMessage}</AlertDescription>
               </Alert>
             )}
             <div className="space-y-2">
@@ -194,7 +201,10 @@ function SignupPage() {
                 Sign in
               </Link>
             </p>
-            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link
+              to="/"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
               Back to Home
             </Link>
           </CardFooter>

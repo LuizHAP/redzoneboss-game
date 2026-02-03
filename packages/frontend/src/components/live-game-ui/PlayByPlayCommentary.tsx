@@ -16,7 +16,6 @@ import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
 
-
 type TeamFilter = 'all' | 'home' | 'away';
 
 interface PlayByPlayCommentaryProps {
@@ -145,7 +144,11 @@ export function PlayByPlayCommentary({
                     </div>
                   </div>
                 )}
-                <PlayEvent event={play} homeTeamName={homeTeamName} awayTeamName={awayTeamName} />
+                <PlayEvent
+                  event={play}
+                  {...(homeTeamName != null ? { homeTeamName } : {})}
+                  {...(awayTeamName != null ? { awayTeamName } : {})}
+                />
               </React.Fragment>
             );
           })
@@ -345,7 +348,7 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
                     at{' '}
                     <FieldPositionDisplay
                       fieldPosition={details.fieldPosition}
-                      homeTeamName={homeTeamName}
+                      {...(homeTeamName != null ? { homeTeamName } : {})}
                     />
                   </span>
                 )}
@@ -390,9 +393,9 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
 }
 
 function getOrdinalSuffix(n: number): string {
-  const suffixes = ['th', 'st', 'nd', 'rd'];
+  const suffixes: string[] = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
-  return suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0];
+  return suffixes[(v - 20) % 10] ?? suffixes[v] ?? suffixes[0] ?? 'th';
 }
 
 interface FieldPositionDisplayProps {

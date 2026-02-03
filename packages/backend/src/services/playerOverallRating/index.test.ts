@@ -201,10 +201,10 @@ describe('PlayerOverallRatingService', () => {
       const importance = service.getAttributeImportance('QB');
 
       expect(importance).toHaveLength(6);
-      expect(importance[0].attribute).toBe('accuracy');
-      expect(importance[0].weight).toBe(0.3);
-      expect(importance[1].attribute).toBe('vision');
-      expect(importance[1].weight).toBe(0.2);
+      expect(importance[0]!.attribute).toBe('accuracy');
+      expect(importance[0]!.weight).toBe(0.3);
+      expect(importance[1]!.attribute).toBe('vision');
+      expect(importance[1]!.weight).toBe(0.2);
     });
 
     it('returns attributes sorted by weight for RB', () => {
@@ -212,7 +212,9 @@ describe('PlayerOverallRatingService', () => {
 
       expect(importance).toHaveLength(6);
       // RB has multiple 0.20 weights, so we just check the structure
-      expect(importance[0].weight).toBeGreaterThanOrEqual(importance[importance.length - 1].weight);
+      expect(importance[0]!.weight).toBeGreaterThanOrEqual(
+        importance[importance.length - 1]!.weight
+      );
     });
   });
 

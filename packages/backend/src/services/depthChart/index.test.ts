@@ -2,11 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import type { DepthChartPlayer } from './types';
 
-import {
-  DepthChartService,
-  createDepthChartService,
-  depthChartService,
-} from './index';
+import { DepthChartService, createDepthChartService, depthChartService } from './index';
 
 describe('DepthChartService', () => {
   let service: DepthChartService;
@@ -40,13 +36,13 @@ describe('DepthChartService', () => {
 
       const sorted = service.sortByOVR(players);
 
-      expect(sorted[0].id).toBe('2');
-      expect(sorted[0].overallRating).toBe(90);
-      expect(sorted[0].depth).toBe(1);
-      expect(sorted[0].isStarter).toBe(true);
+      expect(sorted[0]!.id).toBe('2');
+      expect(sorted[0]!.overallRating).toBe(90);
+      expect(sorted[0]!.depth).toBe(1);
+      expect(sorted[0]!.isStarter).toBe(true);
 
-      expect(sorted[1].id).toBe('3');
-      expect(sorted[2].id).toBe('1');
+      expect(sorted[1]!.id).toBe('3');
+      expect(sorted[2]!.id).toBe('1');
     });
 
     it('updates depth values correctly', () => {
@@ -58,21 +54,18 @@ describe('DepthChartService', () => {
 
       const sorted = service.sortByOVR(players);
 
-      expect(sorted[0].depth).toBe(1);
-      expect(sorted[1].depth).toBe(2);
-      expect(sorted[2].depth).toBe(3);
+      expect(sorted[0]!.depth).toBe(1);
+      expect(sorted[1]!.depth).toBe(2);
+      expect(sorted[2]!.depth).toBe(3);
     });
 
     it('marks only first player as starter', () => {
-      const players = [
-        createPlayer('1', 'RB1', 'RB', 80),
-        createPlayer('2', 'RB2', 'RB', 85),
-      ];
+      const players = [createPlayer('1', 'RB1', 'RB', 80), createPlayer('2', 'RB2', 'RB', 85)];
 
       const sorted = service.sortByOVR(players);
 
-      expect(sorted[0].isStarter).toBe(true);
-      expect(sorted[1].isStarter).toBe(false);
+      expect(sorted[0]!.isStarter).toBe(true);
+      expect(sorted[1]!.isStarter).toBe(false);
     });
   });
 
@@ -107,10 +100,7 @@ describe('DepthChartService', () => {
     });
 
     it('returns empty array when no changes needed', () => {
-      const players = [
-        createPlayer('1', 'QB', 'QB', 90, 1),
-        createPlayer('2', 'QB', 'QB', 75, 2),
-      ];
+      const players = [createPlayer('1', 'QB', 'QB', 90, 1), createPlayer('2', 'QB', 'QB', 75, 2)];
 
       const sorted = service.sortByOVR(players);
       const updates = service.updateDepthChart(sorted, 1);
@@ -131,21 +121,18 @@ describe('DepthChartService', () => {
       const starters = service.getStarters(players, 3);
 
       expect(starters).toHaveLength(3);
-      expect(starters[0].overallRating).toBe(90);
-      expect(starters[1].overallRating).toBe(88);
-      expect(starters[2].overallRating).toBe(82);
+      expect(starters[0]!.overallRating).toBe(90);
+      expect(starters[1]!.overallRating).toBe(88);
+      expect(starters[2]!.overallRating).toBe(82);
     });
 
     it('handles single starter', () => {
-      const players = [
-        createPlayer('1', 'QB1', 'QB', 85),
-        createPlayer('2', 'QB2', 'QB', 92),
-      ];
+      const players = [createPlayer('1', 'QB1', 'QB', 85), createPlayer('2', 'QB2', 'QB', 92)];
 
       const starters = service.getStarters(players, 1);
 
       expect(starters).toHaveLength(1);
-      expect(starters[0].id).toBe('2');
+      expect(starters[0]!.id).toBe('2');
     });
   });
 
@@ -161,14 +148,12 @@ describe('DepthChartService', () => {
       const backups = service.getBackups(players, 2);
 
       expect(backups).toHaveLength(2);
-      expect(backups[0].overallRating).toBe(80);
-      expect(backups[1].overallRating).toBe(75);
+      expect(backups[0]!.overallRating).toBe(80);
+      expect(backups[1]!.overallRating).toBe(75);
     });
 
     it('returns empty array when all are starters', () => {
-      const players = [
-        createPlayer('1', 'K', 'K', 85),
-      ];
+      const players = [createPlayer('1', 'K', 'K', 85)];
 
       const backups = service.getBackups(players, 1);
 
@@ -190,9 +175,7 @@ describe('DepthChartService', () => {
       expect(analysis.position).toBe('WR');
       expect(analysis.starters).toHaveLength(2);
       expect(analysis.backups).toHaveLength(2);
-      expect(analysis.averageStarterOVR).toBeGreaterThan(
-        analysis.averageBackupOVR
-      );
+      expect(analysis.averageStarterOVR).toBeGreaterThan(analysis.averageBackupOVR);
       expect(analysis.depthQuality).toBeTruthy();
     });
 
@@ -209,10 +192,7 @@ describe('DepthChartService', () => {
     });
 
     it('calculates poor depth quality correctly', () => {
-      const players = [
-        createPlayer('1', 'RB1', 'RB', 62),
-        createPlayer('2', 'RB2', 'RB', 58),
-      ];
+      const players = [createPlayer('1', 'RB1', 'RB', 62), createPlayer('2', 'RB2', 'RB', 58)];
 
       const analysis = service.analyzeDepthChart('RB', players, 1);
 
@@ -269,16 +249,13 @@ describe('DepthChartService', () => {
       const organized = service.organizeByPosition(players);
       const qbs = organized.get('QB')?.players;
 
-      expect(qbs![0].overallRating).toBe(90);
-      expect(qbs![1].overallRating).toBe(82);
-      expect(qbs![2].overallRating).toBe(75);
+      expect(qbs![0]!.overallRating).toBe(90);
+      expect(qbs![1]!.overallRating).toBe(82);
+      expect(qbs![2]!.overallRating).toBe(75);
     });
 
     it('sets correct starter count per position', () => {
-      const players = [
-        createPlayer('1', 'WR1', 'WR', 85),
-        createPlayer('2', 'QB1', 'QB', 90),
-      ];
+      const players = [createPlayer('1', 'WR1', 'WR', 85), createPlayer('2', 'QB1', 'QB', 90)];
 
       const organized = service.organizeByPosition(players);
 
@@ -313,15 +290,12 @@ describe('DepthChartService', () => {
     it('exports a default singleton instance', () => {
       expect(depthChartService).toBeInstanceOf(DepthChartService);
 
-      const players = [
-        createPlayer('1', 'TE1', 'TE', 85),
-        createPlayer('2', 'TE2', 'TE', 78),
-      ];
+      const players = [createPlayer('1', 'TE1', 'TE', 85), createPlayer('2', 'TE2', 'TE', 78)];
 
       const starters = depthChartService.getStarters(players, 1);
 
       expect(starters).toHaveLength(1);
-      expect(starters[0].overallRating).toBe(85);
+      expect(starters[0]!.overallRating).toBe(85);
     });
   });
 });

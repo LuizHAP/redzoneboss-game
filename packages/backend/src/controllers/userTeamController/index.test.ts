@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
-import { createMockContext } from '@/tests/helpers';
+import { getUserTeam, setUserTeam, createUser, getUserById } from './index';
 
 vi.mock('@/db/connection', () => ({
   getDatabase: vi.fn(),
@@ -23,8 +23,7 @@ vi.mock('@/services/userSyncService', () => ({
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { ensureLocalUser } from '@/services/userSyncService';
-
-import { getUserTeam, setUserTeam, createUser, getUserById } from './index';
+import { createMockContext } from '@/tests/helpers';
 
 describe('UserTeamController', () => {
   let mockDb: {

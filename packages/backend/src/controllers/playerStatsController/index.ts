@@ -11,7 +11,7 @@ import { playerStatsTrackerService } from '@/services/playerStatsTracker';
  * Get user team player for each stat category
  * Only includes player if NOT already in top 10 leaders to avoid duplication
  */
- 
+
 async function getUserTeamPlayerForStats(
   seasonId: string,
   userId: string,
@@ -32,16 +32,18 @@ async function getUserTeamPlayerForStats(
     .where(eq(users.id, userId))
     .limit(1);
 
-  if (!userQuery.length || !userQuery[0].favoriteTeamId) {
+  const userRow = userQuery[0];
+  if (!userRow?.favoriteTeamId) {
     return {};
   }
 
-  const userTeamId = userQuery[0].favoriteTeamId;
+  const userTeamId = userRow.favoriteTeamId;
 
   // Get team info
   const teamQuery = await db.select().from(teams).where(eq(teams.id, userTeamId)).limit(1);
 
-  if (!teamQuery.length) return {};
+  const teamRow = teamQuery[0];
+  if (!teamRow) return {};
 
   // Get real players from the team
   const teamPlayers = (await db
@@ -359,16 +361,17 @@ async function getUserTeamPlayerForStats(
       if (kickerPlayer) {
         console.log(`No Kicker stats found, using placeholder: ${kickerPlayer.playerName}`);
 
+        const team = teamQuery[0];
         result.fieldGoalsMade = {
           playerId: kickerPlayer.playerId,
           playerName: kickerPlayer.playerName,
           position: kickerPlayer.position,
           teamId: userTeamId,
-          teamName: teamQuery[0].name,
-          teamCity: teamQuery[0].city,
-          teamAbbreviation: teamQuery[0].abbreviation,
-          teamPrimaryColor: teamQuery[0].primaryColor,
-          teamSecondaryColor: teamQuery[0].secondaryColor,
+          teamName: team?.name ?? '',
+          teamCity: team?.city ?? '',
+          teamAbbreviation: team?.abbreviation ?? '',
+          teamPrimaryColor: team?.primaryColor ?? '',
+          teamSecondaryColor: team?.secondaryColor ?? '',
           seasonId: seasonId,
           gamesPlayed: 0,
           passingYards: 0,
@@ -465,6 +468,10 @@ async function getUserTeamPlayerForStats(
  */
 export async function getStatLeaders(req: Request, res: Response): Promise<void> {
   const { seasonId } = req.params;
+  if (!seasonId) {
+    res.status(400).json({ success: false, error: 'Season ID is required' });
+    return;
+  }
   const limit = parseInt(req.query.limit as string) || 10;
   const userId = req.query.userId as string | undefined;
 
@@ -491,6 +498,9 @@ export async function getStatLeaders(req: Request, res: Response): Promise<void>
  */
 export async function getPlayerStats(req: Request, res: Response): Promise<void> {
   const { playerId, seasonId } = req.params;
+  if (!playerId || !seasonId) {
+    throw NotFoundError('Player ID and Season ID are required');
+  }
 
   const stats = await playerStatsTrackerService.getPlayerSeasonStats(playerId, seasonId);
 
@@ -516,6 +526,10 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
  */
 export async function updatePlayerStat(req: Request, res: Response): Promise<void> {
   const { playerId, seasonId, statType, value } = req.body;
+  if (typeof playerId !== 'string' || typeof seasonId !== 'string') {
+    res.status(400).json({ success: false, error: 'playerId and seasonId are required' });
+    return;
+  }
 
   await playerStatsTrackerService.updateStat(playerId, seasonId, statType, value);
 
@@ -531,6 +545,10 @@ export async function updatePlayerStat(req: Request, res: Response): Promise<voi
  */
 export async function batchUpdateStats(req: Request, res: Response): Promise<void> {
   const { playerId, seasonId, updates } = req.body;
+  if (typeof playerId !== 'string' || typeof seasonId !== 'string') {
+    res.status(400).json({ success: false, error: 'playerId and seasonId are required' });
+    return;
+  }
 
   await playerStatsTrackerService.batchUpdateStats(playerId, seasonId, updates);
 
@@ -547,6 +565,10 @@ export async function batchUpdateStats(req: Request, res: Response): Promise<voi
  */
 export async function recalculateSeasonStats(req: Request, res: Response): Promise<void> {
   const { seasonId } = req.params;
+  if (!seasonId) {
+    res.status(400).json({ success: false, error: 'Season ID is required' });
+    return;
+  }
 
   const db = getDatabase();
   if (!db) {

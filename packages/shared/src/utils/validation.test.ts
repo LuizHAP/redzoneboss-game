@@ -89,7 +89,8 @@ describe('Validation Utilities', () => {
       const result = validate(userSchema, invalidData);
 
       expect(result.success).toBe(false);
-      expect(result.errors?.[0].code).toBe('too_small');
+      expect(result.errors).toBeDefined();
+      expect(result.errors?.[0]?.code).toBe('too_small');
     });
 
     it('should handle missing required fields', () => {
@@ -226,7 +227,11 @@ describe('Validation Utilities', () => {
     it('should only keep first error per field', () => {
       // Create a schema with multiple validations per field
       const strictSchema = z.object({
-        value: z.string().min(5).max(10).regex(/^[a-z]+$/),
+        value: z
+          .string()
+          .min(5)
+          .max(10)
+          .regex(/^[a-z]+$/),
       });
 
       const errors = getValidationErrors(strictSchema, { value: '' });

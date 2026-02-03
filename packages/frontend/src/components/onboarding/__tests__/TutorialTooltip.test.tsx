@@ -97,13 +97,15 @@ describe('TutorialTooltip Component', () => {
     });
 
     it('should hide progress when stepNumber is not provided', () => {
-      render(<TutorialTooltip {...defaultProps} stepNumber={undefined} />);
+      const { stepNumber: _omit, ...rest } = defaultProps;
+      render(<TutorialTooltip {...rest} />);
 
       expect(screen.queryByText('2/5')).not.toBeInTheDocument();
     });
 
     it('should hide progress when totalSteps is not provided', () => {
-      render(<TutorialTooltip {...defaultProps} totalSteps={undefined} />);
+      const { totalSteps: _omit, ...rest } = defaultProps;
+      render(<TutorialTooltip {...rest} />);
 
       expect(screen.queryByText('2/5')).not.toBeInTheDocument();
     });
@@ -119,13 +121,7 @@ describe('TutorialTooltip Component', () => {
     });
 
     it('should not render footer when no callbacks are provided', () => {
-      render(
-        <TutorialTooltip
-          title="Title"
-          description="Description"
-          isVisible={true}
-        />
-      );
+      render(<TutorialTooltip title="Title" description="Description" isVisible={true} />);
 
       expect(screen.queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
@@ -185,7 +181,8 @@ describe('TutorialTooltip Component', () => {
     });
 
     it('should not render close button when onSkip is not provided', () => {
-      render(<TutorialTooltip {...defaultProps} onSkip={undefined} />);
+      const { onSkip: _omit, ...rest } = defaultProps;
+      render(<TutorialTooltip {...rest} />);
 
       expect(screen.queryByRole('button', { name: /close tooltip/i })).not.toBeInTheDocument();
     });
@@ -255,9 +252,7 @@ describe('TutorialTooltip Component', () => {
       ];
 
       placements.forEach((placement) => {
-        const { unmount } = render(
-          <TutorialTooltip {...defaultProps} placement={placement} />
-        );
+        const { unmount } = render(<TutorialTooltip {...defaultProps} placement={placement} />);
         expect(screen.getByRole('tooltip')).toBeInTheDocument();
         unmount();
       });
@@ -266,12 +261,7 @@ describe('TutorialTooltip Component', () => {
     it('should handle missing target selector gracefully', () => {
       vi.spyOn(document, 'querySelector').mockReturnValue(null);
 
-      render(
-        <TutorialTooltip
-          {...defaultProps}
-          targetSelector="[data-testid='missing']"
-        />
-      );
+      render(<TutorialTooltip {...defaultProps} targetSelector="[data-testid='missing']" />);
 
       // Should still render the tooltip (centered in viewport)
       expect(screen.getByText('Tutorial Tooltip Title')).toBeInTheDocument();
@@ -345,11 +335,7 @@ describe('TutorialTooltip Component', () => {
   describe('minimal usage', () => {
     it('should render with only title and description', () => {
       render(
-        <TutorialTooltip
-          title="Minimal Title"
-          description="Minimal description"
-          isVisible={true}
-        />
+        <TutorialTooltip title="Minimal Title" description="Minimal description" isVisible={true} />
       );
 
       expect(screen.getByText('Minimal Title')).toBeInTheDocument();
@@ -357,13 +343,7 @@ describe('TutorialTooltip Component', () => {
     });
 
     it('should render without navigation buttons when callbacks not provided', () => {
-      render(
-        <TutorialTooltip
-          title="No Nav"
-          description="Description"
-          isVisible={true}
-        />
-      );
+      render(<TutorialTooltip title="No Nav" description="Description" isVisible={true} />);
 
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });

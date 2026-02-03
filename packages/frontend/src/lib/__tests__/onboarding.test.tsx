@@ -460,7 +460,8 @@ describe('OnboardingProvider', () => {
       });
 
       const completedSteps = result.current.completedSteps['franchise-selection'];
-      expect(completedSteps.filter((s) => s === 'franchise-welcome')).toHaveLength(1);
+      expect(completedSteps).toBeDefined();
+      expect(completedSteps!.filter((s) => s === 'franchise-welcome')).toHaveLength(1);
     });
 
     it('should handle API errors gracefully', async () => {

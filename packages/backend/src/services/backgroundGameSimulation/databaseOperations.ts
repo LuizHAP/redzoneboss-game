@@ -7,20 +7,17 @@ import type { BackgroundGameWorker, PlayResult } from './types';
 import { getDatabase } from '@/db/connection';
 import { games, teams, plays, teamGameStats, teamStats } from '@/db/schema';
 
-export async function loadWeekGames(week: number, seasonId: string): Promise<typeof games.$inferSelect[]> {
+export async function loadWeekGames(
+  week: number,
+  seasonId: string
+): Promise<(typeof games.$inferSelect)[]> {
   const db = getDatabase();
   if (!db) throw new Error('Database not initialized');
 
   return await db
     .select()
     .from(games)
-    .where(
-      and(
-        eq(games.seasonId, seasonId),
-        eq(games.week, week),
-        eq(games.status, 'scheduled')
-      )
-    );
+    .where(and(eq(games.seasonId, seasonId), eq(games.week, week), eq(games.status, 'scheduled')));
 }
 
 export async function getTeamAbbreviation(teamId: string): Promise<string> {
@@ -75,7 +72,16 @@ export async function insertPlay(
     down: worker.down,
     distance: worker.distance,
     yardLine: worker.yardLine,
-    playType: playType as 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' | 'extra_point' | 'two_point_conversion' | 'kneel' | 'spike',
+    playType: playType as
+      | 'run'
+      | 'pass'
+      | 'punt'
+      | 'field_goal'
+      | 'kickoff'
+      | 'extra_point'
+      | 'two_point_conversion'
+      | 'kneel'
+      | 'spike',
     result: playResult.result,
     yardsGained: playResult.yards,
     playerId: playResult.playerId || null,
@@ -181,9 +187,11 @@ export async function updateTeamStats(
     .where(and(eq(teamStats.teamId, teamId), eq(teamStats.seasonId, seasonId)))
     .limit(1);
 
-  if (statsResult.length > 0) {
-    const stats = statsResult[0];
-    console.log(`[BackgroundSim] Updating stats for ${teamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (won ? 1 : 0)}-${stats.losses + (lost ? 1 : 0)}`);
+  const stats = statsResult[0];
+  if (stats !== undefined) {
+    console.log(
+      `[BackgroundSim] Updating stats for ${teamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (won ? 1 : 0)}-${stats.losses + (lost ? 1 : 0)}`
+    );
     await db
       .update(teamStats)
       .set({

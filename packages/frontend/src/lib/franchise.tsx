@@ -277,67 +277,78 @@ export function FranchiseProvider({ children }: FranchiseProviderProps) {
       }
     };
 
-    loadFranchise();
+    loadFranchise().catch((err) => console.error('[Franchise] loadFranchise:', err));
   }, [authLoading, isAuthenticated, userId]);
 
   /**
    * Select a franchise and persist to database
    */
-  const selectFranchise = useCallback(async (franchise: SelectedFranchise) => {
-    console.log('[Franchise] selectFranchise called with:', franchise.city, franchise.name, 'User ID:', userId, 'Is authenticated:', isAuthenticated);
+  const selectFranchise = useCallback(
+    async (franchise: SelectedFranchise) => {
+      console.log(
+        '[Franchise] selectFranchise called with:',
+        franchise.city,
+        franchise.name,
+        'User ID:',
+        userId,
+        'Is authenticated:',
+        isAuthenticated
+      );
 
-    // Require authentication
-    if (!userId) {
-      console.error('[Franchise] Cannot select franchise: user not authenticated');
-      setState((prev) => ({
-        ...prev,
-        error: 'You must be signed in to select a franchise',
-      }));
-      return;
-    }
-
-    // Cancel any pending save operation
-    if (pendingSaveRef.current) {
-      pendingSaveRef.current.abort();
-    }
-
-    // Optimistic update
-    setState((prev) => ({
-      ...prev,
-      selectedFranchise: franchise,
-      hasSelectedFranchise: true,
-      error: null,
-    }));
-
-    console.log('[Franchise] Optimistic update applied, calling saveUserFranchise');
-
-    try {
-      // Create abort controller for this save operation
-      const abortController = new AbortController();
-      pendingSaveRef.current = abortController;
-
-      await saveUserFranchise(userId, franchise.id);
-
-      // Clear pending ref if this operation completed successfully
-      if (pendingSaveRef.current === abortController) {
-        pendingSaveRef.current = null;
-      }
-
-      console.log('[Franchise] Franchise saved successfully to database');
-    } catch (error) {
-      // Check if this was an aborted request
-      if (error instanceof Error && error.name === 'AbortError') {
+      // Require authentication
+      if (!userId) {
+        console.error('[Franchise] Cannot select franchise: user not authenticated');
+        setState((prev) => ({
+          ...prev,
+          error: 'You must be signed in to select a franchise',
+        }));
         return;
       }
 
-      console.error('[Franchise] Error saving to database:', error);
+      // Cancel any pending save operation
+      if (pendingSaveRef.current) {
+        pendingSaveRef.current.abort();
+      }
 
+      // Optimistic update
       setState((prev) => ({
         ...prev,
-        error: 'Failed to save franchise selection',
+        selectedFranchise: franchise,
+        hasSelectedFranchise: true,
+        error: null,
       }));
-    }
-  }, [userId, isAuthenticated]);
+
+      console.log('[Franchise] Optimistic update applied, calling saveUserFranchise');
+
+      try {
+        // Create abort controller for this save operation
+        const abortController = new AbortController();
+        pendingSaveRef.current = abortController;
+
+        await saveUserFranchise(userId, franchise.id);
+
+        // Clear pending ref if this operation completed successfully
+        if (pendingSaveRef.current === abortController) {
+          pendingSaveRef.current = null;
+        }
+
+        console.log('[Franchise] Franchise saved successfully to database');
+      } catch (error) {
+        // Check if this was an aborted request
+        if (error instanceof Error && error.name === 'AbortError') {
+          return;
+        }
+
+        console.error('[Franchise] Error saving to database:', error);
+
+        setState((prev) => ({
+          ...prev,
+          error: 'Failed to save franchise selection',
+        }));
+      }
+    },
+    [userId, isAuthenticated]
+  );
 
   /**
    * Clear the selected franchise

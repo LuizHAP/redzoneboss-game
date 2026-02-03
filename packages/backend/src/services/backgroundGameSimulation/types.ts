@@ -3,6 +3,7 @@ export interface PlayResult {
   result: string;
   points: number;
   playerId?: string;
+  receiverId?: string;
   description: string;
   timeElapsed: number;
 }
@@ -37,6 +38,9 @@ export interface BackgroundGameWorker {
   playersWithStats: Set<string>;
   homeStats: TeamGameStats;
   awayStats: TeamGameStats;
+  homeTeamAbbreviation?: string;
+  awayTeamAbbreviation?: string;
+  playerNames?: Map<string, string>;
 }
 
 export interface TeamGameStats {
@@ -67,7 +71,7 @@ export interface BackgroundGameStatus {
   lastScoringTeam?: 'home' | 'away';
 }
 
-export type SimulationSpeed = 'fast' | 'normal' | 'slow';
+export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'slow';
 
 export type PlayType = 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' | 'extra_point';
 

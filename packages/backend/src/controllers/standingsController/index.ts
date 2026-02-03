@@ -13,7 +13,7 @@ import {
   playerStats,
   plays,
 } from '@/db/schema';
-import { NotFoundError } from '@/middleware/errorHandler';
+import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 
 /**
  * Get all standings grouped by division
@@ -34,10 +34,8 @@ export async function getStandings(req: Request, res: Response): Promise<void> {
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   // Get all teams with their stats
@@ -83,8 +81,10 @@ export async function getStandings(req: Request, res: Response): Promise<void> {
   };
 
   for (const team of standingsData) {
-    if (grouped[team.conference] && grouped[team.conference][team.division]) {
-      grouped[team.conference][team.division].push(team);
+    const conf = grouped[team.conference];
+    const div = conf?.[team.division];
+    if (conf && div) {
+      div.push(team);
     }
   }
 
@@ -183,25 +183,23 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { seasonId, all } = req.query;
 
-  // Get team info
   const team = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
 
   if (team.length === 0) {
     throw NotFoundError(`Team with ID '${teamId}' not found`);
   }
 
-  // Determine target seasonId
   let targetSeasonId = seasonId as string | undefined;
 
-  // If no seasonId provided and not requesting all seasons, use current season
   if (!targetSeasonId && all !== 'true') {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   const statsQuery = db
@@ -212,10 +210,9 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
 
   const stats = await statsQuery;
 
-  // Use the targetSeasonId we already determined for aggregate stats
-  // If not set and we have stats, use the most recent season from the stats
   if (!targetSeasonId && stats.length > 0) {
-    targetSeasonId = stats[0].seasonId; // First element is most recent due to orderBy desc
+    const firstStat = stats[0];
+    if (firstStat) targetSeasonId = firstStat.seasonId;
   }
 
   // Get team's game stats (aggregated from games in the specified season)
@@ -277,10 +274,14 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   const completedGamesCount = Number(completedGamesForSeason[0]?.count || 0);
   const hasCompletedGamesButNoStats = completedGamesCount > 0 && aggregateStats.gamesPlayed === 0;
 
+  const teamRow = team[0];
+  if (!teamRow) {
+    throw NotFoundError(`Team with ID '${teamId}' not found`);
+  }
   res.json({
     success: true,
     data: {
-      team: team[0],
+      team: teamRow,
       seasonStats: stats,
       aggregateStats,
       seasonId: targetSeasonId, // Include which season is being displayed
@@ -306,8 +307,10 @@ export async function getGamePlays(req: Request, res: Response): Promise<void> {
   }
 
   const { gameId } = req.params;
+  if (!gameId) {
+    throw BadRequestError('Game ID is required');
+  }
 
-  // Get plays for this game
   const playsData = await db
     .select({
       id: plays.id,
@@ -347,9 +350,11 @@ export async function getTeamGames(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { seasonId } = req.query;
 
-  // Get team's games
   const gamesData = await db
     .select({
       id: games.id,
@@ -369,7 +374,7 @@ export async function getTeamGames(req: Request, res: Response): Promise<void> {
     .innerJoin(sql`${teams} as away_team`, eq(games.awayTeamId, sql`away_team.id`))
     .where(
       and(
-        seasonId ? eq(games.seasonId, seasonId as string) : sql`1=1`,
+        seasonId && typeof seasonId === 'string' ? eq(games.seasonId, seasonId) : sql`1=1`,
         sql`(${games.homeTeamId} = ${teamId} OR ${games.awayTeamId} = ${teamId})`
       )
     )
@@ -414,16 +419,17 @@ export async function getTeamRecord(req: Request, res: Response): Promise<void> 
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { seasonId } = req.query;
 
   let targetSeasonId = seasonId as string | undefined;
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   const recordQuery = db
@@ -443,12 +449,13 @@ export async function getTeamRecord(req: Request, res: Response): Promise<void> 
     .limit(1);
 
   const record = await recordQuery;
+  const recordRow = record[0];
 
   res.json({
     success: true,
     data: {
       teamId,
-      record: record[0] || { wins: 0, losses: 0, ties: 0, seasonId: targetSeasonId },
+      record: recordRow ?? { wins: 0, losses: 0, ties: 0, seasonId: targetSeasonId },
     },
   });
 }
@@ -693,8 +700,10 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
   }
 
   const { teamId1, teamId2 } = req.params;
+  if (!teamId1 || !teamId2) {
+    throw BadRequestError('Both team IDs are required');
+  }
 
-  // Get both teams
   const team1 = await db.select().from(teams).where(eq(teams.id, teamId1)).limit(1);
   const team2 = await db.select().from(teams).where(eq(teams.id, teamId2)).limit(1);
 
@@ -705,12 +714,10 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
     throw NotFoundError(`Team with ID '${teamId2}' not found`);
   }
 
-  // Get current season
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
+  const seasonRow = currentSeason[0];
+  const seasonId = seasonRow?.id;
 
-  const seasonId = currentSeason[0]?.id;
-
-  // Get stats for both teams
   const team1Stats = await db
     .select()
     .from(teamStats)
@@ -755,16 +762,21 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
     }
   }
 
+  const team1Row = team1[0];
+  const team2Row = team2[0];
+  if (!team1Row || !team2Row) {
+    throw NotFoundError('Team not found');
+  }
   res.json({
     success: true,
     data: {
       team1: {
-        ...team1[0],
-        stats: team1Stats[0] || null,
+        ...team1Row,
+        stats: team1Stats[0] ?? null,
       },
       team2: {
-        ...team2[0],
-        stats: team2Stats[0] || null,
+        ...team2Row,
+        stats: team2Stats[0] ?? null,
       },
       headToHead: {
         team1Wins,

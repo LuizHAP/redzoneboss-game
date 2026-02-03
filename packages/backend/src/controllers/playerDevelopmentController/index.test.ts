@@ -6,12 +6,11 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { createMockContext } from '../../tests/helpers';
-
-import { PlayerDevelopmentController } from './';
+import { PlayerDevelopmentController } from './index';
 
 import { playerDevelopmentService } from '@/services/playerDevelopment';
 import type { DevelopmentResult } from '@/services/playerDevelopment/types';
+import { createMockContext } from '@/tests/helpers';
 
 // Mock the services
 vi.mock('@/services/playerDevelopment', () => ({

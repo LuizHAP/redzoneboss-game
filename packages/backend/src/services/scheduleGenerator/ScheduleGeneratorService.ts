@@ -1,12 +1,10 @@
+import { groupTeamsByDivision, createNFLSchedule } from './scheduleHelper';
+import type { ScheduleGeneratorOptions, ScheduleResult } from './types';
+
+import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
 import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
-import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
-import type {
-  ScheduleGeneratorOptions,
-  ScheduleResult,
-} from './types';
-import { groupTeamsByDivision, createNFLSchedule } from './scheduleHelper';
 
 /**
  * ScheduleGeneratorService - Business logic for NFL schedule generation
@@ -42,7 +40,7 @@ export class ScheduleGeneratorService {
     // Validate season exists
     const season = await this.seasonRepo.findById(seasonId);
     if (season === null) {
-      throw new NotFoundError(`Season with ID '${seasonId}' not found`);
+      throw NotFoundError(`Season with ID '${seasonId}' not found`);
     }
 
     // Fetch and validate teams

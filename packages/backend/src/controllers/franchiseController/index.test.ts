@@ -6,6 +6,16 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
+import {
+  getAllFranchises,
+  getFranchiseById,
+  getFranchiseStadium,
+  getFranchiseRoster,
+  getAllStadiums,
+  getStadiumById,
+} from './index';
+
+import { getDatabase, initDatabase } from '@/db/connection';
 import { createMockContext, mockTeams, mockStadiums, mockPlayers } from '@/tests/helpers';
 
 // Mock the database connection
@@ -20,18 +30,6 @@ vi.mock('@/db/schema', () => ({
   stadiums: { id: 'id', name: 'name' },
   players: { id: 'id', teamId: 'teamId' },
 }));
-
-// Import after mocking
-import { getDatabase, initDatabase } from '@/db/connection';
-
-import {
-  getAllFranchises,
-  getFranchiseById,
-  getFranchiseStadium,
-  getFranchiseRoster,
-  getAllStadiums,
-  getStadiumById,
-} from './';
 
 describe('franchiseController', () => {
   let mockDb: {

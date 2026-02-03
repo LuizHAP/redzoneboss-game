@@ -172,7 +172,8 @@ describe('TutorialOverlay Component', () => {
       render(<TutorialOverlay {...defaultProps} onSkip={onSkip} />);
 
       const skipButtons = screen.getAllByRole('button', { name: /skip/i });
-      fireEvent.click(skipButtons[0]);
+      const skipBtn = skipButtons[0];
+      if (skipBtn) fireEvent.click(skipBtn);
       expect(onSkip).toHaveBeenCalledTimes(1);
     });
 
@@ -288,8 +289,8 @@ describe('TutorialOverlay Component', () => {
     });
 
     it('should handle steps without target selector', () => {
-      const stepWithoutTarget = { ...mockStep, targetSelector: undefined };
-      render(<TutorialOverlay {...defaultProps} step={stepWithoutTarget} />);
+      const { targetSelector: _omit, ...stepWithoutTarget } = mockStep;
+      render(<TutorialOverlay {...defaultProps} step={{ ...stepWithoutTarget }} />);
 
       // Should still render the tooltip in center of viewport
       expect(screen.getByText('Test Step Title')).toBeInTheDocument();

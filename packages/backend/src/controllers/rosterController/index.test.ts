@@ -4,6 +4,19 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
+import {
+  getTeamRoster,
+  updatePlayerStatus,
+  getTeamLineup,
+  updateTeamLineup,
+  signPlayer,
+  releasePlayer,
+  tradePlayer,
+  getFreeAgents,
+  getSalaryCap,
+} from './index';
+
+import { getDatabase, initDatabase } from '@/db/connection';
 import { createMockContext } from '@/tests/helpers';
 
 vi.mock('@/db/connection', () => ({
@@ -16,20 +29,6 @@ vi.mock('@/db/schema', () => ({
   players: { id: 'id' },
   playerStatuses: ['active', 'inactive', 'injured_reserve', 'practice_squad', 'free_agent'],
 }));
-
-import { getDatabase, initDatabase } from '@/db/connection';
-
-import {
-  getTeamRoster,
-  updatePlayerStatus,
-  getTeamLineup,
-  updateTeamLineup,
-  signPlayer,
-  releasePlayer,
-  tradePlayer,
-  getFreeAgents,
-  getSalaryCap,
-} from './index';
 
 describe('RosterController', () => {
   let mockDb: unknown;
@@ -290,10 +289,9 @@ describe('RosterController', () => {
       await getFreeAgents(req, res);
 
       expect((res._json as { success: boolean }).success).toBe(true);
-      expect((res._json as { data: { freeAgents: unknown[] } }).data.freeAgents).toHaveLength(1);
-      expect(
-        (res._json as { data: { freeAgents: { position: string }[] } }).data.freeAgents[0].position
-      ).toBe('QB');
+      const data = (res._json as { data: { freeAgents: { position: string }[] } }).data;
+      expect(data.freeAgents).toHaveLength(1);
+      expect(data.freeAgents[0]?.position).toBe('QB');
     });
 
     it('should handle empty free agent list', async () => {

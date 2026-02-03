@@ -38,14 +38,20 @@ const features = [
 function HomePage() {
   const navigate = useNavigate();
   const { user, signOut, isLoading, isConfigured } = useAuth();
-  const { selectedFranchise, hasSelectedFranchise, isLoading: isFranchiseLoading, isAuthenticated } = useFranchise();
+  const {
+    selectedFranchise,
+    hasSelectedFranchise,
+    isLoading: isFranchiseLoading,
+    isAuthenticated,
+  } = useFranchise();
 
   const handleSignOut = async () => {
     await signOut();
   };
 
   // Only show franchise data when user is authenticated
-  const showFranchiseData = isAuthenticated && !isFranchiseLoading && hasSelectedFranchise && selectedFranchise;
+  const showFranchiseData =
+    isAuthenticated && !isFranchiseLoading && hasSelectedFranchise && selectedFranchise;
 
   // Auto-redirect to dashboard if franchise is selected and season is active
   React.useEffect(() => {
@@ -70,7 +76,9 @@ function HomePage() {
       }
     };
 
-    checkSeasonAndRedirect();
+    checkSeasonAndRedirect().catch((err) =>
+      console.error('[HomePage] checkSeasonAndRedirect:', err)
+    );
   }, [showFranchiseData, navigate]);
 
   return (
@@ -81,13 +89,21 @@ function HomePage() {
         data-testid="auth-status"
       >
         <Link to="/profile">
-          <Button variant="ghost" size="sm" data-testid="profile-button" className="text-xs sm:text-sm">
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="profile-button"
+            className="text-xs sm:text-sm"
+          >
             Profile
           </Button>
         </Link>
         {isConfigured && user ? (
           <>
-            <span className="hidden sm:inline text-sm text-muted-foreground truncate max-w-[150px]" data-testid="user-email">
+            <span
+              className="hidden sm:inline text-sm text-muted-foreground truncate max-w-[150px]"
+              data-testid="user-email"
+            >
               {user.email}
             </span>
             <Button
@@ -111,12 +127,22 @@ function HomePage() {
         ) : isConfigured ? (
           <>
             <Link to="/login">
-              <Button variant="ghost" size="sm" data-testid="login-button" className="text-xs sm:text-sm">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="login-button"
+                className="text-xs sm:text-sm"
+              >
                 Sign In
               </Button>
             </Link>
             <Link to="/signup">
-              <Button variant="outline" size="sm" data-testid="signup-button" className="text-xs sm:text-sm">
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="signup-button"
+                className="text-xs sm:text-sm"
+              >
                 Sign Up
               </Button>
             </Link>
@@ -128,8 +154,8 @@ function HomePage() {
         <h1 className="title">{APP_NAME}</h1>
         <p className="version">Version {APP_VERSION}</p>
         <p className="description">
-          A comprehensive football manager simulation game for NFL fans. Take
-          control of any NFL franchise and lead your team to Super Bowl victory!
+          A comprehensive football manager simulation game for NFL fans. Take control of any NFL
+          franchise and lead your team to Super Bowl victory!
         </p>
 
         <div className="features">

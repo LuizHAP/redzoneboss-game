@@ -117,7 +117,9 @@ export function PlayoffBracket({
   }, [seasonId]);
 
   React.useEffect(() => {
-    fetchPlayoffData();
+    fetchPlayoffData().catch((err) =>
+      setError(err instanceof Error ? err.message : 'Failed to load bracket')
+    );
   }, [fetchPlayoffData]);
 
   const handleGeneratePlayoffs = async () => {
@@ -158,12 +160,12 @@ export function PlayoffBracket({
     );
   }
 
-  const hasPlayoffGames = bracket && (
-    bracket.wildCard.length > 0 ||
-    bracket.divisional.length > 0 ||
-    bracket.conference.length > 0 ||
-    bracket.superBowl.length > 0
-  );
+  const hasPlayoffGames =
+    bracket &&
+    (bracket.wildCard.length > 0 ||
+      bracket.divisional.length > 0 ||
+      bracket.conference.length > 0 ||
+      bracket.superBowl.length > 0);
 
   return (
     <div className="space-y-6" data-testid="playoff-bracket">
@@ -179,13 +181,13 @@ export function PlayoffBracket({
           conference="AFC"
           seeding={afcSeeding}
           teamPrimaryColor="#dc3545"
-          userTeamId={userTeamId}
+          {...(userTeamId !== undefined ? { userTeamId } : {})}
         />
         <SeedingCard
           conference="NFC"
           seeding={nfcSeeding}
           teamPrimaryColor="#007bff"
-          userTeamId={userTeamId}
+          {...(userTeamId !== undefined ? { userTeamId } : {})}
         />
       </div>
 
@@ -196,8 +198,8 @@ export function PlayoffBracket({
             <Trophy className="h-12 w-12 mx-auto mb-4" style={{ color: teamPrimaryColor }} />
             <p className="text-lg font-semibold mb-2">Ready for Playoffs?</p>
             <p className="text-muted-foreground mb-4">
-              Generate the playoff bracket based on current standings.
-              The top 7 teams from each conference will compete for the championship.
+              Generate the playoff bracket based on current standings. The top 7 teams from each
+              conference will compete for the championship.
             </p>
             <Button
               onClick={handleGeneratePlayoffs}
@@ -229,7 +231,7 @@ export function PlayoffBracket({
               title="Wild Card Round"
               games={bracket.wildCard}
               teamPrimaryColor={teamPrimaryColor}
-              userTeamId={userTeamId}
+              {...(userTeamId !== undefined ? { userTeamId } : {})}
             />
           )}
 
@@ -239,7 +241,7 @@ export function PlayoffBracket({
               title="Divisional Round"
               games={bracket.divisional}
               teamPrimaryColor={teamPrimaryColor}
-              userTeamId={userTeamId}
+              {...(userTeamId !== undefined ? { userTeamId } : {})}
             />
           )}
 
@@ -249,7 +251,7 @@ export function PlayoffBracket({
               title="Conference Championships"
               games={bracket.conference}
               teamPrimaryColor={teamPrimaryColor}
-              userTeamId={userTeamId}
+              {...(userTeamId !== undefined ? { userTeamId } : {})}
             />
           )}
 
@@ -266,7 +268,7 @@ export function PlayoffBracket({
                 title="Super Bowl"
                 games={bracket.superBowl}
                 teamPrimaryColor={teamPrimaryColor}
-                userTeamId={userTeamId}
+                {...(userTeamId !== undefined ? { userTeamId } : {})}
                 isSuperBowl
               />
             </div>
@@ -338,10 +340,14 @@ function SeedingCard({ conference, seeding, teamPrimaryColor, userTeamId }: Seed
                       {team.teamCity} {team.teamName}
                     </span>
                     {team.type === 'division_winner' && seed <= 4 && (
-                      <span title="Division Winner"><Medal className="h-3 w-3 text-yellow-500 shrink-0" /></span>
+                      <span title="Division Winner">
+                        <Medal className="h-3 w-3 text-yellow-500 shrink-0" />
+                      </span>
                     )}
                     {seed === 1 && (
-                      <span title="#1 Seed - Bye Week"><Star className="h-3 w-3 text-yellow-500 shrink-0" /></span>
+                      <span title="#1 Seed - Bye Week">
+                        <Star className="h-3 w-3 text-yellow-500 shrink-0" />
+                      </span>
                     )}
                   </div>
                 </div>
@@ -365,7 +371,13 @@ interface PlayoffRoundProps {
   isSuperBowl?: boolean;
 }
 
-function PlayoffRound({ title, games, teamPrimaryColor, userTeamId, isSuperBowl }: PlayoffRoundProps) {
+function PlayoffRound({
+  title,
+  games,
+  teamPrimaryColor,
+  userTeamId,
+  isSuperBowl,
+}: PlayoffRoundProps) {
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -375,14 +387,16 @@ function PlayoffRound({ title, games, teamPrimaryColor, userTeamId, isSuperBowl 
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className={`grid gap-4 ${isSuperBowl ? 'md:grid-cols-1 max-w-lg mx-auto' : 'md:grid-cols-2 lg:grid-cols-3'}`}>
+        <div
+          className={`grid gap-4 ${isSuperBowl ? 'md:grid-cols-1 max-w-lg mx-auto' : 'md:grid-cols-2 lg:grid-cols-3'}`}
+        >
           {games.map((game) => (
             <PlayoffGameCard
               key={game.id}
               game={game}
               teamPrimaryColor={teamPrimaryColor}
-              userTeamId={userTeamId}
-              isSuperBowl={isSuperBowl}
+              {...(userTeamId !== undefined ? { userTeamId } : {})}
+              {...(isSuperBowl !== undefined ? { isSuperBowl } : {})}
             />
           ))}
         </div>
@@ -398,7 +412,12 @@ interface PlayoffGameCardProps {
   isSuperBowl?: boolean;
 }
 
-function PlayoffGameCard({ game, teamPrimaryColor, userTeamId, isSuperBowl }: PlayoffGameCardProps) {
+function PlayoffGameCard({
+  game,
+  teamPrimaryColor,
+  userTeamId,
+  isSuperBowl,
+}: PlayoffGameCardProps) {
   const { homeTeam, awayTeam, status, homeScore, awayScore } = game;
 
   if (!homeTeam || !awayTeam) {
@@ -425,7 +444,10 @@ function PlayoffGameCard({ game, teamPrimaryColor, userTeamId, isSuperBowl }: Pl
           <div className="flex items-center gap-2">
             <div
               className="h-8 w-8 rounded flex items-center justify-center text-xs font-bold"
-              style={{ backgroundColor: `${awayTeam.primaryColor}20`, color: awayTeam.primaryColor }}
+              style={{
+                backgroundColor: `${awayTeam.primaryColor}20`,
+                color: awayTeam.primaryColor,
+              }}
             >
               {awayTeam.abbreviation}
             </div>
@@ -434,7 +456,9 @@ function PlayoffGameCard({ game, teamPrimaryColor, userTeamId, isSuperBowl }: Pl
             </span>
             {awayWon && <Trophy className="h-4 w-4 text-yellow-500" />}
           </div>
-          <span className={`text-lg font-bold ${awayWon ? 'text-green-500' : homeWon ? 'text-red-500' : ''}`}>
+          <span
+            className={`text-lg font-bold ${awayWon ? 'text-green-500' : homeWon ? 'text-red-500' : ''}`}
+          >
             {isCompleted ? awayScore : '-'}
           </span>
         </div>
@@ -451,7 +475,10 @@ function PlayoffGameCard({ game, teamPrimaryColor, userTeamId, isSuperBowl }: Pl
           <div className="flex items-center gap-2">
             <div
               className="h-8 w-8 rounded flex items-center justify-center text-xs font-bold"
-              style={{ backgroundColor: `${homeTeam.primaryColor}20`, color: homeTeam.primaryColor }}
+              style={{
+                backgroundColor: `${homeTeam.primaryColor}20`,
+                color: homeTeam.primaryColor,
+              }}
             >
               {homeTeam.abbreviation}
             </div>
@@ -460,7 +487,9 @@ function PlayoffGameCard({ game, teamPrimaryColor, userTeamId, isSuperBowl }: Pl
             </span>
             {homeWon && <Trophy className="h-4 w-4 text-yellow-500" />}
           </div>
-          <span className={`text-lg font-bold ${homeWon ? 'text-green-500' : awayWon ? 'text-red-500' : ''}`}>
+          <span
+            className={`text-lg font-bold ${homeWon ? 'text-green-500' : awayWon ? 'text-red-500' : ''}`}
+          >
             {isCompleted ? homeScore : '-'}
           </span>
         </div>

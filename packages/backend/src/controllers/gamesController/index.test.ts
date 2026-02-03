@@ -4,6 +4,9 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
+import * as gamesController from './index';
+
+import { getDatabase, initDatabase } from '@/db/connection';
 import { createMockContext } from '@/tests/helpers';
 
 vi.mock('@/db/connection', () => ({
@@ -17,10 +20,6 @@ vi.mock('@/db/schema', () => ({
   stadiums: { id: 'id' },
   plays: { id: 'id' },
 }));
-
-import { getDatabase, initDatabase } from '@/db/connection';
-
-import * as gamesController from './index';
 
 describe('Games Controller', () => {
   let mockDb: {

@@ -111,19 +111,10 @@ export function TacticalPrompts({
 
   return (
     <Card
-      className={cn(
-        'h-full overflow-hidden',
-        'ring-2 ring-primary/50 animate-pulse',
-        className
-      )}
+      className={cn('h-full overflow-hidden', 'ring-2 ring-primary/50 animate-pulse', className)}
       data-testid="tactical-prompts"
     >
-      <CardHeader
-        className={cn(
-          'pb-2 border-b border-white/10 bg-gradient-to-r',
-          colorClass
-        )}
-      >
+      <CardHeader className={cn('pb-2 border-b border-white/10 bg-gradient-to-r', colorClass)}>
         <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
           <Icon className="h-5 w-5 text-primary" />
           {prompt.message}
@@ -147,9 +138,7 @@ export function TacticalPrompts({
               <div className="text-sm font-medium text-white">
                 {currentTeam.city} {currentTeam.name}
               </div>
-              <div className="text-[10px] text-muted-foreground">
-                Make your decision
-              </div>
+              <div className="text-[10px] text-muted-foreground">Make your decision</div>
             </div>
           </div>
         )}
@@ -196,7 +185,8 @@ export function TacticalPrompts({
             {/* Quarter & Time */}
             <div className="pt-2 border-t border-white/10 text-center">
               <div className="text-[10px] text-muted-foreground">
-                Q{gameState.clock.quarter} • {Math.floor(gameState.clock.timeRemaining / 60)}:{(gameState.clock.timeRemaining % 60).toString().padStart(2, '0')}
+                Q{gameState.clock.quarter} • {Math.floor(gameState.clock.timeRemaining / 60)}:
+                {(gameState.clock.timeRemaining % 60).toString().padStart(2, '0')}
               </div>
             </div>
           </div>
@@ -233,9 +223,7 @@ export function TacticalPrompts({
                     {option.label}
                   </div>
                   {option.description && (
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {option.description}
-                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{option.description}</div>
                   )}
                 </div>
 
@@ -257,7 +245,9 @@ export function TacticalPrompts({
                 toggleAiDecisionMaker();
               }
               // Select a random option
-              const randomOption = prompt.options[Math.floor(Math.random() * prompt.options.length)];
+              const randomOption =
+                prompt.options[Math.floor(Math.random() * prompt.options.length)];
+              if (!randomOption) return;
               onDecision(randomOption.id);
               // Close the modal
               if (onClose) {
@@ -281,9 +271,15 @@ export function TacticalPrompts({
         {/* Quick Select Hint */}
         <div className="mt-3 pt-2 border-t border-white/10">
           <div className="text-[10px] text-muted-foreground text-center">
-            Press <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">1</kbd>-
-            <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">{prompt.options.length}</kbd>
-            {' '}to quick select
+            Press{' '}
+            <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">
+              1
+            </kbd>
+            -
+            <kbd className="px-1 py-0.5 bg-black/40 rounded text-primary font-mono text-[10px]">
+              {prompt.options.length}
+            </kbd>{' '}
+            to quick select
           </div>
         </div>
       </CardContent>
@@ -358,8 +354,8 @@ export function GameControls({
                   isLoading
                     ? 'Game is initializing...'
                     : isGameOver
-                    ? 'Game has ended'
-                    : 'Start the game simulation'
+                      ? 'Game has ended'
+                      : 'Start the game simulation'
                 }
               >
                 {isLoading ? (
@@ -394,12 +390,7 @@ export function GameControls({
                 )}
               </Button>
             ) : isPaused ? (
-              <Button
-                onClick={onResume}
-                disabled={isLoading}
-                variant="default"
-                className="gap-2"
-              >
+              <Button onClick={onResume} disabled={isLoading} variant="default" className="gap-2">
                 <PlayIcon className="h-4 w-4" />
                 Resume
               </Button>
@@ -415,7 +406,6 @@ export function GameControls({
                 Pause
               </Button>
             )}
-
           </div>
 
           {/* Speed Controls */}

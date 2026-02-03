@@ -278,7 +278,7 @@ export function FieldVisualization({
 function getOrdinalSuffix(n: number): string {
   const suffixes = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
-  return suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0];
+  return (suffixes[(v - 20) % 10] ?? suffixes[v] ?? suffixes[0]) as string;
 }
 
 export default FieldVisualization;

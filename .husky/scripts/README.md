@@ -7,9 +7,10 @@ This directory contains scripts that run automatically during Git operations to 
 The pre-commit hook runs automatically before each commit and performs the following checks:
 
 1. **Lint-staged** - Auto-formats staged files with ESLint and Prettier
-2. **TypeScript Check** - Ensures no TypeScript errors in the codebase
-3. **Relative Imports Check** - Warns about parent folder relative imports (should use `@` alias)
-4. **Related Tests** - Runs tests for any changed files
+2. **TypeScript Check** - Ensures no TypeScript errors in the codebase (`npm run typecheck`)
+3. **Lint** - Full lint across all workspaces (`npm run lint`)
+4. **Relative Imports Check** - Warns about parent folder relative imports (should use `@` alias)
+5. **Related Tests** - Runs tests for any changed files
 
 ### Bypass Pre-commit Hook
 

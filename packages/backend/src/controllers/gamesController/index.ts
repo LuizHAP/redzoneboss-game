@@ -9,10 +9,7 @@ import { NotFoundError } from '@/middleware/errorHandler';
  * Get game by ID
  * @route GET /api/games/:gameId
  */
-export async function getGameById(
-  req: Request,
-  res: Response
-): Promise<void> {
+export async function getGameById(req: Request, res: Response): Promise<void> {
   initDatabase();
   const db = getDatabase();
 
@@ -22,12 +19,12 @@ export async function getGameById(
 
   const { gameId } = req.params;
 
+  if (!gameId) {
+    throw new Error('Game ID is required');
+  }
+
   // Get the game
-  const gameResult = await db
-    .select()
-    .from(games)
-    .where(eq(games.id, gameId))
-    .limit(1);
+  const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
   if (gameResult.length === 0) {
     throw NotFoundError(`Game with ID '${gameId}' not found`);
@@ -43,10 +40,7 @@ export async function getGameById(
  * Get game with enhanced details (teams, stadium, etc.)
  * @route GET /api/games/:gameId/details
  */
-export async function getGameDetails(
-  req: Request,
-  res: Response
-): Promise<void> {
+export async function getGameDetails(req: Request, res: Response): Promise<void> {
   initDatabase();
   const db = getDatabase();
 
@@ -56,18 +50,21 @@ export async function getGameDetails(
 
   const { gameId } = req.params;
 
+  if (!gameId) {
+    throw new Error('Game ID is required');
+  }
+
   // Get the game
-  const gameResult = await db
-    .select()
-    .from(games)
-    .where(eq(games.id, gameId))
-    .limit(1);
+  const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
   if (gameResult.length === 0) {
     throw NotFoundError(`Game with ID '${gameId}' not found`);
   }
 
   const game = gameResult[0];
+  if (!game) {
+    throw NotFoundError(`Game with ID '${gameId}' not found`);
+  }
 
   // Get team and stadium details
   const [homeTeam, awayTeam, stadium] = await Promise.all([
@@ -108,7 +105,7 @@ export async function getGameDetails(
         city: stadiums.city,
       })
       .from(stadiums)
-      .where(eq(stadiums.id, game.stadiumId))
+      .where(eq(stadiums.id, game.stadiumId ?? ''))
       .limit(1),
   ]);
 
@@ -127,10 +124,7 @@ export async function getGameDetails(
  * Get play-by-play for a game
  * @route GET /api/games/:gameId/plays
  */
-export async function getGamePlays(
-  req: Request,
-  res: Response
-): Promise<void> {
+export async function getGamePlays(req: Request, res: Response): Promise<void> {
   initDatabase();
   const db = getDatabase();
 
@@ -140,12 +134,12 @@ export async function getGamePlays(
 
   const { gameId } = req.params;
 
+  if (!gameId) {
+    throw new Error('Game ID is required');
+  }
+
   // Verify game exists
-  const gameResult = await db
-    .select()
-    .from(games)
-    .where(eq(games.id, gameId))
-    .limit(1);
+  const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
   if (gameResult.length === 0) {
     throw NotFoundError(`Game with ID '${gameId}' not found`);

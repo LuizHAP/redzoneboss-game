@@ -15,7 +15,6 @@ import type { TeamDisplayInfo } from './types';
 
 import { CoinTossModal } from './index';
 
-
 // Mock teams for testing
 const mockHomeTeam: TeamDisplayInfo = {
   id: 'home-team',
@@ -221,20 +220,26 @@ describe('CoinTossModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /heads/i }));
 
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /RECEIVE/i })).toBeInTheDocument();
-      }, { timeout: 6000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /RECEIVE/i })).toBeInTheDocument();
+        },
+        { timeout: 6000 }
+      );
 
       fireEvent.click(screen.getByRole('button', { name: /RECEIVE/i }));
 
-      await waitFor(() => {
-        expect(onChoicesMade).toHaveBeenCalledWith({
-          userCall: 'heads',
-          actualResult: 'heads',
-          userWonToss: true,
-          decision: 'receive',
-        });
-      }, { timeout: 1000 });
+      await waitFor(
+        () => {
+          expect(onChoicesMade).toHaveBeenCalledWith({
+            userCall: 'heads',
+            actualResult: 'heads',
+            userWonToss: true,
+            decision: 'receive',
+          });
+        },
+        { timeout: 1000 }
+      );
     });
 
     it('should call onChoicesMade with correct data when user chooses to defer', async () => {
@@ -255,20 +260,26 @@ describe('CoinTossModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /heads/i }));
 
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /DEFER/i })).toBeInTheDocument();
-      }, { timeout: 6000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /DEFER/i })).toBeInTheDocument();
+        },
+        { timeout: 6000 }
+      );
 
       fireEvent.click(screen.getByRole('button', { name: /DEFER/i }));
 
-      await waitFor(() => {
-        expect(onChoicesMade).toHaveBeenCalledWith({
-          userCall: 'heads',
-          actualResult: 'heads',
-          userWonToss: true,
-          decision: 'defer',
-        });
-      }, { timeout: 1000 });
+      await waitFor(
+        () => {
+          expect(onChoicesMade).toHaveBeenCalledWith({
+            userCall: 'heads',
+            actualResult: 'heads',
+            userWonToss: true,
+            decision: 'defer',
+          });
+        },
+        { timeout: 1000 }
+      );
     });
 
     it('should auto-decide for opponent when user loses toss', async () => {
@@ -289,15 +300,19 @@ describe('CoinTossModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /heads/i }));
 
-      await waitFor(() => {
-        expect(onChoicesMade).toHaveBeenCalled();
-      }, { timeout: 6000 });
+      await waitFor(
+        () => {
+          expect(onChoicesMade).toHaveBeenCalled();
+        },
+        { timeout: 6000 }
+      );
 
-      const callArgs = onChoicesMade.mock.calls[0][0];
-      expect(callArgs.userCall).toBe('heads');
-      expect(callArgs.actualResult).toBe('tails');
-      expect(callArgs.userWonToss).toBe(false);
-      expect(['receive', 'defer']).toContain(callArgs.decision);
+      const callArgs = onChoicesMade.mock.calls[0]?.[0];
+      expect(callArgs).toBeDefined();
+      expect(callArgs!.userCall).toBe('heads');
+      expect(callArgs!.actualResult).toBe('tails');
+      expect(callArgs!.userWonToss).toBe(false);
+      expect(['receive', 'defer']).toContain(callArgs!.decision);
     });
   });
 
@@ -336,9 +351,12 @@ describe('CoinTossModal', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0.3);
       fireEvent.click(screen.getByRole('button', { name: /heads/i }));
 
-      await waitFor(() => {
-        expect(screen.getByText(/coin is in the air/i)).toBeInTheDocument();
-      }, { timeout: 100 });
+      await waitFor(
+        () => {
+          expect(screen.getByText(/coin is in the air/i)).toBeInTheDocument();
+        },
+        { timeout: 100 }
+      );
 
       rerender(
         <CoinTossModal
@@ -412,18 +430,25 @@ describe('CoinTossModal', () => {
       fireEvent.click(screen.getByRole('button', { name: /heads/i }));
 
       // Wait for flip to complete and result to be shown
-      await waitFor(() => {
-        expect(screen.getByText(/coin is in the air/i)).toBeInTheDocument();
-      }, { timeout: 100 });
+      await waitFor(
+        () => {
+          expect(screen.getByText(/coin is in the air/i)).toBeInTheDocument();
+        },
+        { timeout: 100 }
+      );
 
       // Verify the result is TAILS (not the user's call of HEADS)
-      await waitFor(() => {
-        expect(onChoicesMade).toHaveBeenCalled();
-        const callArgs = onChoicesMade.mock.calls[0][0];
-        expect(callArgs.userCall).toBe('heads');
-        expect(callArgs.actualResult).toBe('tails'); // User lost
-        expect(callArgs.userWonToss).toBe(false);
-      }, { timeout: 6000 }); // Increased to account for flip animation + decision timeout
+      await waitFor(
+        () => {
+          expect(onChoicesMade).toHaveBeenCalled();
+          const callArgs = onChoicesMade.mock.calls[0]?.[0];
+          expect(callArgs).toBeDefined();
+          expect(callArgs!.userCall).toBe('heads');
+          expect(callArgs!.actualResult).toBe('tails'); // User lost
+          expect(callArgs!.userWonToss).toBe(false);
+        },
+        { timeout: 6000 }
+      ); // Increased to account for flip animation + decision timeout
     });
   });
 });

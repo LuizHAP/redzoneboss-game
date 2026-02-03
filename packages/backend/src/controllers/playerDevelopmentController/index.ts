@@ -18,8 +18,14 @@ export class PlayerDevelopmentController {
   ): Promise<void> => {
     try {
       const { seasonId } = req.params;
+      if (!seasonId) {
+        res.status(400).json({ success: false, error: 'Season ID is required' });
+        return;
+      }
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(seasonId);
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        seasonId as string
+      );
 
       res.json({
         success: true,
@@ -62,9 +68,16 @@ export class PlayerDevelopmentController {
   ): Promise<void> => {
     try {
       const { playerId } = req.params;
+      if (!playerId) {
+        res.status(400).json({ success: false, error: 'Player ID is required' });
+        return;
+      }
       const seasons = (req.query.seasons as string)?.split(',') || [];
 
-      const history = await playerDevelopmentService.getPlayerDevelopmentHistory(playerId, seasons);
+      const history = await playerDevelopmentService.getPlayerDevelopmentHistory(
+        playerId as string,
+        seasons
+      );
 
       res.json({
         success: true,

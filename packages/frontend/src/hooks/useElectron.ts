@@ -66,7 +66,10 @@ export function useWindowControls() {
 
   useEffect(() => {
     if (api) {
-      api.isMaximized().then(setIsMaximized);
+      api
+        .isMaximized()
+        .then(setIsMaximized)
+        .catch(() => setIsMaximized(false));
     }
   }, [api]);
 
@@ -132,7 +135,9 @@ export function useAppInfo() {
         setAppInfo({ name, version, platform });
       }
     }
-    fetchInfo();
+    fetchInfo().catch(() => {
+      /* ignore */
+    });
   }, [api]);
 
   return {

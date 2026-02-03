@@ -1,7 +1,11 @@
 import type { Player } from '@endzone/shared/types/player';
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import { PlayerDevelopmentService, playerDevelopmentService , createPlayerDevelopmentService } from './index';
+import {
+  PlayerDevelopmentService,
+  playerDevelopmentService,
+  createPlayerDevelopmentService,
+} from './index';
 import type { DevelopmentPlayer, SeasonPerformance } from './index';
 
 const createPlayer = (
@@ -134,8 +138,8 @@ describe('PlayerDevelopmentService', () => {
       const predictions = service.predictDevelopment(player, 5);
 
       expect(predictions).toHaveLength(5);
-      expect(predictions[0].year).toBe(1);
-      expect(predictions[4].year).toBe(5);
+      expect(predictions[0]!.year).toBe(1);
+      expect(predictions[4]!.year).toBe(5);
     });
 
     it('shows growth trend for developing players', () => {
@@ -143,8 +147,8 @@ describe('PlayerDevelopmentService', () => {
 
       const predictions = service.predictDevelopment(player, 3);
 
-      const firstYearOVR = predictions[0].projectedOVR;
-      const lastYearOVR = predictions[2].projectedOVR;
+      const firstYearOVR = predictions[0]!.projectedOVR;
+      const lastYearOVR = predictions[2]!.projectedOVR;
 
       expect(lastYearOVR).toBeGreaterThanOrEqual(firstYearOVR - 1);
     });
@@ -154,7 +158,7 @@ describe('PlayerDevelopmentService', () => {
 
       const predictions = service.predictDevelopment(player, 3);
 
-      const lastYearOVR = predictions[2].projectedOVR;
+      const lastYearOVR = predictions[2]!.projectedOVR;
 
       expect(lastYearOVR).toBeLessThanOrEqual(player.overallRating + 2);
     });

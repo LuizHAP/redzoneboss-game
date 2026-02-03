@@ -333,8 +333,12 @@ function LiveGameBroadcastInner({
       // Quick select for tactical prompts
       if (isAwaitingDecision && tacticalPrompt) {
         const num = Number.parseInt(e.key);
-        if (num >= 1 && num <= tacticalPrompt.options.length) {
-          submitDecision(tacticalPrompt.options[num - 1].id);
+        const option =
+          num >= 1 && num <= tacticalPrompt.options.length
+            ? tacticalPrompt.options[num - 1]
+            : undefined;
+        if (option !== undefined) {
+          submitDecision(option.id);
           return;
         }
       }
@@ -604,7 +608,7 @@ function LiveGameBroadcastInner({
           submitDecision(optionId);
           setShowPauseModal(false);
         }}
-        stadium={stadium}
+        stadium={stadium ?? null}
         aiDecisionMaker={aiDecisionMaker}
         toggleAiDecisionMaker={toggleAiDecisionMaker}
       />

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { getHealth, getReadiness, getLiveness } from '@/controllers/healthController';
+import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const healthRouter = Router();
 
@@ -9,20 +10,20 @@ export const healthRouter = Router();
  * @desc    Get basic health status
  * @access  Public
  */
-healthRouter.get('/', getHealth);
+healthRouter.get('/', asyncHandler(getHealth));
 
 /**
  * @route   GET /api/health/ready
  * @desc    Readiness check for Kubernetes/container orchestration
  * @access  Public
  */
-healthRouter.get('/ready', getReadiness);
+healthRouter.get('/ready', asyncHandler(getReadiness));
 
 /**
  * @route   GET /api/health/live
  * @desc    Liveness check for Kubernetes/container orchestration
  * @access  Public
  */
-healthRouter.get('/live', getLiveness);
+healthRouter.get('/live', asyncHandler(getLiveness));
 
 export default healthRouter;

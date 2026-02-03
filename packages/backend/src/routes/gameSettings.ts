@@ -8,6 +8,7 @@ import {
   migrateFromLocalStorage,
   getMigrationStatus,
 } from '@/controllers/gameSettingsController';
+import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const gameSettingsRouter = Router();
 
@@ -16,14 +17,14 @@ export const gameSettingsRouter = Router();
  * @desc    Get all game settings including selected franchise
  * @access  Public
  */
-gameSettingsRouter.get('/', getSettings);
+gameSettingsRouter.get('/', asyncHandler(getSettings));
 
 /**
  * @route   GET /api/game-settings/franchise
  * @desc    Get the currently selected franchise
  * @access  Public
  */
-gameSettingsRouter.get('/franchise', getFranchise);
+gameSettingsRouter.get('/franchise', asyncHandler(getFranchise));
 
 /**
  * @route   PUT /api/game-settings/franchise
@@ -31,14 +32,14 @@ gameSettingsRouter.get('/franchise', getFranchise);
  * @access  Public
  * @body    { franchiseId: string, franchiseData?: SelectedFranchise }
  */
-gameSettingsRouter.put('/franchise', setFranchise);
+gameSettingsRouter.put('/franchise', asyncHandler(setFranchise));
 
 /**
  * @route   DELETE /api/game-settings/franchise
  * @desc    Clear the selected franchise
  * @access  Public
  */
-gameSettingsRouter.delete('/franchise', clearFranchise);
+gameSettingsRouter.delete('/franchise', asyncHandler(clearFranchise));
 
 /**
  * @route   POST /api/game-settings/migrate
@@ -46,13 +47,13 @@ gameSettingsRouter.delete('/franchise', clearFranchise);
  * @access  Public
  * @body    { franchiseData?: SelectedFranchise }
  */
-gameSettingsRouter.post('/migrate', migrateFromLocalStorage);
+gameSettingsRouter.post('/migrate', asyncHandler(migrateFromLocalStorage));
 
 /**
  * @route   GET /api/game-settings/migration-status
  * @desc    Check if localStorage migration has been completed
  * @access  Public
  */
-gameSettingsRouter.get('/migration-status', getMigrationStatus);
+gameSettingsRouter.get('/migration-status', asyncHandler(getMigrationStatus));
 
 export default gameSettingsRouter;

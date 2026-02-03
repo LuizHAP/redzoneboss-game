@@ -6,7 +6,6 @@ import type { PlayerSeasonStats, TopStatLeaders, StatImpact, StatType } from './
 import { getDatabase } from '@/db/connection';
 import { playerStats, players, teams } from '@/db/schema';
 
-
 /**
  * Player Stats Tracker Service
  *
@@ -42,8 +41,9 @@ export class PlayerStatsTrackerService {
         [statType]: value,
       });
     } else {
-      // Update existing
-      const currentValue = (existing[0][statType as keyof (typeof existing)[0]] as number) || 0;
+      const row = existing[0];
+      if (!row) throw new Error('Player stats row not found');
+      const currentValue = (row[statType as keyof typeof row] as number) || 0;
       await db
         .update(playerStats)
         .set({

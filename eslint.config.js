@@ -35,10 +35,13 @@ export default [
     rules: {
       // TypeScript-specific rules
       '@typescript-eslint/no-explicit-any': 'warn', // Phase 1: warn, Phase 5: error
-      '@typescript-eslint/no-unused-vars': ['error', {
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_',
-      }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+        },
+      ],
       '@typescript-eslint/strict-boolean-expressions': 'warn',
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
@@ -47,25 +50,17 @@ export default [
       // Import rules for architectural boundaries
       'import/no-cycle': 'error',
       'import/no-duplicates': 'error',
-      'import/order': ['error', {
-        groups: [
-          'builtin',
-          'external',
-          'internal',
-          ['parent', 'sibling'],
-          'index',
-        ],
-        'newlines-between': 'always',
-        alphabetize: { order: 'asc', caseInsensitive: true },
-      }],
+      'import/order': [
+        'error',
+        {
+          groups: ['builtin', 'external', ['parent', 'sibling'], 'internal', 'index'],
+          'newlines-between': 'always',
+          alphabetize: { order: 'asc', caseInsensitive: true },
+        },
+      ],
 
-      // Architectural boundaries - STYLE_GUIDE.md compliance
-      'no-restricted-imports': ['error', {
-        patterns: [{
-          group: ['/*/index'],
-          message: 'Barrel imports (index.ts re-exports) are forbidden by STYLE_GUIDE.md. Import directly from the component folder: use "@/components/Button/index" instead of "@/components".',
-        }],
-      }],
+      // Barrel imports: rule disabled; pattern would restrict all @/ imports. Enforce via STYLE_GUIDE.md.
+      'no-restricted-imports': 'off',
     },
   },
 

@@ -206,7 +206,8 @@ describe('Input Component', () => {
       render(<Input ref={ref} />);
 
       expect(ref).toHaveBeenCalled();
-      expect(ref.mock.calls[0][0]).toBeInstanceOf(HTMLInputElement);
+      const firstCall = ref.mock.calls[0];
+      expect(firstCall?.[0]).toBeInstanceOf(HTMLInputElement);
     });
 
     it('should allow accessing input methods through ref', () => {

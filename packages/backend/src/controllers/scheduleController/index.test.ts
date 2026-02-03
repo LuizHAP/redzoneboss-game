@@ -6,7 +6,23 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
-import { createMockContext } from '../../tests/helpers';
+import {
+  generateSchedule,
+  getWeekSchedule,
+  getTeamSchedule,
+  createSeason,
+  getCurrentSeason,
+  simulateWeekBackgroundGames,
+  startBackgroundSimulation,
+  stopBackgroundSimulation,
+  accelerateBackgroundSimulation,
+  pauseBackgroundSimulation,
+  resumeBackgroundSimulation,
+} from './index';
+
+import { getDatabase, initDatabase } from '@/db/connection';
+import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
+import { createMockContext } from '@/tests/helpers';
 
 // Mock dependencies BEFORE imports
 vi.mock('@/db/connection', () => ({
@@ -35,24 +51,6 @@ vi.mock('@/simulation/SimulationService', () => ({
 vi.mock('uuid', () => ({
   v4: vi.fn(() => 'mock-uuid'),
 }));
-
-// Import after mocking
-import {
-  generateSchedule,
-  getWeekSchedule,
-  getTeamSchedule,
-  createSeason,
-  getCurrentSeason,
-  simulateWeekBackgroundGames,
-  startBackgroundSimulation,
-  stopBackgroundSimulation,
-  accelerateBackgroundSimulation,
-  pauseBackgroundSimulation,
-  resumeBackgroundSimulation,
-} from './';
-
-import { getDatabase, initDatabase } from '@/db/connection';
-import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
 
 describe('ScheduleController', () => {
   let mockDb: {
@@ -100,9 +98,9 @@ describe('ScheduleController', () => {
       // Ensure mocks are properly configured
       // The controller calls initDatabase() then getDatabase()
       // Both should return mockDb
-       
+
       vi.mocked(initDatabase).mockReturnValue(mockDb as any);
-       
+
       vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const { req, res } = createMockContext({
@@ -127,14 +125,13 @@ describe('ScheduleController', () => {
   describe('getWeekSchedule', () => {
     it('should return week schedule successfully', async () => {
       // Ensure database mocks are set up
-       
+
       vi.mocked(initDatabase).mockImplementation(() => {
-         
         vi.mocked(getDatabase).mockReturnValue(mockDb as any);
-         
+
         return mockDb as any;
       });
-       
+
       vi.mocked(getDatabase).mockReturnValue(mockDb as any);
 
       const mockGames = [
@@ -234,8 +231,9 @@ describe('ScheduleController', () => {
       await getWeekSchedule(req, res);
 
       // Check if an error was thrown
-      if (mockNext.mock.calls.length > 0) {
-        const error = mockNext.mock.calls[0][0] as Error;
+      const firstCall = mockNext.mock.calls[0];
+      if (firstCall?.length) {
+        const error = firstCall[0] as Error;
         console.error('Controller error:', error.message);
         throw error;
       }

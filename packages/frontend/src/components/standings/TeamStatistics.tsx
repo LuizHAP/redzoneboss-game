@@ -3,7 +3,13 @@ import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play } from 'lucide-re
 import * as React from 'react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/Dialog';
 
 interface TeamInfo {
   id: string;
@@ -110,7 +116,7 @@ export function TeamStatistics({
 
   const handleGameClick = (game: TeamGame) => {
     setSelectedGame(game);
-    fetchGamePlays(game.id);
+    fetchGamePlays(game.id).catch((err) => console.error('Error fetching game plays:', err));
   };
 
   const getPerGameAverage = (total: number): string => {
@@ -120,18 +126,14 @@ export function TeamStatistics({
 
   const getThirdDownPct = (): string => {
     if (!aggregateStats || aggregateStats.thirdDownAttempts === 0) return '0.0';
-    return (
-      (aggregateStats.thirdDownConversions / aggregateStats.thirdDownAttempts) *
-      100
-    ).toFixed(1);
+    return ((aggregateStats.thirdDownConversions / aggregateStats.thirdDownAttempts) * 100).toFixed(
+      1
+    );
   };
 
   const getFieldGoalPct = (): string => {
     if (!aggregateStats || aggregateStats.fieldGoalsAttempted === 0) return '0.0';
-    return (
-      (aggregateStats.fieldGoalsMade / aggregateStats.fieldGoalsAttempted) *
-      100
-    ).toFixed(1);
+    return ((aggregateStats.fieldGoalsMade / aggregateStats.fieldGoalsAttempted) * 100).toFixed(1);
   };
 
   if (isLoading) {
@@ -199,15 +201,11 @@ export function TeamStatistics({
           {currentSeasonStats && (
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-lg bg-background/50 p-3 text-center">
-                <p className="text-2xl font-bold text-green-500">
-                  {currentSeasonStats.wins}
-                </p>
+                <p className="text-2xl font-bold text-green-500">{currentSeasonStats.wins}</p>
                 <p className="text-xs text-muted-foreground">Wins</p>
               </div>
               <div className="rounded-lg bg-background/50 p-3 text-center">
-                <p className="text-2xl font-bold text-red-500">
-                  {currentSeasonStats.losses}
-                </p>
+                <p className="text-2xl font-bold text-red-500">{currentSeasonStats.losses}</p>
                 <p className="text-xs text-muted-foreground">Losses</p>
               </div>
               <div className="rounded-lg bg-background/50 p-3 text-center">
@@ -227,10 +225,7 @@ export function TeamStatistics({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">
-                <p
-                  className="text-xl font-bold"
-                  style={{ color: team.primaryColor }}
-                >
+                <p className="text-xl font-bold" style={{ color: team.primaryColor }}>
                   {currentSeasonStats?.pointsFor ?? 0}
                 </p>
                 <p className="text-xs text-muted-foreground">Points For</p>
@@ -258,29 +253,21 @@ export function TeamStatistics({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-lg bg-background/50 p-2 text-center">
-                <p className="text-lg font-bold">
-                  {aggregateStats?.totalYards ?? 0}
-                </p>
+                <p className="text-lg font-bold">{aggregateStats?.totalYards ?? 0}</p>
                 <p className="text-xs text-muted-foreground">Total Yards</p>
               </div>
               <div className="rounded-lg bg-background/50 p-2 text-center">
-                <p className="text-lg font-bold">
-                  {aggregateStats?.passingYards ?? 0}
-                </p>
+                <p className="text-lg font-bold">{aggregateStats?.passingYards ?? 0}</p>
                 <p className="text-xs text-muted-foreground">Pass Yards</p>
               </div>
               <div className="rounded-lg bg-background/50 p-2 text-center">
-                <p className="text-lg font-bold">
-                  {aggregateStats?.rushingYards ?? 0}
-                </p>
+                <p className="text-lg font-bold">{aggregateStats?.rushingYards ?? 0}</p>
                 <p className="text-xs text-muted-foreground">Rush Yards</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div className="rounded-lg bg-background/50 p-2 text-center">
-                <p className="text-lg font-bold">
-                  {aggregateStats?.firstDowns ?? 0}
-                </p>
+                <p className="text-lg font-bold">{aggregateStats?.firstDowns ?? 0}</p>
                 <p className="text-xs text-muted-foreground">First Downs</p>
               </div>
               <div className="rounded-lg bg-background/50 p-2 text-center">
@@ -293,17 +280,12 @@ export function TeamStatistics({
           {/* Turnovers & Penalties */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <AlertTriangle
-                className="h-4 w-4"
-                style={{ color: team.primaryColor }}
-              />
+              <AlertTriangle className="h-4 w-4" style={{ color: team.primaryColor }} />
               <span className="text-sm font-medium">Turnovers & Penalties</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-red-500/20 p-3">
-                <p className="text-xl font-bold text-red-500">
-                  {aggregateStats?.turnovers ?? 0}
-                </p>
+                <p className="text-xl font-bold text-red-500">{aggregateStats?.turnovers ?? 0}</p>
                 <p className="text-xs text-muted-foreground">Turnovers</p>
               </div>
               <div className="rounded-lg border border-yellow-500/20 p-3">
@@ -321,18 +303,12 @@ export function TeamStatistics({
           {/* Special Teams - Field Goals */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Target
-                className="h-4 w-4"
-                style={{ color: team.primaryColor }}
-              />
+              <Target className="h-4 w-4" style={{ color: team.primaryColor }} />
               <span className="text-sm font-medium">Special Teams</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">
-                <p
-                  className="text-xl font-bold"
-                  style={{ color: team.primaryColor }}
-                >
+                <p className="text-xl font-bold" style={{ color: team.primaryColor }}>
                   {aggregateStats?.fieldGoalsMade ?? 0}
                 </p>
                 <p className="text-xs text-muted-foreground">FG Made</p>
@@ -341,9 +317,7 @@ export function TeamStatistics({
                 </p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xl font-bold text-muted-foreground">
-                  {getFieldGoalPct()}%
-                </p>
+                <p className="text-xl font-bold text-muted-foreground">{getFieldGoalPct()}%</p>
                 <p className="text-xs text-muted-foreground">FG Percentage</p>
               </div>
             </div>
@@ -353,36 +327,24 @@ export function TeamStatistics({
           {gamesPlayed > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <BarChart3
-                  className="h-4 w-4"
-                  style={{ color: team.primaryColor }}
-                />
+                <BarChart3 className="h-4 w-4" style={{ color: team.primaryColor }} />
                 <span className="text-sm font-medium">Per Game Averages</span>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg border p-2 text-center">
-                  <p
-                    className="text-lg font-bold"
-                    style={{ color: team.primaryColor }}
-                  >
+                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
                     {getPerGameAverage(aggregateStats?.totalYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">YPG</p>
                 </div>
                 <div className="rounded-lg border p-2 text-center">
-                  <p
-                    className="text-lg font-bold"
-                    style={{ color: team.primaryColor }}
-                  >
+                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
                     {getPerGameAverage(aggregateStats?.passingYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">Pass YPG</p>
                 </div>
                 <div className="rounded-lg border p-2 text-center">
-                  <p
-                    className="text-lg font-bold"
-                    style={{ color: team.primaryColor }}
-                  >
+                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
                     {getPerGameAverage(aggregateStats?.rushingYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">Rush YPG</p>
@@ -395,10 +357,7 @@ export function TeamStatistics({
           {games.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <Calendar
-                  className="h-4 w-4"
-                  style={{ color: team?.primaryColor }}
-                />
+                <Calendar className="h-4 w-4" style={{ color: team?.primaryColor }} />
                 <span className="text-sm font-medium">Game History</span>
               </div>
               <div className="space-y-2">
@@ -410,9 +369,7 @@ export function TeamStatistics({
                         className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="text-sm font-medium">
-                            Week {game.week}
-                          </div>
+                          <div className="text-sm font-medium">Week {game.week}</div>
                           <div className="text-sm text-muted-foreground">
                             {game.isHomeGame ? 'vs' : '@'} {game.opponentAbbr}
                           </div>
@@ -420,14 +377,19 @@ export function TeamStatistics({
                         <div className="flex items-center gap-3">
                           <div className="text-sm font-bold">
                             {game.teamScore}-{game.opponentScore}
-                            {game.teamScore > game.opponentScore ? ' W' :
-                             game.teamScore < game.opponentScore ? ' L' : ' T'}
+                            {game.teamScore > game.opponentScore
+                              ? ' W'
+                              : game.teamScore < game.opponentScore
+                                ? ' L'
+                                : ' T'}
                           </div>
-                          <div className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                            game.playCount > 0
-                              ? 'bg-green-500/20 text-green-600'
-                              : 'bg-red-500/20 text-red-600'
-                          }`}>
+                          <div
+                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
+                              game.playCount > 0
+                                ? 'bg-green-500/20 text-green-600'
+                                : 'bg-red-500/20 text-red-600'
+                            }`}
+                          >
                             <Play className="w-3 h-3" />
                             {game.playCount > 0 ? `${game.playCount} plays` : 'No plays'}
                           </div>
@@ -446,7 +408,8 @@ export function TeamStatistics({
                           >
                             {team?.abbreviation}
                           </div>
-                          Week {selectedGame?.week} {selectedGame?.isHomeGame ? 'vs' : '@'} {selectedGame?.opponentName}
+                          Week {selectedGame?.week} {selectedGame?.isHomeGame ? 'vs' : '@'}{' '}
+                          {selectedGame?.opponentName}
                           <span className="text-lg font-normal">
                             ({selectedGame?.teamScore}-{selectedGame?.opponentScore})
                           </span>
@@ -476,16 +439,18 @@ export function TeamStatistics({
                                     <div className="text-sm text-muted-foreground">
                                       {play.down && play.distance
                                         ? `${play.down} & ${play.distance} @ ${play.yardLine}`
-                                        : play.description.split(' ').slice(0, 3).join(' ')
-                                      }
+                                        : play.description.split(' ').slice(0, 3).join(' ')}
                                     </div>
                                   </div>
                                   <div className="text-sm text-right">
                                     {play.yardsGained !== null && play.yardsGained !== 0 && (
-                                      <span className={`font-medium ${
-                                        play.yardsGained > 0 ? 'text-green-600' : 'text-red-600'
-                                      }`}>
-                                        {play.yardsGained > 0 ? '+' : ''}{play.yardsGained} yards
+                                      <span
+                                        className={`font-medium ${
+                                          play.yardsGained > 0 ? 'text-green-600' : 'text-red-600'
+                                        }`}
+                                      >
+                                        {play.yardsGained > 0 ? '+' : ''}
+                                        {play.yardsGained} yards
                                       </span>
                                     )}
                                   </div>

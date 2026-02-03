@@ -126,13 +126,13 @@ export function ScheduleView({
 
   // Initial fetch
   React.useEffect(() => {
-    fetchSeason();
+    fetchSeason().catch((err) => console.error('[ScheduleView] fetchSeason:', err));
     lastPathnameRef.current = location.pathname;
   }, [fetchSeason, location.pathname]);
 
   // Fetch games when season or week changes
   React.useEffect(() => {
-    fetchGames();
+    fetchGames().catch((err) => console.error('[ScheduleView] fetchGames:', err));
   }, [fetchGames]);
 
   // Refresh data when navigating back to /schedule from another route
@@ -143,7 +143,7 @@ export function ScheduleView({
     // If we're on /schedule and we came from a different route (like /game/*)
     if (currentPath === '/schedule' && lastPath && lastPath !== '/schedule') {
       console.log('[ScheduleView] Navigating back to schedule, refreshing data...');
-      fetchSeason();
+      fetchSeason().catch((err) => console.error('[ScheduleView] fetchSeason:', err));
     }
 
     lastPathnameRef.current = currentPath;
@@ -155,7 +155,7 @@ export function ScheduleView({
       // Only refresh if we're on the schedule page
       if (location.pathname === '/schedule') {
         console.log('[ScheduleView] Page focused, refreshing data...');
-        fetchSeason();
+        fetchSeason().catch((err) => console.error('[ScheduleView] fetchSeason:', err));
       }
     };
 
@@ -242,8 +242,7 @@ export function ScheduleView({
               <p className="text-muted-foreground mb-6">
                 {!season
                   ? 'Start a new season to generate a 16-game schedule for all teams.'
-                  : 'Generate the schedule to start the season with games for all teams.'
-                }
+                  : 'Generate the schedule to start the season with games for all teams.'}
               </p>
               <Button
                 onClick={handleCreateSeason}
@@ -270,7 +269,9 @@ export function ScheduleView({
   }
 
   const scheduledGamesCount = games.filter((g) => g.status === 'scheduled').length;
-  const userGames = teamId ? games.filter((g) => g.homeTeamId === teamId || g.awayTeamId === teamId) : [];
+  const userGames = teamId
+    ? games.filter((g) => g.homeTeamId === teamId || g.awayTeamId === teamId)
+    : [];
 
   return (
     <div className="space-y-4" data-testid="schedule-view">
@@ -325,9 +326,7 @@ export function ScheduleView({
                 {games.length} games this week
                 {userGames.length > 0 && ` • Your team has ${userGames.length} game(s)`}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Other games progress while you play
-              </p>
+              <p className="text-xs text-muted-foreground">Other games progress while you play</p>
             </div>
           )}
 
@@ -342,7 +341,7 @@ export function ScheduleView({
                   <GameCard
                     key={game.id}
                     game={game}
-                    userTeamId={teamId}
+                    {...(teamId !== undefined ? { userTeamId: teamId } : {})}
                   />
                 ))}
               </div>
@@ -364,7 +363,7 @@ export function ScheduleView({
                     <GameCard
                       key={game.id}
                       game={game}
-                      userTeamId={teamId}
+                      {...(teamId !== undefined ? { userTeamId: teamId } : {})}
                     />
                   ))}
               </div>
@@ -377,9 +376,7 @@ export function ScheduleView({
               <CardContent className="py-10 text-center">
                 <Calendar className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                 <p className="text-lg font-semibold">No Games Scheduled</p>
-                <p className="text-muted-foreground">
-                  There are no games scheduled for this week.
-                </p>
+                <p className="text-muted-foreground">There are no games scheduled for this week.</p>
               </CardContent>
             </Card>
           )}

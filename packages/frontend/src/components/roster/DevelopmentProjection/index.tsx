@@ -30,8 +30,10 @@ export function DevelopmentProjection({
   const getTrendIcon = (index: number) => {
     if (index === 0) return null;
 
-    const current = predictions[index].predictedOVR;
-    const previous = predictions[index - 1].predictedOVR;
+    const current = predictions[index]?.predictedOVR;
+    const previous = predictions[index - 1]?.predictedOVR;
+
+    if (current === undefined || previous === undefined) return null;
 
     if (current > previous) {
       return <TrendingUp className="w-3 h-3 text-green-500" />;
@@ -65,14 +67,16 @@ export function DevelopmentProjection({
             </div>
             <div className="text-center">
               <div className="text-xs text-muted-foreground">Growth</div>
-              <div className={cn(
-                'text-xl font-bold',
-                potential.roomToGrow > 5
-                  ? 'text-green-500'
-                  : potential.roomToGrow > 0
-                  ? 'text-yellow-500'
-                  : 'text-red-500'
-              )}>
+              <div
+                className={cn(
+                  'text-xl font-bold',
+                  potential.roomToGrow > 5
+                    ? 'text-green-500'
+                    : potential.roomToGrow > 0
+                      ? 'text-yellow-500'
+                      : 'text-red-500'
+                )}
+              >
                 +{potential.roomToGrow}
               </div>
             </div>
@@ -105,16 +109,19 @@ export function DevelopmentProjection({
 
                 <div className="flex items-center gap-2">
                   {getTrendIcon(index)}
-                  <div className={cn(
-                    'text-lg font-bold min-w-[50px] text-right',
-                    index > 0 &&
-                      prediction.predictedOVR > predictions[index - 1].predictedOVR
-                      ? 'text-green-500'
-                      : index > 0 &&
-                        prediction.predictedOVR < predictions[index - 1].predictedOVR
-                      ? 'text-red-500'
-                      : ''
-                  )}>
+                  <div
+                    className={cn(
+                      'text-lg font-bold min-w-[50px] text-right',
+                      (() => {
+                        const prev = index > 0 ? predictions[index - 1] : undefined;
+                        if (prev && prediction.predictedOVR > prev.predictedOVR)
+                          return 'text-green-500';
+                        if (prev && prediction.predictedOVR < prev.predictedOVR)
+                          return 'text-red-500';
+                        return '';
+                      })()
+                    )}
+                  >
                     {prediction.predictedOVR}
                   </div>
                   <span className="text-xs text-muted-foreground">OVR</span>
@@ -128,21 +135,17 @@ export function DevelopmentProjection({
         <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
           <div className="text-sm font-medium mb-1">Development Insights:</div>
           <div className="text-sm text-muted-foreground space-y-1">
-            {predictions[0].stage === 'rookie' && (
-              <p>• Young player with high growth potential</p>
-            )}
+            {predictions[0]?.stage === 'rookie' && <p>• Young player with high growth potential</p>}
             {predictions.some((p) => p.stage === 'prime') && (
               <p>
                 • Will reach prime years around age{' '}
                 {currentAge + predictions.findIndex((p) => p.stage === 'prime')}
               </p>
             )}
-            {predictions[predictions.length - 1].stage === 'declining' && (
+            {predictions[predictions.length - 1]?.stage === 'declining' && (
               <p>• Expect decline in later years</p>
             )}
-            {potential && potential.roomToGrow > 10 && (
-              <p>• Significant upside remaining</p>
-            )}
+            {potential && potential.roomToGrow > 10 && <p>• Significant upside remaining</p>}
           </div>
         </div>
       </CardContent>

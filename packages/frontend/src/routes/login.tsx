@@ -29,9 +29,7 @@ export interface LoginSearch {
 export const Route = createFileRoute('/login')({
   component: LoginPage,
   validateSearch: (search: Record<string, unknown>): LoginSearch => {
-    return {
-      returnUrl: typeof search.returnUrl === 'string' ? search.returnUrl : undefined,
-    };
+    return typeof search.returnUrl === 'string' ? { returnUrl: search.returnUrl } : {};
   },
 });
 
@@ -109,17 +107,19 @@ function LoginPage() {
       <Card className="w-full max-w-md glass">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl text-primary">Welcome Back</CardTitle>
-          <CardDescription>
-            Sign in to your Redzone Boss account
-          </CardDescription>
+          <CardDescription>Sign in to your Redzone Boss account</CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            handleSubmit(e).catch((err) =>
+              setLocalError(err instanceof Error ? err.message : 'Sign-in failed')
+            );
+          }}
+        >
           <CardContent className="space-y-4">
             {(error || localError) && (
               <Alert variant="destructive">
-                <AlertDescription>
-                  {localError || error?.message}
-                </AlertDescription>
+                <AlertDescription>{localError || error?.message}</AlertDescription>
               </Alert>
             )}
             <div className="space-y-2">
@@ -180,7 +180,10 @@ function LoginPage() {
                 Sign up
               </Link>
             </p>
-            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <Link
+              to="/"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
               Back to Home
             </Link>
           </CardFooter>

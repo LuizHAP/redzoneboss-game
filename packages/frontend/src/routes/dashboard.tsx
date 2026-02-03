@@ -143,7 +143,10 @@ function DashboardPage() {
               }
 
               // Fetch the next game for this team
-              if (currentSeason && (currentSeason.status === 'regular' || currentSeason.status === 'upcoming')) {
+              if (
+                currentSeason &&
+                (currentSeason.status === 'regular' || currentSeason.status === 'upcoming')
+              ) {
                 try {
                   const scheduleResponse = await fetch(
                     `${API_BASE_URL}/schedule/team/${selectedFranchise.id}?seasonId=${currentSeason.id}`
@@ -155,9 +158,11 @@ function DashboardPage() {
                       const scheduledGame = scheduleData.data.games.find(
                         (g: Game) => g.status === 'scheduled'
                       );
-                      const gameToUse = scheduledGame || scheduleData.data.games.find(
-                        (g: Game) => g.week === currentSeason.currentWeek
-                      );
+                      const gameToUse =
+                        scheduledGame ||
+                        scheduleData.data.games.find(
+                          (g: Game) => g.week === currentSeason.currentWeek
+                        );
 
                       if (gameToUse) {
                         setNextGame(gameToUse);
@@ -168,7 +173,9 @@ function DashboardPage() {
                         setIsHome(isHomeTeam);
 
                         try {
-                          const opponentResponse = await fetch(`${API_BASE_URL}/franchises/${opponentId}`);
+                          const opponentResponse = await fetch(
+                            `${API_BASE_URL}/franchises/${opponentId}`
+                          );
                           if (opponentResponse.ok) {
                             const opponentData = await opponentResponse.json();
                             if (opponentData.success && opponentData.data) {
@@ -203,9 +210,8 @@ function DashboardPage() {
       }
     };
 
-    fetchTeamData();
+    fetchTeamData().catch((err) => console.error('Error fetching team data:', err));
   }, [selectedFranchise]);
-
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
@@ -278,7 +284,11 @@ function DashboardPage() {
   };
 
   const handleResetSeason = async () => {
-    if (!confirm('Are you sure you want to reset the season? This will delete all games and team stats. This action cannot be undone.')) {
+    if (
+      !confirm(
+        'Are you sure you want to reset the season? This will delete all games and team stats. This action cannot be undone.'
+      )
+    ) {
       return;
     }
 
@@ -354,10 +364,7 @@ function DashboardPage() {
 
             {/* Team Info */}
             <div>
-              <h1
-                className="page-title"
-                style={{ color: selectedFranchise.primaryColor }}
-              >
+              <h1 className="page-title" style={{ color: selectedFranchise.primaryColor }}>
                 {selectedFranchise.city} {selectedFranchise.name}
               </h1>
               <div className="flex items-center gap-2 mt-1">
@@ -399,7 +406,7 @@ function DashboardPage() {
                 <QuickActions
                   teamPrimaryColor={selectedFranchise.primaryColor}
                   teamSecondaryColor={selectedFranchise.secondaryColor}
-                  onPlayGame={nextGame ? handlePlayGame : undefined}
+                  {...(nextGame ? { onPlayGame: handlePlayGame } : {})}
                   onViewSchedule={handleViewSchedule}
                   onViewStandings={handleViewStandings}
                   onManageRoster={handleManageRoster}

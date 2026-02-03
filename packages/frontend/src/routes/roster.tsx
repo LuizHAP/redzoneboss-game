@@ -105,7 +105,7 @@ function RosterPage() {
   }, [selectedFranchise]);
 
   React.useEffect(() => {
-    fetchRosterData();
+    fetchRosterData().catch((err) => console.error('Error fetching roster:', err));
   }, [fetchRosterData]);
 
   // Handle player status update
@@ -125,7 +125,9 @@ function RosterPage() {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error?.message || `Failed to update player status: ${response.statusText}`);
+      throw new Error(
+        errorData.error?.message || `Failed to update player status: ${response.statusText}`
+      );
     }
 
     // Refresh roster data
@@ -231,10 +233,11 @@ function RosterPage() {
     const grouped: Record<string, Player[]> = {};
 
     players.forEach((player) => {
-      if (!grouped[player.position]) {
-        grouped[player.position] = [];
+      const pos = player.position;
+      if (!grouped[pos]) {
+        grouped[pos] = [];
       }
-      grouped[player.position].push(player);
+      grouped[pos]!.push(player);
     });
 
     return grouped;
@@ -297,7 +300,10 @@ function RosterPage() {
 
             {/* Page Title */}
             <div>
-              <h1 className="page-title flex items-center gap-2" style={{ color: selectedFranchise.primaryColor }}>
+              <h1
+                className="page-title flex items-center gap-2"
+                style={{ color: selectedFranchise.primaryColor }}
+              >
                 <Users className="h-6 w-6" />
                 Roster Management
               </h1>
@@ -338,11 +344,16 @@ function RosterPage() {
           <div className="space-y-6">
             {/* Roster Overview Cards */}
             {rosterCounts && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4" data-tutorial-target="roster-overview">
+              <div
+                className="grid grid-cols-2 sm:grid-cols-4 gap-4"
+                data-tutorial-target="roster-overview"
+              >
                 <Card className="bg-green-500/10 border-green-500/30">
                   <CardContent className="p-4 text-center">
                     <p className="text-2xl font-bold text-green-400">{rosterCounts.active}</p>
-                    <p className="text-xs text-muted-foreground">Active ({rosterCounts.maxActive} max)</p>
+                    <p className="text-xs text-muted-foreground">
+                      Active ({rosterCounts.maxActive} max)
+                    </p>
                   </CardContent>
                 </Card>
                 <Card className="bg-gray-500/10 border-gray-500/30">
@@ -360,7 +371,9 @@ function RosterPage() {
                 <Card className="bg-blue-500/10 border-blue-500/30">
                   <CardContent className="p-4 text-center">
                     <p className="text-2xl font-bold text-blue-400">{rosterCounts.practiceSquad}</p>
-                    <p className="text-xs text-muted-foreground">Practice Squad ({rosterCounts.maxPracticeSquad} max)</p>
+                    <p className="text-xs text-muted-foreground">
+                      Practice Squad ({rosterCounts.maxPracticeSquad} max)
+                    </p>
                   </CardContent>
                 </Card>
               </div>
@@ -372,9 +385,15 @@ function RosterPage() {
                 <TabsList data-testid="roster-status-tabs">
                   <TabsTrigger value="all">All ({rosterCounts?.total || 0})</TabsTrigger>
                   <TabsTrigger value="active">Active ({rosterCounts?.active || 0})</TabsTrigger>
-                  <TabsTrigger value="inactive">Inactive ({rosterCounts?.inactive || 0})</TabsTrigger>
-                  <TabsTrigger value="injured_reserve">IR ({rosterCounts?.injuredReserve || 0})</TabsTrigger>
-                  <TabsTrigger value="practice_squad">PS ({rosterCounts?.practiceSquad || 0})</TabsTrigger>
+                  <TabsTrigger value="inactive">
+                    Inactive ({rosterCounts?.inactive || 0})
+                  </TabsTrigger>
+                  <TabsTrigger value="injured_reserve">
+                    IR ({rosterCounts?.injuredReserve || 0})
+                  </TabsTrigger>
+                  <TabsTrigger value="practice_squad">
+                    PS ({rosterCounts?.practiceSquad || 0})
+                  </TabsTrigger>
                 </TabsList>
 
                 {/* View Mode Toggle */}
@@ -439,7 +458,9 @@ function RosterPage() {
                               style={{ backgroundColor: selectedFranchise.primaryColor }}
                             />
                             <h2 className="text-lg font-semibold">{position}</h2>
-                            <span className="text-sm text-muted-foreground">({players.length})</span>
+                            <span className="text-sm text-muted-foreground">
+                              ({players.length})
+                            </span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {players.map((player) => (

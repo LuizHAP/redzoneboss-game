@@ -26,11 +26,22 @@ import { DevelopmentProjection } from '@/components/roster/DevelopmentProjection
 import { OVRBreakdown } from '@/components/roster/OVRBreakdown';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/Dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { cn } from '@/lib/utils';
 import { calculateOVR, predictDevelopment, calculatePotential } from '@/services/ovrService';
-import type { OVRCalculationResult, DevelopmentPrediction, PlayerPotential } from '@/services/ovrService';
+import type {
+  OVRCalculationResult,
+  DevelopmentPrediction,
+  PlayerPotential,
+} from '@/services/ovrService';
 
 interface PlayerDetailsModalProps {
   player: Player | null;
@@ -88,49 +99,49 @@ function getStatusInfo(status: Player['status']): {
         bg: 'bg-green-500/20',
         text: 'text-green-400',
         label: 'Active',
-        description: 'Player is on the active roster and available to play'
+        description: 'Player is on the active roster and available to play',
       };
     case 'inactive':
       return {
         bg: 'bg-gray-500/20',
         text: 'text-gray-400',
         label: 'Inactive',
-        description: 'Player is on the roster but inactive for games'
+        description: 'Player is on the roster but inactive for games',
       };
     case 'injured_reserve':
       return {
         bg: 'bg-red-500/20',
         text: 'text-red-400',
         label: 'Injured Reserve',
-        description: 'Player is injured and on the IR list'
+        description: 'Player is injured and on the IR list',
       };
     case 'practice_squad':
       return {
         bg: 'bg-blue-500/20',
         text: 'text-blue-400',
         label: 'Practice Squad',
-        description: 'Player is on the practice squad'
+        description: 'Player is on the practice squad',
       };
     case 'free_agent':
       return {
         bg: 'bg-purple-500/20',
         text: 'text-purple-400',
         label: 'Free Agent',
-        description: 'Player is not signed to any team'
+        description: 'Player is not signed to any team',
       };
     case 'suspended':
       return {
         bg: 'bg-orange-500/20',
         text: 'text-orange-400',
         label: 'Suspended',
-        description: 'Player is suspended from play'
+        description: 'Player is suspended from play',
       };
     default:
       return {
         bg: 'bg-gray-500/20',
         text: 'text-gray-400',
         label: status,
-        description: ''
+        description: '',
       };
   }
 }
@@ -146,34 +157,130 @@ function getAvailableActions(status: Player['status']): Array<{
   switch (status) {
     case 'active':
       return [
-        { action: 'inactive', label: 'Bench Player', icon: Pause, variant: 'outline', description: 'Move to inactive roster' },
-        { action: 'injured_reserve', label: 'Place on IR', icon: AlertCircle, variant: 'outline', description: 'Move to injured reserve' },
-        { action: 'practice_squad', label: 'Move to PS', icon: Users, variant: 'outline', description: 'Move to practice squad' },
-        { action: 'free_agent', label: 'Cut Player', icon: UserMinus, variant: 'destructive', description: 'Release this player' },
+        {
+          action: 'inactive',
+          label: 'Bench Player',
+          icon: Pause as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to inactive roster',
+        },
+        {
+          action: 'injured_reserve',
+          label: 'Place on IR',
+          icon: AlertCircle as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to injured reserve',
+        },
+        {
+          action: 'practice_squad',
+          label: 'Move to PS',
+          icon: Users as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to practice squad',
+        },
+        {
+          action: 'free_agent',
+          label: 'Cut Player',
+          icon: UserMinus as React.ComponentType<{ className?: string }>,
+          variant: 'destructive',
+          description: 'Release this player',
+        },
       ];
     case 'inactive':
       return [
-        { action: 'active', label: 'Activate', icon: Play, variant: 'default', description: 'Move to active roster' },
-        { action: 'injured_reserve', label: 'Place on IR', icon: AlertCircle, variant: 'outline', description: 'Move to injured reserve' },
-        { action: 'practice_squad', label: 'Move to PS', icon: Users, variant: 'outline', description: 'Move to practice squad' },
-        { action: 'free_agent', label: 'Cut Player', icon: UserMinus, variant: 'destructive', description: 'Release this player' },
+        {
+          action: 'active',
+          label: 'Activate',
+          icon: Play as React.ComponentType<{ className?: string }>,
+          variant: 'default',
+          description: 'Move to active roster',
+        },
+        {
+          action: 'injured_reserve',
+          label: 'Place on IR',
+          icon: AlertCircle as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to injured reserve',
+        },
+        {
+          action: 'practice_squad',
+          label: 'Move to PS',
+          icon: Users as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to practice squad',
+        },
+        {
+          action: 'free_agent',
+          label: 'Cut Player',
+          icon: UserMinus as React.ComponentType<{ className?: string }>,
+          variant: 'destructive',
+          description: 'Release this player',
+        },
       ];
     case 'injured_reserve':
       return [
-        { action: 'active', label: 'Activate', icon: Play, variant: 'default', description: 'Move to active roster' },
-        { action: 'inactive', label: 'Move to Inactive', icon: Pause, variant: 'outline', description: 'Move to inactive roster' },
-        { action: 'free_agent', label: 'Cut Player', icon: UserMinus, variant: 'destructive', description: 'Release this player' },
+        {
+          action: 'active',
+          label: 'Activate',
+          icon: Play as React.ComponentType<{ className?: string }>,
+          variant: 'default',
+          description: 'Move to active roster',
+        },
+        {
+          action: 'inactive',
+          label: 'Move to Inactive',
+          icon: Pause as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to inactive roster',
+        },
+        {
+          action: 'free_agent',
+          label: 'Cut Player',
+          icon: UserMinus as React.ComponentType<{ className?: string }>,
+          variant: 'destructive',
+          description: 'Release this player',
+        },
       ];
     case 'practice_squad':
       return [
-        { action: 'active', label: 'Promote to Active', icon: Play, variant: 'default', description: 'Move to active roster' },
-        { action: 'inactive', label: 'Promote to Inactive', icon: Pause, variant: 'outline', description: 'Move to inactive roster' },
-        { action: 'free_agent', label: 'Release', icon: UserMinus, variant: 'destructive', description: 'Release from practice squad' },
+        {
+          action: 'active',
+          label: 'Promote to Active',
+          icon: Play as React.ComponentType<{ className?: string }>,
+          variant: 'default',
+          description: 'Move to active roster',
+        },
+        {
+          action: 'inactive',
+          label: 'Promote to Inactive',
+          icon: Pause as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Move to inactive roster',
+        },
+        {
+          action: 'free_agent',
+          label: 'Release',
+          icon: UserMinus as React.ComponentType<{ className?: string }>,
+          variant: 'destructive',
+          description: 'Release from practice squad',
+        },
       ];
     case 'suspended':
       return [
-        { action: 'active', label: 'Reinstate', icon: Play, variant: 'default', description: 'Reinstate to active roster' },
-        { action: 'inactive', label: 'Reinstate (Inactive)', icon: Pause, variant: 'outline', description: 'Reinstate to inactive roster' },
+        {
+          action: 'active',
+          label: 'Reinstate',
+          icon: Play as React.ComponentType<{ className?: string }>,
+          variant: 'default',
+          description: 'Reinstate to active roster',
+        },
+        {
+          action: 'inactive',
+          label: 'Reinstate (Inactive)',
+          icon: Pause as React.ComponentType<{ className?: string }>,
+          variant: 'outline',
+          description: 'Reinstate to inactive roster',
+        },
       ];
     default:
       return [];
@@ -194,7 +301,9 @@ export function PlayerDetailsModal({
 
   // OVR Data
   const [ovrBreakdown, setOvrBreakdown] = React.useState<OVRCalculationResult | null>(null);
-  const [developmentPredictions, setDevelopmentPredictions] = React.useState<DevelopmentPrediction[] | null>(null);
+  const [developmentPredictions, setDevelopmentPredictions] = React.useState<
+    DevelopmentPrediction[] | null
+  >(null);
   const [playerPotential, setPlayerPotential] = React.useState<PlayerPotential | null>(null);
   const [isLoadingOVR, setIsLoadingOVR] = React.useState(false);
 
@@ -240,7 +349,7 @@ export function PlayerDetailsModal({
       }
     };
 
-    fetchOVRData();
+    fetchOVRData().catch((err) => console.error('Error fetching OVR data:', err));
   }, [player, isOpen]);
 
   if (!player) return null;
@@ -263,7 +372,10 @@ export function PlayerDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="player-details-modal">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        data-testid="player-details-modal"
+      >
         <DialogHeader>
           {/* Player Header */}
           <div
@@ -310,7 +422,9 @@ export function PlayerDetailsModal({
               <span className={cn('text-3xl font-bold', getRatingColor(player.overallRating))}>
                 {player.overallRating}
               </span>
-              <span className="text-xs text-muted-foreground">{getRatingTier(player.overallRating)}</span>
+              <span className="text-xs text-muted-foreground">
+                {getRatingTier(player.overallRating)}
+              </span>
             </div>
           </div>
         </DialogHeader>
@@ -335,7 +449,11 @@ export function PlayerDetailsModal({
         </div>
 
         {/* Content Tabs */}
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'details' | 'ovr')} className="mb-6">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as 'details' | 'ovr')}
+          className="mb-6"
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="details">Player Details</TabsTrigger>
             <TabsTrigger value="ovr" className="flex items-center gap-1">
@@ -348,117 +466,128 @@ export function PlayerDetailsModal({
           <TabsContent value="details" className="mt-4">
             {/* Player Details Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Physical Attributes */}
-          <div className="rounded-lg border bg-card p-4">
-            <h4 className="flex items-center gap-2 font-semibold mb-3">
-              <User className="h-4 w-4" style={{ color: teamPrimaryColor }} />
-              Physical Attributes
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Ruler className="h-3.5 w-3.5" />
-                  Height
-                </span>
-                <span className="font-medium">{formatHeight(player.height)}</span>
+              {/* Physical Attributes */}
+              <div className="rounded-lg border bg-card p-4">
+                <h4 className="flex items-center gap-2 font-semibold mb-3">
+                  <User className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  Physical Attributes
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Ruler className="h-3.5 w-3.5" />
+                      Height
+                    </span>
+                    <span className="font-medium">{formatHeight(player.height)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Scale className="h-3.5 w-3.5" />
+                      Weight
+                    </span>
+                    <span className="font-medium">{player.weight} lbs</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Age
+                    </span>
+                    <span className="font-medium">{player.age} years</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Scale className="h-3.5 w-3.5" />
-                  Weight
-                </span>
-                <span className="font-medium">{player.weight} lbs</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" />
-                  Age
-                </span>
-                <span className="font-medium">{player.age} years</span>
-              </div>
-            </div>
-          </div>
 
-          {/* Contract Details */}
-          <div className="rounded-lg border bg-card p-4">
-            <h4 className="flex items-center gap-2 font-semibold mb-3">
-              <DollarSign className="h-4 w-4" style={{ color: teamPrimaryColor }} />
-              Contract Details
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <DollarSign className="h-3.5 w-3.5" />
-                  Salary
-                </span>
-                <span className="font-medium">{formatSalaryFull(player.salary)}</span>
+              {/* Contract Details */}
+              <div className="rounded-lg border bg-card p-4">
+                <h4 className="flex items-center gap-2 font-semibold mb-3">
+                  <DollarSign className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  Contract Details
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <DollarSign className="h-3.5 w-3.5" />
+                      Salary
+                    </span>
+                    <span className="font-medium">{formatSalaryFull(player.salary)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <FileText className="h-3.5 w-3.5" />
+                      Contract Length
+                    </span>
+                    <span className="font-medium">
+                      {player.contractYears} year{player.contractYears !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <DollarSign className="h-3.5 w-3.5" />
+                      Total Value
+                    </span>
+                    <span className="font-medium">
+                      {formatSalaryFull(player.salary * player.contractYears)}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <FileText className="h-3.5 w-3.5" />
-                  Contract Length
-                </span>
-                <span className="font-medium">{player.contractYears} year{player.contractYears !== 1 ? 's' : ''}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <DollarSign className="h-3.5 w-3.5" />
-                  Total Value
-                </span>
-                <span className="font-medium">{formatSalaryFull(player.salary * player.contractYears)}</span>
-              </div>
-            </div>
-          </div>
 
-          {/* Experience & Background */}
-          <div className="rounded-lg border bg-card p-4">
-            <h4 className="flex items-center gap-2 font-semibold mb-3">
-              <GraduationCap className="h-4 w-4" style={{ color: teamPrimaryColor }} />
-              Background
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="h-3.5 w-3.5" />
-                  Experience
-                </span>
-                <span className="font-medium">{player.experience} year{player.experience !== 1 ? 's' : ''}</span>
+              {/* Experience & Background */}
+              <div className="rounded-lg border bg-card p-4">
+                <h4 className="flex items-center gap-2 font-semibold mb-3">
+                  <GraduationCap className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  Background
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" />
+                      Experience
+                    </span>
+                    <span className="font-medium">
+                      {player.experience} year{player.experience !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <GraduationCap className="h-3.5 w-3.5" />
+                      College
+                    </span>
+                    <span className="font-medium truncate ml-2">{player.college}</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <GraduationCap className="h-3.5 w-3.5" />
-                  College
-                </span>
-                <span className="font-medium truncate ml-2">{player.college}</span>
-              </div>
-            </div>
-          </div>
 
-          {/* Depth Chart */}
-          <div className="rounded-lg border bg-card p-4">
-            <h4 className="flex items-center gap-2 font-semibold mb-3">
-              <ShieldAlert className="h-4 w-4" style={{ color: teamPrimaryColor }} />
-              Roster Position
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Star className="h-3.5 w-3.5" />
-                  Starter
-                </span>
-                <span className={cn('font-medium', player.isStarter ? 'text-yellow-400' : 'text-muted-foreground')}>
-                  {player.isStarter ? 'Yes' : 'No'}
-                </span>
+              {/* Depth Chart */}
+              <div className="rounded-lg border bg-card p-4">
+                <h4 className="flex items-center gap-2 font-semibold mb-3">
+                  <ShieldAlert className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  Roster Position
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Star className="h-3.5 w-3.5" />
+                      Starter
+                    </span>
+                    <span
+                      className={cn(
+                        'font-medium',
+                        player.isStarter ? 'text-yellow-400' : 'text-muted-foreground'
+                      )}
+                    >
+                      {player.isStarter ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Users className="h-3.5 w-3.5" />
+                      Depth Chart
+                    </span>
+                    <span className="font-medium">#{player.depthChartPosition}</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" />
-                  Depth Chart
-                </span>
-                <span className="font-medium">#{player.depthChartPosition}</span>
-              </div>
-            </div>
-          </div>
             </div>
           </TabsContent>
 
@@ -471,9 +600,7 @@ export function PlayerDetailsModal({
             ) : (
               <div className="space-y-6">
                 {/* OVR Breakdown */}
-                {ovrBreakdown && (
-                  <OVRBreakdown breakdown={ovrBreakdown} />
-                )}
+                {ovrBreakdown && <OVRBreakdown breakdown={ovrBreakdown} />}
 
                 {/* Development Projection */}
                 {developmentPredictions && playerPotential && (

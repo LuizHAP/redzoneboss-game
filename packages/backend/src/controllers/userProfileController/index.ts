@@ -32,8 +32,10 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
 
-  // Try to ensure the user exists locally (syncing from Supabase if needed)
   const syncResult = await ensureLocalUser(userId);
 
   if (!syncResult.success || !syncResult.user) {
@@ -42,26 +44,22 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
     );
   }
 
-  // Ensure user settings exist
   await ensureUserSettings(userId);
 
-  // Get fresh user data
   const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-
-  if (user.length === 0) {
+  const userRow = user[0];
+  if (!userRow) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Get user settings
   const settings = await db
     .select()
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
     .limit(1);
 
-  // Get favorite team details if exists
   let favoriteTeam = null;
-  if (user[0].favoriteTeamId) {
+  if (userRow.favoriteTeamId) {
     const team = await db
       .select({
         id: teams.id,
@@ -82,39 +80,40 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
       })
       .from(teams)
       .leftJoin(stadiums, eq(teams.stadiumId, stadiums.id))
-      .where(eq(teams.id, user[0].favoriteTeamId))
+      .where(eq(teams.id, userRow.favoriteTeamId))
       .limit(1);
 
-    if (team.length > 0) {
-      favoriteTeam = team[0];
+    const teamRow = team[0];
+    if (teamRow) {
+      favoriteTeam = teamRow;
     }
   }
 
+  const settingsRow = settings[0];
   res.json({
     success: true,
     data: {
       user: {
-        id: user[0].id,
-        username: user[0].username,
-        email: user[0].email,
-        displayName: user[0].displayName,
-        avatarUrl: user[0].avatarUrl,
-        createdAt: user[0].createdAt,
-        updatedAt: user[0].updatedAt,
-        lastLoginAt: user[0].lastLoginAt,
+        id: userRow.id,
+        username: userRow.username,
+        email: userRow.email,
+        displayName: userRow.displayName,
+        avatarUrl: userRow.avatarUrl,
+        createdAt: userRow.createdAt,
+        updatedAt: userRow.updatedAt,
+        lastLoginAt: userRow.lastLoginAt,
       },
       favoriteTeam,
-      settings:
-        settings.length > 0
-          ? {
-              theme: settings[0].theme,
-              soundEnabled: settings[0].soundEnabled,
-              notificationsEnabled: settings[0].notificationsEnabled,
-              autoSaveEnabled: settings[0].autoSaveEnabled,
-              difficultyLevel: settings[0].difficultyLevel,
-              gameSpeed: settings[0].gameSpeed,
-            }
-          : null,
+      settings: settingsRow
+        ? {
+            theme: settingsRow.theme,
+            soundEnabled: settingsRow.soundEnabled,
+            notificationsEnabled: settingsRow.notificationsEnabled,
+            autoSaveEnabled: settingsRow.autoSaveEnabled,
+            difficultyLevel: settingsRow.difficultyLevel,
+            gameSpeed: settingsRow.gameSpeed,
+          }
+        : null,
     },
   });
 }
@@ -132,9 +131,11 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
   const { username, email, displayName, avatarUrl } = req.body;
 
-  // Check if user exists
   const existingUser = await db
     .select({ id: users.id })
     .from(users)
@@ -145,7 +146,6 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // If username is being changed, check if it's already taken
   if (username) {
     const available = await isUsernameAvailable(username, userId);
     if (!available) {
@@ -153,7 +153,6 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     }
   }
 
-  // Build update object with only provided fields
   const updateData: Record<string, unknown> = {
     updatedAt: new Date().toISOString(),
   };
@@ -163,24 +162,26 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
   if (displayName !== undefined) updateData.displayName = displayName;
   if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
 
-  // Update user
   await db.update(users).set(updateData).where(eq(users.id, userId));
 
-  // Fetch updated user
   const updatedUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const updatedRow = updatedUser[0];
+  if (!updatedRow) {
+    throw NotFoundError(`User with ID '${userId}' not found`);
+  }
 
   res.json({
     success: true,
     data: {
       message: 'Profile updated successfully',
       user: {
-        id: updatedUser[0].id,
-        username: updatedUser[0].username,
-        email: updatedUser[0].email,
-        displayName: updatedUser[0].displayName,
-        avatarUrl: updatedUser[0].avatarUrl,
-        createdAt: updatedUser[0].createdAt,
-        updatedAt: updatedUser[0].updatedAt,
+        id: updatedRow.id,
+        username: updatedRow.username,
+        email: updatedRow.email,
+        displayName: updatedRow.displayName,
+        avatarUrl: updatedRow.avatarUrl,
+        createdAt: updatedRow.createdAt,
+        updatedAt: updatedRow.updatedAt,
       },
     },
   });
@@ -199,23 +200,24 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
 
-  // Check if user exists
   const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
 
   if (user.length === 0) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Get settings
   const settings = await db
     .select()
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
     .limit(1);
 
-  if (settings.length === 0) {
-    // Return default settings if none exist
+  const settingsRow = settings[0];
+  if (!settingsRow) {
     res.json({
       success: true,
       data: {
@@ -234,13 +236,13 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
   res.json({
     success: true,
     data: {
-      userId: settings[0].userId,
-      theme: settings[0].theme,
-      soundEnabled: settings[0].soundEnabled,
-      notificationsEnabled: settings[0].notificationsEnabled,
-      autoSaveEnabled: settings[0].autoSaveEnabled,
-      difficultyLevel: settings[0].difficultyLevel,
-      gameSpeed: settings[0].gameSpeed,
+      userId: settingsRow.userId,
+      theme: settingsRow.theme,
+      soundEnabled: settingsRow.soundEnabled,
+      notificationsEnabled: settingsRow.notificationsEnabled,
+      autoSaveEnabled: settingsRow.autoSaveEnabled,
+      difficultyLevel: settingsRow.difficultyLevel,
+      gameSpeed: settingsRow.gameSpeed,
     },
   });
 }
@@ -258,10 +260,12 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
   const { theme, soundEnabled, notificationsEnabled, autoSaveEnabled, difficultyLevel, gameSpeed } =
     req.body;
 
-  // Validate enum values
   const validThemes = ['light', 'dark', 'system'];
   const validDifficulties = ['rookie', 'pro', 'all_pro', 'all_madden'];
   const validSpeeds = ['slow', 'normal', 'fast'];
@@ -280,14 +284,12 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
     throw BadRequestError(`Invalid game speed. Must be one of: ${validSpeeds.join(', ')}`);
   }
 
-  // Check if user exists
   const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
 
   if (user.length === 0) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Check if settings exist
   const existingSettings = await db
     .select({ id: userSettings.id })
     .from(userSettings)
@@ -297,7 +299,6 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
   const now = new Date().toISOString();
 
   if (existingSettings.length === 0) {
-    // Create new settings
     const settingsId = `settings-${generateId()}`;
     await db.insert(userSettings).values({
       id: settingsId,
@@ -312,7 +313,6 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
       updatedAt: now,
     });
   } else {
-    // Update existing settings
     const updateData: Record<string, unknown> = {
       updatedAt: now,
     };
@@ -327,25 +327,29 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
     await db.update(userSettings).set(updateData).where(eq(userSettings.userId, userId));
   }
 
-  // Fetch updated settings
   const updatedSettings = await db
     .select()
     .from(userSettings)
     .where(eq(userSettings.userId, userId))
     .limit(1);
 
+  const updatedRow = updatedSettings[0];
+  if (!updatedRow) {
+    throw NotFoundError('Settings not found after update');
+  }
+
   res.json({
     success: true,
     data: {
       message: 'Settings updated successfully',
       settings: {
-        userId: updatedSettings[0].userId,
-        theme: updatedSettings[0].theme,
-        soundEnabled: updatedSettings[0].soundEnabled,
-        notificationsEnabled: updatedSettings[0].notificationsEnabled,
-        autoSaveEnabled: updatedSettings[0].autoSaveEnabled,
-        difficultyLevel: updatedSettings[0].difficultyLevel,
-        gameSpeed: updatedSettings[0].gameSpeed,
+        userId: updatedRow.userId,
+        theme: updatedRow.theme,
+        soundEnabled: updatedRow.soundEnabled,
+        notificationsEnabled: updatedRow.notificationsEnabled,
+        autoSaveEnabled: updatedRow.autoSaveEnabled,
+        difficultyLevel: updatedRow.difficultyLevel,
+        gameSpeed: updatedRow.gameSpeed,
       },
     },
   });

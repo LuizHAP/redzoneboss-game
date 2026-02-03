@@ -40,3 +40,10 @@ npm run test:backend -- src/services/playerGenerator/index.test.ts
 - Tests should always pass before considering changes complete
 - If tests fail, analyze the failure and fix the issue
 - Some test files may be new/untracked (check git status for `??` entries)
+
+## Commits
+
+When committing (e.g. via "Get things done" or agent workflows):
+
+- **Never use `git commit --no-verify` or `-n`.** Always let the pre-commit hook run (typecheck, lint, related tests).
+- If typecheck, lint, or tests fail: fix the issues and retry the commit; do not bypass with `--no-verify`.

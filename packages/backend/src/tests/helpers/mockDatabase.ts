@@ -124,15 +124,11 @@ export function createMockDatabase() {
 }
 
 /**
- * Mock the database connection module
+ * Mock the database connection module.
+ * Note: vi.mock is hoisted, so we cannot use it here with a closure over mockDb.
+ * Callers must set up vi.mock('@/db/connection') at the top of their test file
+ * and then use: (getDatabase as Mock).mockReturnValue(mockDb) in beforeEach.
  */
 export function mockDatabaseConnection() {
-  const mockDb = createMockDatabase();
-
-  vi.mock('@/db/connection', () => ({
-    getDatabase: vi.fn(() => mockDb),
-    initDatabase: vi.fn(),
-  }));
-
-  return mockDb;
+  return createMockDatabase();
 }

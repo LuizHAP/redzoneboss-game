@@ -19,8 +19,19 @@ export async function getOnboardingStatus(req: Request, res: Response): Promise<
 
   const { userId } = req.params;
 
+  if (!userId) {
+    throw new Error('User ID is required');
+  }
+
+  // Type assertion for userId since we've verified it's defined
+  const userIdStr = userId as string;
+
   // Check if user exists
-  const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  const user = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userIdStr))
+    .limit(1);
 
   if (user.length === 0) {
     throw NotFoundError(`User with ID '${userId}' not found`);
@@ -34,7 +45,7 @@ export async function getOnboardingStatus(req: Request, res: Response): Promise<
       lastTutorialStep: userSettings.lastTutorialStep,
     })
     .from(userSettings)
-    .where(eq(userSettings.userId, userId))
+    .where(eq(userSettings.userId, userIdStr))
     .limit(1);
 
   if (settings.length === 0) {
@@ -42,7 +53,21 @@ export async function getOnboardingStatus(req: Request, res: Response): Promise<
     res.json({
       success: true,
       data: {
-        userId,
+        userId: userIdStr,
+        hasCompletedTutorial: false,
+        tutorialProgress: null,
+        lastTutorialStep: null,
+      },
+    });
+    return;
+  }
+
+  const setting = settings[0];
+  if (!setting) {
+    res.json({
+      success: true,
+      data: {
+        userId: userIdStr,
         hasCompletedTutorial: false,
         tutorialProgress: null,
         lastTutorialStep: null,
@@ -53,9 +78,9 @@ export async function getOnboardingStatus(req: Request, res: Response): Promise<
 
   // Parse tutorialProgress JSON if it exists
   let parsedProgress = null;
-  if (settings[0].tutorialProgress) {
+  if (setting.tutorialProgress) {
     try {
-      parsedProgress = JSON.parse(settings[0].tutorialProgress);
+      parsedProgress = JSON.parse(setting.tutorialProgress);
     } catch {
       // If parsing fails, return null
       parsedProgress = null;
@@ -65,10 +90,10 @@ export async function getOnboardingStatus(req: Request, res: Response): Promise<
   res.json({
     success: true,
     data: {
-      userId,
-      hasCompletedTutorial: settings[0].hasCompletedTutorial,
+      userId: userIdStr,
+      hasCompletedTutorial: setting.hasCompletedTutorial,
       tutorialProgress: parsedProgress,
-      lastTutorialStep: settings[0].lastTutorialStep,
+      lastTutorialStep: setting.lastTutorialStep,
     },
   });
 }
@@ -86,6 +111,12 @@ export async function updateOnboardingProgress(req: Request, res: Response): Pro
   }
 
   const { userId } = req.params;
+
+  if (!userId) {
+    throw new Error('User ID is required');
+  }
+
+  const userIdStr = userId as string;
   const { tutorialProgress, lastTutorialStep } = req.body;
 
   // Validate that at least one field is provided
@@ -96,22 +127,26 @@ export async function updateOnboardingProgress(req: Request, res: Response): Pro
   }
 
   // Check if user exists
-  const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  const user = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userIdStr))
+    .limit(1);
 
   if (user.length === 0) {
-    throw NotFoundError(`User with ID '${userId}' not found`);
+    throw NotFoundError(`User with ID '${userIdStr}' not found`);
   }
 
   // Check if settings exist
   const existingSettings = await db
     .select({ id: userSettings.id })
     .from(userSettings)
-    .where(eq(userSettings.userId, userId))
+    .where(eq(userSettings.userId, userIdStr))
     .limit(1);
 
   if (existingSettings.length === 0) {
     throw NotFoundError(
-      `Settings for user '${userId}' not found. Please ensure user settings exist before updating onboarding.`
+      `Settings for user '${userIdStr}' not found. Please ensure user settings exist before updating onboarding.`
     );
   }
 
@@ -145,7 +180,7 @@ export async function updateOnboardingProgress(req: Request, res: Response): Pro
   }
 
   // Update settings
-  await db.update(userSettings).set(updateData).where(eq(userSettings.userId, userId));
+  await db.update(userSettings).set(updateData).where(eq(userSettings.userId, userIdStr));
 
   // Fetch updated settings
   const updatedSettings = await db
@@ -155,14 +190,19 @@ export async function updateOnboardingProgress(req: Request, res: Response): Pro
       lastTutorialStep: userSettings.lastTutorialStep,
     })
     .from(userSettings)
-    .where(eq(userSettings.userId, userId))
+    .where(eq(userSettings.userId, userIdStr))
     .limit(1);
+
+  const updated = updatedSettings[0];
+  if (!updated) {
+    throw new Error('Failed to fetch updated settings');
+  }
 
   // Parse tutorialProgress JSON
   let parsedProgress = null;
-  if (updatedSettings[0].tutorialProgress) {
+  if (updated.tutorialProgress) {
     try {
-      parsedProgress = JSON.parse(updatedSettings[0].tutorialProgress);
+      parsedProgress = JSON.parse(updated.tutorialProgress);
     } catch {
       parsedProgress = null;
     }
@@ -172,10 +212,10 @@ export async function updateOnboardingProgress(req: Request, res: Response): Pro
     success: true,
     data: {
       message: 'Onboarding progress updated successfully',
-      userId,
-      hasCompletedTutorial: updatedSettings[0].hasCompletedTutorial,
+      userId: userIdStr,
+      hasCompletedTutorial: updated.hasCompletedTutorial,
       tutorialProgress: parsedProgress,
-      lastTutorialStep: updatedSettings[0].lastTutorialStep,
+      lastTutorialStep: updated.lastTutorialStep,
     },
   });
 }
@@ -194,23 +234,33 @@ export async function completeOnboarding(req: Request, res: Response): Promise<v
 
   const { userId } = req.params;
 
+  if (!userId) {
+    throw new Error('User ID is required');
+  }
+
+  const userIdStr = userId as string;
+
   // Check if user exists
-  const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  const user = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userIdStr))
+    .limit(1);
 
   if (user.length === 0) {
-    throw NotFoundError(`User with ID '${userId}' not found`);
+    throw NotFoundError(`User with ID '${userIdStr}' not found`);
   }
 
   // Check if settings exist
   const existingSettings = await db
     .select({ id: userSettings.id })
     .from(userSettings)
-    .where(eq(userSettings.userId, userId))
+    .where(eq(userSettings.userId, userIdStr))
     .limit(1);
 
   if (existingSettings.length === 0) {
     throw NotFoundError(
-      `Settings for user '${userId}' not found. Please ensure user settings exist before completing onboarding.`
+      `Settings for user '${userIdStr}' not found. Please ensure user settings exist before completing onboarding.`
     );
   }
 
@@ -222,7 +272,7 @@ export async function completeOnboarding(req: Request, res: Response): Promise<v
       hasCompletedTutorial: true,
       updatedAt: now,
     })
-    .where(eq(userSettings.userId, userId));
+    .where(eq(userSettings.userId, userIdStr));
 
   // Fetch updated settings
   const updatedSettings = await db
@@ -232,14 +282,19 @@ export async function completeOnboarding(req: Request, res: Response): Promise<v
       lastTutorialStep: userSettings.lastTutorialStep,
     })
     .from(userSettings)
-    .where(eq(userSettings.userId, userId))
+    .where(eq(userSettings.userId, userIdStr))
     .limit(1);
+
+  const updated = updatedSettings[0];
+  if (!updated) {
+    throw new Error('Failed to fetch updated settings');
+  }
 
   // Parse tutorialProgress JSON
   let parsedProgress = null;
-  if (updatedSettings[0].tutorialProgress) {
+  if (updated.tutorialProgress) {
     try {
-      parsedProgress = JSON.parse(updatedSettings[0].tutorialProgress);
+      parsedProgress = JSON.parse(updated.tutorialProgress);
     } catch {
       parsedProgress = null;
     }
@@ -249,10 +304,10 @@ export async function completeOnboarding(req: Request, res: Response): Promise<v
     success: true,
     data: {
       message: 'Tutorial marked as complete',
-      userId,
-      hasCompletedTutorial: updatedSettings[0].hasCompletedTutorial,
+      userId: userIdStr,
+      hasCompletedTutorial: updated.hasCompletedTutorial,
       tutorialProgress: parsedProgress,
-      lastTutorialStep: updatedSettings[0].lastTutorialStep,
+      lastTutorialStep: updated.lastTutorialStep,
     },
   });
 }

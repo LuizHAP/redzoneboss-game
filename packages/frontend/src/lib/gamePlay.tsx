@@ -208,7 +208,6 @@ const initialState: GamePlayState = {
   backgroundGames: [],
   currentWeek: 1,
   aiDecisionMaker: false,
-  pendingTacticalDecision: undefined,
 };
 
 /**
@@ -619,7 +618,7 @@ function generateMockPlay(
 
   // More balanced play selection - slightly favor pass in NFL
   const playTypes = ['run', 'run', 'pass', 'pass', 'pass'] as const;
-  const playType = playTypes[Math.floor(Math.random() * playTypes.length)];
+  const playType = playTypes[Math.floor(Math.random() * playTypes.length)] ?? 'run';
 
   // Better yards distribution - NFL average is ~5.5 yards per play
   // Generate yards: -2 to 20 yards, with bell curve favoring 4-8 yards
@@ -709,12 +708,15 @@ function generateMockPlay(
   ];
 
   if (isTouchdown) {
+    const qIdx = currentQuarterIndex;
     if (isPossessionHome) {
       newHomeScore += 7; // TD + XP
-      newHomeByQuarter[currentQuarterIndex] += 7;
+      const prev = newHomeByQuarter[qIdx];
+      if (prev !== undefined) newHomeByQuarter[qIdx] = prev + 7;
     } else {
       newAwayScore += 7;
-      newAwayByQuarter[currentQuarterIndex] += 7;
+      const prev = newAwayByQuarter[qIdx];
+      if (prev !== undefined) newAwayByQuarter[qIdx] = prev + 7;
     }
   }
 
@@ -820,9 +822,8 @@ function generateMockPlay(
     isFirstDown,
     isTurnover: false,
     isScoring: isTouchdown,
-    scoringType: isTouchdown ? 'touchdown' : undefined,
-    scoringTeamId: isTouchdown ? offenseTeamId : undefined,
-    pointsScored: isTouchdown ? 7 : 0,
+    ...(isTouchdown ? { scoringType: 'touchdown' as const, pointsScored: 7 } : {}),
+    ...(isTouchdown ? { scoringTeamId: offenseTeamId } : {}),
     description: event.description,
     timeElapsed,
     offenseTeamId,
@@ -841,9 +842,8 @@ function generateMockPlay(
     isFirstDown,
     isTurnover: false,
     isScoring: isTouchdown,
-    scoringType: isTouchdown ? 'touchdown' : undefined,
-    scoringTeamId: isTouchdown ? offenseTeamId : undefined,
-    pointsScored: isTouchdown ? 7 : 0,
+    ...(isTouchdown ? { scoringType: 'touchdown' as const, pointsScored: 7 } : {}),
+    ...(isTouchdown ? { scoringTeamId: offenseTeamId } : {}),
     description: event.description,
     timeElapsed,
   };
@@ -944,9 +944,9 @@ function formatTime(seconds: number): string {
 }
 
 function getOrdinalSuffix(n: number): string {
-  const suffixes = ['th', 'st', 'nd', 'rd'];
+  const suffixes: string[] = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
-  return suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0];
+  return suffixes[(v - 20) % 10] ?? suffixes[v] ?? suffixes[0] ?? 'th';
 }
 
 /**
@@ -1442,13 +1442,16 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             number,
           ];
 
+          const qIdx = currentQuarterIndex;
           if (isGood) {
             if (isPossessionHome) {
               newScore.home += 3;
-              newHomeByQuarter[currentQuarterIndex] += 3;
+              const prev = newHomeByQuarter[qIdx];
+              if (prev !== undefined) newHomeByQuarter[qIdx] = prev + 3;
             } else {
               newScore.away += 3;
-              newAwayByQuarter[currentQuarterIndex] += 3;
+              const prev = newAwayByQuarter[qIdx];
+              if (prev !== undefined) newAwayByQuarter[qIdx] = prev + 3;
             }
           }
 
@@ -1482,9 +1485,8 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
             isFirstDown: false,
             isTurnover: false,
             isScoring: isGood,
-            scoringType: isGood ? 'field_goal' : undefined,
-            scoringTeamId: isGood ? offenseTeamId : undefined,
-            pointsScored: isGood ? 3 : 0,
+            ...(isGood ? { scoringType: 'field_goal' as const, pointsScored: 3 } : {}),
+            ...(isGood ? { scoringTeamId: offenseTeamId } : {}),
             description: `Field goal ${isGood ? 'good' : 'missed'}: ${fgDistance} yards`,
             timeElapsed: 15,
           };
@@ -1946,7 +1948,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     if (currentState.pendingTacticalDecision) {
       tacticalDecision = currentState.pendingTacticalDecision;
       // Clear the pending decision
-      setState((prev) => ({ ...prev, pendingTacticalDecision: undefined }));
+      setState((prev) => {
+        const { pendingTacticalDecision: _p, ...rest } = prev;
+        return rest as GamePlayState;
+      });
     } else if (isFourthDown) {
       const yardLine = currentState.gameState.downAndDistance?.lineOfScrimmage ?? 25;
       const distance = currentState.gameState.downAndDistance?.distance ?? 10;
@@ -2265,16 +2270,15 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
     if (delay > 0) {
       playIntervalRef.current = setTimeout(() => {
-        executePlayAsync().then(() => {
-          // Schedule next play after current one completes
-          scheduleNextPlay();
-        });
+        executePlayAsync()
+          .then(() => scheduleNextPlay())
+          .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
       }, delay) as unknown as NodeJS.Timeout;
     } else {
       // Instant mode - execute plays as fast as possible
-      executePlayAsync().then(() => {
-        scheduleNextPlay();
-      });
+      executePlayAsync()
+        .then(() => scheduleNextPlay())
+        .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
     }
   }, [executePlayAsync, getPlayDelay]);
 
@@ -2513,17 +2517,20 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
                       // Use lastScoringTeam from enhanced data if available
                       const scoringTeam = updated.lastScoringTeam || lastScoringTeam;
 
+                      const timeRemainingSec = updated.timeRemaining
+                        ? parseInt(updated.timeRemaining.split(':')[0], 10) * 60 +
+                          parseInt(updated.timeRemaining.split(':')[1] ?? '0', 10)
+                        : 0;
                       return {
                         ...game,
                         homeScore: newHomeScore,
                         awayScore: newAwayScore,
                         status: updated.status,
                         quarter: updated.quarter,
-                        timeRemaining: updated.timeRemaining
-                          ? parseInt(updated.timeRemaining.split(':')[0]) * 60 +
-                            parseInt(updated.timeRemaining.split(':')[1])
-                          : undefined,
-                        lastScoringTeam: updated.status === 'in_progress' ? scoringTeam : undefined,
+                        timeRemaining: timeRemainingSec,
+                        ...(updated.status === 'in_progress' && scoringTeam !== undefined
+                          ? { lastScoringTeam: scoringTeam }
+                          : {}),
                       };
                     }
                     return game;
@@ -2619,7 +2626,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
    * Play next play manually
    */
   const playNextPlay = useCallback(() => {
-    executePlayAsync();
+    executePlayAsync().catch((err) => console.error('[GamePlay] playNextPlay:', err));
   }, [executePlayAsync]);
 
   /**
@@ -2840,7 +2847,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       // Fallback to random if chosen option not available
       if (!availableOptions.some((o) => o.id === chosenOption)) {
         const randomOption = availableOptions[Math.floor(Math.random() * availableOptions.length)];
-        chosenOption = randomOption.id;
+        if (randomOption) chosenOption = randomOption.id;
       }
 
       console.log('[GamePlay] AI decision:', chosenOption, {

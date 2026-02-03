@@ -77,7 +77,8 @@ export function createMockResponse(): Response & {
  */
 export function createMockNext(): NextFunction & { error?: Error } {
   const next = function (error?: Error) {
-    (next as NextFunction & { error?: Error }).error = error;
+    const fn = next as NextFunction & { error?: Error };
+    if (error !== undefined) fn.error = error;
   } as NextFunction & { error?: Error };
 
   return next;
@@ -86,9 +87,7 @@ export function createMockNext(): NextFunction & { error?: Error } {
 /**
  * Helper to create complete mock request/response/next triplet
  */
-export function createMockContext(
-  reqOverrides: Partial<Request> = {}
-): {
+export function createMockContext(reqOverrides: Partial<Request> = {}): {
   req: Request;
   res: Response & { _json: unknown; _status: number };
   next: NextFunction & { error?: Error };

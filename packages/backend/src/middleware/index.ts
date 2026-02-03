@@ -1,3 +1,4 @@
+export { asyncHandler } from './asyncHandler';
 export { requestLogger } from './logger';
 export {
   errorHandler,

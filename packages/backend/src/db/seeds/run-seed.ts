@@ -37,7 +37,7 @@ async function main(): Promise<void> {
           console.log(`   Duration: ${seedResult.duration}ms`);
         } else {
           console.error('\n❌ Seeding failed with errors:');
-          seedResult.errors.forEach(err => console.error(`   - ${err}`));
+          seedResult.errors.forEach((err) => console.error(`   - ${err}`));
           process.exit(1);
         }
         break;
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
           console.log(`   Duration: ${freshResult.duration}ms`);
         } else {
           console.error('\n❌ Fresh seeding failed with errors:');
-          freshResult.errors.forEach(err => console.error(`   - ${err}`));
+          freshResult.errors.forEach((err) => console.error(`   - ${err}`));
           process.exit(1);
         }
         break;
@@ -90,7 +90,9 @@ async function main(): Promise<void> {
 
         const isValid = Object.entries(counts).every(([key, value]) => {
           const expectedValue = expected[key as keyof typeof expected];
-          console.log(`   ${key}: ${value}/${expectedValue} ${value === expectedValue ? '✅' : '❌'}`);
+          console.log(
+            `   ${key}: ${value}/${expectedValue} ${value === expectedValue ? '✅' : '❌'}`
+          );
           return value === expectedValue;
         });
 
@@ -128,4 +130,7 @@ async function main(): Promise<void> {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

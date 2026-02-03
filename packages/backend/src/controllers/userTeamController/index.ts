@@ -28,6 +28,9 @@ export async function getUserTeam(req: Request, res: Response): Promise<void> {
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
 
   const user = await db
     .select({
@@ -40,19 +43,19 @@ export async function getUserTeam(req: Request, res: Response): Promise<void> {
     .where(eq(users.id, userId))
     .limit(1);
 
-  if (user.length === 0) {
+  const userRow = user[0];
+  if (!userRow) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // If user has no favorite team
-  if (!user[0].favoriteTeamId) {
+  if (!userRow.favoriteTeamId) {
     res.json({
       success: true,
       data: {
         user: {
-          id: user[0].id,
-          username: user[0].username,
-          displayName: user[0].displayName,
+          id: userRow.id,
+          username: userRow.username,
+          displayName: userRow.displayName,
         },
         favoriteTeam: null,
       },
@@ -60,7 +63,6 @@ export async function getUserTeam(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  // Get the favorite team details
   const team = await db
     .select({
       id: teams.id,
@@ -82,18 +84,19 @@ export async function getUserTeam(req: Request, res: Response): Promise<void> {
     })
     .from(teams)
     .leftJoin(stadiums, eq(teams.stadiumId, stadiums.id))
-    .where(eq(teams.id, user[0].favoriteTeamId))
+    .where(eq(teams.id, userRow.favoriteTeamId))
     .limit(1);
 
+  const teamRow = team[0];
   res.json({
     success: true,
     data: {
       user: {
-        id: user[0].id,
-        username: user[0].username,
-        displayName: user[0].displayName,
+        id: userRow.id,
+        username: userRow.username,
+        displayName: userRow.displayName,
       },
-      favoriteTeam: team.length > 0 ? team[0] : null,
+      favoriteTeam: teamRow ?? null,
     },
   });
 }
@@ -111,31 +114,32 @@ export async function setUserTeam(req: Request, res: Response): Promise<void> {
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
   const { teamId } = req.body;
 
   if (!teamId) {
     throw BadRequestError('teamId is required in request body');
   }
 
-  // Check if user exists
   const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
 
   if (user.length === 0) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Check if team exists
   const team = await db
     .select({ id: teams.id, name: teams.name, city: teams.city })
     .from(teams)
     .where(eq(teams.id, teamId))
     .limit(1);
 
-  if (team.length === 0) {
+  const teamRow = team[0];
+  if (!teamRow) {
     throw NotFoundError(`Team with ID '${teamId}' not found`);
   }
 
-  // Update user's favorite team
   await db
     .update(users)
     .set({
@@ -150,9 +154,9 @@ export async function setUserTeam(req: Request, res: Response): Promise<void> {
       message: 'User team association created successfully',
       userId,
       favoriteTeam: {
-        id: team[0].id,
-        name: team[0].name,
-        city: team[0].city,
+        id: teamRow.id,
+        name: teamRow.name,
+        city: teamRow.city,
       },
     },
   });
@@ -171,20 +175,21 @@ export async function updateUserTeam(req: Request, res: Response): Promise<void>
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
   const { teamId } = req.body;
 
   if (!teamId) {
     throw BadRequestError('teamId is required in request body');
   }
 
-  // Check if user exists
   const user = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
 
   if (user.length === 0) {
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Check if team exists
   const team = await db
     .select({
       id: teams.id,
@@ -196,11 +201,11 @@ export async function updateUserTeam(req: Request, res: Response): Promise<void>
     .where(eq(teams.id, teamId))
     .limit(1);
 
-  if (team.length === 0) {
+  const teamRow = team[0];
+  if (!teamRow) {
     throw NotFoundError(`Team with ID '${teamId}' not found`);
   }
 
-  // Update user's favorite team
   await db
     .update(users)
     .set({
@@ -214,7 +219,7 @@ export async function updateUserTeam(req: Request, res: Response): Promise<void>
     data: {
       message: 'User team association updated successfully',
       userId,
-      favoriteTeam: team[0],
+      favoriteTeam: teamRow,
     },
   });
 }
@@ -232,8 +237,10 @@ export async function removeUserTeam(req: Request, res: Response): Promise<void>
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
 
-  // Check if user exists
   const user = await db
     .select({ id: users.id, favoriteTeamId: users.favoriteTeamId })
     .from(users)
@@ -244,7 +251,6 @@ export async function removeUserTeam(req: Request, res: Response): Promise<void>
     throw NotFoundError(`User with ID '${userId}' not found`);
   }
 
-  // Remove user's favorite team
   await db
     .update(users)
     .set({
@@ -288,27 +294,25 @@ export async function createUser(req: Request, res: Response): Promise<void> {
   // Check if username already exists
   const existingUser = await db.select().from(users).where(eq(users.username, username)).limit(1);
 
-  if (existingUser.length > 0) {
-    // Instead of throwing an error, return the existing user
-    // This prevents repeated 400 errors for demo user creation attempts
+  const existingRow = existingUser[0];
+  if (existingRow) {
     res.status(200).json({
       success: true,
       data: {
         message: 'User already exists',
-        user: existingUser[0],
+        user: existingRow,
         existed: true,
       },
     });
     return;
   }
 
-  // If a specific user ID is provided (for Supabase sync), check if it exists
   if (providedId) {
     const existingById = await db.select().from(users).where(eq(users.id, providedId)).limit(1);
+    const existingByIdRow = existingById[0];
 
-    if (existingById.length > 0) {
-      // Update the existing user if username is different
-      if (existingById[0].username !== username) {
+    if (existingByIdRow) {
+      if (existingByIdRow.username !== username) {
         const available = await isUsernameAvailable(username, providedId);
         if (available) {
           const now = new Date().toISOString();
@@ -316,8 +320,8 @@ export async function createUser(req: Request, res: Response): Promise<void> {
             .update(users)
             .set({
               username,
-              email: email || existingById[0].email,
-              displayName: displayName || existingById[0].displayName,
+              email: email || existingByIdRow.email,
+              displayName: displayName || existingByIdRow.displayName,
               updatedAt: now,
             })
             .where(eq(users.id, providedId));
@@ -325,16 +329,18 @@ export async function createUser(req: Request, res: Response): Promise<void> {
       }
 
       const updatedUser = await db.select().from(users).where(eq(users.id, providedId)).limit(1);
-
-      res.status(200).json({
-        success: true,
-        data: {
-          message: 'User already exists',
-          user: updatedUser[0],
-          existed: true,
-        },
-      });
-      return;
+      const updatedRow = updatedUser[0];
+      if (updatedRow) {
+        res.status(200).json({
+          success: true,
+          data: {
+            message: 'User already exists',
+            user: updatedRow,
+            existed: true,
+          },
+        });
+        return;
+      }
     }
   }
 
@@ -366,12 +372,16 @@ export async function createUser(req: Request, res: Response): Promise<void> {
   });
 
   const newUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const newUserRow = newUser[0];
+  if (!newUserRow) {
+    throw new Error('Failed to fetch created user');
+  }
 
   res.status(201).json({
     success: true,
     data: {
       message: 'User created successfully',
-      user: newUser[0],
+      user: newUserRow,
       existed: false,
     },
   });
@@ -392,8 +402,10 @@ export async function getUserById(req: Request, res: Response): Promise<void> {
   }
 
   const { userId } = req.params;
+  if (!userId) {
+    throw BadRequestError('User ID is required');
+  }
 
-  // Try to ensure the user exists locally (syncing from Supabase if needed)
   const syncResult = await ensureLocalUser(userId);
 
   if (!syncResult.success || !syncResult.user) {

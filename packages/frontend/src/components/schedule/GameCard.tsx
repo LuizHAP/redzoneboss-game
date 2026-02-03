@@ -85,7 +85,11 @@ export function GameCard({ game, userTeamId }: GameCardProps) {
             <span>{formattedDate}</span>
             {status === 'scheduled' && <span>@ {formattedTime}</span>}
           </div>
-          <StatusBadge status={status} quarter={game.quarter} timeRemaining={game.timeRemaining} />
+          <StatusBadge
+            status={status}
+            {...(game.quarter != null && { quarter: game.quarter })}
+            {...(game.timeRemaining != null && { timeRemaining: game.timeRemaining })}
+          />
         </div>
 
         {/* Teams */}
@@ -144,11 +148,18 @@ interface TeamRowProps {
   isAway?: boolean;
 }
 
-function TeamRow({ team, score, isWinner, isLoser, isTie, isCompleted, isUserTeam, isAway }: TeamRowProps) {
+function TeamRow({
+  team,
+  score,
+  isWinner,
+  isLoser,
+  isTie,
+  isCompleted,
+  isUserTeam,
+  isAway,
+}: TeamRowProps) {
   return (
-    <div
-      className={`flex items-center justify-between ${isLoser ? 'opacity-60' : ''}`}
-    >
+    <div className={`flex items-center justify-between ${isLoser ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-3">
         {/* Team Logo */}
         <div
@@ -159,11 +170,7 @@ function TeamRow({ team, score, isWinner, isLoser, isTie, isCompleted, isUserTea
           }}
         >
           {team.logoUrl ? (
-            <img
-              src={team.logoUrl}
-              alt={team.name}
-              className="h-8 w-8 object-contain"
-            />
+            <img src={team.logoUrl} alt={team.name} className="h-8 w-8 object-contain" />
           ) : (
             team.abbreviation
           )}
@@ -208,7 +215,11 @@ function StatusBadge({ status, quarter, timeRemaining }: StatusBadgeProps) {
       case 'scheduled':
         return { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Scheduled' };
       case 'in_progress':
-        return { bg: 'bg-green-100', text: 'text-green-700', label: `Q${quarter} - ${timeRemaining}` };
+        return {
+          bg: 'bg-green-100',
+          text: 'text-green-700',
+          label: `Q${quarter} - ${timeRemaining}`,
+        };
       case 'completed':
         return { bg: 'bg-gray-100', text: 'text-gray-700', label: 'Final' };
       case 'postponed':

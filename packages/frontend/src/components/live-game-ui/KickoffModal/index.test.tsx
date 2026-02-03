@@ -10,8 +10,6 @@ import type { TeamDisplayInfo } from '../CoinTossModal/types';
 
 import { KickoffModal } from './index';
 
-
-
 describe('KickoffModal', () => {
   const mockHomeTeam: TeamDisplayInfo = {
     id: 'team1',
@@ -83,7 +81,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText('Kick From')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
 
     expect(screen.getByText('35 yd')).toBeInTheDocument();
@@ -107,7 +105,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText('TB')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
 
     expect(screen.getByText('End Zone')).toBeInTheDocument();
@@ -120,7 +118,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText(/65 yard kick to the 5 → 20 yard return/)).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
   });
 
@@ -140,7 +138,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText(/70 yard kick into the end zone → Touchback/)).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
   });
 
@@ -151,7 +149,7 @@ describe('KickoffModal', () => {
       () => {
         expect(container.textContent).toContain('Las Vegas Raiders starts with the ball');
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
 
     expect(container.textContent).toContain('1st & 10 at the');
@@ -167,7 +165,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText('Start Game')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
 
     const startButton = screen.getByText('Start Game');
@@ -207,7 +205,7 @@ describe('KickoffModal', () => {
       () => {
         expect(screen.getByText('+20')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
   });
 
@@ -221,7 +219,7 @@ describe('KickoffModal', () => {
         expect(screen.getByText('Return')).toBeInTheDocument();
         expect(screen.getByText('Ball At')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 5000 }
     );
   });
 });

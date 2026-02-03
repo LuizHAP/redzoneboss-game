@@ -14,7 +14,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import type { TeamInfo } from '@/lib/gamePlay';
 import { cn } from '@/lib/utils';
 
-
 interface PlayerStatsPanelProps {
   /** Home team info */
   homeTeam: TeamInfo | null;
@@ -37,7 +36,9 @@ export function PlayerStatsPanel({
   awayTeamStats,
   className,
 }: PlayerStatsPanelProps) {
-  const [activeTab, setActiveTab] = React.useState<'team' | 'passing' | 'rushing' | 'defense' | 'kicking'>('team');
+  const [activeTab, setActiveTab] = React.useState<
+    'team' | 'passing' | 'rushing' | 'defense' | 'kicking'
+  >('team');
 
   return (
     <Card className={cn('h-full flex flex-col', className)} data-testid="player-stats-panel">
@@ -166,7 +167,10 @@ export function PlayerStatsPanel({
                 homeValues={[
                   `${homeTeamStats?.fieldGoalsMade ?? 0}/${homeTeamStats?.fieldGoalAttempts ?? 0}`,
                   homeTeamStats?.fieldGoalAttempts
-                    ? ((homeTeamStats.fieldGoalsMade / homeTeamStats.fieldGoalAttempts) * 100).toFixed(0)
+                    ? (
+                        (homeTeamStats.fieldGoalsMade / homeTeamStats.fieldGoalAttempts) *
+                        100
+                      ).toFixed(0)
                     : '0%',
                   homeTeamStats?.punts ?? 0,
                   homeTeamStats?.redZoneFieldGoals ?? 0,
@@ -174,7 +178,10 @@ export function PlayerStatsPanel({
                 awayValues={[
                   `${awayTeamStats?.fieldGoalsMade ?? 0}/${awayTeamStats?.fieldGoalAttempts ?? 0}`,
                   awayTeamStats?.fieldGoalAttempts
-                    ? ((awayTeamStats.fieldGoalsMade / awayTeamStats.fieldGoalAttempts) * 100).toFixed(0)
+                    ? (
+                        (awayTeamStats.fieldGoalsMade / awayTeamStats.fieldGoalAttempts) *
+                        100
+                      ).toFixed(0)
                     : '0%',
                   awayTeamStats?.punts ?? 0,
                   awayTeamStats?.redZoneFieldGoals ?? 0,
@@ -301,8 +308,10 @@ interface StatBarProps {
 
 function StatBar({ label, homeValue, awayValue, homeColor, awayColor }: StatBarProps) {
   // Calculate percentages for numeric values
-  const homeNum = typeof homeValue === 'number' ? homeValue : parseFloat(homeValue.split('/')[0]) || 0;
-  const awayNum = typeof awayValue === 'number' ? awayValue : parseFloat(awayValue.split('/')[0]) || 0;
+  const homeNum =
+    typeof homeValue === 'number' ? homeValue : parseFloat(homeValue.split('/')[0] ?? '0') || 0;
+  const awayNum =
+    typeof awayValue === 'number' ? awayValue : parseFloat(awayValue.split('/')[0] ?? '0') || 0;
   const total = homeNum + awayNum || 1;
   const homePercent = (homeNum / total) * 100;
   const awayPercent = (awayNum / total) * 100;
@@ -358,10 +367,7 @@ function CategoryStats({
       <div className="rounded-lg overflow-hidden border border-white/10">
         {/* Header */}
         <div className="grid grid-cols-3 bg-black/40 text-xs font-medium text-muted-foreground">
-          <div
-            className="p-2 text-center border-r border-white/10"
-            style={{ color: awayColor }}
-          >
+          <div className="p-2 text-center border-r border-white/10" style={{ color: awayColor }}>
             {awayTeam?.abbreviation ?? 'AWAY'}
           </div>
           <div className="p-2 text-center border-r border-white/10">STAT</div>
@@ -372,19 +378,14 @@ function CategoryStats({
 
         {/* Stats Rows */}
         {statLabels.map((label, i) => (
-          <div
-            key={label}
-            className="grid grid-cols-3 text-sm border-t border-white/10"
-          >
+          <div key={label} className="grid grid-cols-3 text-sm border-t border-white/10">
             <div className="p-2 text-center font-bold text-white border-r border-white/10">
               {awayValues[i]}
             </div>
             <div className="p-2 text-center text-muted-foreground text-xs border-r border-white/10">
               {label}
             </div>
-            <div className="p-2 text-center font-bold text-white">
-              {homeValues[i]}
-            </div>
+            <div className="p-2 text-center font-bold text-white">{homeValues[i]}</div>
           </div>
         ))}
       </div>

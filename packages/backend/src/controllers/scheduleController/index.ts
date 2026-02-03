@@ -72,7 +72,13 @@ async function generateScheduleLogic(
   };
 
   allTeams.forEach((team: Team) => {
-    teamsByDivision[team.conference][team.division].push(team);
+    const conf = team.conference;
+    const div = team.division;
+    const confMap = teamsByDivision[conf];
+    const divArr = confMap?.[div];
+    if (confMap && divArr) {
+      divArr.push(team);
+    }
   });
 
   // Generate 16 games per team following NFL-style scheduling
@@ -118,13 +124,17 @@ async function generateScheduleLogic(
       );
       return false;
     }
-    if (teamGamesCount[homeTeam.id] >= 16 || teamGamesCount[awayTeam.id] >= 16) {
+    const homeCount = teamGamesCount[homeTeam.id] ?? 0;
+    const awayCount = teamGamesCount[awayTeam.id] ?? 0;
+    if (homeCount >= 16 || awayCount >= 16) {
       console.log(
         `[ScheduleGenerator] Team game limit reached for ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
       );
       return false;
     }
-    if (teamWeekSchedule[homeTeam.id].has(week) || teamWeekSchedule[awayTeam.id].has(week)) {
+    const homeWeeks = teamWeekSchedule[homeTeam.id];
+    const awayWeeks = teamWeekSchedule[awayTeam.id];
+    if (homeWeeks?.has(week) || awayWeeks?.has(week)) {
       console.log(
         `[ScheduleGenerator] Team already scheduled for week ${week}: ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
       );
@@ -132,11 +142,11 @@ async function generateScheduleLogic(
     }
 
     matchups.add(matchupKey);
-    teamGamesCount[homeTeam.id]++;
-    teamGamesCount[awayTeam.id]++;
-    teamHomeGames[homeTeam.id]++;
-    teamWeekSchedule[homeTeam.id].add(week);
-    teamWeekSchedule[awayTeam.id].add(week);
+    teamGamesCount[homeTeam.id] = homeCount + 1;
+    teamGamesCount[awayTeam.id] = awayCount + 1;
+    teamHomeGames[homeTeam.id] = (teamHomeGames[homeTeam.id] ?? 0) + 1;
+    if (homeWeeks) homeWeeks.add(week);
+    if (awayWeeks) awayWeeks.add(week);
 
     const baseDate = startDate ? new Date(startDate) : new Date();
     const gameDate = new Date(baseDate);
@@ -174,18 +184,22 @@ async function generateScheduleLogic(
   // 1. Division games (6 games per team - play each division rival twice)
   for (const conference of ['AFC', 'NFC']) {
     for (const division of ['North', 'South', 'East', 'West']) {
-      const divisionTeams = teamsByDivision[conference][division];
+      const divisionTeams = teamsByDivision[conference]?.[division];
+      if (!divisionTeams) continue;
       // Each team plays every other team in division twice (home and away)
       for (let i = 0; i < divisionTeams.length; i++) {
         for (let j = i + 1; j < divisionTeams.length; j++) {
+          const t1 = divisionTeams[i];
+          const t2 = divisionTeams[j];
+          if (!t1 || !t2) continue;
           // Find available weeks
           for (let week = 1; week <= 17; week++) {
-            if (createGame(divisionTeams[i], divisionTeams[j], week)) {
+            if (createGame(t1, t2, week)) {
               break;
             }
           }
           for (let week = 1; week <= 17; week++) {
-            if (createGame(divisionTeams[j], divisionTeams[i], week)) {
+            if (createGame(t2, t1, week)) {
               break;
             }
           }
@@ -202,12 +216,16 @@ async function generateScheduleLogic(
 
   for (const conference of ['AFC', 'NFC']) {
     for (const [div1, div2] of divisionPairings) {
-      const division1Teams = teamsByDivision[conference][div1];
-      const division2Teams = teamsByDivision[conference][div2];
+      const div1Key = div1 as 'North' | 'South' | 'East' | 'West';
+      const div2Key = div2 as 'North' | 'South' | 'East' | 'West';
+      const division1Teams = teamsByDivision[conference]?.[div1Key];
+      const division2Teams = teamsByDivision[conference]?.[div2Key];
+      if (!division1Teams || !division2Teams) continue;
 
       for (let i = 0; i < 4; i++) {
         const team1 = division1Teams[i];
         const team2 = division2Teams[i];
+        if (!team1 || !team2) continue;
 
         for (let week = 1; week <= 17; week++) {
           if (createGame(team1, team2, week)) break;
@@ -225,36 +243,44 @@ async function generateScheduleLogic(
   ];
 
   for (const { afc, nfc } of interConferencePairings) {
-    const afcTeams = teamsByDivision['AFC'][afc];
-    const nfcTeams = teamsByDivision['NFC'][nfc];
+    const afcTeams = teamsByDivision['AFC']?.[afc];
+    const nfcTeams = teamsByDivision['NFC']?.[nfc];
+    if (!afcTeams || !nfcTeams) continue;
 
     for (let i = 0; i < 4; i++) {
+      const t1 = afcTeams[i];
+      const t2 = nfcTeams[i];
+      if (!t1 || !t2) continue;
       for (let week = 1; week <= 17; week++) {
-        if (createGame(afcTeams[i], nfcTeams[i], week)) break;
+        if (createGame(t1, t2, week)) break;
       }
     }
   }
 
   // 4. Fill remaining games with intra-conference matchups
   for (const conference of ['AFC', 'NFC']) {
+    const confMap = teamsByDivision[conference];
     const conferenceTeams = [
-      ...teamsByDivision[conference]['North'],
-      ...teamsByDivision[conference]['South'],
-      ...teamsByDivision[conference]['East'],
-      ...teamsByDivision[conference]['West'],
+      ...(confMap?.['North'] ?? []),
+      ...(confMap?.['South'] ?? []),
+      ...(confMap?.['East'] ?? []),
+      ...(confMap?.['West'] ?? []),
     ];
 
     for (let i = 0; i < conferenceTeams.length; i++) {
       for (let j = i + 1; j < conferenceTeams.length; j++) {
         const team1 = conferenceTeams[i];
         const team2 = conferenceTeams[j];
+        if (!team1 || !team2) continue;
 
         // Skip if already played
         const matchupKey = [team1.id, team2.id].sort().join('-');
         if (matchups.has(matchupKey)) continue;
 
         // Balance home games
-        const homeTeam = teamHomeGames[team1.id] <= teamHomeGames[team2.id] ? team1 : team2;
+        const homeCount1 = teamHomeGames[team1.id] ?? 0;
+        const homeCount2 = teamHomeGames[team2.id] ?? 0;
+        const homeTeam = homeCount1 <= homeCount2 ? team1 : team2;
         const awayTeam = homeTeam === team1 ? team2 : team1;
 
         for (let week = 1; week <= 17; week++) {
@@ -390,6 +416,9 @@ export async function getWeekSchedule(req: Request, res: Response) {
   const { week } = req.params;
   const { seasonId } = req.query;
 
+  if (!week) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
   if (isNaN(weekNumber) || weekNumber < 1) {
     throw BadRequestError('Invalid week number');
@@ -398,14 +427,15 @@ export async function getWeekSchedule(req: Request, res: Response) {
   // Build conditions
   const conditions = [eq(games.week, weekNumber)];
 
-  if (seasonId) {
-    conditions.push(eq(games.seasonId, seasonId as string));
+  if (seasonId && typeof seasonId === 'string') {
+    conditions.push(eq(games.seasonId, seasonId));
   } else {
     // Get current season
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
-    if (currentSeason.length > 0) {
-      conditions.push(eq(games.seasonId, currentSeason[0].id));
+    const currentRow = currentSeason[0];
+    if (currentRow) {
+      conditions.push(eq(games.seasonId, currentRow.id));
     }
   }
 
@@ -506,6 +536,9 @@ export async function getTeamSchedule(req: Request, res: Response) {
   }
 
   const { teamId } = req.params;
+  if (!teamId) {
+    throw BadRequestError('Team ID is required');
+  }
   const { seasonId } = req.query;
 
   // Verify team exists
@@ -516,14 +549,15 @@ export async function getTeamSchedule(req: Request, res: Response) {
   }
 
   // Build season condition
-  let seasonCondition;
-  if (seasonId) {
-    seasonCondition = eq(games.seasonId, seasonId as string);
+  let seasonCondition: ReturnType<typeof eq> | undefined;
+  if (seasonId && typeof seasonId === 'string') {
+    seasonCondition = eq(games.seasonId, seasonId);
   } else {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
-    if (currentSeason.length > 0) {
-      seasonCondition = eq(games.seasonId, currentSeason[0].id);
+    const currentRow = currentSeason[0];
+    if (currentRow) {
+      seasonCondition = eq(games.seasonId, currentRow.id);
     }
   }
 
@@ -601,10 +635,15 @@ export async function getTeamSchedule(req: Request, res: Response) {
     ties: enhancedGames.filter((g) => g.result === 'tie').length,
   };
 
+  const teamRow = team[0];
+  if (!teamRow) {
+    throw NotFoundError(`Team with ID '${teamId}' not found`);
+  }
+
   res.json({
     success: true,
     data: {
-      team: team[0],
+      team: teamRow,
       games: enhancedGames,
       record,
       totalGames: enhancedGames.length,
@@ -631,10 +670,8 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   if (!targetSeasonId) {
@@ -670,12 +707,12 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
   const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
   const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
 
-  // Sort by wins and point differential
-  const sortByRecord = (a: (typeof standingsData)[0], b: (typeof standingsData)[0]) => {
+  type StandingRow = (typeof standingsData)[0];
+  const sortByRecord = (a: StandingRow | undefined, b: StandingRow | undefined): number => {
+    if (a === undefined || b === undefined) return 0;
     const aWins = a.wins || 0;
     const bWins = b.wins || 0;
     if (bWins !== aWins) return bWins - aWins;
-
     const aPointDiff = (a.pointsFor || 0) - (a.pointsAgainst || 0);
     const bPointDiff = (b.pointsFor || 0) - (b.pointsAgainst || 0);
     return bPointDiff - aPointDiff;
@@ -684,8 +721,7 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
   afcTeams.sort(sortByRecord);
   nfcTeams.sort(sortByRecord);
 
-  // Get division winners (4 per conference) and wild cards (3 per conference)
-  const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
+  const getDivisionWinners = (conferenceTeams: StandingRow[]): StandingRow[] => {
     const divisions = ['North', 'South', 'East', 'West'];
     return divisions
       .map((division) => {
@@ -694,13 +730,14 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
           .sort(sortByRecord);
         return divisionTeams[0];
       })
+      .filter((t): t is StandingRow => t !== undefined)
       .sort(sortByRecord);
   };
 
   const getWildCards = (
-    conferenceTeams: typeof standingsData,
-    divisionWinners: typeof standingsData
-  ) => {
+    conferenceTeams: StandingRow[],
+    divisionWinners: StandingRow[]
+  ): StandingRow[] => {
     const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
     return conferenceTeams
       .filter((t) => !winnerIds.has(t.teamId))
@@ -713,11 +750,7 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
   const afcWildCards = getWildCards(afcTeams, afcDivisionWinners);
   const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
 
-  // Create seeding (1-7 for each conference)
-  const createSeeding = (
-    divisionWinners: typeof standingsData,
-    wildCards: typeof standingsData
-  ) => {
+  const createSeeding = (divisionWinners: StandingRow[], wildCards: StandingRow[]) => {
     return [
       ...divisionWinners.map((team, index) => ({
         ...team,
@@ -771,9 +804,8 @@ export async function generatePlayoffBracket(req: Request, res: Response) {
     throw NotFoundError(`Season with ID '${seasonId}' not found`);
   }
 
-  // Check if season should be in playoffs
   const season = seasonResult[0];
-  if (season.status !== 'regular' && season.status !== 'playoffs') {
+  if (!season || (season.status !== 'regular' && season.status !== 'playoffs')) {
     throw BadRequestError('Season must be in regular or playoffs status to generate bracket');
   }
 
@@ -795,10 +827,15 @@ export async function generatePlayoffBracket(req: Request, res: Response) {
     .leftJoin(teamStats, and(eq(teams.id, teamStats.teamId), eq(teamStats.seasonId, seasonId)))
     .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
 
+  type PlayoffStandingRow = (typeof standingsData)[0];
   const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
   const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
 
-  const sortByRecord = (a: (typeof standingsData)[0], b: (typeof standingsData)[0]) => {
+  const sortByRecordPlayoff = (
+    a: PlayoffStandingRow | undefined,
+    b: PlayoffStandingRow | undefined
+  ): number => {
+    if (a === undefined || b === undefined) return 0;
     const aWins = a.wins || 0;
     const bWins = b.wins || 0;
     if (bWins !== aWins) return bWins - aWins;
@@ -807,33 +844,36 @@ export async function generatePlayoffBracket(req: Request, res: Response) {
     return bPointDiff - aPointDiff;
   };
 
-  const getDivisionWinners = (conferenceTeams: typeof standingsData) => {
+  const getDivisionWinnersPlayoff = (
+    conferenceTeams: PlayoffStandingRow[]
+  ): PlayoffStandingRow[] => {
     const divisions = ['North', 'South', 'East', 'West'];
     return divisions
       .map((division) => {
         const divisionTeams = conferenceTeams
           .filter((t) => t.division === division)
-          .sort(sortByRecord);
+          .sort(sortByRecordPlayoff);
         return divisionTeams[0];
       })
-      .sort(sortByRecord);
+      .filter((t): t is PlayoffStandingRow => t !== undefined)
+      .sort(sortByRecordPlayoff);
   };
 
-  const getWildCards = (
-    conferenceTeams: typeof standingsData,
-    divisionWinners: typeof standingsData
-  ) => {
+  const getWildCardsPlayoff = (
+    conferenceTeams: PlayoffStandingRow[],
+    divisionWinners: PlayoffStandingRow[]
+  ): PlayoffStandingRow[] => {
     const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
     return conferenceTeams
       .filter((t) => !winnerIds.has(t.teamId))
-      .sort(sortByRecord)
+      .sort(sortByRecordPlayoff)
       .slice(0, 3);
   };
 
-  const afcDivisionWinners = getDivisionWinners(afcTeams);
-  const nfcDivisionWinners = getDivisionWinners(nfcTeams);
-  const afcWildCards = getWildCards(afcTeams, afcDivisionWinners);
-  const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
+  const afcDivisionWinners = getDivisionWinnersPlayoff(afcTeams);
+  const nfcDivisionWinners = getDivisionWinnersPlayoff(nfcTeams);
+  const afcWildCards = getWildCardsPlayoff(afcTeams, afcDivisionWinners);
+  const nfcWildCards = getWildCardsPlayoff(nfcTeams, nfcDivisionWinners);
 
   const afcSeeding = [...afcDivisionWinners, ...afcWildCards];
   const nfcSeeding = [...nfcDivisionWinners, ...nfcWildCards];
@@ -946,10 +986,8 @@ export async function getPlayoffBracket(req: Request, res: Response) {
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   if (!targetSeasonId) {
@@ -1045,11 +1083,12 @@ export async function createSeason(req: Request, res: Response) {
     .where(eq(seasons.year, seasonYear))
     .limit(1);
 
-  if (existingSeason.length > 0) {
+  const existing = existingSeason[0];
+  if (existing) {
     res.json({
       success: true,
       data: {
-        season: existingSeason[0],
+        season: existing,
         created: false,
       },
     });
@@ -1100,10 +1139,14 @@ export async function createSeason(req: Request, res: Response) {
       .where(eq(gameSettings.id, 'default'));
   }
 
+  const createdSeason = newSeason[0];
+  if (!createdSeason) {
+    throw new Error('Failed to create season');
+  }
   res.json({
     success: true,
     data: {
-      season: newSeason[0],
+      season: createdSeason,
       created: true,
     },
   });
@@ -1133,12 +1176,12 @@ export async function getCurrentSeason(_req: Request, res: Response) {
 
   let currentSeason = null;
 
-  // If current season is set in game_settings, use that
-  if (settings.length > 0 && settings[0].currentSeasonId) {
+  const settingsRow = settings[0];
+  if (settingsRow?.currentSeasonId) {
     const seasonResult = await db
       .select()
       .from(seasons)
-      .where(eq(seasons.id, settings[0].currentSeasonId))
+      .where(eq(seasons.id, settingsRow.currentSeasonId))
       .limit(1);
 
     if (seasonResult.length > 0) {
@@ -1164,6 +1207,19 @@ export async function getCurrentSeason(_req: Request, res: Response) {
     currentSeason = seasonResult[0];
   }
 
+  if (!currentSeason) {
+    res.json({
+      success: true,
+      data: {
+        season: null,
+        teamStats: [],
+        currentWeek: 1,
+        message: 'No season found. Create a new season first.',
+      },
+    });
+    return;
+  }
+
   // Get team stats for current season
   const seasonTeamStats = await db
     .select()
@@ -1179,11 +1235,10 @@ export async function getCurrentSeason(_req: Request, res: Response) {
     .limit(1);
 
   let currentWeek = 1;
-  if (scheduledGames.length > 0) {
-    // Use the next scheduled week
-    currentWeek = scheduledGames[0].week;
+  const firstScheduled = scheduledGames[0];
+  if (firstScheduled) {
+    currentWeek = firstScheduled.week;
   } else {
-    // If no scheduled games, find the highest completed week and add 1
     const completedGames = await db
       .select({ week: games.week })
       .from(games)
@@ -1191,8 +1246,9 @@ export async function getCurrentSeason(_req: Request, res: Response) {
       .orderBy(desc(games.week))
       .limit(1);
 
-    if (completedGames.length > 0) {
-      currentWeek = completedGames[0].week + 1;
+    const lastCompleted = completedGames[0];
+    if (lastCompleted) {
+      currentWeek = lastCompleted.week + 1;
     }
   }
 
@@ -1271,11 +1327,15 @@ export async function setCurrentSeason(req: Request, res: Response) {
       .where(eq(gameSettings.id, 'default'));
   }
 
+  const seasonRow = season[0];
+  if (!seasonRow) {
+    throw NotFoundError(`Season with ID '${seasonId}' not found`);
+  }
   res.json({
     success: true,
     data: {
-      season: season[0],
-      message: `Current season set to ${season[0].name}`,
+      season: seasonRow,
+      message: `Current season set to ${seasonRow.name}`,
     },
   });
 }
@@ -1442,7 +1502,7 @@ export async function calculateAndSavePlayerStatsFromPlays(
             // Higher OVR = higher chance to be selected
             const totalOVR = teamWRs.reduce((sum, wr) => sum + wr.ovr, 0);
             let random = Math.random() * totalOVR;
-            let selectedWR = teamWRs[0];
+            let selectedWR: (typeof teamWRs)[0] | undefined = teamWRs[0];
 
             for (const wr of teamWRs) {
               random -= wr.ovr;
@@ -1452,6 +1512,7 @@ export async function calculateAndSavePlayerStatsFromPlays(
               }
             }
 
+            if (!selectedWR) continue;
             const receiverId = selectedWR.id;
 
             if (!playerStatsMap.has(receiverId)) {
@@ -1790,6 +1851,9 @@ async function savePlaysFromFrontend(
  */
 export async function saveLiveGameResult(req: Request, res: Response) {
   const { gameId } = req.params;
+  if (!gameId) {
+    throw BadRequestError('Game ID is required');
+  }
   const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays } = req.body;
 
   console.log(
@@ -1811,7 +1875,8 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     .where(eq(games.id, gameId))
     .limit(1);
 
-  if (!gameData || gameData.length === 0) {
+  const gameRow = gameData[0];
+  if (!gameRow) {
     throw new Error(`Game ${gameId} not found`);
   }
 
@@ -1832,7 +1897,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
   console.log(`[ScheduleController] Received ${plays?.length || 0} plays for game ${gameId}`);
   if (plays && plays.length > 0) {
     console.log(`[ScheduleController] First play sample:`, JSON.stringify(plays[0], null, 2));
-    await savePlaysFromFrontend(db, plays, gameId, gameData[0].homeTeamId, gameData[0].awayTeamId);
+    await savePlaysFromFrontend(db, plays, gameId, gameRow.homeTeamId, gameRow.awayTeamId);
     console.log(`[ScheduleController] ✅ Saved ${plays.length} plays for ${gameId}`);
   } else {
     console.warn(`[ScheduleController] ⚠️ No plays received for game ${gameId}`);
@@ -1840,22 +1905,17 @@ export async function saveLiveGameResult(req: Request, res: Response) {
 
   // Save team stats if provided
   if (homeTeamStats) {
-    await saveTeamGameStatsFromFrontend(db, homeTeamStats, gameId, gameData[0].homeTeamId);
+    await saveTeamGameStatsFromFrontend(db, homeTeamStats, gameId, gameRow.homeTeamId);
     console.log(`[ScheduleController] Saved home team stats for ${gameId}`);
   }
   if (awayTeamStats) {
-    await saveTeamGameStatsFromFrontend(db, awayTeamStats, gameId, gameData[0].awayTeamId);
+    await saveTeamGameStatsFromFrontend(db, awayTeamStats, gameId, gameRow.awayTeamId);
     console.log(`[ScheduleController] Saved away team stats for ${gameId}`);
   }
 
   // Calculate and save player stats from plays (for live games where player stats aren't sent)
   if (plays && plays.length > 0) {
-    await calculateAndSavePlayerStatsFromPlays(
-      db,
-      gameId,
-      gameData[0].homeTeamId,
-      gameData[0].awayTeamId
-    );
+    await calculateAndSavePlayerStatsFromPlays(db, gameId, gameRow.homeTeamId, gameRow.awayTeamId);
     console.log(`[ScheduleController] Calculated and saved player stats from plays for ${gameId}`);
   }
 
@@ -1871,6 +1931,9 @@ export async function saveLiveGameResult(req: Request, res: Response) {
  */
 export async function simulateGame(req: Request, res: Response) {
   const { gameId } = req.params;
+  if (!gameId) {
+    throw BadRequestError('Game ID is required');
+  }
   console.log(
     `[ScheduleController] 🚨 simulateGame called for game ${gameId} - THIS SHOULD NOT HAPPEN FOR USER GAMES!`
   );
@@ -1920,29 +1983,25 @@ export async function advanceWeek(req: Request, res: Response) {
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
   }
 
-  // Get season
   const seasonResult = await db
     .select()
     .from(seasons)
     .where(eq(seasons.id, targetSeasonId))
     .limit(1);
 
-  if (seasonResult.length === 0) {
+  const seasonRow = seasonResult[0];
+  if (!seasonRow) {
     throw NotFoundError('Season not found');
   }
-
-  const season = seasonResult[0];
-  const currentWeek = season.currentWeek || 1;
+  const currentWeek = seasonRow.currentWeek || 1;
 
   // Stop background simulation for the current week and complete any in-progress games
   await backgroundGameSimulation.stopWeekSimulation(currentWeek);
@@ -1994,16 +2053,16 @@ export async function advanceWeek(req: Request, res: Response) {
         .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
         .limit(1);
 
-      if (homeStatsResult.length > 0) {
-        const stats = homeStatsResult[0];
+      const homeStats = homeStatsResult[0];
+      if (homeStats) {
         await db
           .update(teamStats)
           .set({
-            wins: stats.wins + (homeWon ? 1 : 0),
-            losses: stats.losses + (awayWon ? 1 : 0),
-            ties: stats.ties + (tie ? 1 : 0),
-            pointsFor: stats.pointsFor + worker.homeScore,
-            pointsAgainst: stats.pointsAgainst + worker.awayScore,
+            wins: homeStats.wins + (homeWon ? 1 : 0),
+            losses: homeStats.losses + (awayWon ? 1 : 0),
+            ties: homeStats.ties + (tie ? 1 : 0),
+            pointsFor: homeStats.pointsFor + worker.homeScore,
+            pointsAgainst: homeStats.pointsAgainst + worker.awayScore,
             updatedAt: new Date().toISOString(),
           })
           .where(
@@ -2018,16 +2077,16 @@ export async function advanceWeek(req: Request, res: Response) {
         .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
         .limit(1);
 
-      if (awayStatsResult.length > 0) {
-        const stats = awayStatsResult[0];
+      const awayStats = awayStatsResult[0];
+      if (awayStats) {
         await db
           .update(teamStats)
           .set({
-            wins: stats.wins + (awayWon ? 1 : 0),
-            losses: stats.losses + (homeWon ? 1 : 0),
-            ties: stats.ties + (tie ? 1 : 0),
-            pointsFor: stats.pointsFor + worker.awayScore,
-            pointsAgainst: stats.pointsAgainst + worker.homeScore,
+            wins: awayStats.wins + (awayWon ? 1 : 0),
+            losses: awayStats.losses + (homeWon ? 1 : 0),
+            ties: awayStats.ties + (tie ? 1 : 0),
+            pointsFor: awayStats.pointsFor + worker.awayScore,
+            pointsAgainst: awayStats.pointsAgainst + worker.homeScore,
             updatedAt: new Date().toISOString(),
           })
           .where(
@@ -2088,24 +2147,22 @@ export async function resetSeason(req: Request, res: Response) {
 
   if (!targetSeasonId) {
     const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    if (currentSeason.length > 0) {
-      targetSeasonId = currentSeason[0].id;
-    }
+    const row = currentSeason[0];
+    if (row) targetSeasonId = row.id;
   }
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
   }
 
-  // Get season
   const seasonResult = await db
     .select()
     .from(seasons)
     .where(eq(seasons.id, targetSeasonId))
     .limit(1);
 
-  if (seasonResult.length === 0) {
+  const seasonRowReset = seasonResult[0];
+  if (!seasonRowReset) {
     throw NotFoundError('Season not found');
   }
 
@@ -2159,12 +2216,10 @@ export async function resetSeason(req: Request, res: Response) {
 
   await db.insert(teamStats).values(freshTeamStats).onConflictDoNothing();
 
-  // Regenerate schedule automatically
-  const season = seasonResult[0];
   const scheduleResult = await generateScheduleLogic(
     db,
     targetSeasonId,
-    season.startDate || new Date(season.year, 8, 8).toISOString() // Default: Sep 8
+    seasonRowReset.startDate || new Date(seasonRowReset.year, 8, 8).toISOString() // Default: Sep 8
   );
 
   // Update season status to regular season week 1
@@ -2201,6 +2256,9 @@ export async function simulateWeekBackgroundGames(req: Request, res: Response) {
   }
 
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const { excludeGameId } = req.body;
   const weekNumber = parseInt(week, 10);
 
@@ -2215,11 +2273,11 @@ export async function simulateWeekBackgroundGames(req: Request, res: Response) {
   // Get current season
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
-  if (currentSeason.length === 0) {
+  const currentSeasonRow = currentSeason[0];
+  if (!currentSeasonRow) {
     throw NotFoundError('No season found');
   }
-
-  const seasonId = currentSeason[0].id;
+  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week
   const weekGamesQuery = db
@@ -2317,20 +2375,21 @@ export async function getWeekGamesLiveStatus(req: Request, res: Response) {
   }
 
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
     throw BadRequestError('Invalid week number');
   }
 
-  // Get current season
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  if (currentSeason.length === 0) {
+  const currentSeasonRow = currentSeason[0];
+  if (!currentSeasonRow) {
     throw NotFoundError('No season found');
   }
-
-  const seasonId = currentSeason[0].id;
+  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week with team info
   const weekGames = await db
@@ -2366,6 +2425,9 @@ export async function startBackgroundSimulation(req: Request, res: Response) {
   }
 
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const { excludeGameId, simulationSpeed = 'normal' } = req.body;
   const weekNumber = parseInt(week, 10);
 
@@ -2373,14 +2435,12 @@ export async function startBackgroundSimulation(req: Request, res: Response) {
     throw BadRequestError('Invalid week number');
   }
 
-  // Get current season
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  if (currentSeason.length === 0) {
+  const currentSeasonRow = currentSeason[0];
+  if (!currentSeasonRow) {
     throw NotFoundError('No season found');
   }
-
-  const seasonId = currentSeason[0].id;
+  const seasonId = currentSeasonRow.id;
 
   // Start background simulation
   await backgroundGameSimulation.startWeekSimulation(
@@ -2407,6 +2467,9 @@ export async function startBackgroundSimulation(req: Request, res: Response) {
  */
 export async function stopBackgroundSimulation(req: Request, res: Response) {
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
@@ -2430,6 +2493,9 @@ export async function stopBackgroundSimulation(req: Request, res: Response) {
  */
 export async function accelerateBackgroundSimulation(req: Request, res: Response) {
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
@@ -2456,6 +2522,9 @@ export async function accelerateBackgroundSimulation(req: Request, res: Response
  */
 export async function pauseBackgroundSimulation(req: Request, res: Response) {
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
@@ -2479,6 +2548,9 @@ export async function pauseBackgroundSimulation(req: Request, res: Response) {
  */
 export async function resumeBackgroundSimulation(req: Request, res: Response) {
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
@@ -2511,23 +2583,23 @@ export async function getWeekGamesLiveStatusEnhanced(req: Request, res: Response
   }
 
   const { week } = req.params;
+  if (week === undefined) {
+    throw BadRequestError('Week is required');
+  }
   const weekNumber = parseInt(week, 10);
 
   if (isNaN(weekNumber)) {
     throw BadRequestError('Invalid week number');
   }
 
-  // Get simulation status from background service
   const simulationStatus = await backgroundGameSimulation.getSimulationStatus(weekNumber);
 
-  // Get current season
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  if (currentSeason.length === 0) {
+  const currentSeasonRow = currentSeason[0];
+  if (!currentSeasonRow) {
     throw NotFoundError('No season found');
   }
-
-  const seasonId = currentSeason[0].id;
+  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week from database
   const weekGames = await db
@@ -2584,8 +2656,10 @@ export async function resetGame(req: Request, res: Response) {
   }
 
   const { gameId } = req.params;
+  if (!gameId) {
+    throw BadRequestError('Game ID is required');
+  }
 
-  // Reset game to scheduled state
   await db
     .update(games)
     .set({
@@ -2594,7 +2668,7 @@ export async function resetGame(req: Request, res: Response) {
       awayScore: 0,
       quarter: 0,
       timeRemaining: '15:00',
-      possession: undefined,
+      possession: null,
       updatedAt: new Date().toISOString(),
     })
     .where(eq(games.id, gameId));

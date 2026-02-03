@@ -28,7 +28,9 @@ function GamePage() {
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [homeTeam, setHomeTeam] = React.useState<TeamInfo | null>(null);
   const [awayTeam, setAwayTeam] = React.useState<TeamInfo | null>(null);
-  const [stadium, setStadium] = React.useState<{ id: string; name: string; city: string } | null>(null);
+  const [stadium, setStadium] = React.useState<{ id: string; name: string; city: string } | null>(
+    null
+  );
   const [userTeamId, setUserTeamId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -102,7 +104,9 @@ function GamePage() {
                   logoUrl: homeData.data.logoUrl,
                 };
 
-                const homeRecordRes = await fetch(`${apiUrl}/standings/team/${homeData.data.id}/record`);
+                const homeRecordRes = await fetch(
+                  `${apiUrl}/standings/team/${homeData.data.id}/record`
+                );
                 if (homeRecordRes.ok) {
                   const homeRecordData = await homeRecordRes.json();
                   if (homeRecordData.success && homeRecordData.data.record) {
@@ -132,7 +136,9 @@ function GamePage() {
                   logoUrl: awayData.data.logoUrl,
                 };
 
-                const awayRecordRes = await fetch(`${apiUrl}/standings/team/${awayData.data.id}/record`);
+                const awayRecordRes = await fetch(
+                  `${apiUrl}/standings/team/${awayData.data.id}/record`
+                );
                 if (awayRecordRes.ok) {
                   const awayRecordData = await awayRecordRes.json();
                   if (awayRecordData.success && awayRecordData.data.record) {
@@ -162,7 +168,7 @@ function GamePage() {
       }
     };
 
-    fetchGameData();
+    fetchGameData().catch((err) => console.error('Error fetching game:', err));
   }, [gameId]);
 
   // Loading state

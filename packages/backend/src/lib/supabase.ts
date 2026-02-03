@@ -66,7 +66,11 @@ function getSupabaseConfig(): SupabaseConfig {
     );
   }
 
-  return { url, anonKey, serviceRoleKey };
+  return {
+    url,
+    anonKey,
+    ...(serviceRoleKey !== undefined && serviceRoleKey !== '' ? { serviceRoleKey } : {}),
+  };
 }
 
 /**

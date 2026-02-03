@@ -175,6 +175,10 @@ endzone-simulator/
 └── tests/                 # E2E tests (Playwright)
 ```
 
+## Git Commits (AI / Agent)
+
+- **Never use `git commit --no-verify` or `-n`.** Always let the pre-commit hook run (`npm run typecheck`, `npm run lint`, related tests). If checks fail, fix the issues; do not bypass with `--no-verify`. The user may manually use `--no-verify` when they choose.
+
 ## Success Criteria
 
 - All imports use path aliases (`@/` or `@endzone/shared`)

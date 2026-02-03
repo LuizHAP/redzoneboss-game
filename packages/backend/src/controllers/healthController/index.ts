@@ -5,7 +5,7 @@ import { Request, Response } from 'express';
  * Get basic health status
  * @route GET /api/health
  */
-export function getHealth(_req: Request, res: Response): void {
+export async function getHealth(_req: Request, res: Response): Promise<void> {
   res.json({
     success: true,
     data: {
@@ -22,7 +22,7 @@ export function getHealth(_req: Request, res: Response): void {
  * Check if the service is ready to accept traffic
  * @route GET /api/health/ready
  */
-export function getReadiness(_req: Request, res: Response): void {
+export async function getReadiness(_req: Request, res: Response): Promise<void> {
   // Add readiness checks here (database connection, etc.)
   const checks = {
     server: 'ok',
@@ -46,7 +46,7 @@ export function getReadiness(_req: Request, res: Response): void {
  * Check if the service is alive (liveness probe)
  * @route GET /api/health/live
  */
-export function getLiveness(_req: Request, res: Response): void {
+export async function getLiveness(_req: Request, res: Response): Promise<void> {
   res.json({
     success: true,
     data: {

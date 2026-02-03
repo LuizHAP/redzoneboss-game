@@ -1,13 +1,18 @@
 import type { Player } from '@endzone/shared/types/player';
 import { eq, sql } from 'drizzle-orm';
 
-import type { DevelopmentResult, SeasonDevelopmentSummary, DevelopmentPrediction, PotentialAnalysis, DevelopmentPlayer, SeasonPerformance } from './types';
+import type {
+  DevelopmentResult,
+  SeasonDevelopmentSummary,
+  DevelopmentPrediction,
+  PotentialAnalysis,
+  DevelopmentPlayer,
+  SeasonPerformance,
+} from './types';
 
 import { getDatabase } from '@/db/connection';
 import { players } from '@/db/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
-
-
 
 /**
  * Player Development Service
@@ -16,8 +21,8 @@ import { playerStatsTrackerService } from '@/services/playerStatsTracker';
  */
 export class PlayerDevelopmentService {
   /**
-    * Process end-of-season development for all players
-    */
+   * Process end-of-season development for all players
+   */
   async processAllPlayersSeasonDevelopment(seasonId: string): Promise<SeasonDevelopmentSummary> {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
@@ -43,10 +48,7 @@ export class PlayerDevelopmentService {
     let playersStagnant = 0;
 
     for (const player of playersWithStats) {
-      const stats = await playerStatsTrackerService.getPlayerSeasonStats(
-        player.playerId,
-        seasonId
-      );
+      const stats = await playerStatsTrackerService.getPlayerSeasonStats(player.playerId, seasonId);
 
       if (!stats || stats.gamesPlayed === 0) {
         // Player had no meaningful participation
@@ -197,7 +199,10 @@ export class PlayerDevelopmentService {
   /**
    * Get development summary for a specific player
    */
-  async getPlayerDevelopmentHistory(playerId: string, seasons: string[]): Promise<DevelopmentResult[]> {
+  async getPlayerDevelopmentHistory(
+    playerId: string,
+    seasons: string[]
+  ): Promise<DevelopmentResult[]> {
     const results: DevelopmentResult[] = [];
 
     for (const seasonId of seasons) {
@@ -223,36 +228,40 @@ export class PlayerDevelopmentService {
     return results;
   }
 
-
-
   /**
    * Process season development for a single player
    */
-  processSeasonDevelopment(
-    player: DevelopmentPlayer,
-    performance?: SeasonPerformance
-  ) {
+  processSeasonDevelopment(player: DevelopmentPlayer, performance?: SeasonPerformance) {
     // Calculate performance impact
-    const performanceRating = performance
-      ? this.calculatePerformanceRating(performance)
-      : 0.5;
+    const performanceRating = performance ? this.calculatePerformanceRating(performance) : 0.5;
 
     // Determine development stage
     const developmentStage = this.getDevelopmentStage(player.age, player.experience);
 
     // Calculate OVR change
-    const ovrChange = this.estimateOVRChange(player.overallRating, developmentStage, performanceRating);
+    const ovrChange = this.estimateOVRChange(
+      player.overallRating,
+      developmentStage,
+      performanceRating
+    );
 
     const newOVR = Math.min(99, Math.max(40, player.overallRating + ovrChange));
     const oldOVR = player.overallRating;
 
-    // Simulate attribute changes
-    const attributeChanges = player.attributes ? Object.keys(player.attributes).map(attr => ({
-      attribute: attr,
-      oldValue: player.attributes![attr],
-      newValue: Math.min(99, Math.max(1, player.attributes![attr] + Math.floor(ovrChange / 2))),
-      change: Math.floor(ovrChange / 2)
-    })) : [];
+    const attrs = player.attributes;
+    const attributeChanges = attrs
+      ? Object.keys(attrs).map((attr) => {
+          const oldVal = attrs[attr];
+          const newVal =
+            oldVal != null ? Math.min(99, Math.max(1, oldVal + Math.floor(ovrChange / 2))) : 1;
+          return {
+            attribute: attr,
+            oldValue: oldVal ?? 0,
+            newValue: newVal,
+            change: Math.floor(ovrChange / 2),
+          };
+        })
+      : [];
 
     return {
       developmentStage,
@@ -300,7 +309,11 @@ export class PlayerDevelopmentService {
    * Calculate player potential (ceiling)
    */
   calculatePotential(player: Player): PotentialAnalysis {
-    const basePotential = this.calculateBasePotential(player.position, player.overallRating, player.age);
+    const basePotential = this.calculateBasePotential(
+      player.position,
+      player.overallRating,
+      player.age
+    );
 
     // Young players have higher potential, older players have lower
     // Age penalty increases significantly for players over 28
@@ -324,10 +337,14 @@ export class PlayerDevelopmentService {
     };
   }
 
-  private calculatePerformanceRating(performance: { gamesPlayed: number; statPerformance: number; teamSuccess: number }): number {
+  private calculatePerformanceRating(performance: {
+    gamesPlayed: number;
+    statPerformance: number;
+    teamSuccess: number;
+  }): number {
     const { gamesPlayed, statPerformance, teamSuccess } = performance;
     const gamesFactor = Math.min(1, gamesPlayed / 17);
-    return (statPerformance * 0.5 + teamSuccess * 0.3 + gamesFactor * 0.2);
+    return statPerformance * 0.5 + teamSuccess * 0.3 + gamesFactor * 0.2;
   }
 
   getDevelopmentStage(age: number, experience: number): string {
@@ -352,17 +369,92 @@ export class PlayerDevelopmentService {
 
   getAttributeImportance(position: string) {
     const attributeWeights: Record<string, Record<string, number>> = {
-      QB: { armStrength: 25, accuracy: 20, vision: 15, composure: 10, scrambling: 10, decisionMaking: 10, speed: 5, awareness: 5 },
-      RB: { speed: 25, power: 20, elusiveness: 15, vision: 10, strength: 10, agility: 10, catching: 5, blocking: 5 },
-      WR: { speed: 25, catching: 20, agility: 15, routeRunning: 10, strength: 10, jumping: 10, awareness: 5, blocking: 5 },
-      TE: { catching: 20, blocking: 20, strength: 15, speed: 10, agility: 10, awareness: 10, routeRunning: 10, toughness: 5 },
-      OL: { strength: 25, blocking: 20, awareness: 15, agility: 10, speed: 10, toughness: 10, technique: 5, endurance: 5 },
-      DL: { strength: 25, power: 20, speed: 15, agility: 10, awareness: 10, tackling: 10, endurance: 5, technique: 5 },
-      LB: { speed: 20, agility: 15, awareness: 15, tackling: 15, strength: 10, vision: 10, coverage: 10, endurance: 5 },
-      DB: { speed: 25, agility: 20, awareness: 15, coverage: 15, tackling: 10, strength: 5, jumping: 5, endurance: 5 },
+      QB: {
+        armStrength: 25,
+        accuracy: 20,
+        vision: 15,
+        composure: 10,
+        scrambling: 10,
+        decisionMaking: 10,
+        speed: 5,
+        awareness: 5,
+      },
+      RB: {
+        speed: 25,
+        power: 20,
+        elusiveness: 15,
+        vision: 10,
+        strength: 10,
+        agility: 10,
+        catching: 5,
+        blocking: 5,
+      },
+      WR: {
+        speed: 25,
+        catching: 20,
+        agility: 15,
+        routeRunning: 10,
+        strength: 10,
+        jumping: 10,
+        awareness: 5,
+        blocking: 5,
+      },
+      TE: {
+        catching: 20,
+        blocking: 20,
+        strength: 15,
+        speed: 10,
+        agility: 10,
+        awareness: 10,
+        routeRunning: 10,
+        toughness: 5,
+      },
+      OL: {
+        strength: 25,
+        blocking: 20,
+        awareness: 15,
+        agility: 10,
+        speed: 10,
+        toughness: 10,
+        technique: 5,
+        endurance: 5,
+      },
+      DL: {
+        strength: 25,
+        power: 20,
+        speed: 15,
+        agility: 10,
+        awareness: 10,
+        tackling: 10,
+        endurance: 5,
+        technique: 5,
+      },
+      LB: {
+        speed: 20,
+        agility: 15,
+        awareness: 15,
+        tackling: 15,
+        strength: 10,
+        vision: 10,
+        coverage: 10,
+        endurance: 5,
+      },
+      DB: {
+        speed: 25,
+        agility: 20,
+        awareness: 15,
+        coverage: 15,
+        tackling: 10,
+        strength: 5,
+        jumping: 5,
+        endurance: 5,
+      },
     };
     const weights = attributeWeights[position] || {};
-    return Object.entries(weights).map(([attribute, weight]) => ({ attribute, weight })).sort((a, b) => b.weight - a.weight).slice(0, 6);
+    return Object.entries(weights)
+      .map(([attribute, weight]) => ({ attribute, weight }))
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 6);
   }
 
   private estimateOVRChange(_currentOVR: number, stage: string, performanceRating: number): number {
@@ -385,7 +477,16 @@ export class PlayerDevelopmentService {
 
   private calculateBasePotential(position: string, currentOVR: number, age: number): number {
     const positionCeilings: Record<string, number> = {
-      QB: 95, RB: 88, WR: 92, TE: 85, OL: 80, DL: 88, LB: 85, DB: 90, K: 75, P: 75,
+      QB: 95,
+      RB: 88,
+      WR: 92,
+      TE: 85,
+      OL: 80,
+      DL: 88,
+      LB: 85,
+      DB: 90,
+      K: 75,
+      P: 75,
     };
     const baseCeiling = positionCeilings[position] || 85;
     const ageDecline = Math.max(0, (age - 22) * 0.5);

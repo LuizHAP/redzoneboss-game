@@ -257,15 +257,15 @@ class BackgroundGameSimulationService {
         isCompleted: false,
         playCount: 0,
         lastUpdate: new Date(),
-        homeQB: homePlayers.qb,
-        awayQB: awayPlayers.qb,
+        ...(homePlayers.qb !== undefined ? { homeQB: homePlayers.qb } : {}),
+        ...(awayPlayers.qb !== undefined ? { awayQB: awayPlayers.qb } : {}),
         homeRBs: homePlayers.rbs,
         awayRBs: awayPlayers.rbs,
         homeWRs: homePlayers.wrs,
         awayWRs: awayPlayers.wrs,
         playersWithStats: new Set<string>(),
-        homeTeamAbbreviation: homeAbbr,
-        awayTeamAbbreviation: awayAbbr,
+        ...(homeAbbr !== undefined ? { homeTeamAbbreviation: homeAbbr } : {}),
+        ...(awayAbbr !== undefined ? { awayTeamAbbreviation: awayAbbr } : {}),
         playerNames,
         homeStats: {
           totalYards: 0,
@@ -303,8 +303,8 @@ class BackgroundGameSimulationService {
       }
 
       // Start interval for play execution
-      const intervalId = setInterval(async () => {
-        await this.executeBackgroundPlay(gameId);
+      const intervalId = setInterval(() => {
+        void this.executeBackgroundPlay(gameId);
       }, playInterval);
 
       worker.intervalId = intervalId;
@@ -380,7 +380,7 @@ class BackgroundGameSimulationService {
         .sort((a, b) => b.ovr - a.ovr)
         .slice(0, 5);
 
-      return { qb, rbs, wrs, playerNames };
+      return { ...(qb !== undefined ? { qb } : {}), rbs, wrs, playerNames };
     } catch (error) {
       console.error(`[BackgroundSim] Error loading players for team ${teamId}:`, error);
       return { rbs: [], wrs: [], playerNames: new Map() };
@@ -396,11 +396,8 @@ class BackgroundGameSimulationService {
       if (!db) return undefined;
 
       const teamData = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
-
-      if (teamData.length > 0) {
-        return teamData[0].abbreviation;
-      }
-      return undefined;
+      const row = teamData[0];
+      return row?.abbreviation;
     } catch (error) {
       console.error(`[BackgroundSim] Error loading team abbreviation for ${teamId}:`, error);
       return undefined;
@@ -413,7 +410,8 @@ class BackgroundGameSimulationService {
    */
   private weightedPickByOVR(players: PlayerWithOVR[]): string | undefined {
     if (players.length === 0) return undefined;
-    if (players.length === 1) return players[0].id;
+    const first = players[0];
+    if (players.length === 1) return first?.id;
 
     const totalOVR = players.reduce((sum, p) => sum + p.ovr, 0);
     let random = Math.random() * totalOVR;
@@ -425,7 +423,7 @@ class BackgroundGameSimulationService {
       }
     }
 
-    return players[0].id;
+    return first?.id;
   }
 
   /**
@@ -1365,7 +1363,15 @@ class BackgroundGameSimulationService {
     // Note: yardLine is advanced by the caller (executeBackgroundPlay)
     // to ensure it's only updated once per play
 
-    return { yards, result, points, playerId, receiverId, description, timeElapsed: timeToAdvance };
+    return {
+      yards,
+      result,
+      points,
+      ...(playerId !== undefined ? { playerId } : {}),
+      ...(receiverId !== undefined ? { receiverId } : {}),
+      description,
+      timeElapsed: timeToAdvance,
+    };
   }
 
   /**
@@ -1508,19 +1514,19 @@ class BackgroundGameSimulationService {
         .where(and(eq(teamStats.teamId, homeTeamId), eq(teamStats.seasonId, seasonId)))
         .limit(1);
 
-      if (homeStatsResult.length > 0) {
-        const stats = homeStatsResult[0];
+      const homeStats = homeStatsResult[0];
+      if (homeStats) {
         console.log(
-          `[BackgroundSim] Updating stats for ${homeTeamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (homeWon ? 1 : 0)}-${stats.losses + (awayWon ? 1 : 0)}`
+          `[BackgroundSim] Updating stats for ${homeTeamId}: ${homeStats.wins}-${homeStats.losses} → ${homeStats.wins + (homeWon ? 1 : 0)}-${homeStats.losses + (awayWon ? 1 : 0)}`
         );
         await db
           .update(teamStats)
           .set({
-            wins: stats.wins + (homeWon ? 1 : 0),
-            losses: stats.losses + (awayWon ? 1 : 0),
-            ties: stats.ties + (tie ? 1 : 0),
-            pointsFor: stats.pointsFor + homeScore,
-            pointsAgainst: stats.pointsAgainst + awayScore,
+            wins: homeStats.wins + (homeWon ? 1 : 0),
+            losses: homeStats.losses + (awayWon ? 1 : 0),
+            ties: homeStats.ties + (tie ? 1 : 0),
+            pointsFor: homeStats.pointsFor + homeScore,
+            pointsAgainst: homeStats.pointsAgainst + awayScore,
             updatedAt: new Date().toISOString(),
           })
           .where(and(eq(teamStats.teamId, homeTeamId), eq(teamStats.seasonId, seasonId)));
@@ -1537,19 +1543,19 @@ class BackgroundGameSimulationService {
         .where(and(eq(teamStats.teamId, awayTeamId), eq(teamStats.seasonId, seasonId)))
         .limit(1);
 
-      if (awayStatsResult.length > 0) {
-        const stats = awayStatsResult[0];
+      const awayStats = awayStatsResult[0];
+      if (awayStats) {
         console.log(
-          `[BackgroundSim] Updating stats for ${awayTeamId}: ${stats.wins}-${stats.losses} → ${stats.wins + (awayWon ? 1 : 0)}-${stats.losses + (homeWon ? 1 : 0)}`
+          `[BackgroundSim] Updating stats for ${awayTeamId}: ${awayStats.wins}-${awayStats.losses} → ${awayStats.wins + (awayWon ? 1 : 0)}-${awayStats.losses + (homeWon ? 1 : 0)}`
         );
         await db
           .update(teamStats)
           .set({
-            wins: stats.wins + (awayWon ? 1 : 0),
-            losses: stats.losses + (homeWon ? 1 : 0),
-            ties: stats.ties + (tie ? 1 : 0),
-            pointsFor: stats.pointsFor + awayScore,
-            pointsAgainst: stats.pointsAgainst + homeScore,
+            wins: awayStats.wins + (awayWon ? 1 : 0),
+            losses: awayStats.losses + (homeWon ? 1 : 0),
+            ties: awayStats.ties + (tie ? 1 : 0),
+            pointsFor: awayStats.pointsFor + awayScore,
+            pointsAgainst: awayStats.pointsAgainst + homeScore,
             updatedAt: new Date().toISOString(),
           })
           .where(and(eq(teamStats.teamId, awayTeamId), eq(teamStats.seasonId, seasonId)));
@@ -1690,22 +1696,27 @@ class BackgroundGameSimulationService {
           .limit(1),
       ]);
 
+      const homeRow = homeStats[0];
+      const awayRow = awayStats[0];
       const homeRecord =
-        homeStats.length > 0
-          ? `${homeStats[0].wins}-${homeStats[0].losses}${homeStats[0].ties > 0 ? `-${homeStats[0].ties}` : ''}`
+        homeRow != null
+          ? `${homeRow.wins}-${homeRow.losses}${(homeRow.ties ?? 0) > 0 ? `-${homeRow.ties}` : ''}`
           : '0-0';
-
       const awayRecord =
-        awayStats.length > 0
-          ? `${awayStats[0].wins}-${awayStats[0].losses}${awayStats[0].ties > 0 ? `-${awayStats[0].ties}` : ''}`
+        awayRow != null
+          ? `${awayRow.wins}-${awayRow.losses}${(awayRow.ties ?? 0) > 0 ? `-${awayRow.ties}` : ''}`
           : '0-0';
 
       statuses.push({
         gameId,
         homeTeamId: worker.homeTeamId,
         awayTeamId: worker.awayTeamId,
-        homeTeamAbbreviation: worker.homeTeamAbbreviation,
-        awayTeamAbbreviation: worker.awayTeamAbbreviation,
+        ...(worker.homeTeamAbbreviation !== undefined
+          ? { homeTeamAbbreviation: worker.homeTeamAbbreviation }
+          : {}),
+        ...(worker.awayTeamAbbreviation !== undefined
+          ? { awayTeamAbbreviation: worker.awayTeamAbbreviation }
+          : {}),
         homeTeamRecord: homeRecord,
         awayTeamRecord: awayRecord,
         homeScore: worker.homeScore,
@@ -1713,8 +1724,12 @@ class BackgroundGameSimulationService {
         quarter: worker.quarter,
         timeRemaining,
         status: worker.isCompleted ? 'completed' : 'in_progress',
-        lastPlayDescription: worker.lastPlayDescription,
-        lastScoringTeam: worker.lastScoringTeam,
+        ...(worker.lastPlayDescription !== undefined
+          ? { lastPlayDescription: worker.lastPlayDescription }
+          : {}),
+        ...(worker.lastScoringTeam !== undefined
+          ? { lastScoringTeam: worker.lastScoringTeam }
+          : {}),
       });
     }
 
@@ -1776,8 +1791,8 @@ class BackgroundGameSimulationService {
     for (const gameId of gameIds) {
       const worker = this.workers.get(gameId);
       if (worker && !worker.intervalId && !worker.isCompleted) {
-        const intervalId = setInterval(async () => {
-          await this.executeBackgroundPlay(gameId);
+        const intervalId = setInterval(() => {
+          void this.executeBackgroundPlay(gameId);
         }, playInterval);
         worker.intervalId = intervalId;
       }
@@ -1811,8 +1826,8 @@ class BackgroundGameSimulationService {
         }
 
         // Start new interval with faster speed
-        const intervalId = setInterval(async () => {
-          await this.executeBackgroundPlay(gameId);
+        const intervalId = setInterval(() => {
+          void this.executeBackgroundPlay(gameId);
         }, playInterval);
         worker.intervalId = intervalId;
         acceleratedCount++;
@@ -1867,11 +1882,10 @@ class BackgroundGameSimulationService {
     // Get the game
     const game = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-    if (game.length === 0) {
+    const gameData = game[0];
+    if (!gameData) {
       throw new Error(`Game ${gameId} not found`);
     }
-
-    const gameData = game[0];
 
     // Update game status to in_progress
     await db
@@ -1920,15 +1934,15 @@ class BackgroundGameSimulationService {
       isCompleted: false,
       playCount: 0,
       lastUpdate: new Date(),
-      homeQB: homePlayers.qb,
-      awayQB: awayPlayers.qb,
+      ...(homePlayers.qb !== undefined ? { homeQB: homePlayers.qb } : {}),
+      ...(awayPlayers.qb !== undefined ? { awayQB: awayPlayers.qb } : {}),
       homeRBs: homePlayers.rbs,
       awayRBs: awayPlayers.rbs,
       homeWRs: homePlayers.wrs,
       awayWRs: awayPlayers.wrs,
       playersWithStats: new Set<string>(),
-      homeTeamAbbreviation: homeAbbr,
-      awayTeamAbbreviation: awayAbbr,
+      ...(homeAbbr !== undefined ? { homeTeamAbbreviation: homeAbbr } : {}),
+      ...(awayAbbr !== undefined ? { awayTeamAbbreviation: awayAbbr } : {}),
       playerNames,
       homeStats: {
         totalYards: 0,
@@ -2079,11 +2093,10 @@ class BackgroundGameSimulationService {
       // Load game from database to initialize worker
       const gameData = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
 
-      if (gameData.length === 0) {
+      const game = gameData[0];
+      if (!game) {
         throw new Error(`Game ${gameId} not found`);
       }
-
-      const game = gameData[0];
 
       // Load players for both teams
       const [homePlayers, awayPlayers] = await Promise.all([
@@ -2104,7 +2117,8 @@ class BackgroundGameSimulationService {
 
       // Parse time remaining (format: "MM:SS")
       const timeParts = (game.timeRemaining || '15:00').split(':');
-      const timeRemaining = parseInt(timeParts[0]) * 60 + parseInt(timeParts[1]);
+      const timeRemaining =
+        parseInt(timeParts[0] ?? '15', 10) * 60 + parseInt(timeParts[1] ?? '0', 10);
 
       // Create worker
       worker = {
@@ -2125,15 +2139,15 @@ class BackgroundGameSimulationService {
         isCompleted: false,
         playCount: 0,
         lastUpdate: new Date(),
-        homeQB: homePlayers.qb,
-        awayQB: awayPlayers.qb,
+        ...(homePlayers.qb !== undefined ? { homeQB: homePlayers.qb } : {}),
+        ...(awayPlayers.qb !== undefined ? { awayQB: awayPlayers.qb } : {}),
         homeRBs: homePlayers.rbs,
         awayRBs: awayPlayers.rbs,
         homeWRs: homePlayers.wrs,
         awayWRs: awayPlayers.wrs,
         playersWithStats: new Set<string>(),
-        homeTeamAbbreviation: homeAbbr,
-        awayTeamAbbreviation: awayAbbr,
+        ...(homeAbbr !== undefined ? { homeTeamAbbreviation: homeAbbr } : {}),
+        ...(awayAbbr !== undefined ? { awayTeamAbbreviation: awayAbbr } : {}),
         playerNames,
         homeStats: {
           totalYards: 0,

@@ -55,8 +55,12 @@ async function getEnvConfig(): Promise<EnvConfig> {
     isDev: import.meta.env.DEV,
     isProd: import.meta.env.PROD,
     baseUrl: import.meta.env.BASE_URL || '/',
-    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
-    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    ...(import.meta.env.VITE_SUPABASE_URL
+      ? { supabaseUrl: import.meta.env.VITE_SUPABASE_URL }
+      : {}),
+    ...(import.meta.env.VITE_SUPABASE_ANON_KEY
+      ? { supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY }
+      : {}),
   };
 }
 
@@ -75,8 +79,10 @@ export const env: EnvConfig = {
   isDev: import.meta.env.DEV,
   isProd: import.meta.env.PROD,
   baseUrl: import.meta.env.BASE_URL || '/',
-  supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
-  supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+  ...(import.meta.env.VITE_SUPABASE_URL ? { supabaseUrl: import.meta.env.VITE_SUPABASE_URL } : {}),
+  ...(import.meta.env.VITE_SUPABASE_ANON_KEY
+    ? { supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY }
+    : {}),
 };
 
 /**

@@ -75,9 +75,7 @@ function applyMigration(migrationFile: string): void {
   // Run the migration in a transaction
   sqlite.transaction(() => {
     executeRaw(migrationSql);
-    sqlite
-      .prepare('INSERT INTO _migrations (name) VALUES (?)')
-      .run(migrationFile);
+    sqlite.prepare('INSERT INTO _migrations (name) VALUES (?)').run(migrationFile);
   })();
 
   console.log(`[Migration] Applied: ${migrationFile}`);
@@ -90,7 +88,7 @@ export async function runMigrations(dbPath?: string): Promise<void> {
   console.log('[Migration] Starting migrations...');
 
   // Initialize database
-  initDatabase({ dbPath });
+  initDatabase(dbPath !== undefined ? { dbPath } : {});
 
   // Create migrations table
   createMigrationsTable();
@@ -120,7 +118,7 @@ export function getMigrationStatus(dbPath?: string): {
   applied: string[];
   pending: string[];
 } {
-  initDatabase({ dbPath });
+  initDatabase(dbPath !== undefined ? { dbPath } : {});
   createMigrationsTable();
 
   return {
@@ -150,7 +148,9 @@ export function rollbackLastMigration(): void {
   }
 
   console.log(`[Migration] Rolling back: ${lastMigration.name}`);
-  console.log('[Migration] Warning: This only removes the migration record. Manual cleanup may be required.');
+  console.log(
+    '[Migration] Warning: This only removes the migration record. Manual cleanup may be required.'
+  );
 
   sqlite.prepare('DELETE FROM _migrations WHERE name = ?').run(lastMigration.name);
 
@@ -188,7 +188,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
 
     case 'rollback':
-      initDatabase({ dbPath });
+      initDatabase(dbPath !== undefined ? { dbPath } : {});
       rollbackLastMigration();
       closeDatabase();
       break;

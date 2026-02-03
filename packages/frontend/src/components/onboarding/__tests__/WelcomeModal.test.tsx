@@ -150,7 +150,8 @@ describe('WelcomeModal Component', () => {
     });
 
     it('should work when onDontShowAgain callback is not provided', () => {
-      render(<WelcomeModal {...defaultProps} onDontShowAgain={undefined} />);
+      const { onDontShowAgain: _omit, ...rest } = defaultProps;
+      render(<WelcomeModal {...rest} />);
 
       const checkbox = screen.getByRole('checkbox', { name: /don't show this again/i });
 
@@ -313,13 +314,7 @@ describe('WelcomeModal Component', () => {
       const onSkip = vi.fn();
       const onDontShowAgain = vi.fn();
 
-      render(
-        <WelcomeModal
-          {...defaultProps}
-          onSkip={onSkip}
-          onDontShowAgain={onDontShowAgain}
-        />
-      );
+      render(<WelcomeModal {...defaultProps} onSkip={onSkip} onDontShowAgain={onDontShowAgain} />);
 
       // User checks "don't show again"
       const checkbox = screen.getByRole('checkbox', { name: /don't show this again/i });

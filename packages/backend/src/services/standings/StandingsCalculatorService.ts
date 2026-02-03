@@ -1,9 +1,10 @@
-import type { ITeamRepository, Conference, Division } from '@/repositories/team/ITeamRepository';
-import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
-import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { DivisionStanding, ConferenceStanding, PlayoffSeed, TiebreakerResult } from './types';
-import type { Team } from '@/db/schema/teams';
+
 import type { TeamStats } from '@/db/schema/seasons';
+import type { Team } from '@/db/schema/teams';
+import type { IGameRepository } from '@/repositories/game/IGameRepository';
+import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
+import type { ITeamRepository, Conference, Division } from '@/repositories/team/ITeamRepository';
 
 export class StandingsCalculatorService {
   constructor(
@@ -27,7 +28,10 @@ export class StandingsCalculatorService {
     return sortedStandings.map((s, i) => ({ ...s, divisionRank: i + 1 }));
   }
 
-  async calculateConferenceStandings(seasonId: string, conference: Conference): Promise<ConferenceStanding[]> {
+  async calculateConferenceStandings(
+    seasonId: string,
+    conference: Conference
+  ): Promise<ConferenceStanding[]> {
     const teams = await this.teamRepo.findByConference(conference);
     const teamStatsList = await this.seasonRepo.findTeamStatsBySeason(seasonId);
     const statsMap = new Map(teamStatsList.map((s) => [s.teamId, s]));
@@ -53,8 +57,18 @@ export class StandingsCalculatorService {
     const sortedWildCards = this.sortByWinPercentage(wildCards).slice(0, 3);
 
     const seeds: PlayoffSeed[] = [
-      ...sortedWinners.map((w, i) => ({ ...w, seed: i + 1, isDivisionWinner: true })),
-      ...sortedWildCards.map((w, i) => ({ ...w, seed: i + 5, isDivisionWinner: false })),
+      ...sortedWinners.map((w, i) => ({
+        ...w,
+        seed: i + 1,
+        isDivisionWinner: true,
+        conferenceRank: i + 1,
+      })),
+      ...sortedWildCards.map((w, i) => ({
+        ...w,
+        seed: i + 5,
+        isDivisionWinner: false,
+        conferenceRank: i + 5,
+      })),
     ];
 
     return seeds.sort((a, b) => a.seed - b.seed);
@@ -85,7 +99,10 @@ export class StandingsCalculatorService {
     });
   }
 
-  private async applyDivisionTiebreakers(standings: DivisionStanding[], seasonId: string): Promise<DivisionStanding[]> {
+  private async applyDivisionTiebreakers(
+    standings: DivisionStanding[],
+    seasonId: string
+  ): Promise<DivisionStanding[]> {
     const grouped = this.groupByWinPercentage(standings);
     const result: DivisionStanding[] = [];
 
@@ -102,7 +119,7 @@ export class StandingsCalculatorService {
   }
 
   private applyConferenceTiebreakers(standings: ConferenceStanding[]): ConferenceStanding[] {
-    return this.sortByWinPercentage(standings);
+    return this.sortByWinPercentage(standings) as ConferenceStanding[];
   }
 
   private groupByWinPercentage(standings: DivisionStanding[]): Map<number, DivisionStanding[]> {
@@ -115,7 +132,10 @@ export class StandingsCalculatorService {
     return grouped;
   }
 
-  private async resolveTiebreaker(tied: DivisionStanding[], seasonId: string): Promise<DivisionStanding[]> {
+  private async resolveTiebreaker(
+    tied: DivisionStanding[],
+    seasonId: string
+  ): Promise<DivisionStanding[]> {
     if (tied.length === 2) {
       const result = await this.applyHeadToHead(tied[0]!, tied[1]!, seasonId);
       if (result.winner !== null) {
@@ -127,7 +147,11 @@ export class StandingsCalculatorService {
     return this.sortByWinPercentage(tied);
   }
 
-  private async applyHeadToHead(team1: DivisionStanding, team2: DivisionStanding, seasonId: string): Promise<TiebreakerResult> {
+  private async applyHeadToHead(
+    team1: DivisionStanding,
+    team2: DivisionStanding,
+    seasonId: string
+  ): Promise<TiebreakerResult> {
     const games = await this.gameRepo.findHeadToHeadGames(team1.team.id, team2.team.id, seasonId);
     if (games.length === 0) return { winner: null, reason: 'No head-to-head games' };
 
@@ -142,17 +166,26 @@ export class StandingsCalculatorService {
       }
     }
 
-    if (team1Wins > team2Wins) return { winner: team1.team, reason: `Head-to-head: ${team1Wins}-${team2Wins}` };
-    if (team2Wins > team1Wins) return { winner: team2.team, reason: `Head-to-head: ${team2Wins}-${team1Wins}` };
+    if (team1Wins > team2Wins)
+      return { winner: team1.team, reason: `Head-to-head: ${team1Wins}-${team2Wins}` };
+    if (team2Wins > team1Wins)
+      return { winner: team2.team, reason: `Head-to-head: ${team2Wins}-${team1Wins}` };
     return { winner: null, reason: 'Head-to-head tied' };
   }
 
-  private async getDivisionWinners(seasonId: string, conference: Conference): Promise<DivisionStanding[]> {
+  private async getDivisionWinners(
+    seasonId: string,
+    conference: Conference
+  ): Promise<DivisionStanding[]> {
     const divisions: Division[] = ['North', 'South', 'East', 'West'];
     const winners: DivisionStanding[] = [];
 
     for (const division of divisions) {
-      const divisionStandings = await this.calculateDivisionStandings(seasonId, conference, division);
+      const divisionStandings = await this.calculateDivisionStandings(
+        seasonId,
+        conference,
+        division
+      );
       if (divisionStandings.length > 0) winners.push(divisionStandings[0]!);
     }
 

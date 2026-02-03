@@ -281,13 +281,13 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
         // Trap focus within the tooltip
         if (e.shiftKey) {
           // Shift + Tab: moving backwards
-          if (document.activeElement === firstElement) {
+          if (firstElement && document.activeElement === firstElement && lastElement) {
             e.preventDefault();
             lastElement.focus();
           }
         } else {
           // Tab: moving forwards
-          if (document.activeElement === lastElement) {
+          if (lastElement && document.activeElement === lastElement && firstElement) {
             e.preventDefault();
             firstElement.focus();
           }

@@ -6,8 +6,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { createMockContext } from '@/tests/helpers';
-
 import {
   calculateOVR,
   getAttributeImportance,
@@ -19,7 +17,7 @@ import {
   calculatePotential,
 } from './index';
 
-// Mock the services
+// Mock the services (must be before importing the modules)
 vi.mock('@/services/playerOverallRating', () => ({
   playerOVRService: {
     calculateOVRWithBreakdown: vi.fn(),
@@ -52,6 +50,7 @@ import { depthChartService } from '@/services/depthChart';
 import { playerDevelopmentService } from '@/services/playerDevelopment';
 import { playerMatchupService } from '@/services/playerMatchup';
 import { playerOVRService } from '@/services/playerOverallRating';
+import { createMockContext } from '@/tests/helpers';
 
 describe('ovrController', () => {
   beforeEach(() => {

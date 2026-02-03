@@ -16,7 +16,7 @@ export async function getAllFranchises(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() ;
+    const db = getDatabase();
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -61,49 +61,53 @@ export async function getFranchiseById(
 ): Promise<void> {
   try {
     initDatabase();
-  const db = getDatabase();
+    const db = getDatabase();
 
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
+    if (!db) {
+      throw new Error('Database not initialized');
+    }
 
-  const { id } = req.params;
+    const { id } = req.params;
 
-  const result = await db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      city: teams.city,
-      abbreviation: teams.abbreviation,
-      conference: teams.conference,
-      division: teams.division,
-      logoUrl: teams.logoUrl,
-      primaryColor: teams.primaryColor,
-      secondaryColor: teams.secondaryColor,
-      stadiumId: teams.stadiumId,
-      stadium: {
-        id: stadiums.id,
-        name: stadiums.name,
-        city: stadiums.city,
-        state: stadiums.state,
-        capacity: stadiums.capacity,
-        surfaceType: stadiums.surfaceType,
-        roofType: stadiums.roofType,
-      },
-    })
-    .from(teams)
-    .leftJoin(stadiums, eq(teams.stadiumId, stadiums.id))
-    .where(eq(teams.id, id))
-    .limit(1);
+    if (!id) {
+      throw new Error('Franchise ID is required');
+    }
 
-  if (result.length === 0) {
-    throw NotFoundError(`Franchise with ID '${id}' not found`);
-  }
+    const result = await db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        city: teams.city,
+        abbreviation: teams.abbreviation,
+        conference: teams.conference,
+        division: teams.division,
+        logoUrl: teams.logoUrl,
+        primaryColor: teams.primaryColor,
+        secondaryColor: teams.secondaryColor,
+        stadiumId: teams.stadiumId,
+        stadium: {
+          id: stadiums.id,
+          name: stadiums.name,
+          city: stadiums.city,
+          state: stadiums.state,
+          capacity: stadiums.capacity,
+          surfaceType: stadiums.surfaceType,
+          roofType: stadiums.roofType,
+        },
+      })
+      .from(teams)
+      .leftJoin(stadiums, eq(teams.stadiumId, stadiums.id))
+      .where(eq(teams.id, id))
+      .limit(1);
 
-  res.json({
-    success: true,
-    data: result[0],
-  });
+    if (result.length === 0) {
+      throw NotFoundError(`Franchise with ID '${id}' not found`);
+    }
+
+    res.json({
+      success: true,
+      data: result[0],
+    });
   } catch (error) {
     next(error);
   }
@@ -120,13 +124,17 @@ export async function getFranchiseStadium(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() ;
+    const db = getDatabase();
 
     if (!db) {
       throw new Error('Database not initialized');
     }
 
     const { id } = req.params;
+
+    if (!id) {
+      throw new Error('Franchise ID is required');
+    }
 
     // First get the team to find stadium ID
     const team = await db
@@ -143,11 +151,16 @@ export async function getFranchiseStadium(
       throw NotFoundError(`Franchise with ID '${id}' not found`);
     }
 
+    const teamData = team[0];
+    if (!teamData?.stadiumId) {
+      throw NotFoundError(`Stadium ID not found for franchise '${id}'`);
+    }
+
     // Get stadium details
     const stadium = await db
       .select()
       .from(stadiums)
-      .where(eq(stadiums.id, team[0].stadiumId))
+      .where(eq(stadiums.id, teamData.stadiumId))
       .limit(1);
 
     if (stadium.length === 0) {
@@ -158,8 +171,8 @@ export async function getFranchiseStadium(
       success: true,
       data: {
         franchise: {
-          id: team[0].id,
-          name: team[0].name,
+          id: teamData.id,
+          name: teamData.name,
         },
         stadium: stadium[0],
       },
@@ -180,7 +193,7 @@ export async function getFranchiseRoster(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() ;
+    const db = getDatabase();
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -188,41 +201,45 @@ export async function getFranchiseRoster(
 
     const { id } = req.params;
 
-  // First verify the team exists
-  const team = await db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      city: teams.city,
-    })
-    .from(teams)
-    .where(eq(teams.id, id))
-    .limit(1);
+    if (!id) {
+      throw new Error('Franchise ID is required');
+    }
 
-  if (team.length === 0) {
-    throw NotFoundError(`Franchise with ID '${id}' not found`);
-  }
+    // First verify the team exists
+    const team = await db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        city: teams.city,
+      })
+      .from(teams)
+      .where(eq(teams.id, id))
+      .limit(1);
 
-  // Get players for this team
-  const roster = await db
-    .select({
-      id: players.id,
-      firstName: players.firstName,
-      lastName: players.lastName,
-      position: players.position,
-      number: players.number,
-      age: players.age,
-      height: players.height,
-      weight: players.weight,
-      college: players.college,
-      experience: players.experience,
-      overallRating: players.overallRating,
-      salary: players.salary,
-      contractYears: players.contractYears,
-    })
-    .from(players)
-    .where(eq(players.teamId, id))
-    .orderBy(players.position, players.lastName);
+    if (team.length === 0) {
+      throw NotFoundError(`Franchise with ID '${id}' not found`);
+    }
+
+    // Get players for this team
+    const roster = await db
+      .select({
+        id: players.id,
+        firstName: players.firstName,
+        lastName: players.lastName,
+        position: players.position,
+        number: players.number,
+        age: players.age,
+        height: players.height,
+        weight: players.weight,
+        college: players.college,
+        experience: players.experience,
+        overallRating: players.overallRating,
+        salary: players.salary,
+        contractYears: players.contractYears,
+      })
+      .from(players)
+      .where(eq(players.teamId, id))
+      .orderBy(players.position, players.lastName);
 
     res.json({
       success: true,
@@ -248,7 +265,7 @@ export async function getAllStadiums(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() ;
+    const db = getDatabase();
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -279,7 +296,7 @@ export async function getStadiumById(
 ): Promise<void> {
   try {
     initDatabase();
-    const db = getDatabase() ;
+    const db = getDatabase();
 
     if (!db) {
       throw new Error('Database not initialized');
@@ -287,11 +304,11 @@ export async function getStadiumById(
 
     const { id } = req.params;
 
-    const stadium = await db
-      .select()
-      .from(stadiums)
-      .where(eq(stadiums.id, id))
-      .limit(1);
+    if (!id) {
+      throw new Error('Stadium ID is required');
+    }
+
+    const stadium = await db.select().from(stadiums).where(eq(stadiums.id, id)).limit(1);
 
     if (stadium.length === 0) {
       throw NotFoundError(`Stadium with ID '${id}' not found`);

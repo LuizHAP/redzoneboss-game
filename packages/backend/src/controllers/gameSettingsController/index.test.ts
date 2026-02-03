@@ -6,6 +6,16 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
+import {
+  getSettings,
+  getFranchise,
+  setFranchise,
+  clearFranchise,
+  migrateFromLocalStorage,
+  getMigrationStatus,
+} from './index';
+
+import { getDatabase, initDatabase } from '@/db/connection';
 import { createMockContext } from '@/tests/helpers';
 
 // Mock the database connection
@@ -19,18 +29,6 @@ vi.mock('@/db/schema', () => ({
   gameSettings: { id: 'id', selectedFranchiseId: 'selected_franchise_id' },
   teams: { id: 'id', name: 'name', city: 'city' },
 }));
-
-// Import after mocking
-import { getDatabase, initDatabase } from '@/db/connection';
-
-import {
-  getSettings,
-  getFranchise,
-  setFranchise,
-  clearFranchise,
-  migrateFromLocalStorage,
-  getMigrationStatus,
-} from './';
 
 const mockTeam = {
   id: 'team-test-1',

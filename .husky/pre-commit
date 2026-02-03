@@ -13,7 +13,19 @@ TYPECHECK_EXIT=$?
 
 if [ $TYPECHECK_EXIT -ne 0 ]; then
   echo "❌ TypeScript check failed. Fix errors before committing."
-  echo "Use 'git commit --no-verify' to bypass."
+  echo "Use 'git commit --no-verify' to bypass (human use only)."
+  exit 1
+fi
+
+# Run full lint (all workspaces)
+echo ""
+echo "Running lint..."
+npm run lint
+LINT_EXIT=$?
+
+if [ $LINT_EXIT -ne 0 ]; then
+  echo "❌ Lint failed. Fix errors before committing."
+  echo "Use 'git commit --no-verify' to bypass (human use only)."
   exit 1
 fi
 
@@ -30,7 +42,7 @@ TESTS_EXIT=$?
 
 if [ $TESTS_EXIT -ne 0 ]; then
   echo "❌ Tests failed. Fix failing tests before committing."
-  echo "Use 'git commit --no-verify' to bypass."
+  echo "Use 'git commit --no-verify' to bypass (human use only)."
   exit 1
 fi
 
