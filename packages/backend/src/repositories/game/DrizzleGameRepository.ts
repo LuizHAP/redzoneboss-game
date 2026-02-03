@@ -70,6 +70,9 @@ export class DrizzleGameRepository implements IGameRepository {
   async transaction<T>(
     callback: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => Promise<T>
   ): Promise<T> {
-    return await this.db.transaction(callback);
+    // Use Drizzle's transaction API
+    // better-sqlite3 requires the callback to be synchronous
+    // but we can still return the promise result
+    return this.db.transaction((tx) => callback(tx as any));
   }
 }
