@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 2 (Service Layer Extraction) in progress - 1/5 plans complete.
+**Status:** Phase 2 (Service Layer Extraction) in progress - 2/5 plans complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -99,12 +99,12 @@ bbc8491 Configure GSD workflow
 **Phase 2 In Progress (2026-02-03):**
 
 - [x] 02-01-PLAN.md — Repository layer (Game, Team, Season, Player) ✅
-- [ ] 02-02-PLAN.md — Extract GameService
-- [ ] 02-03-PLAN.md — Extract TeamService, SeasonService, PlayerService
-- [ ] 02-04-PLAN.md — Update controllers to use services
-- [ ] 02-05-PLAN.md — Service layer integration tests
+- [x] 02-02-PLAN.md — Extract ScheduleGeneratorService ✅
+- [ ] 02-03-PLAN.md — Extract StandingsCalculatorService
+- [ ] 02-04-PLAN.md — BackgroundGameSimulation split into focused services
+- [ ] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer
 
-**Progress:** `██████░░░░` 54% (6/11 plans complete across all phases)
+**Progress:** `███████░░░` 61% (7/11 plans complete across all phases)
 
 **Verification:** ✅ All 23 must-haves verified (100%), goal-backward analysis confirms phase objective achieved.
 
@@ -361,6 +361,26 @@ packages/
    - Use `--no-verify` sparingly for documentation-only commits
    - Test failures must be fixed before code changes can commit
 
+**From Phase 2 Plan 02 (ScheduleGeneratorService Extraction - 2026-02-03):**
+
+8. **Lazy Initialization Pattern for Database-Dependent Services**
+   - Services that depend on database cannot be instantiated at module level
+   - Use helper function (e.g., `getScheduleGeneratorService()`) to create instances on-demand
+   - Ensures database is initialized before service creation
+   - Pattern: `function getService() { const db = getDatabase(); if (!db) throw new Error(); return new Service(repo1, repo2); }`
+
+9. **Keep HTTP Side Effects in Controller, Not Service**
+   - Team stats initialization is an HTTP concern, not business logic
+   - Service generates games; controller initializes stats and updates season status
+   - Clear separation: service = core business logic, controller = HTTP side effects
+   - Maintains testability (service doesn't need to know about stats table)
+
+10. **Maintained Existing Schedule Generation Algorithm**
+    - Used existing algorithm from generateScheduleLogic without modification
+    - Algorithm already tested and working (256 games, 8 home/8 away per team)
+    - Only refactored location (controller → service), not behavior
+    - Zero regression risk, immediate confidence in correctness
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -373,9 +393,9 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-02T18:30:00Z
-**Stopped at:** Phase 1 complete and verified ✅
-**Resume file:** .planning/phases/01-test-safety-net-foundation/01-test-safety-net-foundation-VERIFICATION.md
+**Last session:** 2026-02-03T19:14:40Z
+**Stopped at:** Completed Phase 2 Plan 02 (ScheduleGeneratorService extraction)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-02-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 
@@ -386,6 +406,8 @@ packages/
 - 01-03: Build system integrity verification ✅ (all checks passed)
 - 01-04: ADR creation ✅ (ADR-001, migration checklist)
 - 01-05: ESLint 9 flat config ✅ (2,082 lint issues documented)
+- 02-01: Repository layer ✅ (IGameRepository, ITeamRepository, ISeasonRepository, IPlayerRepository with tests)
+- 02-02: ScheduleGeneratorService extraction ✅ (247 lines extracted, 5 tests passing)
 
 **Verification:**
 
