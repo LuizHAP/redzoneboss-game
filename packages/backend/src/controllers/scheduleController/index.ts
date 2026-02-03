@@ -15,13 +15,28 @@ import {
   playerStats,
   players,
 } from '@/db/schema';
-import type { Team } from '@/db/schema/teams';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
+import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import {
   backgroundGameSimulation,
   type SimulationSpeed,
 } from '@/services/backgroundGameSimulation';
+import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
+
+// Helper function to get schedule generator service instance
+function getScheduleGeneratorService() {
+  const db = getDatabase();
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+  const gameRepo = new DrizzleGameRepository(db);
+  const teamRepo = new DrizzleTeamRepository(db);
+  const seasonRepo = new DrizzleSeasonRepository(db);
+  return new ScheduleGeneratorService(gameRepo, teamRepo, seasonRepo);
+}
 
 /**
  * Schedule Controller
@@ -47,262 +62,6 @@ function getRoundName(week: number): string {
 }
 
 /**
- * Internal logic for generating schedule (reusable)
- */
-async function generateScheduleLogic(
-  db: ReturnType<typeof getDatabase>,
-  seasonId: string,
-  startDate?: string
-): Promise<{ gamesGenerated: number; teamsScheduled: number; weeks: number }> {
-  if (!db) {
-    throw new Error('Database not available');
-  }
-
-  // Get all teams grouped by division and conference
-  const allTeams = await db.select().from(teams);
-
-  if (allTeams.length !== 32) {
-    throw BadRequestError('Expected 32 teams to generate schedule');
-  }
-
-  // Group teams by conference and division
-  const teamsByDivision: Record<string, Record<string, typeof allTeams>> = {
-    AFC: { North: [], South: [], East: [], West: [] },
-    NFC: { North: [], South: [], East: [], West: [] },
-  };
-
-  allTeams.forEach((team: Team) => {
-    const conf = team.conference;
-    const div = team.division;
-    const confMap = teamsByDivision[conf];
-    const divArr = confMap?.[div];
-    if (confMap && divArr) {
-      divArr.push(team);
-    }
-  });
-
-  // Generate 16 games per team following NFL-style scheduling
-  const generatedGames: Array<{
-    id: string;
-    homeTeamId: string;
-    awayTeamId: string;
-    stadiumId: string;
-    seasonId: string;
-    scheduledDate: string;
-    week: number;
-    status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
-    homeScore: number;
-    awayScore: number;
-    quarter: number;
-    timeRemaining: string;
-    createdAt: string;
-    updatedAt: string;
-  }> = [];
-
-  const matchups: Set<string> = new Set();
-  const teamGamesCount: Record<string, number> = {};
-  const teamHomeGames: Record<string, number> = {};
-  const teamWeekSchedule: Record<string, Set<number>> = {};
-
-  // Initialize counters
-  allTeams.forEach((team: Team) => {
-    teamGamesCount[team.id] = 0;
-    teamHomeGames[team.id] = 0;
-    teamWeekSchedule[team.id] = new Set();
-  });
-
-  // Helper to create a game
-  const createGame = (
-    homeTeam: (typeof allTeams)[0],
-    awayTeam: (typeof allTeams)[0],
-    week: number
-  ) => {
-    const matchupKey = [homeTeam.id, awayTeam.id].sort().join('-');
-    if (matchups.has(matchupKey)) {
-      console.log(
-        `[ScheduleGenerator] Skipping duplicate matchup: ${awayTeam.abbreviation} vs ${homeTeam.abbreviation}`
-      );
-      return false;
-    }
-    const homeCount = teamGamesCount[homeTeam.id] ?? 0;
-    const awayCount = teamGamesCount[awayTeam.id] ?? 0;
-    if (homeCount >= 16 || awayCount >= 16) {
-      console.log(
-        `[ScheduleGenerator] Team game limit reached for ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
-      );
-      return false;
-    }
-    const homeWeeks = teamWeekSchedule[homeTeam.id];
-    const awayWeeks = teamWeekSchedule[awayTeam.id];
-    if (homeWeeks?.has(week) || awayWeeks?.has(week)) {
-      console.log(
-        `[ScheduleGenerator] Team already scheduled for week ${week}: ${homeTeam.abbreviation} or ${awayTeam.abbreviation}`
-      );
-      return false;
-    }
-
-    matchups.add(matchupKey);
-    teamGamesCount[homeTeam.id] = homeCount + 1;
-    teamGamesCount[awayTeam.id] = awayCount + 1;
-    teamHomeGames[homeTeam.id] = (teamHomeGames[homeTeam.id] ?? 0) + 1;
-    if (homeWeeks) homeWeeks.add(week);
-    if (awayWeeks) awayWeeks.add(week);
-
-    const baseDate = startDate ? new Date(startDate) : new Date();
-    const gameDate = new Date(baseDate);
-    gameDate.setDate(gameDate.getDate() + (week - 1) * 7);
-
-    const now = new Date().toISOString();
-
-    const gameId = uuidv4();
-    console.log(
-      `[ScheduleGenerator] ✅ Creating game ${gameId}: ${awayTeam.abbreviation} @ ${homeTeam.abbreviation} - Week ${week}`
-    );
-
-    generatedGames.push({
-      id: gameId,
-      homeTeamId: homeTeam.id,
-      awayTeamId: awayTeam.id,
-      stadiumId: homeTeam.stadiumId,
-      seasonId,
-      scheduledDate: gameDate.toISOString(),
-      week,
-      status: 'scheduled',
-      homeScore: 0,
-      awayScore: 0,
-      quarter: 0,
-      timeRemaining: '15:00',
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    return true;
-  };
-
-  // Schedule games week by week
-
-  // 1. Division games (6 games per team - play each division rival twice)
-  for (const conference of ['AFC', 'NFC']) {
-    for (const division of ['North', 'South', 'East', 'West']) {
-      const divisionTeams = teamsByDivision[conference]?.[division];
-      if (!divisionTeams) continue;
-      // Each team plays every other team in division twice (home and away)
-      for (let i = 0; i < divisionTeams.length; i++) {
-        for (let j = i + 1; j < divisionTeams.length; j++) {
-          const t1 = divisionTeams[i];
-          const t2 = divisionTeams[j];
-          if (!t1 || !t2) continue;
-          // Find available weeks
-          for (let week = 1; week <= 17; week++) {
-            if (createGame(t1, t2, week)) {
-              break;
-            }
-          }
-          for (let week = 1; week <= 17; week++) {
-            if (createGame(t2, t1, week)) {
-              break;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // 2. Conference games (4 games - play one other division in conference)
-  const divisionPairings = [
-    ['North', 'South'],
-    ['East', 'West'],
-  ];
-
-  for (const conference of ['AFC', 'NFC']) {
-    for (const [div1, div2] of divisionPairings) {
-      const div1Key = div1 as 'North' | 'South' | 'East' | 'West';
-      const div2Key = div2 as 'North' | 'South' | 'East' | 'West';
-      const division1Teams = teamsByDivision[conference]?.[div1Key];
-      const division2Teams = teamsByDivision[conference]?.[div2Key];
-      if (!division1Teams || !division2Teams) continue;
-
-      for (let i = 0; i < 4; i++) {
-        const team1 = division1Teams[i];
-        const team2 = division2Teams[i];
-        if (!team1 || !team2) continue;
-
-        for (let week = 1; week <= 17; week++) {
-          if (createGame(team1, team2, week)) break;
-        }
-      }
-    }
-  }
-
-  // 3. Inter-conference games (4 games - play one NFC division)
-  const interConferencePairings = [
-    { afc: 'North', nfc: 'North' },
-    { afc: 'South', nfc: 'South' },
-    { afc: 'East', nfc: 'East' },
-    { afc: 'West', nfc: 'West' },
-  ];
-
-  for (const { afc, nfc } of interConferencePairings) {
-    const afcTeams = teamsByDivision['AFC']?.[afc];
-    const nfcTeams = teamsByDivision['NFC']?.[nfc];
-    if (!afcTeams || !nfcTeams) continue;
-
-    for (let i = 0; i < 4; i++) {
-      const t1 = afcTeams[i];
-      const t2 = nfcTeams[i];
-      if (!t1 || !t2) continue;
-      for (let week = 1; week <= 17; week++) {
-        if (createGame(t1, t2, week)) break;
-      }
-    }
-  }
-
-  // 4. Fill remaining games with intra-conference matchups
-  for (const conference of ['AFC', 'NFC']) {
-    const confMap = teamsByDivision[conference];
-    const conferenceTeams = [
-      ...(confMap?.['North'] ?? []),
-      ...(confMap?.['South'] ?? []),
-      ...(confMap?.['East'] ?? []),
-      ...(confMap?.['West'] ?? []),
-    ];
-
-    for (let i = 0; i < conferenceTeams.length; i++) {
-      for (let j = i + 1; j < conferenceTeams.length; j++) {
-        const team1 = conferenceTeams[i];
-        const team2 = conferenceTeams[j];
-        if (!team1 || !team2) continue;
-
-        // Skip if already played
-        const matchupKey = [team1.id, team2.id].sort().join('-');
-        if (matchups.has(matchupKey)) continue;
-
-        // Balance home games
-        const homeCount1 = teamHomeGames[team1.id] ?? 0;
-        const homeCount2 = teamHomeGames[team2.id] ?? 0;
-        const homeTeam = homeCount1 <= homeCount2 ? team1 : team2;
-        const awayTeam = homeTeam === team1 ? team2 : team1;
-
-        for (let week = 1; week <= 17; week++) {
-          if (createGame(homeTeam, awayTeam, week)) break;
-        }
-      }
-    }
-  }
-
-  // Insert all games
-  if (generatedGames.length > 0) {
-    await db.insert(games).values(generatedGames);
-  }
-
-  return {
-    gamesGenerated: generatedGames.length,
-    teamsScheduled: allTeams.length,
-    weeks: 17,
-  };
-}
-
-/**
  * Generate a 16-game regular season schedule for all teams
  * @route POST /api/schedule/generate
  */
@@ -320,13 +79,6 @@ export async function generateSchedule(req: Request, res: Response) {
     throw BadRequestError('Season ID is required');
   }
 
-  // Check if season exists
-  const seasonResult = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
-
-  if (seasonResult.length === 0) {
-    throw NotFoundError(`Season with ID '${seasonId}' not found`);
-  }
-
   // Check if schedule already exists for this season
   const existingGames = await db
     .select({
@@ -340,7 +92,7 @@ export async function generateSchedule(req: Request, res: Response) {
 
   if (existingGames.length > 0) {
     console.log(
-      `[ScheduleGenerator] Found ${existingGames.length} existing games for season ${seasonId}`
+      `[ScheduleController] Found ${existingGames.length} existing games for season ${seasonId}`
     );
     // Check for duplicate matchups in same week
     const existingMatchups = new Set();
@@ -348,16 +100,17 @@ export async function generateSchedule(req: Request, res: Response) {
       const matchupKey = `${game.week}-${[game.homeTeamId, game.awayTeamId].sort().join('-')}`;
       if (existingMatchups.has(matchupKey)) {
         console.error(
-          `[ScheduleGenerator] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`
+          `[ScheduleController] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`
         );
       }
       existingMatchups.add(matchupKey);
     });
-    console.warn(`[ScheduleGenerator] ⚠️  Regenerating schedule for season with existing games!`);
+    console.warn(`[ScheduleController] ⚠️  Regenerating schedule for season with existing games!`);
   }
 
-  // Use the shared schedule generation logic
-  const result = await generateScheduleLogic(db, seasonId, startDate);
+  // Use the schedule generator service
+  const service = getScheduleGeneratorService();
+  const result = await service.generate({ seasonId, startDate });
 
   // Initialize team stats for the season
   const allTeams = await db.select().from(teams);
@@ -2216,11 +1969,12 @@ export async function resetSeason(req: Request, res: Response) {
 
   await db.insert(teamStats).values(freshTeamStats).onConflictDoNothing();
 
-  const scheduleResult = await generateScheduleLogic(
-    db,
-    targetSeasonId,
-    seasonRowReset.startDate || new Date(seasonRowReset.year, 8, 8).toISOString() // Default: Sep 8
-  );
+  // Regenerate schedule using the service
+  const service = getScheduleGeneratorService();
+  const scheduleResult = await service.generate({
+    seasonId: targetSeasonId,
+    startDate: seasonRowReset.startDate || new Date(seasonRowReset.year, 8, 8).toISOString(), // Default: Sep 8
+  });
 
   // Update season status to regular season week 1
   await db
