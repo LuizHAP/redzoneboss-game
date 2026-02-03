@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 2 (Service Layer Extraction) in progress - 2/5 plans complete.
+**Status:** Phase 2 (Service Layer Extraction) in progress - 4/5 plans complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -100,11 +100,11 @@ bbc8491 Configure GSD workflow
 
 - [x] 02-01-PLAN.md — Repository layer (Game, Team, Season, Player) ✅
 - [x] 02-02-PLAN.md — Extract ScheduleGeneratorService ✅
-- [ ] 02-03-PLAN.md — Extract StandingsCalculatorService
-- [ ] 02-04-PLAN.md — BackgroundGameSimulation split into focused services
+- [x] 02-03-PLAN.md — Extract StandingsCalculatorService ✅
+- [x] 02-04-PLAN.md — BackgroundGameSimulation split into focused services ✅
 - [ ] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer
 
-**Progress:** `███████░░░` 61% (7/11 plans complete across all phases)
+**Progress:** `████████░░` 69% (8/11 plans complete across all phases)
 
 **Verification:** ✅ All 23 must-haves verified (100%), goal-backward analysis confirms phase objective achieved.
 
@@ -555,11 +555,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 execution in progress - Plan 01/05 complete
+**Current status:** Phase 2 execution in progress - Plan 04/05 complete
 
-**Last session:** 2026-02-03T12:39:38Z
-**Stopped at:** Completed Phase 2 Plan 01 (Repository Layer)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-01-SUMMARY.md
+**Last session:** 2026-02-03T19:48:00Z
+**Stopped at:** Completed Phase 2 Plan 04 (BackgroundGameSimulation split)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-04-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -569,6 +569,6 @@ packages/
 
 _Project state initialized: 2026-02-02_
 _Phase 1 complete: 2026-02-02 (5 plans)_
-_Phase 2 in progress: 2026-02-03 (1/5 plans)_
-_Phase 1 execution ongoing: 7 additional commits (01-01, 01-02, 01-03, 01-05)_
-_Total progress: 7 documents, 17 commits_
+_Phase 2 in progress: 2026-02-03 (4/5 plans)_
+_Phase 1 & 2 execution: 8 additional plans completed_
+_Total progress: 7 documents, 25+ commits_
