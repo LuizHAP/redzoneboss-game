@@ -4,12 +4,8 @@
 
 import type { GameStateService } from './GameStateService';
 import type { PlayExecutionService } from './PlayExecutionService';
-import type {
-  BackgroundGameWorker,
-  BackgroundGameStatus,
-  SimulationSpeed,
-  TeamGameStats,
-} from './types';
+import type { BackgroundGameWorker, BackgroundGameStatus, SimulationSpeed } from './types';
+import { createWorker, getIntervalForSpeed } from './workerUtils';
 
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 
@@ -67,7 +63,7 @@ export class WorkerOrchestrationService {
     if (!w || w.intervalId || w.isCompleted) return;
     w.intervalId = setInterval(() => {
       if (this.playCb) void this.playCb(id);
-    }, this.getInterval(speed));
+    }, getIntervalForSpeed(speed));
   }
 
   stopWeekSimulation(week: number): void {
@@ -97,12 +93,15 @@ export class WorkerOrchestrationService {
   getWorker(id: string): BackgroundGameWorker | undefined {
     return this.workers.get(id);
   }
+
   setWorker(id: string, w: BackgroundGameWorker): void {
     this.workers.set(id, w);
   }
+
   deleteWorker(id: string): void {
     this.workers.delete(id);
   }
+
   getActiveWorkerCount(): number {
     return this.workers.size;
   }
@@ -124,34 +123,13 @@ export class WorkerOrchestrationService {
     speed: SimulationSpeed
   ): Promise<void> {
     if (this.workers.has(id)) return;
-    const interval = this.getInterval(speed);
-    const possession = Math.random() < 0.5 ? 'home' : 'away';
-    const worker: BackgroundGameWorker = {
-      gameId: id,
-      intervalId: null as unknown as NodeJS.Timeout,
-      homeTeamId: homeId,
-      awayTeamId: awayId,
-      seasonId,
-      week,
-      homeScore: 0,
-      awayScore: 0,
-      quarter: 1,
-      timeRemaining: 900,
-      down: 1,
-      distance: 10,
-      yardLine: possession === 'away' ? 80 : 20,
-      possession,
-      isCompleted: false,
-      playCount: 0,
-      lastUpdate: new Date(),
-      playersWithStats: new Set<string>(),
-      playerNames: new Map(),
-      homeStats: this.mkStats(),
-      awayStats: this.mkStats(),
-    };
+    const interval = getIntervalForSpeed(speed);
+    const worker = createWorker(id, homeId, awayId, seasonId, week);
+
     worker.intervalId = setInterval(() => {
       if (this.playCb) void this.playCb(id);
     }, interval);
+
     this.workers.set(id, worker);
   }
 
@@ -160,26 +138,5 @@ export class WorkerOrchestrationService {
     if (!w) return;
     clearInterval(w.intervalId);
     this.workers.delete(id);
-  }
-
-  private getInterval(speed: SimulationSpeed): number {
-    return { instant: 0, fast: 500, normal: 2000, slow: 4000 }[speed] ?? 2000;
-  }
-
-  private mkStats(): TeamGameStats {
-    return {
-      totalYards: 0,
-      passingYards: 0,
-      rushingYards: 0,
-      fieldGoalsMade: 0,
-      fieldGoalsAttempted: 0,
-      turnovers: 0,
-      firstDowns: 0,
-      thirdDownConversions: 0,
-      thirdDownAttempts: 0,
-      penalties: 0,
-      penaltyYards: 0,
-      timeOfPossessionSeconds: 0,
-    };
   }
 }
