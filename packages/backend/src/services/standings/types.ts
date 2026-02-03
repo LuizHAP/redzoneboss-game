@@ -1,5 +1,4 @@
 import type { Team } from '@/db/schema/teams';
-import type { TeamStats } from '@/db/schema/seasons';
 
 export type Conference = 'AFC' | 'NFC';
 export type Division = 'North' | 'South' | 'East' | 'West';

@@ -27,10 +27,11 @@ export class DrizzleSeasonRepository implements ISeasonRepository {
 
   async create(season: NewSeason): Promise<Season> {
     const result = await this.db.insert(seasons).values(season).returning();
-    if (!result[0]) {
+    const firstResult = result[0];
+    if (!firstResult) {
       throw new Error('Failed to create season: no result returned from database');
     }
-    return result[0];
+    return firstResult;
   }
 
   async updateCurrentWeek(seasonId: string, week: number): Promise<void> {

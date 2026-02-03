@@ -2,6 +2,8 @@ import type { ITeamRepository, Conference, Division } from '@/repositories/team/
 import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { DivisionStanding, ConferenceStanding, PlayoffSeed, TiebreakerResult } from './types';
+import type { Team } from '@/db/schema/teams';
+import type { TeamStats } from '@/db/schema/seasons';
 
 export class StandingsCalculatorService {
   constructor(
@@ -36,7 +38,7 @@ export class StandingsCalculatorService {
       conferenceRank: 0,
     }));
 
-    const sorted = await this.applyConferenceTiebreakers(standings, seasonId);
+    const sorted = this.applyConferenceTiebreakers(standings);
     return sorted.map((s, i) => ({ ...s, conferenceRank: i + 1 }));
   }
 
@@ -58,7 +60,7 @@ export class StandingsCalculatorService {
     return seeds.sort((a, b) => a.seed - b.seed);
   }
 
-  private buildStanding(team: any, statsMap: Map<string, any>): Omit<DivisionStanding, 'divisionRank'> {
+  private buildStanding(team: Team, statsMap: Map<string, TeamStats>): DivisionStanding {
     const stats = statsMap.get(team.id);
     const wins = stats?.wins ?? 0;
     const losses = stats?.losses ?? 0;
@@ -99,7 +101,7 @@ export class StandingsCalculatorService {
     return this.sortByWinPercentage(result);
   }
 
-  private async applyConferenceTiebreakers(standings: ConferenceStanding[]): Promise<ConferenceStanding[]> {
+  private applyConferenceTiebreakers(standings: ConferenceStanding[]): ConferenceStanding[] {
     return this.sortByWinPercentage(standings);
   }
 
@@ -116,10 +118,10 @@ export class StandingsCalculatorService {
   private async resolveTiebreaker(tied: DivisionStanding[], seasonId: string): Promise<DivisionStanding[]> {
     if (tied.length === 2) {
       const result = await this.applyHeadToHead(tied[0]!, tied[1]!, seasonId);
-      if (result.winner) {
+      if (result.winner !== null) {
         const winner = tied.find((t) => t.team.id === result.winner!.id)!;
         const loser = tied.find((t) => t.team.id !== result.winner!.id)!;
-        return [winner, loser];
+        if (winner && loser) return [winner, loser];
       }
     }
     return this.sortByWinPercentage(tied);

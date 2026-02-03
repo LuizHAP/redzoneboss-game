@@ -29,18 +29,19 @@ export class DrizzleGameRepository implements IGameRepository {
 
   async create(game: NewGame): Promise<Game> {
     const result = await this.db.insert(games).values(game).returning();
-    if (!result[0]) {
+    const firstResult = result[0];
+    if (!firstResult) {
       throw new Error('Failed to create game: no result returned from database');
     }
-    return result[0];
+    return firstResult;
   }
 
   async createMany(gamesData: NewGame[]): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      for (const game of gamesData) {
-        await tx.insert(games).values(game);
-      }
-    });
+    // better-sqlite3 doesn't support async transactions
+    // Insert games one by one (could be optimized with batch insert in future)
+    for (const game of gamesData) {
+      await this.db.insert(games).values(game).run();
+    }
   }
 
   async updateScore(id: string, homeScore: number, awayScore: number): Promise<void> {
