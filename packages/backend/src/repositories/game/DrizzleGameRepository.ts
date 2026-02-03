@@ -1,0 +1,75 @@
+import { eq, and } from 'drizzle-orm';
+
+import type { IGameRepository } from './IGameRepository';
+
+import type { Game, NewGame } from '@/db/schema/games';
+import { games } from '@/db/schema/games';
+
+// Import the Database type from drizzle-orm
+type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
+
+/**
+ * Drizzle ORM implementation of IGameRepository.
+ * Uses better-sqlite3 driver with Drizzle ORM.
+ */
+export class DrizzleGameRepository implements IGameRepository {
+  constructor(private readonly db: Database) {}
+
+  async findById(id: string): Promise<Game | null> {
+    const result = await this.db.select().from(games).where(eq(games.id, id)).limit(1);
+    return result[0] ?? null;
+  }
+
+  async findByWeek(week: number, seasonId: string): Promise<Game[]> {
+    return await this.db
+      .select()
+      .from(games)
+      .where(and(eq(games.week, week), eq(games.seasonId, seasonId)));
+  }
+
+  async create(game: NewGame): Promise<Game> {
+    const result = await this.db.insert(games).values(game).returning();
+    if (!result[0]) {
+      throw new Error('Failed to create game: no result returned from database');
+    }
+    return result[0];
+  }
+
+  async createMany(gamesData: NewGame[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      for (const game of gamesData) {
+        await tx.insert(games).values(game);
+      }
+    });
+  }
+
+  async updateScore(id: string, homeScore: number, awayScore: number): Promise<void> {
+    await this.db
+      .update(games)
+      .set({
+        homeScore,
+        awayScore,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(games.id, id));
+  }
+
+  async updateStatus(
+    id: string,
+    status: 'scheduled' | 'in_progress' | 'completed' | 'postponed'
+  ): Promise<void> {
+    await this.db
+      .update(games)
+      .set({
+        status,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(games.id, id));
+  }
+
+  async transaction<T>(
+    callback: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => Promise<T>
+  ): Promise<T> {
+    return await this.db.transaction(callback);
+  }
+}
