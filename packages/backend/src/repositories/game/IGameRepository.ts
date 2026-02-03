@@ -60,4 +60,14 @@ export interface IGameRepository {
    * @returns Result from callback
    */
   transaction<T>(callback: (tx: Transaction) => Promise<T>): Promise<T>;
+
+  /**
+   * Find completed games between two teams in a season.
+   * Used for head-to-head tiebreaker calculations.
+   * @param teamId1 - First team ID
+   * @param teamId2 - Second team ID
+   * @param seasonId - Season ID
+   * @returns Array of completed games between the two teams
+   */
+  findHeadToHeadGames(teamId1: string, teamId2: string, seasonId: string): Promise<Game[]>;
 }

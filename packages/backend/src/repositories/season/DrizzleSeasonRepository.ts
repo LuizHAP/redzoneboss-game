@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 
 import type { ISeasonRepository } from './ISeasonRepository';
 
-import type { Season, NewSeason } from '@/db/schema/seasons';
-import { seasons } from '@/db/schema/seasons';
+import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
+import { seasons, teamStats } from '@/db/schema/seasons';
 
 // Import the Database type from drizzle-orm
 type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
@@ -41,5 +41,18 @@ export class DrizzleSeasonRepository implements ISeasonRepository {
         updatedAt: new Date().toISOString(),
       })
       .where(eq(seasons.id, seasonId));
+  }
+
+  async findTeamStatsBySeason(seasonId: string): Promise<TeamStats[]> {
+    return await this.db.select().from(teamStats).where(eq(teamStats.seasonId, seasonId));
+  }
+
+  async findTeamStats(teamId: string, seasonId: string): Promise<TeamStats | null> {
+    const result = await this.db
+      .select()
+      .from(teamStats)
+      .where(and(eq(teamStats.teamId, teamId), eq(teamStats.seasonId, seasonId)))
+      .limit(1);
+    return result[0] ?? null;
   }
 }

@@ -1,4 +1,4 @@
-import type { Season, NewSeason } from '@/db/schema/seasons';
+import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
 
 /**
  * Repository interface for Season entity.
@@ -32,4 +32,19 @@ export interface ISeasonRepository {
    * @param week - Current week number
    */
   updateCurrentWeek(seasonId: string, week: number): Promise<void>;
+
+  /**
+   * Find team stats for a specific season.
+   * @param seasonId - Season ID
+   * @returns Array of team stats for the season
+   */
+  findTeamStatsBySeason(seasonId: string): Promise<TeamStats[]>;
+
+  /**
+   * Find team stats for a specific team and season.
+   * @param teamId - Team ID
+   * @param seasonId - Season ID
+   * @returns Team stats or null if not found
+   */
+  findTeamStats(teamId: string, seasonId: string): Promise<TeamStats | null>;
 }

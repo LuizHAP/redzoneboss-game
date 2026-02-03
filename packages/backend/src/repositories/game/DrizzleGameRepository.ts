@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or } from 'drizzle-orm';
 
 import type { IGameRepository } from './IGameRepository';
 
@@ -74,5 +74,21 @@ export class DrizzleGameRepository implements IGameRepository {
     // better-sqlite3 requires the callback to be synchronous
     // but we can still return the promise result
     return this.db.transaction((tx) => callback(tx as any));
+  }
+
+  async findHeadToHeadGames(teamId1: string, teamId2: string, seasonId: string): Promise<Game[]> {
+    return await this.db
+      .select()
+      .from(games)
+      .where(
+        and(
+          eq(games.seasonId, seasonId),
+          eq(games.status, 'completed'),
+          or(
+            and(eq(games.homeTeamId, teamId1), eq(games.awayTeamId, teamId2)),
+            and(eq(games.homeTeamId, teamId2), eq(games.awayTeamId, teamId1))
+          )
+        )
+      );
   }
 }
