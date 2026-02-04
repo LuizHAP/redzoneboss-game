@@ -209,8 +209,9 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return team stats when found', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
+      const teamId = teamIds[0]!;
       const statsData: NewTeamStats = {
-        teamId: teamIds[0],
+        teamId,
         seasonId,
         wins: 10,
         losses: 6,
@@ -221,10 +222,10 @@ describe('DrizzleTeamStatsRepository', () => {
 
       await db.insert(teamStats).values(statsData).run();
 
-      const result = await repository.findByTeamAndSeason(teamIds[0], seasonId);
+      const result = await repository.findByTeamAndSeason(teamId, seasonId);
 
       expect(result).not.toBeNull();
-      expect(result?.teamId).toBe(teamIds[0]);
+      expect(result?.teamId).toBe(teamId);
       expect(result?.seasonId).toBe(seasonId);
       expect(result?.wins).toBe(10);
       expect(result?.losses).toBe(6);
@@ -239,12 +240,13 @@ describe('DrizzleTeamStatsRepository', () => {
   describe('findBySeason', () => {
     it('should return all team stats for a season', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
+      const teamId = teamIds[0]!;
 
       await db
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId,
             seasonId,
             wins: 10,
             losses: 6,
@@ -253,7 +255,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,
@@ -262,7 +264,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 310,
           },
           {
-            teamId: teamIds[2],
+            teamId: teamIds[2]!,
             seasonId,
             wins: 11,
             losses: 5,
@@ -271,7 +273,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 290,
           },
           {
-            teamId: teamIds[3],
+            teamId: teamIds[3]!,
             seasonId,
             wins: 8,
             losses: 8,
@@ -313,7 +315,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -322,7 +324,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId: 'season-2023',
             wins: 8,
             losses: 8,
@@ -333,7 +335,8 @@ describe('DrizzleTeamStatsRepository', () => {
         ])
         .run();
 
-      const result = await repository.findByTeam(teamIds[0]);
+      const teamId = teamIds[0]!;
+      const result = await repository.findByTeam(teamId);
 
       expect(result).toHaveLength(2);
       expect(result[0].seasonId).toBe(seasonId); // Most recent first
@@ -342,7 +345,8 @@ describe('DrizzleTeamStatsRepository', () => {
 
     it('should return empty array when team has no stats', async () => {
       const { teamIds } = await seedTestData(db);
-      const result = await repository.findByTeam(teamIds[0]);
+      const teamId = teamIds[0]!;
+      const result = await repository.findByTeam(teamId);
       expect(result).toHaveLength(0);
     });
   });
@@ -353,7 +357,7 @@ describe('DrizzleTeamStatsRepository', () => {
 
       const statsData: NewTeamStats[] = [
         {
-          teamId: teamIds[0],
+          teamId: teamIds[0]!,
           seasonId,
           wins: 10,
           losses: 6,
@@ -365,7 +369,8 @@ describe('DrizzleTeamStatsRepository', () => {
 
       await repository.upsert(statsData);
 
-      const result = await repository.findByTeamAndSeason(teamIds[0], seasonId);
+      const teamId = teamIds[0]!;
+      const result = await repository.findByTeamAndSeason(teamId, seasonId);
       expect(result).not.toBeNull();
       expect(result?.wins).toBe(10);
     });
@@ -389,7 +394,7 @@ describe('DrizzleTeamStatsRepository', () => {
       // Upsert with updated values
       const updatedStats: NewTeamStats[] = [
         {
-          teamId: teamIds[0],
+          teamId: teamIds[0]!,
           seasonId,
           wins: 10,
           losses: 6,
@@ -401,7 +406,8 @@ describe('DrizzleTeamStatsRepository', () => {
 
       await repository.upsert(updatedStats);
 
-      const result = await repository.findByTeamAndSeason(teamIds[0], seasonId);
+      const teamId = teamIds[0]!;
+      const result = await repository.findByTeamAndSeason(teamId, seasonId);
       expect(result?.wins).toBe(10);
       expect(result?.losses).toBe(6);
     });
@@ -420,7 +426,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -429,7 +435,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,
@@ -438,7 +444,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 310,
           },
           {
-            teamId: teamIds[2],
+            teamId: teamIds[2]!,
             seasonId,
             wins: 11,
             losses: 5,
@@ -447,7 +453,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 290,
           },
           {
-            teamId: teamIds[3],
+            teamId: teamIds[3]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -464,7 +470,7 @@ describe('DrizzleTeamStatsRepository', () => {
       // Order: Steelers (11-5), then teams with 10-6 ordered by points for
       expect(result[0].teamId).toBe(teamIds[2]); // 11-5
       expect(result[1].teamId).toBe(teamIds[3]); // 10-6, 370 points
-      expect(result[2].teamId).toBe(teamIds[0]); // 10-6, 350 points
+      expect(result[2]?.teamId).toBe(teamIds[0]); // 10-6, 350 points
       expect(result[3].teamId).toBe(teamIds[1]); // 9-7
     });
 
@@ -482,7 +488,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -491,7 +497,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,
@@ -500,7 +506,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 310,
           },
           {
-            teamId: teamIds[2],
+            teamId: teamIds[2]!,
             seasonId,
             wins: 11,
             losses: 5,
@@ -509,7 +515,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 290,
           },
           {
-            teamId: teamIds[3],
+            teamId: teamIds[3]!,
             seasonId,
             wins: 8,
             losses: 8,
@@ -533,7 +539,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -542,7 +548,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,
@@ -551,7 +557,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 310,
           },
           {
-            teamId: teamIds[2],
+            teamId: teamIds[2]!,
             seasonId,
             wins: 11,
             losses: 5,
@@ -560,7 +566,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 290,
           },
           {
-            teamId: teamIds[3],
+            teamId: teamIds[3]!,
             seasonId,
             wins: 8,
             losses: 8,
@@ -584,7 +590,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -593,7 +599,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,
@@ -602,7 +608,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 310,
           },
           {
-            teamId: teamIds[2],
+            teamId: teamIds[2]!,
             seasonId,
             wins: 11,
             losses: 5,
@@ -611,7 +617,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 290,
           },
           {
-            teamId: teamIds[3],
+            teamId: teamIds[3]!,
             seasonId,
             wins: 8,
             losses: 8,
@@ -635,7 +641,7 @@ describe('DrizzleTeamStatsRepository', () => {
         .insert(teamStats)
         .values([
           {
-            teamId: teamIds[0],
+            teamId: teamIds[0]!,
             seasonId,
             wins: 10,
             losses: 6,
@@ -644,7 +650,7 @@ describe('DrizzleTeamStatsRepository', () => {
             pointsAgainst: 300,
           },
           {
-            teamId: teamIds[1],
+            teamId: teamIds[1]!,
             seasonId,
             wins: 9,
             losses: 7,

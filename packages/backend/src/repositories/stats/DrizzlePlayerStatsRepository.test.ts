@@ -485,9 +485,9 @@ describe('DrizzlePlayerStatsRepository', () => {
       const result = await repository.findLeaders(seasonId, 'passingYards', 3);
 
       expect(result).toHaveLength(3);
-      expect(result[0].passingYards).toBe(5500); // Mahomes
-      expect(result[1].passingYards).toBe(5000); // Brady
-      expect(result[2].passingYards).toBe(4500); // Allen
+      expect(result[0]?.passingYards).toBe(5500); // Mahomes
+      expect(result[1]?.passingYards).toBe(5000); // Brady
+      expect(result[2]?.passingYards).toBe(4500); // Allen
     });
 
     it('should return leaders for passing touchdowns', async () => {
@@ -562,9 +562,9 @@ describe('DrizzlePlayerStatsRepository', () => {
       const result = await repository.findLeaders(seasonId, 'passingTouchdowns', 3);
 
       expect(result).toHaveLength(3);
-      expect(result[0].passingTouchdowns).toBe(50);
-      expect(result[1].passingTouchdowns).toBe(40);
-      expect(result[2].passingTouchdowns).toBe(35);
+      expect(result[0]?.passingTouchdowns).toBe(50);
+      expect(result[1]?.passingTouchdowns).toBe(40);
+      expect(result[2]?.passingTouchdowns).toBe(35);
     });
 
     it('should limit results', async () => {
@@ -639,6 +639,8 @@ describe('DrizzlePlayerStatsRepository', () => {
       const result = await repository.findLeaders(seasonId, 'passingYards', 2);
 
       expect(result).toHaveLength(2);
+      expect(result[0]?.passingYards).toBe(5500);
+      expect(result[1]?.passingYards).toBe(5000);
     });
 
     it('should throw error for invalid stat type', async () => {
