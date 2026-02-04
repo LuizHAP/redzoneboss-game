@@ -1,0 +1,102 @@
+import { eq, and, desc, sql } from 'drizzle-orm';
+
+import type { Database } from '@/db/connection';
+import { playerStats, players, type PlayerStats, type NewPlayerStats } from '@/db/schema';
+import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+
+/**
+ * Drizzle implementation of player stats repository
+ *
+ * Uses Drizzle ORM for data access. Eliminates direct database queries from controllers (REQ-010).
+ */
+export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
+  constructor(private db: Database) {}
+
+  async findById(playerId: string, seasonId: string): Promise<PlayerStats | null> {
+    const results = await this.db
+      .select()
+      .from(playerStats)
+      .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)))
+      .limit(1);
+
+    return results[0] ?? null;
+  }
+
+  async findByPlayerAndSeason(playerId: string, seasonId: string): Promise<PlayerStats | null> {
+    return this.findById(playerId, seasonId);
+  }
+
+  async findByTeamAndSeason(teamId: string, seasonId: string): Promise<PlayerStats[]> {
+    return this.db
+      .select()
+      .from(playerStats)
+      .innerJoin(players, eq(playerStats.playerId, players.id))
+      .where(and(eq(players.teamId, teamId), eq(playerStats.seasonId, seasonId)))
+      .then((rows) => rows.map((r) => r.player_stats));
+  }
+
+  async findBySeason(seasonId: string): Promise<PlayerStats[]> {
+    return this.db.select().from(playerStats).where(eq(playerStats.seasonId, seasonId));
+  }
+
+  async findLeaders(seasonId: string, statType: string, limit: number): Promise<PlayerStats[]> {
+    const statColumn = (playerStats as Record<string, unknown>)[statType];
+    if (!statColumn) {
+      throw new Error(`Invalid stat type: ${statType}`);
+    }
+
+    return this.db
+      .select()
+      .from(playerStats)
+      .innerJoin(players, eq(playerStats.playerId, players.id))
+      .where(eq(playerStats.seasonId, seasonId))
+      .orderBy(desc(statColumn))
+      .limit(limit)
+      .then((rows) => rows.map((r) => r.player_stats));
+  }
+
+  async upsert(stats: NewPlayerStats[]): Promise<void> {
+    if (stats.length === 0) {
+      return;
+    }
+
+    await this.db
+      .insert(playerStats)
+      .values(stats)
+      .onConflictDoUpdate({
+        target: [playerStats.playerId, playerStats.seasonId],
+        set: {
+          gamesPlayed: sql`excluded.games_played`,
+          passingYards: sql`excluded.passing_yards`,
+          passingTouchdowns: sql`excluded.passing_touchdowns`,
+          interceptions: sql`excluded.interceptions`,
+          completions: sql`excluded.completions`,
+          attempts: sql`excluded.attempts`,
+          rushingYards: sql`excluded.rushing_yards`,
+          rushingTouchdowns: sql`excluded.rushing_touchdowns`,
+          carries: sql`excluded.carries`,
+          receivingYards: sql`excluded.receiving_yards`,
+          receivingTouchdowns: sql`excluded.receiving_touchdowns`,
+          receptions: sql`excluded.receptions`,
+          targets: sql`excluded.targets`,
+          tackles: sql`excluded.tackles`,
+          sacks: sql`excluded.sacks`,
+          forcedFumbles: sql`excluded.forced_fumbles`,
+          defensiveInterceptions: sql`excluded.defensive_interceptions`,
+          fieldGoalsMade: sql`excluded.field_goals_made`,
+          fieldGoalsAttempted: sql`excluded.field_goals_attempted`,
+          extraPointsMade: sql`excluded.extra_points_made`,
+          extraPointsAttempted: sql`excluded.extra_points_attempted`,
+          updatedAt: sql`CURRENT_TIMESTAMP`,
+        },
+      });
+  }
+
+  async createMany(stats: NewPlayerStats[]): Promise<void> {
+    if (stats.length === 0) {
+      return;
+    }
+
+    await this.db.insert(playerStats).values(stats);
+  }
+}
