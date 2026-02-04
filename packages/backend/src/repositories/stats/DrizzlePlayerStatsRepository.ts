@@ -113,4 +113,8 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
 
     await this.db.insert(playerStats).values(stats);
   }
+
+  async deleteBySeason(seasonId: string): Promise<void> {
+    await this.db.delete(playerStats).where(eq(playerStats.seasonId, seasonId));
+  }
 }

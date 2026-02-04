@@ -3,9 +3,20 @@ import { eq, sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, players, playerStats, teams, games } from '@/db/schema';
+import { users, players, teams, games, playerStats } from '@/db/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
+import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker';
+
+/**
+ * Helper function to get player stats repository instance
+ */
+function getPlayerStatsRepository(): IPlayerStatsRepository {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+  return new DrizzlePlayerStatsRepository(db);
+}
 
 /**
  * Get user team player for each stat category
@@ -589,8 +600,9 @@ export async function recalculateSeasonStats(req: Request, res: Response): Promi
 
   console.log(`[PlayerStats] Found ${seasonGames.length} games in season`);
 
-  // Delete existing player stats for this season
-  await db.delete(playerStats).where(eq(playerStats.seasonId, seasonId));
+  // Delete existing player stats for this season using repository
+  const playerStatsRepo = getPlayerStatsRepository();
+  await playerStatsRepo.deleteBySeason(seasonId);
 
   console.log(`[PlayerStats] Deleted existing player stats for season`);
 

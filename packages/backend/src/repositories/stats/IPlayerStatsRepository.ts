@@ -56,4 +56,10 @@ export interface IPlayerStatsRepository {
    * @returns Array of all player stats for the season
    */
   findBySeason(seasonId: string): Promise<PlayerStats[]>;
+
+  /**
+   * Delete player stats for a season.
+   * @param seasonId - Season ID
+   */
+  deleteBySeason(seasonId: string): Promise<void>;
 }
