@@ -25,6 +25,7 @@ import {
 } from '@/services/backgroundGameSimulation';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
 import { SeasonManagementService } from '@/services/season/SeasonManagementService';
+import { PlayoffService } from '@/services/season/PlayoffService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 // Helper function to get schedule generator service instance
@@ -37,6 +38,17 @@ function getScheduleGeneratorService() {
   const teamRepo = new DrizzleTeamRepository(db);
   const seasonRepo = new DrizzleSeasonRepository(db);
   return new ScheduleGeneratorService(gameRepo, teamRepo, seasonRepo);
+}
+
+// Helper function to get playoff service instance
+function getPlayoffService() {
+  const db = getDatabase();
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+  const gameRepo = new DrizzleGameRepository(db);
+  const seasonRepo = new DrizzleSeasonRepository(db);
+  return new PlayoffService(gameRepo, seasonRepo);
 }
 
 // Helper function to get season management service instance
@@ -444,102 +456,23 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
     throw NotFoundError('No season found');
   }
 
-  // Get all teams with stats
-  const standingsData = await db
-    .select({
-      teamId: teams.id,
-      teamName: teams.name,
-      teamCity: teams.city,
-      abbreviation: teams.abbreviation,
-      conference: teams.conference,
-      division: teams.division,
-      primaryColor: teams.primaryColor,
-      secondaryColor: teams.secondaryColor,
-      logoUrl: teams.logoUrl,
-      wins: teamStats.wins,
-      losses: teamStats.losses,
-      ties: teamStats.ties,
-      pointsFor: teamStats.pointsFor,
-      pointsAgainst: teamStats.pointsAgainst,
-    })
-    .from(teams)
-    .leftJoin(
-      teamStats,
-      and(eq(teams.id, teamStats.teamId), eq(teamStats.seasonId, targetSeasonId))
-    )
-    .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
-
-  // Group by conference
-  const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
-  const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
-
-  type StandingRow = (typeof standingsData)[0];
-  const sortByRecord = (a: StandingRow | undefined, b: StandingRow | undefined): number => {
-    if (a === undefined || b === undefined) return 0;
-    const aWins = a.wins || 0;
-    const bWins = b.wins || 0;
-    if (bWins !== aWins) return bWins - aWins;
-    const aPointDiff = (a.pointsFor || 0) - (a.pointsAgainst || 0);
-    const bPointDiff = (b.pointsFor || 0) - (b.pointsAgainst || 0);
-    return bPointDiff - aPointDiff;
-  };
-
-  afcTeams.sort(sortByRecord);
-  nfcTeams.sort(sortByRecord);
-
-  const getDivisionWinners = (conferenceTeams: StandingRow[]): StandingRow[] => {
-    const divisions = ['North', 'South', 'East', 'West'];
-    return divisions
-      .map((division) => {
-        const divisionTeams = conferenceTeams
-          .filter((t) => t.division === division)
-          .sort(sortByRecord);
-        return divisionTeams[0];
-      })
-      .filter((t): t is StandingRow => t !== undefined)
-      .sort(sortByRecord);
-  };
-
-  const getWildCards = (
-    conferenceTeams: StandingRow[],
-    divisionWinners: StandingRow[]
-  ): StandingRow[] => {
-    const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
-    return conferenceTeams
-      .filter((t) => !winnerIds.has(t.teamId))
-      .sort(sortByRecord)
-      .slice(0, 3);
-  };
-
-  const afcDivisionWinners = getDivisionWinners(afcTeams);
-  const nfcDivisionWinners = getDivisionWinners(nfcTeams);
-  const afcWildCards = getWildCards(afcTeams, afcDivisionWinners);
-  const nfcWildCards = getWildCards(nfcTeams, nfcDivisionWinners);
-
-  const createSeeding = (divisionWinners: StandingRow[], wildCards: StandingRow[]) => {
-    return [
-      ...divisionWinners.map((team, index) => ({
-        ...team,
-        seed: index + 1,
-        type: 'division_winner',
-      })),
-      ...wildCards.map((team, index) => ({ ...team, seed: 5 + index, type: 'wild_card' })),
-    ].sort((a, b) => a.seed - b.seed);
-  };
+  // Use PlayoffService to calculate seeding
+  const playoffService = getPlayoffService();
+  const seeding = await playoffService.calculatePlayoffSeeding(targetSeasonId);
 
   res.json({
     success: true,
     data: {
       seasonId: targetSeasonId,
       afc: {
-        seeding: createSeeding(afcDivisionWinners, afcWildCards),
-        divisionWinners: afcDivisionWinners,
-        wildCards: afcWildCards,
+        seeding: seeding.afc.seeding,
+        divisionWinners: seeding.afc.divisionWinners,
+        wildCards: seeding.afc.wildCards,
       },
       nfc: {
-        seeding: createSeeding(nfcDivisionWinners, nfcWildCards),
-        divisionWinners: nfcDivisionWinners,
-        wildCards: nfcWildCards,
+        seeding: seeding.nfc.seeding,
+        divisionWinners: seeding.nfc.divisionWinners,
+        wildCards: seeding.nfc.wildCards,
       },
     },
   });
@@ -563,172 +496,14 @@ export async function generatePlayoffBracket(req: Request, res: Response) {
     throw BadRequestError('Season ID is required');
   }
 
-  // Get season
-  const seasonResult = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
-
-  if (seasonResult.length === 0) {
-    throw NotFoundError(`Season with ID '${seasonId}' not found`);
-  }
-
-  const season = seasonResult[0];
-  if (!season || (season.status !== 'regular' && season.status !== 'playoffs')) {
-    throw BadRequestError('Season must be in regular or playoffs status to generate bracket');
-  }
-
-  // Get playoff seeding
-  const standingsData = await db
-    .select({
-      teamId: teams.id,
-      teamName: teams.name,
-      abbreviation: teams.abbreviation,
-      conference: teams.conference,
-      division: teams.division,
-      stadiumId: teams.stadiumId,
-      wins: teamStats.wins,
-      losses: teamStats.losses,
-      pointsFor: teamStats.pointsFor,
-      pointsAgainst: teamStats.pointsAgainst,
-    })
-    .from(teams)
-    .leftJoin(teamStats, and(eq(teams.id, teamStats.teamId), eq(teamStats.seasonId, seasonId)))
-    .orderBy(desc(teamStats.wins), desc(teamStats.pointsFor));
-
-  type PlayoffStandingRow = (typeof standingsData)[0];
-  const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
-  const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
-
-  const sortByRecordPlayoff = (
-    a: PlayoffStandingRow | undefined,
-    b: PlayoffStandingRow | undefined
-  ): number => {
-    if (a === undefined || b === undefined) return 0;
-    const aWins = a.wins || 0;
-    const bWins = b.wins || 0;
-    if (bWins !== aWins) return bWins - aWins;
-    const aPointDiff = (a.pointsFor || 0) - (a.pointsAgainst || 0);
-    const bPointDiff = (b.pointsFor || 0) - (b.pointsAgainst || 0);
-    return bPointDiff - aPointDiff;
-  };
-
-  const getDivisionWinnersPlayoff = (
-    conferenceTeams: PlayoffStandingRow[]
-  ): PlayoffStandingRow[] => {
-    const divisions = ['North', 'South', 'East', 'West'];
-    return divisions
-      .map((division) => {
-        const divisionTeams = conferenceTeams
-          .filter((t) => t.division === division)
-          .sort(sortByRecordPlayoff);
-        return divisionTeams[0];
-      })
-      .filter((t): t is PlayoffStandingRow => t !== undefined)
-      .sort(sortByRecordPlayoff);
-  };
-
-  const getWildCardsPlayoff = (
-    conferenceTeams: PlayoffStandingRow[],
-    divisionWinners: PlayoffStandingRow[]
-  ): PlayoffStandingRow[] => {
-    const winnerIds = new Set(divisionWinners.map((t) => t.teamId));
-    return conferenceTeams
-      .filter((t) => !winnerIds.has(t.teamId))
-      .sort(sortByRecordPlayoff)
-      .slice(0, 3);
-  };
-
-  const afcDivisionWinners = getDivisionWinnersPlayoff(afcTeams);
-  const nfcDivisionWinners = getDivisionWinnersPlayoff(nfcTeams);
-  const afcWildCards = getWildCardsPlayoff(afcTeams, afcDivisionWinners);
-  const nfcWildCards = getWildCardsPlayoff(nfcTeams, nfcDivisionWinners);
-
-  const afcSeeding = [...afcDivisionWinners, ...afcWildCards];
-  const nfcSeeding = [...nfcDivisionWinners, ...nfcWildCards];
-
-  // Generate Wild Card Round games (Week 18)
-  // #1 seed has bye
-  // #2 vs #7, #3 vs #6, #4 vs #5
-  const playoffGames: Array<{
-    id: string;
-    homeTeamId: string;
-    awayTeamId: string;
-    stadiumId: string;
-    seasonId: string;
-    scheduledDate: string;
-    week: number;
-    status: 'scheduled';
-    homeScore: number;
-    awayScore: number;
-    quarter: number;
-    timeRemaining: string;
-    createdAt: string;
-    updatedAt: string;
-  }> = [];
-
-  const now = new Date().toISOString();
-  const baseDate = new Date();
-  baseDate.setDate(baseDate.getDate() + 7); // Start playoffs next week
-
-  // Wild Card Round (Week 18) - 6 games
-  const wildCardMatchups = [
-    { home: 1, away: 6 }, // #2 vs #7
-    { home: 2, away: 5 }, // #3 vs #6
-    { home: 3, away: 4 }, // #4 vs #5
-  ];
-
-  for (const conference of [
-    { seeding: afcSeeding, name: 'AFC' },
-    { seeding: nfcSeeding, name: 'NFC' },
-  ]) {
-    for (const matchup of wildCardMatchups) {
-      const homeTeam = conference.seeding[matchup.home];
-      const awayTeam = conference.seeding[matchup.away];
-
-      if (homeTeam && awayTeam) {
-        playoffGames.push({
-          id: uuidv4(),
-          homeTeamId: homeTeam.teamId,
-          awayTeamId: awayTeam.teamId,
-          stadiumId: homeTeam.stadiumId,
-          seasonId,
-          scheduledDate: baseDate.toISOString(),
-          week: 18,
-          status: 'scheduled',
-          homeScore: 0,
-          awayScore: 0,
-          quarter: 0,
-          timeRemaining: '15:00',
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
-    }
-  }
-
-  // Insert playoff games
-  if (playoffGames.length > 0) {
-    await db.insert(games).values(playoffGames);
-  }
-
-  // Update season to playoffs status
-  await db
-    .update(seasons)
-    .set({ status: 'playoffs', currentWeek: 18, updatedAt: now })
-    .where(eq(seasons.id, seasonId));
+  // Use PlayoffService to generate bracket
+  const playoffService = getPlayoffService();
+  const bracket = await playoffService.generatePlayoffBracket(seasonId);
 
   res.json({
     success: true,
     data: {
-      playoffGamesGenerated: playoffGames.length,
-      afcSeeding: afcSeeding.map((t, i) => ({
-        seed: i + 1,
-        team: t.teamName,
-        abbreviation: t.abbreviation,
-      })),
-      nfcSeeding: nfcSeeding.map((t, i) => ({
-        seed: i + 1,
-        team: t.teamName,
-        abbreviation: t.abbreviation,
-      })),
+      ...bracket,
       message: 'Playoff bracket generated successfully. Wild Card Round games scheduled.',
     },
   });
