@@ -19,6 +19,8 @@ import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
+import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
+import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
 import {
   backgroundGameSimulation,
   type SimulationSpeed,
@@ -26,6 +28,7 @@ import {
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
 import { SeasonManagementService } from '@/services/season/SeasonManagementService';
 import { PlayoffService } from '@/services/season/PlayoffService';
+import { LiveGameStatsService } from '@/services/stats/LiveGameStatsService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 // Helper function to get schedule generator service instance
@@ -61,6 +64,17 @@ function getSeasonManagementService(): SeasonManagementService {
   const teamRepo = new DrizzleTeamRepository(db);
   const seasonRepo = new DrizzleSeasonRepository(db);
   return new SeasonManagementService(gameRepo, teamRepo, seasonRepo);
+}
+
+// Helper function to get live game stats service instance
+function getLiveGameStatsService(): LiveGameStatsService {
+  const db = getDatabase();
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+  const playerStatsRepository = new DrizzlePlayerStatsRepository(db);
+  const teamStatsRepository = new DrizzleTeamStatsRepository(db);
+  return new LiveGameStatsService(playerStatsRepository, teamStatsRepository);
 }
 
 /**
@@ -933,392 +947,6 @@ async function saveTeamGameStatsFromFrontend(
 }
 
 /**
- * Calculate and save player stats from saved plays (for live games)
- * NOTE: This now processes ALL plays, not just scoring plays, to match
- * the behavior of background games in backgroundGameSimulation.ts
- *
- * When playerId is missing from plays (frontend doesn't send it), this function
- * auto-assigns players based on playType and team.
- */
-export async function calculateAndSavePlayerStatsFromPlays(
-  db: ReturnType<typeof getDatabase>,
-  gameId: string,
-  homeTeamId: string,
-  awayTeamId: string
-) {
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
-  // Get ALL plays for this game (not just scoring plays)
-  // This matches the behavior of background games which track every play
-  const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
-
-  // Get players from both teams to auto-assign when playerId is missing
-  const homePlayers = await db.select().from(players).where(eq(players.teamId, homeTeamId));
-
-  const awayPlayers = await db.select().from(players).where(eq(players.teamId, awayTeamId));
-
-  // Helper to get player by position from a team
-  const getPlayerByPosition = (teamId: string, position: string): string | null => {
-    const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
-    const player = teamPlayers.find((p) => p.position === position);
-    return player?.id || null;
-  };
-
-  // Helper to get ALL players at a position, sorted by OVR
-  const getPlayersByPosition = (
-    teamId: string,
-    position: string
-  ): Array<{ id: string; ovr: number }> => {
-    const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
-    return teamPlayers
-      .filter((p) => p.position === position)
-      .map((p) => ({ id: p.id, ovr: p.overallRating || 70 }))
-      .sort((a, b) => b.ovr - a.ovr); // Sort by OVR descending
-  };
-
-  // Get starters for auto-assignment
-  const homeQB = getPlayerByPosition(homeTeamId, 'QB');
-  const homeRB1 = getPlayerByPosition(homeTeamId, 'RB');
-  const homeWRs = getPlayersByPosition(homeTeamId, 'WR'); // Get ALL WRs
-  const homeK = getPlayerByPosition(homeTeamId, 'K');
-  const awayQB = getPlayerByPosition(awayTeamId, 'QB');
-  const awayRB1 = getPlayerByPosition(awayTeamId, 'RB');
-  const awayWRs = getPlayersByPosition(awayTeamId, 'WR'); // Get ALL WRs
-  const awayK = getPlayerByPosition(awayTeamId, 'K');
-
-  console.log(`[ScheduleController] Auto-assigning players for game ${gameId}:`);
-  console.log(
-    `  Home: QB=${homeQB}, RB=${homeRB1}, ${homeWRs.length} WRs (OVR: ${homeWRs.map((w) => w.ovr).join(', ')}), K=${homeK}`
-  );
-  console.log(
-    `  Away: QB=${awayQB}, RB=${awayRB1}, ${awayWRs.length} WRs (OVR: ${awayWRs.map((w) => w.ovr).join(', ')}), K=${awayK}`
-  );
-
-  // Group stats by player with ALL stat fields initialized
-  const playerStatsMap = new Map<
-    string,
-    {
-      gamesPlayed: number;
-      attempts: number;
-      completions: number;
-      passingYards: number;
-      passingTouchdowns: number;
-      interceptions: number;
-      carries: number;
-      rushingYards: number;
-      rushingTouchdowns: number;
-      targets: number;
-      receptions: number;
-      receivingYards: number;
-      receivingTouchdowns: number;
-      tackles: number;
-      sacks: number;
-      forcedFumbles: number;
-      defensiveInterceptions: number;
-      fieldGoalsAttempted: number;
-      fieldGoalsMade: number;
-      extraPointsAttempted: number;
-      extraPointsMade: number;
-    }
-  >();
-
-  for (const play of allPlays) {
-    // Auto-assign player IDs if missing (frontend doesn't send them)
-    let playerId = play.playerId as string | null;
-
-    if (!playerId && play.teamId) {
-      // Assign based on play type
-      if (play.playType === 'field_goal' || play.playType === 'extra_point') {
-        playerId = play.teamId === homeTeamId ? homeK : awayK;
-      } else if (play.playType === 'pass') {
-        playerId = play.teamId === homeTeamId ? homeQB : awayQB;
-        // Also auto-assign receiver if missing - distribute among ALL WRs based on OVR
-        if (!play.secondaryPlayerId) {
-          const teamWRs = play.teamId === homeTeamId ? homeWRs : awayWRs;
-
-          if (teamWRs.length > 0) {
-            // Weighted random selection based on OVR
-            // Higher OVR = higher chance to be selected
-            const totalOVR = teamWRs.reduce((sum, wr) => sum + wr.ovr, 0);
-            let random = Math.random() * totalOVR;
-            let selectedWR: (typeof teamWRs)[0] | undefined = teamWRs[0];
-
-            for (const wr of teamWRs) {
-              random -= wr.ovr;
-              if (random <= 0) {
-                selectedWR = wr;
-                break;
-              }
-            }
-
-            if (!selectedWR) continue;
-            const receiverId = selectedWR.id;
-
-            if (!playerStatsMap.has(receiverId)) {
-              playerStatsMap.set(receiverId, {
-                gamesPlayed: 1,
-                attempts: 0,
-                completions: 0,
-                passingYards: 0,
-                passingTouchdowns: 0,
-                interceptions: 0,
-                carries: 0,
-                rushingYards: 0,
-                rushingTouchdowns: 0,
-                targets: 0,
-                receptions: 0,
-                receivingYards: 0,
-                receivingTouchdowns: 0,
-                tackles: 0,
-                sacks: 0,
-                forcedFumbles: 0,
-                defensiveInterceptions: 0,
-                fieldGoalsAttempted: 0,
-                fieldGoalsMade: 0,
-                extraPointsAttempted: 0,
-                extraPointsMade: 0,
-              });
-            }
-            const receiverStats = playerStatsMap.get(receiverId)!;
-            const yardsGained = play.yardsGained || 0;
-            const result = play.result || '';
-            receiverStats.targets++;
-            // Completions include complete, first_down, and touchdown
-            if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
-              receiverStats.receptions++;
-              receiverStats.receivingYards += yardsGained;
-            }
-            if (result === 'touchdown') {
-              receiverStats.receivingTouchdowns++;
-            }
-          }
-        }
-      } else if (play.playType === 'run') {
-        playerId = play.teamId === homeTeamId ? homeRB1 : awayRB1;
-      }
-    }
-
-    // Skip if still no player ID (can't track stats without knowing who did it)
-    if (!playerId) {
-      console.log(
-        `[ScheduleController] Skipping play ${play.id} - no player assignable for playType ${play.playType}`
-      );
-      continue;
-    }
-
-    if (!playerStatsMap.has(playerId)) {
-      playerStatsMap.set(playerId, {
-        gamesPlayed: 1,
-        attempts: 0,
-        completions: 0,
-        passingYards: 0,
-        passingTouchdowns: 0,
-        interceptions: 0,
-        carries: 0,
-        rushingYards: 0,
-        rushingTouchdowns: 0,
-        targets: 0,
-        receptions: 0,
-        receivingYards: 0,
-        receivingTouchdowns: 0,
-        tackles: 0,
-        sacks: 0,
-        forcedFumbles: 0,
-        defensiveInterceptions: 0,
-        fieldGoalsAttempted: 0,
-        fieldGoalsMade: 0,
-        extraPointsAttempted: 0,
-        extraPointsMade: 0,
-      });
-    }
-
-    const stats = playerStatsMap.get(playerId)!;
-
-    // Track stats based on play type and result
-    const yardsGained = play.yardsGained || 0;
-    const result = play.result || '';
-
-    // Field goals
-    if (play.playType === 'field_goal') {
-      stats.fieldGoalsAttempted++;
-      if (result === 'field_goal_good') {
-        stats.fieldGoalsMade++;
-      }
-    }
-
-    // Extra points
-    if (play.playType === 'extra_point') {
-      stats.extraPointsAttempted++;
-      if (result === 'extra_point_good') {
-        stats.extraPointsMade++;
-      }
-    }
-
-    // Passing plays
-    if (play.playType === 'pass') {
-      stats.attempts++;
-      // Passes that are complete, first_down, or touchdown all count as completions
-      if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
-        stats.completions++;
-        stats.passingYards += yardsGained;
-      }
-      if (result === 'touchdown') {
-        stats.passingTouchdowns++;
-      }
-      if (result === 'interception') {
-        stats.interceptions++;
-      }
-
-      // Track receiving stats for secondary player (target)
-      if (play.secondaryPlayerId) {
-        const targetId = play.secondaryPlayerId as string;
-        if (!playerStatsMap.has(targetId)) {
-          playerStatsMap.set(targetId, {
-            gamesPlayed: 1,
-            attempts: 0,
-            completions: 0,
-            passingYards: 0,
-            passingTouchdowns: 0,
-            interceptions: 0,
-            carries: 0,
-            rushingYards: 0,
-            rushingTouchdowns: 0,
-            targets: 0,
-            receptions: 0,
-            receivingYards: 0,
-            receivingTouchdowns: 0,
-            tackles: 0,
-            sacks: 0,
-            forcedFumbles: 0,
-            defensiveInterceptions: 0,
-            fieldGoalsAttempted: 0,
-            fieldGoalsMade: 0,
-            extraPointsAttempted: 0,
-            extraPointsMade: 0,
-          });
-        }
-        const targetStats = playerStatsMap.get(targetId)!;
-        targetStats.targets++;
-        // Completions include complete, first_down, and touchdown
-        if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
-          targetStats.receptions++;
-          targetStats.receivingYards += yardsGained;
-        }
-        if (result === 'touchdown') {
-          targetStats.receivingTouchdowns++;
-        }
-      }
-    }
-
-    // Rushing plays
-    if (play.playType === 'run') {
-      stats.carries++;
-      stats.rushingYards += yardsGained;
-      if (result === 'touchdown') {
-        stats.rushingTouchdowns++;
-      }
-    }
-
-    // Defensive stats (sacks, interceptions, fumbles)
-    if (result === 'sack') {
-      // Primary player gets credit for sack
-      stats.sacks++;
-    }
-    if (result === 'interception') {
-      stats.defensiveInterceptions++;
-    }
-    if (result === 'fumble') {
-      stats.forcedFumbles++;
-    }
-    if (result === 'tackle') {
-      stats.tackles++;
-    }
-  }
-
-  // Get current season
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  const seasonId = currentSeason[0]?.id;
-  if (!seasonId) return;
-
-  // Save player stats
-  for (const [playerId, stats] of playerStatsMap) {
-    await db
-      .insert(playerStats)
-      .values({
-        playerId,
-        seasonId,
-        gamesPlayed: stats.gamesPlayed,
-        attempts: stats.attempts,
-        completions: stats.completions,
-        passingYards: stats.passingYards,
-        passingTouchdowns: stats.passingTouchdowns,
-        interceptions: stats.interceptions,
-        carries: stats.carries,
-        rushingYards: stats.rushingYards,
-        rushingTouchdowns: stats.rushingTouchdowns,
-        targets: stats.targets,
-        receptions: stats.receptions,
-        receivingYards: stats.receivingYards,
-        receivingTouchdowns: stats.receivingTouchdowns,
-        tackles: stats.tackles,
-        sacks: stats.sacks,
-        forcedFumbles: stats.forcedFumbles,
-        defensiveInterceptions: stats.defensiveInterceptions,
-        fieldGoalsAttempted: stats.fieldGoalsAttempted,
-        fieldGoalsMade: stats.fieldGoalsMade,
-        extraPointsAttempted: stats.extraPointsAttempted,
-        extraPointsMade: stats.extraPointsMade,
-      })
-      .onConflictDoUpdate({
-        target: [playerStats.playerId, playerStats.seasonId],
-        set: {
-          gamesPlayed: sql`${playerStats.gamesPlayed} + ${stats.gamesPlayed}`,
-          attempts: sql`${playerStats.attempts} + ${stats.attempts}`,
-          completions: sql`${playerStats.completions} + ${stats.completions}`,
-          passingYards: sql`${playerStats.passingYards} + ${stats.passingYards}`,
-          passingTouchdowns: sql`${playerStats.passingTouchdowns} + ${stats.passingTouchdowns}`,
-          interceptions: sql`${playerStats.interceptions} + ${stats.interceptions}`,
-          carries: sql`${playerStats.carries} + ${stats.carries}`,
-          rushingYards: sql`${playerStats.rushingYards} + ${stats.rushingYards}`,
-          rushingTouchdowns: sql`${playerStats.rushingTouchdowns} + ${stats.rushingTouchdowns}`,
-          targets: sql`${playerStats.targets} + ${stats.targets}`,
-          receptions: sql`${playerStats.receptions} + ${stats.receptions}`,
-          receivingYards: sql`${playerStats.receivingYards} + ${stats.receivingYards}`,
-          receivingTouchdowns: sql`${playerStats.receivingTouchdowns} + ${stats.receivingTouchdowns}`,
-          tackles: sql`${playerStats.tackles} + ${stats.tackles}`,
-          sacks: sql`${playerStats.sacks} + ${stats.sacks}`,
-          forcedFumbles: sql`${playerStats.forcedFumbles} + ${stats.forcedFumbles}`,
-          defensiveInterceptions: sql`${playerStats.defensiveInterceptions} + ${stats.defensiveInterceptions}`,
-          fieldGoalsAttempted: sql`${playerStats.fieldGoalsAttempted} + ${stats.fieldGoalsAttempted}`,
-          fieldGoalsMade: sql`${playerStats.fieldGoalsMade} + ${stats.fieldGoalsMade}`,
-          extraPointsAttempted: sql`${playerStats.extraPointsAttempted} + ${stats.extraPointsAttempted}`,
-          extraPointsMade: sql`${playerStats.extraPointsMade} + ${stats.extraPointsMade}`,
-        },
-      });
-  }
-
-  console.log(
-    `[ScheduleController] Saved player stats for game ${gameId}: ${playerStatsMap.size} players`
-  );
-  for (const [playerId, stats] of playerStatsMap) {
-    const statSummary = [];
-    if (stats.fieldGoalsAttempted > 0)
-      statSummary.push(`FG:${stats.fieldGoalsMade}/${stats.fieldGoalsAttempted}`);
-    if (stats.extraPointsAttempted > 0)
-      statSummary.push(`XP:${stats.extraPointsMade}/${stats.extraPointsAttempted}`);
-    if (stats.attempts > 0)
-      statSummary.push(`PASS:${stats.completions}/${stats.attempts} (${stats.passingYards}yds)`);
-    if (stats.carries > 0) statSummary.push(`RUSH:${stats.carries} (${stats.rushingYards}yds)`);
-    if (stats.receptions > 0)
-      statSummary.push(`REC:${stats.receptions} (${stats.receivingYards}yds)`);
-    console.log(`  Player ${playerId}: ${statSummary.join(', ') || 'no stats'}`);
-  }
-}
-
-/**
  * Helper function to save plays from frontend
  */
 async function savePlaysFromFrontend(
@@ -1456,7 +1084,29 @@ export async function saveLiveGameResult(req: Request, res: Response) {
 
   // Calculate and save player stats from plays (for live games where player stats aren't sent)
   if (plays && plays.length > 0) {
-    await calculateAndSavePlayerStatsFromPlays(db, gameId, gameRow.homeTeamId, gameRow.awayTeamId);
+    const liveGameStatsService = getLiveGameStatsService();
+
+    // Get current season
+    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
+    const seasonId = currentSeason[0]?.id;
+    if (!seasonId) {
+      throw new Error('No season found');
+    }
+
+    // Get all plays and players for stat calculation
+    const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
+    const homePlayers = await db.select().from(players).where(eq(players.teamId, gameRow.homeTeamId));
+    const awayPlayers = await db.select().from(players).where(eq(players.teamId, gameRow.awayTeamId));
+
+    await liveGameStatsService.calculatePlayerStatsFromPlays(
+      gameId,
+      allPlays,
+      homePlayers,
+      awayPlayers,
+      gameRow.homeTeamId,
+      gameRow.awayTeamId,
+      seasonId
+    );
     console.log(`[ScheduleController] Calculated and saved player stats from plays for ${gameId}`);
   }
 
