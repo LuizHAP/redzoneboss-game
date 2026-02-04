@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 8/16 complete (gap closure in progress)
+**Status:** Phase 2 In Progress - Plan 11/16 complete (gap closure in progress)
 
 ---
 
@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 2 (Service Layer Extraction) in progress - 9/16 plans complete.
+**Status:** Phase 2 (Service Layer Extraction) in progress - 11/16 plans complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -107,14 +107,16 @@ bbc8491 Configure GSD workflow
 - [x] 02-07-PLAN.md — RosterTransactionService split into sub-services ✅
 - [x] 02-08-PLAN.md — Extract PlayoffService ✅
 - [x] 02-09-PLAN.md — Extract SeasonManagementService ✅
+- [x] 02-10-PLAN.md — Create stats repository layer (TeamStats, PlayerStats) ✅
+- [x] 02-11-PLAN.md — Update controllers to use stats repositories ✅
 
-**Progress:** `█████████░` 84% (14/16 plans complete across all phases)
+**Progress:** `█████████░` 88% (14/16 plans complete across all phases)
 
 **Verification:** Phase 2 ongoing - gap closure plans (02-06 through 02-13) addressing verification failures from 02-service-layer-extraction-VERIFICATION.md
 
 **Next Steps:**
 
-1. Continue executing gap closure plans (02-08 through 02-13)
+1. Continue executing gap closure plans (02-12 through 02-13)
 2. Re-verify Phase 2 after all gap closure plans complete
 3. Begin Phase 3 (Simulation Engine) planning after Phase 2 verification passes
 
@@ -440,6 +442,20 @@ packages/
     - Simpler constructor = easier testing and maintenance
     - Pattern: Only inject dependencies that are actually used
 
+**From Phase 2 Plan 11 (Controllers Using Stats Repositories - 2026-02-04):**
+
+19. **Use Repository Methods Instead of Direct SQL for Stats Access**
+    - Controllers should use repository methods (findByTeamAndSeason, findLeaders, getLeagueRankings)
+    - Application-level data assembly (joining stats with player/team details) kept in controllers
+    - Repository handles data access, controllers handle HTTP response assembly
+    - Pattern: Separation of concerns - repository for queries, controller for enrichment
+
+20. **Promise.all for Parallel Repository Calls**
+    - Multiple repository calls can be executed in parallel with Promise.all
+    - Slightly more database round-trips than complex SQL joins
+    - Better separation of concerns and testability
+    - Trade-off accepted for cleaner architecture
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -452,12 +468,12 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-04T17:54:00Z
-**Stopped at:** Completed Phase 2 Plan 08 (PlayoffService extraction)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-08-SUMMARY.md
+**Last session:** 2026-02-04T22:03:40Z
+**Stopped at:** Completed Phase 2 Plan 11 (controllers using stats repositories)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-11-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
-**Progress:** Phase 2 (Service Layer Extraction) - In progress (9/16 plans complete)
+**Progress:** Phase 2 (Service Layer Extraction) - In progress (11/16 plans complete)
 
 **Completed plans:**
 
@@ -475,6 +491,8 @@ packages/
 - 02-07: RosterTransactionService split ✅ (TransactionExecutionService created, orchestration layer refactored)
 - 02-08: PlayoffService extraction ✅ (141-line service + 154-line helper, 8 tests passing, 226 lines removed from controller)
 - 02-09: SeasonManagementService extraction ✅ (136-line service, 7 tests passing, callback-based orchestration pattern)
+- 02-10: Stats repository layer ✅ (ITeamStatsRepository, IPlayerStatsRepository with implementations and tests)
+- 02-11: Controllers using stats repositories ✅ (standingsController, playerStatsController refactored)
 
 **Verification:**
 
