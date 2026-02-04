@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 6/11 complete (gap closure in progress)
+**Status:** Phase 2 In Progress - Plan 8/16 complete (gap closure in progress)
 
 ---
 
@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 2 (Service Layer Extraction) in progress - 8/16 plans complete.
+**Status:** Phase 2 (Service Layer Extraction) in progress - 9/16 plans complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -105,9 +105,10 @@ bbc8491 Configure GSD workflow
 - [x] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer ✅
 - [x] 02-06-PLAN.md — RosterService split into focused services ✅
 - [x] 02-07-PLAN.md — RosterTransactionService split into sub-services ✅
+- [x] 02-08-PLAN.md — Extract PlayoffService ✅
 - [x] 02-09-PLAN.md — Extract SeasonManagementService ✅
 
-**Progress:** `█████████░` 82% (13/16 plans complete across all phases)
+**Progress:** `█████████░` 84% (14/16 plans complete across all phases)
 
 **Verification:** Phase 2 ongoing - gap closure plans (02-06 through 02-13) addressing verification failures from 02-service-layer-extraction-VERIFICATION.md
 
@@ -413,6 +414,32 @@ packages/
     - Prevents crashes when repository returns empty or null arrays
     - Critical for robustness in edge cases
 
+**From Phase 2 Plan 08 (PlayoffService Extraction - 2026-02-04):**
+
+15. **Extended Repository Interfaces with Join Query Methods**
+    - Playoff logic needs teams with stats joined in a single query
+    - Added findTeamsWithStats method to ISeasonRepository
+    - Keeps service focused on business logic, not data access
+    - Pattern: Repository handles complex queries, service uses results
+
+16. **Create Type-Safe Interfaces for Query Results with Aliases**
+    - Database query uses aliases (teamId, teamName) for clarity
+    - Created TeamWithStats interface matching query structure exactly
+    - Avoids type mismatches between Team.id and aliased teamId
+    - Pattern: Interface mirrors query shape for type safety
+
+17. **Extract Helper Functions for Services Exceeding Line Limits**
+    - PlayoffService exceeded 150 lines with playoff calculations
+    - Created playoffHelper.ts with seeding functions (sortByRecord, getDivisionWinners, getWildCards, createSeeding, generateWildCardGames)
+    - Service orchestrates, helper executes calculations
+    - Pattern: Extract domain logic to helpers when service grows too large
+
+18. **Remove Unused Constructor Parameters**
+    - PlayoffService initially had teamRepo but never used it
+    - Removed unused dependency to keep constructor minimal
+    - Simpler constructor = easier testing and maintenance
+    - Pattern: Only inject dependencies that are actually used
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -425,12 +452,12 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-04T17:47:50Z
-**Stopped at:** Completed Phase 2 Plan 09 (SeasonManagementService extraction)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-09-SUMMARY.md
+**Last session:** 2026-02-04T17:54:00Z
+**Stopped at:** Completed Phase 2 Plan 08 (PlayoffService extraction)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-08-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
-**Progress:** Phase 2 (Service Layer Extraction) - In progress (8/16 plans complete)
+**Progress:** Phase 2 (Service Layer Extraction) - In progress (9/16 plans complete)
 
 **Completed plans:**
 
@@ -446,6 +473,7 @@ packages/
 - 02-05: Complete controller refactoring ✅ (RosterTransactionService extracted, API compatibility tests)
 - 02-06: RosterService split ✅ (SalaryCapService, RosterValidationService created)
 - 02-07: RosterTransactionService split ✅ (TransactionExecutionService created, orchestration layer refactored)
+- 02-08: PlayoffService extraction ✅ (141-line service + 154-line helper, 8 tests passing, 226 lines removed from controller)
 - 02-09: SeasonManagementService extraction ✅ (136-line service, 7 tests passing, callback-based orchestration pattern)
 
 **Verification:**
