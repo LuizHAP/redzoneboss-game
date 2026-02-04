@@ -1,8 +1,10 @@
 import { eq, and, desc, sql } from 'drizzle-orm';
 
-import type { Database } from '@/db/connection';
 import { playerStats, players, type PlayerStats, type NewPlayerStats } from '@/db/schema';
 import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+
+// Database type from drizzle-orm
+type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
 
 /**
  * Drizzle implementation of player stats repository
@@ -10,7 +12,7 @@ import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsReposit
  * Uses Drizzle ORM for data access. Eliminates direct database queries from controllers (REQ-010).
  */
 export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
-  constructor(private db: Database) {}
+  constructor(private readonly db: Database) {}
 
   async findById(playerId: string, seasonId: string): Promise<PlayerStats | null> {
     const results = await this.db
@@ -40,7 +42,19 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
   }
 
   async findLeaders(seasonId: string, statType: string, limit: number): Promise<PlayerStats[]> {
-    const statColumn = (playerStats as Record<string, unknown>)[statType];
+    // Map stat type to actual column
+    const statColumnMap: Record<string, any> = {
+      passingYards: playerStats.passingYards,
+      rushingYards: playerStats.rushingYards,
+      receivingYards: playerStats.receivingYards,
+      passingTouchdowns: playerStats.passingTouchdowns,
+      rushingTouchdowns: playerStats.rushingTouchdowns,
+      receivingTouchdowns: playerStats.receivingTouchdowns,
+      tackles: playerStats.tackles,
+      sacks: playerStats.sacks,
+    };
+
+    const statColumn = statColumnMap[statType];
     if (!statColumn) {
       throw new Error(`Invalid stat type: ${statType}`);
     }

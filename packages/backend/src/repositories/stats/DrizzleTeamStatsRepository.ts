@@ -1,8 +1,10 @@
 import { eq, and, desc, sql } from 'drizzle-orm';
 
-import type { Database } from '@/db/connection';
 import { teamStats, teams, type TeamStats, type NewTeamStats } from '@/db/schema';
 import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+
+// Database type from drizzle-orm
+type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
 
 /**
  * Drizzle implementation of team stats repository
@@ -10,7 +12,7 @@ import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository'
  * Uses Drizzle ORM for data access. Eliminates direct database queries from controllers (REQ-010).
  */
 export class DrizzleTeamStatsRepository implements ITeamStatsRepository {
-  constructor(private db: Database) {}
+  constructor(private readonly db: Database) {}
 
   async findByTeamAndSeason(teamId: string, seasonId: string): Promise<TeamStats | null> {
     const results = await this.db
