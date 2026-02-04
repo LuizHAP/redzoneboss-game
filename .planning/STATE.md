@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 11/16 complete (gap closure in progress)
+**Status:** Phase 2 In Progress - Plan 10/16 complete (gap closure in progress)
 
 ---
 
@@ -110,7 +110,7 @@ bbc8491 Configure GSD workflow
 - [x] 02-10-PLAN.md — Create stats repository layer (TeamStats, PlayerStats) ✅
 - [x] 02-11-PLAN.md — Update controllers to use stats repositories ✅
 
-**Progress:** `█████████░` 88% (14/16 plans complete across all phases)
+**Progress:** `████████░░` 81% (13/16 plans complete across all phases)
 
 **Verification:** Phase 2 ongoing - gap closure plans (02-06 through 02-13) addressing verification failures from 02-service-layer-extraction-VERIFICATION.md
 
