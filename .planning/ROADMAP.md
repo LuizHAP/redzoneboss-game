@@ -104,10 +104,11 @@ Create a safety net of tests and tooling that prevents breaking existing functio
 
 ## Phase 2: Backend Service Layer Extraction
 
-**Duration:** 1-2 weeks
+**Duration:** 2-3 weeks
 **Requirements:** REQ-003, REQ-010
 **Complexity:** HIGH
 **Value:** Separates business logic from HTTP layer, improves testability
+**Status:** ⚠️ IN PROGRESS - Initial extraction complete (5/12 plans), gap closure plans created (7 additional plans)
 
 ### Goal
 
@@ -119,15 +120,22 @@ Extract business logic from bloated controllers into focused services following 
 
 - [x] 02-01-PLAN.md — Repository layer implementation (Game, Team, Season, Player repositories) ✅
 
-**Wave 2 (service extraction - parallel after Wave 1):**
+**Wave 2 (initial service extraction):**
 
-- [ ] 02-02-PLAN.md — ScheduleGeneratorService extraction from scheduleController
-- [ ] 02-03-PLAN.md — StandingsCalculatorService extraction from standingsController
-- [ ] 02-04-PLAN.md — BackgroundGameSimulation split into focused services
+- [x] 02-02-PLAN.md — ScheduleGeneratorService extraction from scheduleController ✅
+- [x] 02-03-PLAN.md — StandingsCalculatorService extraction from standingsController ✅
+- [x] 02-04-PLAN.md — BackgroundGameSimulation split into focused services ✅
+- [x] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer ✅
 
-**Wave 3 (controller refactoring - depends on Wave 2):**
+**Gap Closure Plans (addressing verification failures):**
 
-- [ ] 02-05-PLAN.md — Complete controller refactoring to thin HTTP layer
+- [ ] 02-06-PLAN.md — Split RosterService (485 lines) into SalaryCapService + RosterValidationService
+- [ ] 02-07-PLAN.md — Split RosterTransactionService (371 lines) into TradeValidationService + TransactionExecutionService
+- [ ] 02-08-PLAN.md — Extract PlayoffService from scheduleController (~400 lines)
+- [ ] 02-09-PLAN.md — Extract SeasonManagementService from scheduleController (~250 lines)
+- [ ] 02-10-PLAN.md — Create PlayerStatsRepository and TeamStatsRepository (eliminate direct DB access)
+- [ ] 02-11-PLAN.md — Extract TeamStatsService from standingsController (~300 lines)
+- [ ] 02-12-PLAN.md — Refactor old backgroundGameSimulation.ts monolith (2,619 lines) to use new services
 
 ### Deliverables
 
