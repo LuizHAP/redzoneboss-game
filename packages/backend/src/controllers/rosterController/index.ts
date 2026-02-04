@@ -1,9 +1,10 @@
-import { eq, and, sql, ne } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { teams, players, playerStatuses } from '@/db/schema';
-import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { BadRequestError } from '@/middleware/errorHandler';
+import { DrizzlePlayerRepository } from '@/repositories/player/DrizzlePlayerRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
+import { RosterService, RosterTransactionService } from '@/services/roster';
 
 // NFL Salary Cap constants (2024 season)
 const SALARY_CAP = {
@@ -18,6 +19,32 @@ const ROSTER_LIMITS = {
   PRACTICE_SQUAD: 16,
   INJURED_RESERVE: 999,
 };
+
+/**
+ * Helper function to get roster service instance
+ */
+function getRosterService(): RosterService {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+
+  const playerRepo = new DrizzlePlayerRepository(db);
+  const teamRepo = new DrizzleTeamRepository(db);
+
+  return new RosterService(playerRepo, teamRepo);
+}
+
+/**
+ * Helper function to get roster transaction service instance
+ */
+function getRosterTransactionService(): RosterTransactionService {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+
+  const playerRepo = new DrizzlePlayerRepository(db);
+  const teamRepo = new DrizzleTeamRepository(db);
+
+  return new RosterTransactionService(playerRepo, teamRepo);
+}
 
 /**
  * Get team roster with salary cap information
@@ -36,70 +63,16 @@ export async function getTeamRoster(req: Request, res: Response): Promise<void> 
     throw BadRequestError('Team ID is required');
   }
 
-  // Verify team exists
-  const team = await db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      city: teams.city,
-      abbreviation: teams.abbreviation,
-    })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Get all players for this team
-  const roster = await db
-    .select()
-    .from(players)
-    .where(eq(players.teamId, teamId))
-    .orderBy(players.position, players.lastName);
-
-  // Calculate salary cap usage
-  const totalSalary = roster.reduce((sum, player) => sum + player.salary, 0);
-  const capSpace = SALARY_CAP.TEAM_CAP - totalSalary;
-
-  // Group players by status
-  const activePlayers = roster.filter((p) => p.status === 'active');
-  const inactivePlayers = roster.filter((p) => p.status === 'inactive');
-  const injuredReserve = roster.filter((p) => p.status === 'injured_reserve');
-  const practiceSquad = roster.filter((p) => p.status === 'practice_squad');
-
-  const teamRow = team[0];
-  if (!teamRow) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
+  const service = getRosterService();
+  const result = await service.getTeamRoster({ teamId, includeSalary: true, includeCounts: true });
 
   res.json({
     success: true,
     data: {
-      team: teamRow,
-      roster: {
-        all: roster,
-        active: activePlayers,
-        inactive: inactivePlayers,
-        injuredReserve,
-        practiceSquad,
-      },
-      rosterCounts: {
-        total: roster.length,
-        active: activePlayers.length,
-        inactive: inactivePlayers.length,
-        injuredReserve: injuredReserve.length,
-        practiceSquad: practiceSquad.length,
-        maxActive: ROSTER_LIMITS.ACTIVE_ROSTER,
-        maxPracticeSquad: ROSTER_LIMITS.PRACTICE_SQUAD,
-      },
-      salaryCap: {
-        teamCap: SALARY_CAP.TEAM_CAP,
-        totalSalary,
-        capSpace,
-        capUsagePercent: ((totalSalary / SALARY_CAP.TEAM_CAP) * 100).toFixed(2),
-      },
+      team: result.team,
+      roster: result.roster,
+      rosterCounts: result.rosterCounts,
+      salaryCap: result.salaryCap,
     },
   });
 }
@@ -122,85 +95,12 @@ export async function updatePlayerStatus(req: Request, res: Response): Promise<v
   }
   const { status } = req.body;
 
-  // Validate status
-  if (!status || !playerStatuses.includes(status)) {
-    throw BadRequestError(`Invalid status. Must be one of: ${playerStatuses.join(', ')}`);
-  }
-
-  // Verify team exists
-  const team = await db.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Verify player exists and belongs to team
-  const player = await db
-    .select()
-    .from(players)
-    .where(and(eq(players.id, playerId), eq(players.teamId, teamId)))
-    .limit(1);
-
-  if (player.length === 0) {
-    throw NotFoundError(`Player with ID '${playerId}' not found on team '${teamId}'`);
-  }
-
-  // Check roster limits before activating
-  if (status === 'active') {
-    const activeCount = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(players)
-      .where(
-        and(eq(players.teamId, teamId), eq(players.status, 'active'), ne(players.id, playerId))
-      );
-
-    const activeCountRow = activeCount[0];
-    if (activeCountRow && activeCountRow.count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
-      throw BadRequestError(
-        `Cannot activate player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
-      );
-    }
-  }
-
-  // Check practice squad limits
-  if (status === 'practice_squad') {
-    const psCount = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(players)
-      .where(
-        and(
-          eq(players.teamId, teamId),
-          eq(players.status, 'practice_squad'),
-          ne(players.id, playerId)
-        )
-      );
-
-    const psCountRow = psCount[0];
-    if (psCountRow && psCountRow.count >= ROSTER_LIMITS.PRACTICE_SQUAD) {
-      throw BadRequestError(
-        `Cannot add to practice squad. Practice squad limit (${ROSTER_LIMITS.PRACTICE_SQUAD}) reached.`
-      );
-    }
-  }
-
-  // Update player status
-  await db
-    .update(players)
-    .set({
-      status,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(players.id, playerId));
-
-  // Get updated player
-  const updatedPlayer = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
+  const service = getRosterService();
+  const result = await service.updatePlayerStatus(playerId, teamId, status);
 
   res.json({
     success: true,
-    data: {
-      message: `Player status updated to '${status}'`,
-      player: updatedPlayer[0],
-    },
+    data: result,
   });
 }
 
@@ -221,73 +121,12 @@ export async function getTeamLineup(req: Request, res: Response): Promise<void> 
     throw BadRequestError('Team ID is required');
   }
 
-  // Verify team exists
-  const team = await db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      city: teams.city,
-    })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Get all active players
-  const activePlayers = await db
-    .select()
-    .from(players)
-    .where(and(eq(players.teamId, teamId), eq(players.status, 'active')))
-    .orderBy(players.position, players.depthChartPosition);
-
-  // Get starters (players marked as starter)
-  const starters = activePlayers.filter((p) => p.isStarter);
-  const backups = activePlayers.filter((p) => !p.isStarter);
-
-  // Group by position
-  const startersByPosition: Record<string, typeof activePlayers> = {};
-  const backupsByPosition: Record<string, typeof activePlayers> = {};
-
-  starters.forEach((player) => {
-    const pos = player.position;
-    if (!startersByPosition[pos]) {
-      startersByPosition[pos] = [];
-    }
-    startersByPosition[pos].push(player);
-  });
-
-  backups.forEach((player) => {
-    const pos = player.position;
-    if (!backupsByPosition[pos]) {
-      backupsByPosition[pos] = [];
-    }
-    backupsByPosition[pos].push(player);
-  });
-
-  const teamRow = team[0];
-  if (!teamRow) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
+  const service = getRosterService();
+  const result = await service.getTeamLineup(teamId);
 
   res.json({
     success: true,
-    data: {
-      team: teamRow,
-      lineup: {
-        starters,
-        backups,
-        startersByPosition,
-        backupsByPosition,
-      },
-      counts: {
-        totalActive: activePlayers.length,
-        starters: starters.length,
-        backups: backups.length,
-      },
-    },
+    data: result,
   });
 }
 
@@ -309,71 +148,12 @@ export async function updateTeamLineup(req: Request, res: Response): Promise<voi
   }
   const { starterIds, depthChart } = req.body;
 
-  // Validate input
-  if (!starterIds && !depthChart) {
-    throw BadRequestError(
-      'Must provide either starterIds (array of player IDs) or depthChart (object mapping playerId to position number)'
-    );
-  }
-
-  // Verify team exists
-  const team = await db.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Update starters if provided
-  if (starterIds && Array.isArray(starterIds)) {
-    // First, reset all players to non-starter
-    await db
-      .update(players)
-      .set({
-        isStarter: false,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(players.teamId, teamId));
-
-    // Set specified players as starters
-    for (const playerId of starterIds) {
-      await db
-        .update(players)
-        .set({
-          isStarter: true,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(and(eq(players.id, playerId), eq(players.teamId, teamId)));
-    }
-  }
-
-  // Update depth chart if provided
-  if (depthChart && typeof depthChart === 'object') {
-    for (const [playerId, position] of Object.entries(depthChart)) {
-      if (typeof position === 'number') {
-        await db
-          .update(players)
-          .set({
-            depthChartPosition: position,
-            updatedAt: new Date().toISOString(),
-          })
-          .where(and(eq(players.id, playerId), eq(players.teamId, teamId)));
-      }
-    }
-  }
-
-  // Get updated lineup
-  const updatedPlayers = await db
-    .select()
-    .from(players)
-    .where(eq(players.teamId, teamId))
-    .orderBy(players.position, players.depthChartPosition);
+  const service = getRosterService();
+  const result = await service.updateLineup(teamId, { starterIds, depthChart });
 
   res.json({
     success: true,
-    data: {
-      message: 'Lineup updated successfully',
-      players: updatedPlayers,
-    },
+    data: result,
   });
 }
 
@@ -383,11 +163,6 @@ export async function updateTeamLineup(req: Request, res: Response): Promise<voi
  */
 export async function signPlayer(req: Request, res: Response): Promise<void> {
   initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
 
   const { teamId } = req.params;
   if (!teamId) {
@@ -406,100 +181,16 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
     throw BadRequestError('Valid contractYears is required');
   }
 
-  // Verify team exists
-  const team = await db
-    .select({ id: teams.id, name: teams.name })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Verify player exists and is a free agent
-  const player = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
-
-  if (player.length === 0) {
-    throw NotFoundError(`Player with ID '${playerId}' not found`);
-  }
-
-  const playerRow = player[0];
-  if (!playerRow) {
-    throw NotFoundError(`Player with ID '${playerId}' not found`);
-  }
-  if (playerRow.teamId !== null && playerRow.status !== 'free_agent') {
-    throw BadRequestError(
-      `Player '${playerRow.firstName} ${playerRow.lastName}' is not a free agent`
-    );
-  }
-
-  // Calculate current team salary
-  const teamPlayers = await db
-    .select({ salary: players.salary })
-    .from(players)
-    .where(eq(players.teamId, teamId));
-
-  const currentSalary = teamPlayers.reduce((sum, p) => sum + p.salary, 0);
-  const newTotalSalary = currentSalary + salary;
-
-  // Check salary cap
-  if (newTotalSalary > SALARY_CAP.TEAM_CAP) {
-    const overage = newTotalSalary - SALARY_CAP.TEAM_CAP;
-    throw BadRequestError(
-      `Signing this player would exceed salary cap by $${overage.toLocaleString()}. ` +
-        `Current cap space: $${(SALARY_CAP.TEAM_CAP - currentSalary).toLocaleString()}`
-    );
-  }
-
-  // Check active roster limit
-  const activeCount = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(players)
-    .where(and(eq(players.teamId, teamId), eq(players.status, 'active')));
-
-  const activeCountRow = activeCount[0];
-  if (activeCountRow && activeCountRow.count >= ROSTER_LIMITS.ACTIVE_ROSTER) {
-    throw BadRequestError(
-      `Cannot sign player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
-    );
-  }
-
-  // Sign the player
-  await db
-    .update(players)
-    .set({
-      teamId,
-      salary,
-      contractYears,
-      status: 'active',
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(players.id, playerId));
-
-  // Get updated player
-  const signedPlayer = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
-  const signedRow = signedPlayer[0];
-  const teamRow = team[0];
-  if (!signedRow || !teamRow) {
-    throw NotFoundError('Player or team not found after sign');
-  }
+  const service = getRosterTransactionService();
+  const result = await service.signPlayer(teamId, { playerId, salary, contractYears });
 
   res.status(201).json({
     success: true,
     data: {
-      message: `Successfully signed ${signedRow.firstName} ${signedRow.lastName} to ${teamRow.name}`,
-      player: signedRow,
-      contract: {
-        salary,
-        years: contractYears,
-        totalValue: salary * contractYears,
-      },
-      salaryCap: {
-        previousCapSpace: SALARY_CAP.TEAM_CAP - currentSalary,
-        newCapSpace: SALARY_CAP.TEAM_CAP - newTotalSalary,
-        capUsed: newTotalSalary,
-      },
+      message: `Successfully signed ${result.player.firstName} ${result.player.lastName} to ${result.team.name}`,
+      player: result.player,
+      contract: result.contract,
+      salaryCap: result.salaryCap,
     },
   });
 }
@@ -510,11 +201,6 @@ export async function signPlayer(req: Request, res: Response): Promise<void> {
  */
 export async function releasePlayer(req: Request, res: Response): Promise<void> {
   initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
 
   const { teamId } = req.params;
   if (!teamId) {
@@ -526,69 +212,15 @@ export async function releasePlayer(req: Request, res: Response): Promise<void> 
     throw BadRequestError('playerId is required');
   }
 
-  // Verify team exists
-  const team = await db
-    .select({ id: teams.id, name: teams.name })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Verify player exists and is on this team
-  const player = await db
-    .select()
-    .from(players)
-    .where(and(eq(players.id, playerId), eq(players.teamId, teamId)))
-    .limit(1);
-
-  if (player.length === 0) {
-    throw NotFoundError(`Player with ID '${playerId}' not found on team '${teamId}'`);
-  }
-
-  const playerRow = player[0];
-  const teamRow = team[0];
-  if (!playerRow || !teamRow) {
-    throw NotFoundError('Player or team not found');
-  }
-  const releasedSalary = playerRow.salary;
-
-  // Release the player
-  await db
-    .update(players)
-    .set({
-      teamId: null,
-      status: 'free_agent',
-      isStarter: false,
-      depthChartPosition: 1,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(players.id, playerId));
-
-  // Calculate new cap space
-  const remainingPlayers = await db
-    .select({ salary: players.salary })
-    .from(players)
-    .where(eq(players.teamId, teamId));
-
-  const newTotalSalary = remainingPlayers.reduce((sum, p) => sum + p.salary, 0);
+  const service = getRosterTransactionService();
+  const result = await service.releasePlayer(teamId, playerId);
 
   res.json({
     success: true,
     data: {
-      message: `Released ${playerRow.firstName} ${playerRow.lastName} from ${teamRow.name}`,
-      player: {
-        id: playerRow.id,
-        name: `${playerRow.firstName} ${playerRow.lastName}`,
-        position: playerRow.position,
-      },
-      salaryCap: {
-        salaryFreed: releasedSalary,
-        newCapSpace: SALARY_CAP.TEAM_CAP - newTotalSalary,
-        capUsed: newTotalSalary,
-      },
+      message: `Released ${result.player.name} from team`,
+      player: result.player,
+      salaryCap: result.salaryCap,
     },
   });
 }
@@ -599,11 +231,6 @@ export async function releasePlayer(req: Request, res: Response): Promise<void> 
  */
 export async function tradePlayer(req: Request, res: Response): Promise<void> {
   initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
 
   const { teamId } = req.params;
   if (!teamId) {
@@ -622,110 +249,12 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
     throw BadRequestError('incomingPlayerIds must be a non-empty array');
   }
 
-  // Verify both teams exist
-  const sourceTeam = await db
-    .select({ id: teams.id, name: teams.name })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (sourceTeam.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  const targetTeam = await db
-    .select({ id: teams.id, name: teams.name })
-    .from(teams)
-    .where(eq(teams.id, targetTeamId))
-    .limit(1);
-
-  if (targetTeam.length === 0) {
-    throw NotFoundError(`Target team with ID '${targetTeamId}' not found`);
-  }
-
-  // Verify outgoing players belong to source team
-  const outgoingPlayers = await db.select().from(players).where(eq(players.teamId, teamId));
-
-  const validOutgoing = outgoingPlayers.filter((p) => outgoingPlayerIds.includes(p.id));
-
-  if (validOutgoing.length !== outgoingPlayerIds.length) {
-    throw BadRequestError('Some outgoing players not found on source team');
-  }
-
-  // Verify incoming players belong to target team
-  const incomingPlayers = await db.select().from(players).where(eq(players.teamId, targetTeamId));
-
-  const validIncoming = incomingPlayers.filter((p) => incomingPlayerIds.includes(p.id));
-
-  if (validIncoming.length !== incomingPlayerIds.length) {
-    throw BadRequestError('Some incoming players not found on target team');
-  }
-
-  // Calculate salary impact
-  const outgoingSalary = validOutgoing.reduce((sum, p) => sum + p.salary, 0);
-  const incomingSalary = validIncoming.reduce((sum, p) => sum + p.salary, 0);
-
-  // Get current team salaries
-  const sourceTeamPlayers = await db
-    .select({ salary: players.salary })
-    .from(players)
-    .where(eq(players.teamId, teamId));
-
-  const targetTeamPlayers = await db
-    .select({ salary: players.salary })
-    .from(players)
-    .where(eq(players.teamId, targetTeamId));
-
-  const sourceCurrentSalary = sourceTeamPlayers.reduce((sum, p) => sum + p.salary, 0);
-  const targetCurrentSalary = targetTeamPlayers.reduce((sum, p) => sum + p.salary, 0);
-
-  const sourceNewSalary = sourceCurrentSalary - outgoingSalary + incomingSalary;
-  const targetNewSalary = targetCurrentSalary - incomingSalary + outgoingSalary;
-
-  const sourceTeamRow = sourceTeam[0];
-  const targetTeamRow = targetTeam[0];
-  if (!sourceTeamRow || !targetTeamRow) {
-    throw NotFoundError('Source or target team not found');
-  }
-
-  // Check salary caps
-  if (sourceNewSalary > SALARY_CAP.TEAM_CAP) {
-    throw BadRequestError(
-      `Trade would put ${sourceTeamRow.name} over salary cap by $${(sourceNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
-    );
-  }
-
-  if (targetNewSalary > SALARY_CAP.TEAM_CAP) {
-    throw BadRequestError(
-      `Trade would put ${targetTeamRow.name} over salary cap by $${(targetNewSalary - SALARY_CAP.TEAM_CAP).toLocaleString()}`
-    );
-  }
-
-  // Execute trade - move outgoing players to target team
-  for (const playerId of outgoingPlayerIds) {
-    await db
-      .update(players)
-      .set({
-        teamId: targetTeamId,
-        isStarter: false,
-        depthChartPosition: 1,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(players.id, playerId));
-  }
-
-  // Move incoming players to source team
-  for (const playerId of incomingPlayerIds) {
-    await db
-      .update(players)
-      .set({
-        teamId,
-        isStarter: false,
-        depthChartPosition: 1,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(players.id, playerId));
-  }
+  const service = getRosterTransactionService();
+  const result = await service.tradePlayers(teamId, {
+    targetTeamId,
+    outgoingPlayerIds,
+    incomingPlayerIds,
+  });
 
   res.json({
     success: true,
@@ -733,46 +262,18 @@ export async function tradePlayer(req: Request, res: Response): Promise<void> {
       message: 'Trade completed successfully',
       trade: {
         sourceTeam: {
-          id: sourceTeamRow.id,
-          name: sourceTeamRow.name,
-          playersTraded: validOutgoing.map((p) => ({
-            id: p.id,
-            name: `${p.firstName} ${p.lastName}`,
-            position: p.position,
-            salary: p.salary,
-          })),
-          playersReceived: validIncoming.map((p) => ({
-            id: p.id,
-            name: `${p.firstName} ${p.lastName}`,
-            position: p.position,
-            salary: p.salary,
-          })),
-          salaryCap: {
-            previousCapUsed: sourceCurrentSalary,
-            newCapUsed: sourceNewSalary,
-            capSpace: SALARY_CAP.TEAM_CAP - sourceNewSalary,
-          },
+          id: result.sourceTeam.id,
+          name: result.sourceTeam.name,
+          playersTraded: result.playersTraded.outgoing,
+          playersReceived: result.playersTraded.incoming,
+          salaryCap: result.salaryCap.source,
         },
         targetTeam: {
-          id: targetTeamRow.id,
-          name: targetTeamRow.name,
-          playersTraded: validIncoming.map((p) => ({
-            id: p.id,
-            name: `${p.firstName} ${p.lastName}`,
-            position: p.position,
-            salary: p.salary,
-          })),
-          playersReceived: validOutgoing.map((p) => ({
-            id: p.id,
-            name: `${p.firstName} ${p.lastName}`,
-            position: p.position,
-            salary: p.salary,
-          })),
-          salaryCap: {
-            previousCapUsed: targetCurrentSalary,
-            newCapUsed: targetNewSalary,
-            capSpace: SALARY_CAP.TEAM_CAP - targetNewSalary,
-          },
+          id: result.targetTeam.id,
+          name: result.targetTeam.name,
+          playersTraded: result.playersTraded.incoming,
+          playersReceived: result.playersTraded.outgoing,
+          salaryCap: result.salaryCap.target,
         },
       },
     },
@@ -793,37 +294,12 @@ export async function getFreeAgents(req: Request, res: Response): Promise<void> 
 
   const { position } = req.query;
 
-  // Get all free agents (players with no team or free_agent status)
-  const query = db
-    .select()
-    .from(players)
-    .where(sql`${players.teamId} IS NULL OR ${players.status} = 'free_agent'`);
-
-  const freeAgents = await query.orderBy(players.overallRating);
-
-  // Filter by position if specified
-  let filteredAgents = freeAgents;
-  if (position && typeof position === 'string') {
-    filteredAgents = freeAgents.filter((p) => p.position.toLowerCase() === position.toLowerCase());
-  }
-
-  // Group by position
-  const byPosition: Record<string, typeof freeAgents> = {};
-  filteredAgents.forEach((player) => {
-    const pos = player.position;
-    if (!byPosition[pos]) {
-      byPosition[pos] = [];
-    }
-    byPosition[pos].push(player);
-  });
+  const service = getRosterService();
+  const result = await service.getFreeAgents(position as string | undefined);
 
   res.json({
     success: true,
-    data: {
-      freeAgents: filteredAgents,
-      byPosition,
-      count: filteredAgents.length,
-    },
+    data: result,
   });
 }
 
@@ -844,73 +320,11 @@ export async function getSalaryCap(req: Request, res: Response): Promise<void> {
     throw BadRequestError('Team ID is required');
   }
 
-  // Verify team exists
-  const team = await db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      city: teams.city,
-    })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-
-  if (team.length === 0) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
-
-  // Get all players and their salaries
-  const teamPlayers = await db
-    .select({
-      id: players.id,
-      firstName: players.firstName,
-      lastName: players.lastName,
-      position: players.position,
-      salary: players.salary,
-      contractYears: players.contractYears,
-      status: players.status,
-    })
-    .from(players)
-    .where(eq(players.teamId, teamId))
-    .orderBy(sql`${players.salary} DESC`);
-
-  const totalSalary = teamPlayers.reduce((sum, p) => sum + p.salary, 0);
-  const capSpace = SALARY_CAP.TEAM_CAP - totalSalary;
-
-  // Top 5 highest paid players
-  const topSalaries = teamPlayers.slice(0, 5);
-
-  // Salary by position group
-  const salaryByPosition: Record<string, number> = {};
-  teamPlayers.forEach((p) => {
-    const pos = p.position;
-    if (!salaryByPosition[pos]) {
-      salaryByPosition[pos] = 0;
-    }
-    salaryByPosition[pos] += p.salary;
-  });
-
-  const teamRow = team[0];
-  if (!teamRow) {
-    throw NotFoundError(`Team with ID '${teamId}' not found`);
-  }
+  const service = getRosterService();
+  const result = await service.getSalaryCap(teamId);
 
   res.json({
     success: true,
-    data: {
-      team: teamRow,
-      salaryCap: {
-        teamCap: SALARY_CAP.TEAM_CAP,
-        minimumSpend: SALARY_CAP.MINIMUM_SPEND,
-        totalCommitted: totalSalary,
-        capSpace,
-        capUsagePercent: Number(((totalSalary / SALARY_CAP.TEAM_CAP) * 100).toFixed(2)),
-        isOverCap: totalSalary > SALARY_CAP.TEAM_CAP,
-        isUnderFloor: totalSalary < SALARY_CAP.MINIMUM_SPEND,
-      },
-      playerContracts: teamPlayers,
-      topSalaries,
-      salaryByPosition,
-    },
+    data: result,
   });
 }
