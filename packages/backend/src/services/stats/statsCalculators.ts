@@ -1,0 +1,232 @@
+import type { Play, NewPlayerStats, Player } from '@/db/schema';
+
+/**
+ * Helper functions for live game stats calculations
+ *
+ * Extracted from LiveGameStatsService to keep the service under 150 lines.
+ * These functions handle the detailed stat tracking logic for different play types.
+ */
+
+/**
+ * Get a player by position from a team
+ */
+export function getPlayerByPosition(
+  teamId: string,
+  position: string,
+  homeTeamId: string,
+  homePlayers: Player[],
+  awayPlayers: Player[]
+): string | null {
+  const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
+  const player = teamPlayers.find((p) => p.position === position);
+  return player?.id || null;
+}
+
+/**
+ * Get ALL players at a position, sorted by OVR
+ */
+export function getPlayersByPosition(
+  teamId: string,
+  position: string,
+  homeTeamId: string,
+  homePlayers: Player[],
+  awayPlayers: Player[]
+): Array<{ id: string; ovr: number }> {
+  const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
+  return teamPlayers
+    .filter((p) => p.position === position)
+    .map((p) => ({ id: p.id, ovr: p.overallRating || 70 }))
+    .sort((a, b) => b.ovr - a.ovr);
+}
+
+/**
+ * Select a WR based on weighted random selection (higher OVR = higher chance)
+ */
+export function selectReceiverByWeight(teamWRs: Array<{ id: string; ovr: number }>): string | null {
+  if (teamWRs.length === 0) {
+    return null;
+  }
+
+  const totalOVR = teamWRs.reduce((sum, wr) => sum + wr.ovr, 0);
+  let random = Math.random() * totalOVR;
+
+  for (const wr of teamWRs) {
+    random -= wr.ovr;
+    if (random <= 0) {
+      return wr.id;
+    }
+  }
+
+  return teamWRs[0]?.id || null;
+}
+
+/**
+ * Auto-assign player ID for a play based on play type and team
+ */
+export interface PlayerAssignments {
+  homeQB: string | null;
+  homeRB1: string | null;
+  homeWRs: Array<{ id: string; ovr: number }>;
+  homeK: string | null;
+  awayQB: string | null;
+  awayRB1: string | null;
+  awayWRs: Array<{ id: string; ovr: number }>;
+  awayK: string | null;
+}
+
+export function autoAssignPlayer(
+  play: Play,
+  homeTeamId: string,
+  _awayTeamId: string,
+  assignments: PlayerAssignments
+): { primaryPlayer: string | null; secondaryPlayer: string | null } {
+  let playerId = play.playerId as string | null;
+  let secondaryPlayerId = play.secondaryPlayerId as string | null;
+
+  if (!playerId && play.teamId) {
+    const isHome = play.teamId === homeTeamId;
+    const teamWRs = isHome ? assignments.homeWRs : assignments.awayWRs;
+
+    if (play.playType === 'field_goal' || play.playType === 'extra_point') {
+      playerId = isHome ? assignments.homeK : assignments.awayK;
+    } else if (play.playType === 'pass') {
+      playerId = isHome ? assignments.homeQB : assignments.awayQB;
+
+      // Auto-assign receiver if missing
+      if (!secondaryPlayerId) {
+        secondaryPlayerId = selectReceiverByWeight(teamWRs);
+      }
+    } else if (play.playType === 'run') {
+      playerId = isHome ? assignments.homeRB1 : assignments.awayRB1;
+    }
+  }
+
+  return { primaryPlayer: playerId, secondaryPlayer: secondaryPlayerId };
+}
+
+/**
+ * Initialize empty stats for a player (seasonId added later)
+ */
+export function initializePlayerStats(playerId: string): Omit<NewPlayerStats, 'seasonId'> {
+  return {
+    playerId,
+    gamesPlayed: 1,
+    attempts: 0,
+    completions: 0,
+    passingYards: 0,
+    passingTouchdowns: 0,
+    interceptions: 0,
+    carries: 0,
+    rushingYards: 0,
+    rushingTouchdowns: 0,
+    targets: 0,
+    receptions: 0,
+    receivingYards: 0,
+    receivingTouchdowns: 0,
+    tackles: 0,
+    sacks: 0,
+    forcedFumbles: 0,
+    defensiveInterceptions: 0,
+    fieldGoalsAttempted: 0,
+    fieldGoalsMade: 0,
+    extraPointsAttempted: 0,
+    extraPointsMade: 0,
+  };
+}
+
+/**
+ * Update stats for a player based on play result
+ */
+export function updatePlayerStatsFromPlay(
+  statsMap: Map<string, Omit<NewPlayerStats, 'seasonId'>>,
+  playerId: string,
+  play: Play
+): void {
+  if (!statsMap.has(playerId)) {
+    statsMap.set(playerId, initializePlayerStats(playerId));
+  }
+
+  const stats = statsMap.get(playerId)!;
+  const yardsGained = play.yardsGained || 0;
+  const result = play.result || '';
+
+  // Field goals
+  if (play.playType === 'field_goal') {
+    (stats.fieldGoalsAttempted ?? 0)++;
+    if (result === 'field_goal_good') {
+      (stats.fieldGoalsMade ?? 0)++;
+    }
+  }
+
+  // Extra points
+  if (play.playType === 'extra_point') {
+    (stats.extraPointsAttempted ?? 0)++;
+    if (result === 'extra_point_good') {
+      (stats.extraPointsMade ?? 0)++;
+    }
+  }
+
+  // Passing plays
+  if (play.playType === 'pass') {
+    (stats.attempts ?? 0)++;
+    if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
+      (stats.completions ?? 0)++;
+      (stats.passingYards ?? 0) += yardsGained;
+    }
+    if (result === 'touchdown') {
+      (stats.passingTouchdowns ?? 0)++;
+    }
+    if (result === 'interception') {
+      (stats.interceptions ?? 0)++;
+    }
+  }
+
+  // Rushing plays
+  if (play.playType === 'run') {
+    (stats.carries ?? 0)++;
+    (stats.rushingYards ?? 0) += yardsGained;
+    if (result === 'touchdown') {
+      (stats.rushingTouchdowns ?? 0)++;
+    }
+  }
+
+  // Defensive stats
+  if (result === 'sack') {
+    (stats.sacks ?? 0)++;
+  }
+  if (result === 'interception') {
+    (stats.defensiveInterceptions ?? 0)++;
+  }
+  if (result === 'fumble') {
+    (stats.forcedFumbles ?? 0)++;
+  }
+  if (result === 'tackle') {
+    (stats.tackles ?? 0)++;
+  }
+}
+
+/**
+ * Update receiving stats for a target player
+ */
+export function updateReceiverStatsFromPlay(
+  statsMap: Map<string, Omit<NewPlayerStats, 'seasonId'>>,
+  receiverId: string,
+  play: Play
+): void {
+  if (!statsMap.has(receiverId)) {
+    statsMap.set(receiverId, initializePlayerStats(receiverId));
+  }
+
+  const stats = statsMap.get(receiverId)!;
+  const yardsGained = play.yardsGained || 0;
+  const result = play.result || '';
+
+  (stats.targets ?? 0)++;
+  if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
+    (stats.receptions ?? 0)++;
+    (stats.receivingYards ?? 0) += yardsGained;
+  }
+  if (result === 'touchdown') {
+    (stats.receivingTouchdowns ?? 0)++;
+  }
+}

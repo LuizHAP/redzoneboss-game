@@ -1,0 +1,119 @@
+import type { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+import type { Play, Player } from '@/db/schema';
+import {
+  getPlayerByPosition,
+  getPlayersByPosition,
+  autoAssignPlayer,
+  updatePlayerStatsFromPlay,
+  updateReceiverStatsFromPlay,
+} from './statsCalculators';
+
+/**
+ * Service for calculating and managing live game statistics
+ *
+ * Handles real-time stat tracking during games, including player stats
+ * aggregation from play events. This business logic was extracted from
+ * scheduleController to follow SOLID principles.
+ */
+export class LiveGameStatsService {
+  constructor(
+    private readonly playerStatsRepository: IPlayerStatsRepository,
+    private readonly teamStatsRepository: ITeamStatsRepository
+  ) {}
+
+  /**
+   * Calculate and save player statistics from play events
+   * @param gameId - Game ID
+   * @param allPlays - All plays from the game
+   * @param homePlayers - Players on home team
+   * @param awayPlayers - Players on away team
+   * @param homeTeamId - Home team ID
+   * @param awayTeamId - Away team ID
+   * @param seasonId - Season ID
+   */
+  async calculatePlayerStatsFromPlays(
+    gameId: string,
+    allPlays: Play[],
+    homePlayers: Player[],
+    awayPlayers: Player[],
+    homeTeamId: string,
+    awayTeamId: string,
+    seasonId: string
+  ): Promise<void> {
+    // Build player assignments for auto-assignment
+    const assignments = {
+      homeQB: getPlayerByPosition(homeTeamId, 'QB', homeTeamId, homePlayers, awayPlayers),
+      homeRB1: getPlayerByPosition(homeTeamId, 'RB', homeTeamId, homePlayers, awayPlayers),
+      homeWRs: getPlayersByPosition(homeTeamId, 'WR', homeTeamId, homePlayers, awayPlayers),
+      homeK: getPlayerByPosition(homeTeamId, 'K', homeTeamId, homePlayers, awayPlayers),
+      awayQB: getPlayerByPosition(awayTeamId, 'QB', homeTeamId, homePlayers, awayPlayers),
+      awayRB1: getPlayerByPosition(awayTeamId, 'RB', homeTeamId, homePlayers, awayPlayers),
+      awayWRs: getPlayersByPosition(awayTeamId, 'WR', homeTeamId, homePlayers, awayPlayers),
+      awayK: getPlayerByPosition(awayTeamId, 'K', homeTeamId, homePlayers, awayPlayers),
+    };
+
+    const playerStatsMap = new Map<string, Omit<Parameters<typeof updatePlayerStatsFromPlay>[0], 'clear' | 'delete' | 'forEach' | 'get' | 'has' | 'set'>>();
+
+    for (const play of allPlays) {
+      const { primaryPlayer, secondaryPlayer } = autoAssignPlayer(
+        play,
+        homeTeamId,
+        awayTeamId,
+        assignments
+      );
+
+      if (primaryPlayer) {
+        updatePlayerStatsFromPlay(playerStatsMap, primaryPlayer, play);
+      }
+
+      if (play.playType === 'pass' && secondaryPlayer) {
+        updateReceiverStatsFromPlay(playerStatsMap, secondaryPlayer, play);
+      } else if (play.playType === 'pass' && play.secondaryPlayerId) {
+        updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId as string, play);
+      }
+    }
+
+    // Convert Map to array and add seasonId
+    const statsArray = Array.from(playerStatsMap.values()).map((stats) => ({
+      ...stats,
+      seasonId,
+    }));
+
+    if (statsArray.length > 0) {
+      await this.playerStatsRepository.upsert(statsArray as NewPlayerStats[]);
+    }
+  }
+
+  /**
+   * Aggregate game stats for a completed game
+   * @param gameId - Game ID
+   * @param seasonId - Season ID
+   * @returns Aggregated player stats
+   */
+  async aggregateGameStats(gameId: string, seasonId: string) {
+    const allPlayerStats = await this.playerStatsRepository.findBySeason(seasonId);
+    return allPlayerStats.filter((stat) => stat.playerId === gameId);
+  }
+
+  /**
+   * Update live stats in real-time as plays occur
+   * @param gameId - Game ID
+   * @param _playResult - Play result data
+   * @param seasonId - Season ID
+   */
+  async updateLiveStats(gameId: string, _playResult: unknown, seasonId: string): Promise<void> {
+    // This is a placeholder for real-time updates
+    // Currently, live stats are calculated when all plays are saved
+    // This method can be extended for incremental updates in the future
+    await this.calculatePlayerStatsFromPlays(
+      gameId,
+      [],
+      [],
+      [],
+      '',
+      '',
+      seasonId
+    );
+  }
+}
