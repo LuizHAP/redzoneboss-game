@@ -1,4 +1,5 @@
 import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
+import type { Team } from '@/db/schema/teams';
 
 /**
  * Repository interface for Season entity.
@@ -34,6 +35,15 @@ export interface ISeasonRepository {
   updateCurrentWeek(seasonId: string, week: number): Promise<void>;
 
   /**
+   * Update season status and current week.
+   * Used when transitioning from regular season to playoffs.
+   * @param seasonId - Season ID
+   * @param status - New status ('regular', 'playoffs', etc.)
+   * @param week - Current week number
+   */
+  updateStatus(seasonId: string, status: Season['status'], week: number): Promise<void>;
+
+  /**
    * Find team stats for a specific season.
    * @param seasonId - Season ID
    * @returns Array of team stats for the season
@@ -47,4 +57,24 @@ export interface ISeasonRepository {
    * @returns Team stats or null if not found
    */
   findTeamStats(teamId: string, seasonId: string): Promise<TeamStats | null>;
+
+  /**
+   * Find all teams with their stats for a specific season.
+   * Used for playoff seeding and standings calculations.
+   * @param seasonId - Season ID
+   * @returns Array of teams with their stats
+   */
+  findTeamsWithStats(seasonId: string): Promise<TeamWithStats[]>;
+}
+
+/**
+ * Team data with stats for a season
+ * Used for playoff seeding and standings calculations
+ */
+export interface TeamWithStats extends Team {
+  wins: number | null;
+  losses: number | null;
+  ties: number | null;
+  pointsFor: number | null;
+  pointsAgainst: number | null;
 }
