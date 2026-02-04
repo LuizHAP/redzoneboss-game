@@ -5,6 +5,8 @@ import { BadRequestError } from '@/middleware/errorHandler';
 import { DrizzlePlayerRepository } from '@/repositories/player/DrizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { RosterService, RosterTransactionService } from '@/services/roster';
+import { SalaryCapService } from '@/services/roster/SalaryCapService';
+import { RosterValidationService } from '@/services/roster/RosterValidationService';
 import { TradeValidationService } from '@/services/roster/TradeValidationService';
 import { TransactionExecutionService } from '@/services/roster/TransactionExecutionService';
 
@@ -31,8 +33,10 @@ function getRosterService(): RosterService {
 
   const playerRepo = new DrizzlePlayerRepository(db);
   const teamRepo = new DrizzleTeamRepository(db);
+  const salaryCapService = new SalaryCapService(playerRepo);
+  const rosterValidationService = new RosterValidationService(playerRepo);
 
-  return new RosterService(playerRepo, teamRepo);
+  return new RosterService(playerRepo, teamRepo, salaryCapService, rosterValidationService);
 }
 
 /**
