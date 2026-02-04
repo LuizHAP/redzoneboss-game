@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 6/11 complete
+**Status:** Phase 2 In Progress - Plan 6/11 complete (gap closure in progress)
 
 ---
 
@@ -398,6 +398,20 @@ packages/
     - Controller formats service output to match legacy API contract
     - Critical for gradual migration without breaking clients
 
+**From Phase 2 Plan 06 (RosterService Split - 2026-02-04):**
+
+13. **Extract Helper Functions to Keep Services Under 150 Lines**
+    - RosterService still exceeded 150 lines after extracting SalaryCapService and RosterValidationService
+    - Created helpers.ts with reusable functions (groupPlayersByStatus, calculateRosterCounts, calculateSalaryInfo, formatTeam, mapPlayerContracts, mapTopSalaries, groupByPosition)
+    - Created types.ts for shared type definitions
+    - Pattern: Extract helper functions and types when service grows too large
+
+14. **Always Add Empty Array Guards Before reduce() Operations**
+    - Empty roster caused "players.reduce is not a function" error in SalaryCapService
+    - Added explicit checks for array length before reduce() operations
+    - Prevents crashes when repository returns empty or null arrays
+    - Critical for robustness in edge cases
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -410,9 +424,9 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-04T17:35:51Z
-**Stopped at:** Completed Phase 2 Plan 07 (RosterTransactionService split)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-07-SUMMARY.md
+**Last session:** 2026-02-04T17:47:00Z
+**Stopped at:** Completed Phase 2 Plan 06 (RosterService split)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-06-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 **Progress:** Phase 2 (Service Layer Extraction) - In progress (7/16 plans complete)
