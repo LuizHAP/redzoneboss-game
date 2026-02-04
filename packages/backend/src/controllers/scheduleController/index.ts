@@ -24,6 +24,7 @@ import {
   type SimulationSpeed,
 } from '@/services/backgroundGameSimulation';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
+import { SeasonManagementService } from '@/services/season/SeasonManagementService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 // Helper function to get schedule generator service instance
@@ -36,6 +37,18 @@ function getScheduleGeneratorService() {
   const teamRepo = new DrizzleTeamRepository(db);
   const seasonRepo = new DrizzleSeasonRepository(db);
   return new ScheduleGeneratorService(gameRepo, teamRepo, seasonRepo);
+}
+
+// Helper function to get season management service instance
+function getSeasonManagementService(): SeasonManagementService {
+  const db = getDatabase();
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+  const gameRepo = new DrizzleGameRepository(db);
+  const teamRepo = new DrizzleTeamRepository(db);
+  const seasonRepo = new DrizzleSeasonRepository(db);
+  return new SeasonManagementService(gameRepo, teamRepo, seasonRepo);
 }
 
 /**
@@ -1763,122 +1776,103 @@ export async function advanceWeek(req: Request, res: Response) {
   // This catches any stats that weren't updated during background simulation
   await recalculateSeasonStats(targetSeasonId);
 
-  // Complete any in-progress games from the current week
-  const inProgressGames = await db
-    .select()
-    .from(games)
-    .where(
-      and(
-        eq(games.seasonId, targetSeasonId),
-        eq(games.week, currentWeek),
-        eq(games.status, 'in_progress')
-      )
-    );
+  // Create season management service
+  const seasonManagementService = getSeasonManagementService();
 
-  for (const game of inProgressGames) {
-    // Get final scores from the worker if available
-    const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
-    const worker = workerStatus.find((w) => w.gameId === game.id);
+  // Complete in-progress games function (passed to service)
+  const completeGamesFn = async (games: typeof games.$inferSelect[]) => {
+    for (const game of games) {
+      // Get final scores from the worker if available
+      const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
+      const worker = workerStatus.find((w) => w.gameId === game.id);
 
-    if (worker) {
-      // Use the final scores from the simulation
-      await db
-        .update(games)
-        .set({
-          status: 'completed',
-          homeScore: worker.homeScore,
-          awayScore: worker.awayScore,
-          quarter: 4,
-          timeRemaining: '00:00',
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(games.id, game.id));
-
-      // Update team stats
-      const homeWon = worker.homeScore > worker.awayScore;
-      const awayWon = worker.awayScore > worker.homeScore;
-      const tie = worker.homeScore === worker.awayScore;
-
-      // Home team stats
-      const homeStatsResult = await db
-        .select()
-        .from(teamStats)
-        .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
-        .limit(1);
-
-      const homeStats = homeStatsResult[0];
-      if (homeStats) {
+      if (worker) {
+        // Use the final scores from the simulation
         await db
-          .update(teamStats)
+          .update(games)
           .set({
-            wins: homeStats.wins + (homeWon ? 1 : 0),
-            losses: homeStats.losses + (awayWon ? 1 : 0),
-            ties: homeStats.ties + (tie ? 1 : 0),
-            pointsFor: homeStats.pointsFor + worker.homeScore,
-            pointsAgainst: homeStats.pointsAgainst + worker.awayScore,
+            status: 'completed',
+            homeScore: worker.homeScore,
+            awayScore: worker.awayScore,
+            quarter: 4,
+            timeRemaining: '00:00',
             updatedAt: new Date().toISOString(),
           })
-          .where(
-            and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId))
-          );
-      }
+          .where(eq(games.id, game.id));
 
-      // Away team stats
-      const awayStatsResult = await db
-        .select()
-        .from(teamStats)
-        .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
-        .limit(1);
+        // Update team stats
+        const homeWon = worker.homeScore > worker.awayScore;
+        const awayWon = worker.awayScore > worker.homeScore;
+        const tie = worker.homeScore === worker.awayScore;
 
-      const awayStats = awayStatsResult[0];
-      if (awayStats) {
+        // Home team stats
+        const homeStatsResult = await db
+          .select()
+          .from(teamStats)
+          .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
+          .limit(1);
+
+        const homeStats = homeStatsResult[0];
+        if (homeStats) {
+          await db
+            .update(teamStats)
+            .set({
+              wins: homeStats.wins + (homeWon ? 1 : 0),
+              losses: homeStats.losses + (awayWon ? 1 : 0),
+              ties: homeStats.ties + (tie ? 1 : 0),
+              pointsFor: homeStats.pointsFor + worker.homeScore,
+              pointsAgainst: homeStats.pointsAgainst + worker.awayScore,
+              updatedAt: new Date().toISOString(),
+            })
+            .where(
+              and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId))
+            );
+        }
+
+        // Away team stats
+        const awayStatsResult = await db
+          .select()
+          .from(teamStats)
+          .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
+          .limit(1);
+
+        const awayStats = awayStatsResult[0];
+        if (awayStats) {
+          await db
+            .update(teamStats)
+            .set({
+              wins: awayStats.wins + (awayWon ? 1 : 0),
+              losses: awayStats.losses + (homeWon ? 1 : 0),
+              ties: awayStats.ties + (tie ? 1 : 0),
+              pointsFor: awayStats.pointsFor + worker.awayScore,
+              pointsAgainst: awayStats.pointsAgainst + worker.homeScore,
+              updatedAt: new Date().toISOString(),
+            })
+            .where(
+              and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId))
+            );
+        }
+      } else {
+        // No worker found - complete with current scores
         await db
-          .update(teamStats)
+          .update(games)
           .set({
-            wins: awayStats.wins + (awayWon ? 1 : 0),
-            losses: awayStats.losses + (homeWon ? 1 : 0),
-            ties: awayStats.ties + (tie ? 1 : 0),
-            pointsFor: awayStats.pointsFor + worker.awayScore,
-            pointsAgainst: awayStats.pointsAgainst + worker.homeScore,
+            status: 'completed',
+            quarter: 4,
+            timeRemaining: '00:00',
             updatedAt: new Date().toISOString(),
           })
-          .where(
-            and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId))
-          );
+          .where(eq(games.id, game.id));
       }
-    } else {
-      // No worker found - complete with current scores
-      await db
-        .update(games)
-        .set({
-          status: 'completed',
-          quarter: 4,
-          timeRemaining: '00:00',
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(games.id, game.id));
     }
-  }
+  };
 
-  const nextWeek = currentWeek + 1;
-
-  // Update season week
-  await db
-    .update(seasons)
-    .set({
-      currentWeek: nextWeek,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(seasons.id, targetSeasonId));
+  // Delegate to service
+  const result = await seasonManagementService.advanceWeek(targetSeasonId, currentWeek, completeGamesFn);
 
   res.json({
     success: true,
-    data: {
-      previousWeek: currentWeek,
-      currentWeek: nextWeek,
-      seasonId: targetSeasonId,
-      completedGames: inProgressGames.length,
-    },
+    data: result,
   });
 }
 
@@ -1919,62 +1913,67 @@ export async function resetSeason(req: Request, res: Response) {
     throw NotFoundError('Season not found');
   }
 
-  // Get all game IDs for this season first
-  const seasonGames = await db
-    .select({ id: games.id })
-    .from(games)
-    .where(eq(games.seasonId, targetSeasonId));
+  // Create season management service
+  const seasonManagementService = getSeasonManagementService();
 
-  const gameIds = seasonGames.map((g) => g.id);
+  // Delete games function (passed to service)
+  const deleteGamesFn = async (sid: string) => {
+    // Get all game IDs for this season first
+    const seasonGames = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.seasonId, sid));
 
-  // Delete in correct order to avoid FOREIGN KEY constraint errors
-  // 1. Delete plays that reference games
-  if (gameIds.length > 0) {
-    for (const gameId of gameIds) {
-      await db.delete(plays).where(eq(plays.gameId, gameId));
+    const gameIds = seasonGames.map((g) => g.id);
+
+    // Delete in correct order to avoid FOREIGN KEY constraint errors
+    // 1. Delete plays that reference games
+    if (gameIds.length > 0) {
+      for (const gameId of gameIds) {
+        await db.delete(plays).where(eq(plays.gameId, gameId));
+      }
     }
-  }
 
-  // 2. Delete teamGameStats that reference games
-  if (gameIds.length > 0) {
-    for (const gameId of gameIds) {
-      await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+    // 2. Delete teamGameStats that reference games
+    if (gameIds.length > 0) {
+      for (const gameId of gameIds) {
+        await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+      }
     }
-  }
 
-  // 3. Delete all games for this season
-  await db.delete(games).where(eq(games.seasonId, targetSeasonId));
+    // 3. Delete all games for this season
+    await db.delete(games).where(eq(games.seasonId, sid));
 
-  // 4. Delete team stats for this season
-  await db.delete(teamStats).where(eq(teamStats.seasonId, targetSeasonId));
+    // 4. Delete team stats for this season
+    await db.delete(teamStats).where(eq(teamStats.seasonId, sid));
 
-  // 5. Delete player stats for this season
-  await db.delete(playerStats).where(eq(playerStats.seasonId, targetSeasonId));
+    // 5. Delete player stats for this season
+    await db.delete(playerStats).where(eq(playerStats.seasonId, sid));
+  };
 
-  // Recreate team stats with zeros for this season
-  const allTeams = await db.select().from(teams);
-  const freshTeamStats = allTeams.map((team) => ({
-    teamId: team.id,
-    seasonId: targetSeasonId,
-    wins: 0,
-    losses: 0,
-    ties: 0,
-    pointsFor: 0,
-    pointsAgainst: 0,
-    divisionRank: null,
-    conferenceRank: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }));
+  // Insert team stats function (passed to service)
+  const insertTeamStatsFn = async (stats: typeof teamStats.$inferInsert[]) => {
+    await db.insert(teamStats).values(stats).onConflictDoNothing();
+  };
 
-  await db.insert(teamStats).values(freshTeamStats).onConflictDoNothing();
+  // Regenerate schedule function (passed to service)
+  const regenerateScheduleFn = async (sid: string, seasonYear: number) => {
+    const service = getScheduleGeneratorService();
+    const scheduleResult = await service.generate({
+      seasonId: sid,
+      startDate: seasonRowReset.startDate || new Date(seasonYear, 8, 8).toISOString(), // Default: Sep 8
+    });
+    return scheduleResult;
+  };
 
-  // Regenerate schedule using the service
-  const service = getScheduleGeneratorService();
-  const scheduleResult = await service.generate({
-    seasonId: targetSeasonId,
-    startDate: seasonRowReset.startDate || new Date(seasonRowReset.year, 8, 8).toISOString(), // Default: Sep 8
-  });
+  // Delegate to service
+  const result = await seasonManagementService.resetSeason(
+    targetSeasonId,
+    seasonRowReset.year,
+    deleteGamesFn,
+    insertTeamStatsFn,
+    regenerateScheduleFn
+  );
 
   // Update season status to regular season week 1
   await db
@@ -1989,10 +1988,10 @@ export async function resetSeason(req: Request, res: Response) {
   res.json({
     success: true,
     data: {
-      seasonId: targetSeasonId,
+      seasonId: result.seasonId,
       message: 'Season reset successfully. Schedule regenerated with fresh stats.',
-      gamesGenerated: scheduleResult.gamesGenerated,
-      teamsScheduled: scheduleResult.teamsScheduled,
+      gamesGenerated: result.gamesGenerated,
+      teamsScheduled: result.teamsScheduled,
     },
   });
 }
