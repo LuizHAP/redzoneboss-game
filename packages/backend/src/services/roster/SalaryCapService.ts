@@ -55,6 +55,19 @@ export class SalaryCapService {
    */
   async getSalaryCapInfo(teamId: string): Promise<SalaryCapInfo> {
     const players = await this.playerRepository.findByTeamId(teamId);
+
+    if (!players || players.length === 0) {
+      return {
+        teamCap: SALARY_CAP.TEAM_CAP,
+        minimumSpend: SALARY_CAP.MINIMUM_SPEND,
+        totalCommitted: 0,
+        capSpace: SALARY_CAP.TEAM_CAP,
+        capUsagePercent: 0,
+        isOverCap: false,
+        isUnderFloor: true,
+      };
+    }
+
     const totalCommitted = players.reduce((sum, player) => sum + (player.salary ?? 0), 0);
 
     const capSpace = SALARY_CAP.TEAM_CAP - totalCommitted;
@@ -80,7 +93,10 @@ export class SalaryCapService {
     operation: 'add' | 'remove'
   ): Promise<CapImpact> {
     const players = await this.playerRepository.findByTeamId(teamId);
-    const currentTotal = players.reduce((sum, player) => sum + (player.salary ?? 0), 0);
+
+    const currentTotal = players?.length
+      ? players.reduce((sum, player) => sum + (player.salary ?? 0), 0)
+      : 0;
 
     const newTotal =
       operation === 'add' ? currentTotal + playerSalary : Math.max(0, currentTotal - playerSalary);
