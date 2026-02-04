@@ -5,6 +5,8 @@ import { BadRequestError } from '@/middleware/errorHandler';
 import { DrizzlePlayerRepository } from '@/repositories/player/DrizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { RosterService, RosterTransactionService } from '@/services/roster';
+import { TradeValidationService } from '@/services/roster/TradeValidationService';
+import { TransactionExecutionService } from '@/services/roster/TransactionExecutionService';
 
 // NFL Salary Cap constants (2024 season)
 const SALARY_CAP = {
@@ -42,8 +44,15 @@ function getRosterTransactionService(): RosterTransactionService {
 
   const playerRepo = new DrizzlePlayerRepository(db);
   const teamRepo = new DrizzleTeamRepository(db);
+  const tradeValidationService = new TradeValidationService(playerRepo, teamRepo);
+  const transactionExecutionService = new TransactionExecutionService(playerRepo);
 
-  return new RosterTransactionService(playerRepo, teamRepo);
+  return new RosterTransactionService(
+    playerRepo,
+    teamRepo,
+    tradeValidationService,
+    transactionExecutionService
+  );
 }
 
 /**
