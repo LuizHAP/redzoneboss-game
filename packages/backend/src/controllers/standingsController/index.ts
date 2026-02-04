@@ -13,6 +13,7 @@ import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsReposit
 import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { StandingsCalculatorService } from '@/services/standings/StandingsCalculatorService';
+import { TeamStatsService } from '@/services/stats/TeamStatsService';
 
 /**
  * Helper function to get standings service instance
@@ -44,6 +45,16 @@ function getPlayerStatsRepository(): IPlayerStatsRepository {
   const db = getDatabase();
   if (!db) throw new Error('Database not initialized');
   return new DrizzlePlayerStatsRepository(db);
+}
+
+/**
+ * Helper function to get team stats service instance
+ */
+function getTeamStatsService(): TeamStatsService {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+  const teamStatsRepository: ITeamStatsRepository = new DrizzleTeamStatsRepository(db);
+  return new TeamStatsService(teamStatsRepository);
 }
 
 /**
@@ -148,9 +159,9 @@ export async function getLeagueRankings(req: Request, res: Response): Promise<vo
     throw BadRequestError('No season found');
   }
 
-  // Use repository to get league rankings
-  const teamStatsRepo = getTeamStatsRepository();
-  const allRankings = await teamStatsRepo.getLeagueRankings(seasonId);
+  // Use TeamStatsService to get league rankings
+  const teamStatsService = getTeamStatsService();
+  const allRankings = await teamStatsService.getLeagueRankings(seasonId);
 
   // Get team repository for team details
   const teamRepo = new DrizzleTeamRepository(db);
