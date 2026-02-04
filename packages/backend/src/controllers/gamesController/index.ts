@@ -4,6 +4,8 @@ import type { Request, Response } from 'express';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { games, teams, stadiums, plays } from '@/db/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
+import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 
 /**
  * Get game by ID
@@ -23,16 +25,17 @@ export async function getGameById(req: Request, res: Response): Promise<void> {
     throw new Error('Game ID is required');
   }
 
-  // Get the game
-  const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+  // Use repository to get the game
+  const gameRepo = new DrizzleGameRepository(db);
+  const game = await gameRepo.findById(gameId);
 
-  if (gameResult.length === 0) {
+  if (!game) {
     throw NotFoundError(`Game with ID '${gameId}' not found`);
   }
 
   res.json({
     success: true,
-    data: gameResult[0],
+    data: game,
   });
 }
 
@@ -54,50 +57,20 @@ export async function getGameDetails(req: Request, res: Response): Promise<void>
     throw new Error('Game ID is required');
   }
 
-  // Get the game
-  const gameResult = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+  // Use repositories to get game and team data
+  const gameRepo = new DrizzleGameRepository(db);
+  const teamRepo = new DrizzleTeamRepository(db);
 
-  if (gameResult.length === 0) {
-    throw NotFoundError(`Game with ID '${gameId}' not found`);
-  }
+  const game = await gameRepo.findById(gameId);
 
-  const game = gameResult[0];
   if (!game) {
     throw NotFoundError(`Game with ID '${gameId}' not found`);
   }
 
-  // Get team and stadium details
+  // Get team details using repository (stadium still uses direct DB access)
   const [homeTeam, awayTeam, stadium] = await Promise.all([
-    db
-      .select({
-        id: teams.id,
-        name: teams.name,
-        city: teams.city,
-        abbreviation: teams.abbreviation,
-        conference: teams.conference,
-        division: teams.division,
-        primaryColor: teams.primaryColor,
-        secondaryColor: teams.secondaryColor,
-        logoUrl: teams.logoUrl,
-      })
-      .from(teams)
-      .where(eq(teams.id, game.homeTeamId))
-      .limit(1),
-    db
-      .select({
-        id: teams.id,
-        name: teams.name,
-        city: teams.city,
-        abbreviation: teams.abbreviation,
-        conference: teams.conference,
-        division: teams.division,
-        primaryColor: teams.primaryColor,
-        secondaryColor: teams.secondaryColor,
-        logoUrl: teams.logoUrl,
-      })
-      .from(teams)
-      .where(eq(teams.id, game.awayTeamId))
-      .limit(1),
+    teamRepo.findById(game.homeTeamId),
+    teamRepo.findById(game.awayTeamId),
     db
       .select({
         id: stadiums.id,
@@ -113,8 +86,8 @@ export async function getGameDetails(req: Request, res: Response): Promise<void>
     success: true,
     data: {
       ...game,
-      homeTeam: homeTeam[0] || null,
-      awayTeam: awayTeam[0] || null,
+      homeTeam: homeTeam || null,
+      awayTeam: awayTeam || null,
       stadium: stadium[0] || null,
     },
   });
