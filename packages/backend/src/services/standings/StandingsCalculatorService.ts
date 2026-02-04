@@ -78,6 +78,14 @@ export class StandingsCalculatorService {
     return seeds.sort((a, b) => a.seed - b.seed);
   }
 
+  async getLeagueRankings(seasonId: string): Promise<ConferenceStanding[]> {
+    const afcStandings = await this.calculateConferenceStandings(seasonId, 'AFC');
+    const nfcStandings = await this.calculateConferenceStandings(seasonId, 'NFC');
+
+    const allStandings = [...afcStandings, ...nfcStandings];
+    return sortByWinPercentage(allStandings) as ConferenceStanding[];
+  }
+
   private async applyDivisionTiebreakers(
     standings: DivisionStanding[],
     seasonId: string
