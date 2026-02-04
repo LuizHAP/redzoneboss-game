@@ -3,21 +3,15 @@ import { eq, desc, and, sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import {
-  teams,
-  seasons,
-  games,
-  teamGameStats,
-  players,
-  playerStats,
-  plays,
-} from '@/db/schema';
+import { teams, seasons, games, teamGameStats, players, plays } from '@/db/schema';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
-import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
 import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
+import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { StandingsCalculatorService } from '@/services/standings/StandingsCalculatorService';
 
 /**
@@ -41,6 +35,15 @@ function getTeamStatsRepository(): ITeamStatsRepository {
   const db = getDatabase();
   if (!db) throw new Error('Database not initialized');
   return new DrizzleTeamStatsRepository(db);
+}
+
+/**
+ * Helper function to get player stats repository instance
+ */
+function getPlayerStatsRepository(): IPlayerStatsRepository {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+  return new DrizzlePlayerStatsRepository(db);
 }
 
 /**
@@ -141,39 +144,68 @@ export async function getLeagueRankings(req: Request, res: Response): Promise<vo
   const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
 
   const seasonId = currentSeason[0]?.id;
+  if (!seasonId) {
+    throw BadRequestError('No season found');
+  }
 
-  const query = db
-    .select({
-      teamId: teams.id,
-      teamName: teams.name,
-      teamCity: teams.city,
-      abbreviation: teams.abbreviation,
-      conference: teams.conference,
-      division: teams.division,
-      primaryColor: teams.primaryColor,
-      secondaryColor: teams.secondaryColor,
-      logoUrl: teams.logoUrl,
-      wins: teamStats.wins,
-      losses: teamStats.losses,
-      ties: teamStats.ties,
-      pointsFor: teamStats.pointsFor,
-      pointsAgainst: teamStats.pointsAgainst,
-      conferenceRank: teamStats.conferenceRank,
+  // Use repository to get league rankings
+  const teamStatsRepo = getTeamStatsRepository();
+  const allRankings = await teamStatsRepo.getLeagueRankings(seasonId);
+
+  // Get team repository for team details
+  const teamRepo = new DrizzleTeamRepository(db);
+
+  // Combine team stats with team details
+  const rankings = await Promise.all(
+    allRankings.map(async (stat) => {
+      const team = await teamRepo.findById(stat.teamId);
+      if (!team) return null;
+
+      return {
+        teamId: team.id,
+        teamName: team.name,
+        teamCity: team.city,
+        abbreviation: team.abbreviation,
+        conference: team.conference,
+        division: team.division,
+        primaryColor: team.primaryColor,
+        secondaryColor: team.secondaryColor,
+        logoUrl: team.logoUrl,
+        wins: stat.wins,
+        losses: stat.losses,
+        ties: stat.ties,
+        pointsFor: stat.pointsFor,
+        pointsAgainst: stat.pointsAgainst,
+        conferenceRank: stat.conferenceRank,
+      };
     })
-    .from(teams)
-    .leftJoin(
-      teamStats,
-      and(eq(teams.id, teamStats.teamId), seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`)
-    )
-    .orderBy(desc(teamStats.wins), teamStats.losses, desc(teamStats.pointsFor))
-    .limit(maxTeams);
+  );
 
-  const rankings = await query;
+  // Filter out null values and apply conference filter
+  let filteredRankings = rankings.filter((r) => r !== null) as Array<{
+    teamId: string;
+    teamName: string;
+    teamCity: string;
+    abbreviation: string;
+    conference: string;
+    division: string;
+    primaryColor: string;
+    secondaryColor: string;
+    logoUrl: string | null;
+    wins: number | null;
+    losses: number | null;
+    ties: number | null;
+    pointsFor: number | null;
+    pointsAgainst: number | null;
+    conferenceRank: number | null;
+  }>;
 
-  // Filter by conference if specified
-  const filteredRankings = conference
-    ? rankings.filter((t) => t.conference === conference)
-    : rankings;
+  if (conference) {
+    filteredRankings = filteredRankings.filter((t) => t.conference === conference);
+  }
+
+  // Apply limit
+  filteredRankings = filteredRankings.slice(0, maxTeams);
 
   res.json({
     success: true,
@@ -483,16 +515,6 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
   const { teamId, position, sortBy, limit, seasonId: querySeasonId } = req.query;
   const maxPlayers = limit ? Number.parseInt(limit as string, 10) : 50;
 
-  const baseConditions: ReturnType<typeof eq>[] = [];
-
-  if (teamId) {
-    baseConditions.push(eq(players.teamId, teamId as string));
-  }
-
-  if (position && typeof position === 'string') {
-    baseConditions.push(eq(players.position, position as any));
-  }
-
   // Get current season or use query parameter
   let targetSeasonId: string | undefined;
   if (querySeasonId && typeof querySeasonId === 'string') {
@@ -502,79 +524,98 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
     targetSeasonId = currentSeason[0]?.id;
   }
 
-  // Build the base query
-  const baseQuery = db
-    .select({
-      playerId: players.id,
-      firstName: players.firstName,
-      lastName: players.lastName,
-      position: players.position,
-      number: players.number,
-      teamId: players.teamId,
-      overallRating: players.overallRating,
-      age: players.age,
-      experience: players.experience,
-      teamName: teams.name,
-      teamCity: teams.city,
-      teamAbbreviation: teams.abbreviation,
-      teamPrimaryColor: teams.primaryColor,
-      gamesPlayed: playerStats.gamesPlayed,
-      passingYards: playerStats.passingYards,
-      passingTouchdowns: playerStats.passingTouchdowns,
-      interceptions: playerStats.interceptions,
-      completions: playerStats.completions,
-      attempts: playerStats.attempts,
-      rushingYards: playerStats.rushingYards,
-      rushingTouchdowns: playerStats.rushingTouchdowns,
-      carries: playerStats.carries,
-      receivingYards: playerStats.receivingYards,
-      receivingTouchdowns: playerStats.receivingTouchdowns,
-      receptions: playerStats.receptions,
-      targets: playerStats.targets,
-      tackles: playerStats.tackles,
-      sacks: playerStats.sacks,
-      forcedFumbles: playerStats.forcedFumbles,
-      defensiveInterceptions: playerStats.defensiveInterceptions,
-      fieldGoalsMade: playerStats.fieldGoalsMade,
-      fieldGoalsAttempted: playerStats.fieldGoalsAttempted,
-    })
-    .from(players)
-    .leftJoin(teams, eq(players.teamId, teams.id))
-    .leftJoin(
-      playerStats,
-      and(
-        eq(players.id, playerStats.playerId),
-        targetSeasonId ? eq(playerStats.seasonId, targetSeasonId) : sql`1=1`
-      )
-    )
-    .where(baseConditions.length > 0 ? and(...baseConditions) : sql`1=1`);
+  if (!targetSeasonId) {
+    throw BadRequestError('No season found');
+  }
 
-  // Get players data - if sorting by stat, get more players first
+  // Build player query conditions
+  const playerConditions: ReturnType<typeof eq>[] = [];
+  if (teamId) {
+    playerConditions.push(eq(players.teamId, teamId as string));
+  }
+  if (position && typeof position === 'string') {
+    playerConditions.push(eq(players.position, position as any));
+  }
+
+  // Get players matching conditions
+  const playersQuery = db
+    .select()
+    .from(players)
+    .where(playerConditions.length > 0 ? and(...playerConditions) : sql`1=1`);
+
+  // Get more players if sorting by stat
   const queryLimit =
     sortBy && typeof sortBy === 'string' ? Math.max(maxPlayers * 20, 200) : maxPlayers;
-  const query =
-    sortBy && typeof sortBy === 'string'
-      ? baseQuery.limit(queryLimit) // Don't pre-sort by rating when sorting by stat
-      : baseQuery.orderBy(desc(players.overallRating)).limit(queryLimit);
-  const playerData = await query;
+  const playersData = await (sortBy
+    ? playersQuery.limit(queryLimit)
+    : playersQuery.orderBy(desc(players.overallRating)).limit(queryLimit));
+
+  // Get player stats using repository
+  const playerStatsRepo = getPlayerStatsRepository();
+
+  // Build enriched player data
+  let enrichedPlayers = await Promise.all(
+    playersData.map(async (player) => {
+      const stats = await playerStatsRepo.findById(player.id, targetSeasonId!);
+      const team = player.teamId
+        ? await db.select().from(teams).where(eq(teams.id, player.teamId)).limit(1)
+        : [];
+
+      return {
+        playerId: player.id,
+        firstName: player.firstName,
+        lastName: player.lastName,
+        position: player.position,
+        number: player.number,
+        teamId: player.teamId,
+        overallRating: player.overallRating,
+        age: player.age,
+        experience: player.experience,
+        teamName: team[0]?.name ?? null,
+        teamCity: team[0]?.city ?? null,
+        teamAbbreviation: team[0]?.abbreviation ?? null,
+        teamPrimaryColor: team[0]?.primaryColor ?? null,
+        gamesPlayed: stats?.gamesPlayed ?? null,
+        passingYards: stats?.passingYards ?? null,
+        passingTouchdowns: stats?.passingTouchdowns ?? null,
+        interceptions: stats?.interceptions ?? null,
+        completions: stats?.completions ?? null,
+        attempts: stats?.attempts ?? null,
+        rushingYards: stats?.rushingYards ?? null,
+        rushingTouchdowns: stats?.rushingTouchdowns ?? null,
+        carries: stats?.carries ?? null,
+        receivingYards: stats?.receivingYards ?? null,
+        receivingTouchdowns: stats?.receivingTouchdowns ?? null,
+        receptions: stats?.receptions ?? null,
+        targets: stats?.targets ?? null,
+        tackles: stats?.tackles ?? null,
+        sacks: stats?.sacks ?? null,
+        forcedFumbles: stats?.forcedFumbles ?? null,
+        defensiveInterceptions: stats?.defensiveInterceptions ?? null,
+        fieldGoalsMade: stats?.fieldGoalsMade ?? null,
+        fieldGoalsAttempted: stats?.fieldGoalsAttempted ?? null,
+      };
+    })
+  );
 
   // Apply sorting by stat if requested
-  const finalPlayerData =
-    sortBy && typeof sortBy === 'string'
-      ? playerData
-          .sort((a, b) => {
-            const aVal = ((a as Record<string, unknown>)[sortBy] as number) || 0;
-            const bVal = ((b as Record<string, unknown>)[sortBy] as number) || 0;
-            return bVal - aVal;
-          })
-          .slice(0, maxPlayers)
-      : playerData.slice(0, maxPlayers);
+  if (sortBy && typeof sortBy === 'string') {
+    enrichedPlayers = enrichedPlayers
+      .sort((a, b) => {
+        const aVal = ((a as Record<string, unknown>)[sortBy] as number) || 0;
+        const bVal = ((b as Record<string, unknown>)[sortBy] as number) || 0;
+        return bVal - aVal;
+      })
+      .slice(0, maxPlayers);
+  } else {
+    enrichedPlayers = enrichedPlayers.slice(0, maxPlayers);
+  }
 
   res.json({
     success: true,
     data: {
-      players: finalPlayerData,
-      count: finalPlayerData.length,
+      players: enrichedPlayers,
+      count: enrichedPlayers.length,
     },
   });
 }
