@@ -152,56 +152,56 @@ export function updatePlayerStatsFromPlay(
 
   // Field goals
   if (play.playType === 'field_goal') {
-    (stats.fieldGoalsAttempted ?? 0)++;
+    stats.fieldGoalsAttempted = (stats.fieldGoalsAttempted ?? 0) + 1;
     if (result === 'field_goal_good') {
-      (stats.fieldGoalsMade ?? 0)++;
+      stats.fieldGoalsMade = (stats.fieldGoalsMade ?? 0) + 1;
     }
   }
 
   // Extra points
   if (play.playType === 'extra_point') {
-    (stats.extraPointsAttempted ?? 0)++;
+    stats.extraPointsAttempted = (stats.extraPointsAttempted ?? 0) + 1;
     if (result === 'extra_point_good') {
-      (stats.extraPointsMade ?? 0)++;
+      stats.extraPointsMade = (stats.extraPointsMade ?? 0) + 1;
     }
   }
 
   // Passing plays
   if (play.playType === 'pass') {
-    (stats.attempts ?? 0)++;
+    stats.attempts = (stats.attempts ?? 0) + 1;
     if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
-      (stats.completions ?? 0)++;
-      (stats.passingYards ?? 0) += yardsGained;
+      stats.completions = (stats.completions ?? 0) + 1;
+      stats.passingYards = (stats.passingYards ?? 0) + yardsGained;
     }
     if (result === 'touchdown') {
-      (stats.passingTouchdowns ?? 0)++;
+      stats.passingTouchdowns = (stats.passingTouchdowns ?? 0) + 1;
     }
     if (result === 'interception') {
-      (stats.interceptions ?? 0)++;
+      stats.interceptions = (stats.interceptions ?? 0) + 1;
     }
   }
 
   // Rushing plays
   if (play.playType === 'run') {
-    (stats.carries ?? 0)++;
-    (stats.rushingYards ?? 0) += yardsGained;
+    stats.carries = (stats.carries ?? 0) + 1;
+    stats.rushingYards = (stats.rushingYards ?? 0) + yardsGained;
     if (result === 'touchdown') {
-      (stats.rushingTouchdowns ?? 0)++;
+      stats.rushingTouchdowns = (stats.rushingTouchdowns ?? 0) + 1;
     }
   }
 
   // Defensive stats
   if (result === 'sack') {
-    (stats.sacks ?? 0)++;
+    stats.sacks = (stats.sacks ?? 0) + 1;
   }
   if (result === 'interception') {
-    (stats.defensiveInterceptions ?? 0)++;
+    stats.defensiveInterceptions = (stats.defensiveInterceptions ?? 0) + 1;
   }
   if (result === 'fumble') {
-    (stats.forcedFumbles ?? 0)++;
+    stats.forcedFumbles = (stats.forcedFumbles ?? 0) + 1;
   }
   if (result === 'tackle') {
-    (stats.tackles ?? 0)++;
+    stats.tackles = (stats.tackles ?? 0) + 1;
   }
 }
 
@@ -221,12 +221,12 @@ export function updateReceiverStatsFromPlay(
   const yardsGained = play.yardsGained || 0;
   const result = play.result || '';
 
-  (stats.targets ?? 0)++;
+  stats.targets = (stats.targets ?? 0) + 1;
   if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
-    (stats.receptions ?? 0)++;
-    (stats.receivingYards ?? 0) += yardsGained;
+    stats.receptions = (stats.receptions ?? 0) + 1;
+    stats.receivingYards = (stats.receivingYards ?? 0) + yardsGained;
   }
   if (result === 'touchdown') {
-    (stats.receivingTouchdowns ?? 0)++;
+    stats.receivingTouchdowns = (stats.receivingTouchdowns ?? 0) + 1;
   }
 }
