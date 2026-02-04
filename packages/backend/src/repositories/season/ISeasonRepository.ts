@@ -1,5 +1,4 @@
 import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
-import type { Team } from '@/db/schema/teams';
 
 /**
  * Repository interface for Season entity.
@@ -70,8 +69,20 @@ export interface ISeasonRepository {
 /**
  * Team data with stats for a season
  * Used for playoff seeding and standings calculations
+ *
+ * Note: Uses aliases (teamId, teamName) to match database query results
  */
-export interface TeamWithStats extends Team {
+export interface TeamWithStats {
+  teamId: string;
+  teamName: string;
+  teamCity: string;
+  abbreviation: string;
+  conference: 'AFC' | 'NFC';
+  division: 'North' | 'South' | 'East' | 'West';
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+  stadiumId: string;
   wins: number | null;
   losses: number | null;
   ties: number | null;

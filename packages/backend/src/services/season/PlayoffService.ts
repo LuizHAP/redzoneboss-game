@@ -11,7 +11,6 @@ import {
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { ISeasonRepository, TeamWithStats } from '@/repositories/season/ISeasonRepository';
-import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
 
 /**
  * Playoff bracket generation result
@@ -34,12 +33,10 @@ export interface PlayoffBracket {
 export class PlayoffService {
   /**
    * @param gameRepo - Game repository for persisting playoff games
-   * @param teamRepo - Team repository for fetching team data
    * @param seasonRepo - Season repository for season validation and team stats
    */
   constructor(
     private readonly gameRepo: IGameRepository,
-    private readonly teamRepo: ITeamRepository,
     private readonly seasonRepo: ISeasonRepository
   ) {}
 

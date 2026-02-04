@@ -1,6 +1,6 @@
 import { eq, and, desc } from 'drizzle-orm';
 
-import type { ISeasonRepository } from './ISeasonRepository';
+import type { ISeasonRepository, TeamWithStats } from './ISeasonRepository';
 
 import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
 import { seasons, teamStats } from '@/db/schema/seasons';
@@ -69,7 +69,7 @@ export class DrizzleSeasonRepository implements ISeasonRepository {
     return result[0] ?? null;
   }
 
-  async findTeamsWithStats(seasonId: string): Promise<ISeasonRepository.TeamWithStats[]> {
+  async findTeamsWithStats(seasonId: string): Promise<TeamWithStats[]> {
     const standingsData = await this.db
       .select({
         teamId: teams.id,
