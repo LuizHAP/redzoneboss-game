@@ -5,7 +5,6 @@ import { Request, Response } from 'express';
 import { getDatabase, initDatabase } from '@/db/connection';
 import {
   teams,
-  teamStats,
   seasons,
   games,
   teamGameStats,
@@ -17,6 +16,8 @@ import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
+import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
 import { StandingsCalculatorService } from '@/services/standings/StandingsCalculatorService';
 
 /**
@@ -31,6 +32,15 @@ function getStandingsCalculatorService(): StandingsCalculatorService {
   const gameRepo = new DrizzleGameRepository(db);
 
   return new StandingsCalculatorService(teamRepo, seasonRepo, gameRepo);
+}
+
+/**
+ * Helper function to get team stats repository instance
+ */
+function getTeamStatsRepository(): ITeamStatsRepository {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+  return new DrizzleTeamStatsRepository(db);
 }
 
 /**
@@ -217,13 +227,9 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
     if (row) targetSeasonId = row.id;
   }
 
-  const statsQuery = db
-    .select()
-    .from(teamStats)
-    .where(eq(teamStats.teamId, teamId))
-    .orderBy(desc(teamStats.seasonId));
-
-  const stats = await statsQuery;
+  // Use repository for team stats access
+  const teamStatsRepo = getTeamStatsRepository();
+  const stats = await teamStatsRepo.findByTeam(teamId);
 
   if (!targetSeasonId && stats.length > 0) {
     const firstStat = stats[0];
@@ -447,24 +453,11 @@ export async function getTeamRecord(req: Request, res: Response): Promise<void> 
     if (row) targetSeasonId = row.id;
   }
 
-  const recordQuery = db
-    .select({
-      wins: teamStats.wins,
-      losses: teamStats.losses,
-      ties: teamStats.ties,
-      seasonId: teamStats.seasonId,
-    })
-    .from(teamStats)
-    .where(
-      and(
-        eq(teamStats.teamId, teamId),
-        targetSeasonId ? eq(teamStats.seasonId, targetSeasonId) : sql`1=1`
-      )
-    )
-    .limit(1);
-
-  const record = await recordQuery;
-  const recordRow = record[0];
+  // Use repository for team stats access
+  const teamStatsRepo = getTeamStatsRepository();
+  const recordRow = targetSeasonId
+    ? await teamStatsRepo.findByTeamAndSeason(teamId, targetSeasonId)
+    : null;
 
   res.json({
     success: true,
@@ -733,21 +726,10 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
   const seasonRow = currentSeason[0];
   const seasonId = seasonRow?.id;
 
-  const team1Stats = await db
-    .select()
-    .from(teamStats)
-    .where(
-      and(eq(teamStats.teamId, teamId1), seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`)
-    )
-    .limit(1);
-
-  const team2Stats = await db
-    .select()
-    .from(teamStats)
-    .where(
-      and(eq(teamStats.teamId, teamId2), seasonId ? eq(teamStats.seasonId, seasonId) : sql`1=1`)
-    )
-    .limit(1);
+  // Use repository for team stats access
+  const teamStatsRepo = getTeamStatsRepository();
+  const team1Stats = seasonId ? await teamStatsRepo.findByTeamAndSeason(teamId1, seasonId) : null;
+  const team2Stats = seasonId ? await teamStatsRepo.findByTeamAndSeason(teamId2, seasonId) : null;
 
   // Get head-to-head games
   const headToHead = await db
@@ -787,11 +769,11 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
     data: {
       team1: {
         ...team1Row,
-        stats: team1Stats[0] ?? null,
+        stats: team1Stats,
       },
       team2: {
         ...team2Row,
-        stats: team2Stats[0] ?? null,
+        stats: team2Stats,
       },
       headToHead: {
         team1Wins,
