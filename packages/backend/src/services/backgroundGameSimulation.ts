@@ -730,6 +730,9 @@ class BackgroundGameSimulationService {
         isScoring,
       });
 
+      // CRITICAL: Save scoring team BEFORE possession changes (needed for correct possession flip after TD/FG)
+      const scoringTeam = worker.possession;
+
       // Update possession and downs
       if (isTurnover) {
         // Turnover - flip possession
@@ -739,13 +742,14 @@ class BackgroundGameSimulationService {
         worker.yardLine = 20;
       } else if (playResult.result === 'touchdown') {
         // Touchdown + extra point completed, execute kickoff
-        // First, flip possession for the kickoff
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        // Flip possession to RECEIVING team (opponent of scoring team)
+        // The scoring team will kick off, so the OTHER team receives
+        worker.possession = scoringTeam === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 35; // Kicking team kicks from their 35
 
-        // Execute kickoff
+        // Execute kickoff (with receiving team as "possession" for yard line calculation)
         const kickoffResult = this.executePlay('kickoff', worker);
 
         // Track the kickoff play
@@ -756,33 +760,30 @@ class BackgroundGameSimulationService {
           time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
           down: 1,
           distance: 10,
-          yardLine: worker.yardLine,
+          yardLine: 35,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
           playerId: kickoffResult.playerId || null,
           secondaryPlayerId: kickoffResult.receiverId || null,
           description: kickoffResult.description,
-          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
           isScoring: false,
         });
 
-        // Update yard line based on kickoff result
+        // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
-
-        // Flip possession to receiving team
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
-        worker.down = 1;
-        worker.distance = 10;
+        // possession stays with receiving team (already set above)
       } else if (playResult.result === 'field_goal') {
         // Field goal completed, execute kickoff
-        // First, flip possession for the kickoff
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
+        // Flip possession to RECEIVING team (opponent of scoring team)
+        // The scoring team will kick off, so the OTHER team receives
+        worker.possession = scoringTeam === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 35; // Kicking team kicks from their 35
 
-        // Execute kickoff
+        // Execute kickoff (with receiving team as "possession" for yard line calculation)
         const kickoffResult = this.executePlay('kickoff', worker);
 
         // Track the kickoff play
@@ -793,32 +794,26 @@ class BackgroundGameSimulationService {
           time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
           down: 1,
           distance: 10,
-          yardLine: worker.yardLine,
+          yardLine: 35,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
           playerId: kickoffResult.playerId || null,
           secondaryPlayerId: kickoffResult.receiverId || null,
           description: kickoffResult.description,
-          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+          teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
           isScoring: false,
         });
 
-        // Update yard line based on kickoff result
+        // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
-
-        // Flip possession to receiving team
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
-        worker.down = 1;
-        worker.distance = 10;
+        // possession stays with receiving team (already set above)
       } else if (playResult.result === 'punt') {
         // Punt - possession changes to other team
-        // Yard line was already adjusted in executePlay(), so just move the ball there
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        // Move ball to where it landed (already calculated in executePlay)
-        worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + playResult.yards));
+        // yardLine stays where it landed after punt (set in executePlay)
       } else if (playResult.yards >= worker.distance) {
         // First down
         worker.down = 1;
@@ -839,7 +834,8 @@ class BackgroundGameSimulationService {
 
       // Handle touchdown points (6 points) + extra point (1 point, ~94% success rate in NFL)
       if (playResult.result === 'touchdown' && playResult.points > 0) {
-        if (worker.possession === 'home') {
+        // CRITICAL FIX: Use scoringTeam (saved BEFORE possession flip) not worker.possession
+        if (scoringTeam === 'home') {
           worker.homeScore += playResult.points;
         } else {
           worker.awayScore += playResult.points;
@@ -848,53 +844,23 @@ class BackgroundGameSimulationService {
         // Attempt extra point (~94% success rate)
         const xpSuccess = Math.random() < 0.94;
         if (xpSuccess) {
-          if (worker.possession === 'home') {
+          if (scoringTeam === 'home') {
             worker.homeScore += 1;
           } else {
             worker.awayScore += 1;
           }
         }
-
-        // Save extra point play to database
-        const minutes = Math.floor(worker.timeRemaining / 60);
-        const seconds = worker.timeRemaining % 60;
-        const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-        const teamAbbr =
-          worker.possession === 'home'
-            ? worker.homeTeamAbbreviation || 'Home'
-            : worker.awayTeamAbbreviation || 'Away';
-        const xpDescription = xpSuccess
-          ? `${teamAbbr} extra point is GOOD!`
-          : `${teamAbbr} extra point is NO GOOD!`;
-
-        await db.insert(plays).values({
-          id: uuidv4(),
-          gameId: worker.gameId,
-          quarter: worker.quarter,
-          time: timeStr,
-          down: 0,
-          distance: 0,
-          yardLine: 98,
-          playType: 'extra_point',
-          result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
-          yardsGained: 0,
-          playerId: null,
-          description: xpDescription,
-          teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
-          isScoring: xpSuccess,
-        });
-
-        worker.lastScoringTeam = worker.possession;
       }
 
       // Handle field goal points (3 points)
       if (playResult.result === 'field_goal' && playResult.points > 0) {
-        if (worker.possession === 'home') {
+        // CRITICAL FIX: Use scoringTeam (saved BEFORE possession flip) not worker.possession
+        if (scoringTeam === 'home') {
           worker.homeScore += playResult.points;
         } else {
           worker.awayScore += playResult.points;
         }
-        worker.lastScoringTeam = worker.possession;
+        worker.lastScoringTeam = scoringTeam;
       }
 
       // Handle safety (2 points for other team)
