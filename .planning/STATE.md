@@ -118,21 +118,20 @@ bbc8491 Configure GSD workflow
 - [x] 02-15-PLAN.md — Verify possession tracking fix committed ✅
 - [x] 02-16-PLAN.md — Fix kickoff yardline calculation bug ✅
 - [x] 02-17-PLAN.md — Create LiveGameService for state persistence ✅
-- [ ] 02-18-PLAN.md — Fix all weekly games not being simulated
+- [x] 02-18-PLAN.md — Extract NFL play logic from old monolith ✅
 - [ ] 02-19-PLAN.md — Delete temporary monolith workarounds
 - [ ] 02-20-PLAN.md — Final UAT re-verification
 
-**Progress:** `█████████░` 85% (17/20 plans complete in Phase 2)
+**Progress:** `█████████░` 90% (18/20 plans complete in Phase 2)
 
-**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure in progress: 3/8 gaps addressed (possession tracking, kickoff yardline, LiveGameService for state persistence).
+**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure in progress: 4/8 gaps addressed (possession tracking, kickoff yardline, LiveGameService for state persistence, NFL play logic extraction).
 
 **Next Steps:**
 
-1. Continue Phase 2 Gap Closure - Execute remaining plans (02-18 through 02-20)
-2. Plan 02-18: Fix "not all weekly games simulated" data issue
-3. Plan 02-19: Delete temporary monolith workarounds
-4. Plan 02-20: Final UAT re-verification
-5. Then begin Phase 3 (Simulation Engine Decoupling)
+1. Continue Phase 2 Gap Closure - Execute remaining plans (02-19 through 02-20)
+2. Plan 02-19: Delete temporary monolith workarounds
+3. Plan 02-20: Final UAT re-verification
+4. Then begin Phase 3 (Simulation Engine Decoupling)
 
 ### Phase 1 Scope
 
@@ -746,11 +745,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 Gap Closure COMPLETE ✅ - All 20/20 plans complete
+**Current status:** Phase 2 Gap Closure - 18/20 plans complete (2 remaining)
 
-**Last session:** 2026-02-05T21:08:00Z
-**Stopped at:** Completed Phase 2 Plan 20 (Fix schedule generator - UAT Gap 3)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-20-SUMMARY.md
+**Last session:** 2026-02-05T21:15:47Z
+**Stopped at:** Completed Phase 2 Plan 18 (Extract NFL play logic from old monolith)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-18-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
