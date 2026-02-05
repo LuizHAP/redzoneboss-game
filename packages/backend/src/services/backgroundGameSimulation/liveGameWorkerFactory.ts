@@ -1,0 +1,68 @@
+/**
+ * Live Game Worker Factory - Creates BackgroundGameWorker from Game entity
+ *
+ * Extracted from LiveGameService to keep files under STYLE_GUIDE.md limits
+ */
+
+import type { BackgroundGameWorker, Game } from './types';
+
+/**
+ * Default team stats for new games
+ */
+const defaultTeamStats = {
+  totalYards: 0,
+  passingYards: 0,
+  rushingYards: 0,
+  fieldGoalsMade: 0,
+  fieldGoalsAttempted: 0,
+  turnovers: 0,
+  firstDowns: 0,
+  thirdDownConversions: 0,
+  thirdDownAttempts: 0,
+  penalties: 0,
+  penaltyYards: 0,
+  timeOfPossessionSeconds: 0,
+  possessions: 0,
+};
+
+/**
+ * Parse time string (MM:SS) to seconds
+ * @param timeStr - Time string in format "MM:SS"
+ * @returns Time in seconds
+ */
+function parseTimeToSeconds(timeStr: string): number {
+  const parts = timeStr.split(':').map(Number);
+  const minutes = parts[0] ?? 0;
+  const seconds = parts[1] ?? 0;
+  return minutes * 60 + seconds;
+}
+
+/**
+ * Create BackgroundGameWorker from Game entity
+ * @param game - Game entity from database
+ * @returns Background game worker for simulation
+ */
+export function createWorkerFromGame(game: Game): BackgroundGameWorker {
+  return {
+    gameId: game.id,
+    intervalId: {} as NodeJS.Timeout, // Placeholder - will be set by orchestration
+    homeTeamId: game.homeTeamId,
+    awayTeamId: game.awayTeamId,
+    seasonId: game.seasonId,
+    week: game.week,
+    homeScore: game.homeScore,
+    awayScore: game.awayScore,
+    quarter: game.quarter,
+    timeRemaining: parseTimeToSeconds(game.timeRemaining || '15:00'),
+    down: 1,
+    distance: 10,
+    yardLine: 20,
+    possession: 'home',
+    isCompleted: game.status === 'completed',
+    playCount: 0,
+    lastUpdate: new Date(),
+    playersWithStats: new Set<string>(),
+    homeStats: { ...defaultTeamStats },
+    awayStats: { ...defaultTeamStats },
+  };
+}
