@@ -9,7 +9,6 @@ import { eq, and, or } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { playerStatsTrackerService } from './playerStatsTracker';
-import { recordPossession } from './teamStatsTracker';
 
 import { getDatabase } from '@/db/connection';
 import { games, teams, plays, players, teamGameStats, teamStats } from '@/db/schema';
@@ -114,6 +113,16 @@ export type SimulationSpeed = 'very_fast' | 'fast' | 'normal' | 'slow';
  * Background Game Simulation Service
  * Singleton service that manages all background game workers
  */
+
+/**
+ * Records a new possession for a team
+ * Should be called when a team gains possession of the ball
+ */
+function recordPossession(worker: BackgroundGameWorker, teamId: string): void {
+  const stats = teamId === worker.homeTeamId ? worker.homeStats : worker.awayStats;
+  stats.possessions++;
+}
+
 class BackgroundGameSimulationService {
   private workers: Map<string, BackgroundGameWorker> = new Map();
   private weekSimulations: Map<number, Set<string>> = new Map();
