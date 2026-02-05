@@ -1,10 +1,9 @@
 /**
  * Play Execution Service - Handles play-by-play execution for background games
+ * Uses NFL-realistic play logic from nflPlayLogic module
  */
 
-import { executePassPlay } from './playExecution/passPlays';
-import { executeRunPlay } from './playExecution/runPlays';
-import { executePunt, executeFieldGoal, executeKickoff } from './playExecution/specialTeamsPlays';
+import { executeNFLPlay } from './playExecution/nflPlayLogic';
 import type { PlayResult, BackgroundGameWorker } from './types';
 
 import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
@@ -14,21 +13,24 @@ export type PlayCall = 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff';
 export class PlayExecutionService {
   constructor(_playerRepo: IPlayerRepository) {}
 
-  executePlay(state: BackgroundGameWorker, playCall: PlayCall): PlayResult {
-    switch (playCall) {
-      case 'run':
-        return executeRunPlay(state);
-      case 'pass':
-        return executePassPlay(state);
-      case 'punt':
-        return executePunt(state);
-      case 'field_goal':
-        return executeFieldGoal(state);
-      case 'kickoff':
-        return executeKickoff(state);
-      default:
-        return this.executeDefaultPlay(state);
-    }
+  /**
+   * Execute a play using NFL-realistic logic
+   * This delegates to nflPlayLogic.executeNFLPlay for comprehensive play execution
+   */
+  executePlay(
+    state: BackgroundGameWorker & {
+      homeQB?: string;
+      awayQB?: string;
+      homeRBs?: string[];
+      awayRBs?: string[];
+      homeWRs?: string[];
+      awayWRs?: string[];
+      playerNames?: Map<string, string>;
+    },
+    playCall: PlayCall
+  ): PlayResult {
+    // Use NFL-realistic play execution logic
+    return executeNFLPlay(state, playCall);
   }
 
   calculatePlayResult(playType: PlayCall): PlayResult {
