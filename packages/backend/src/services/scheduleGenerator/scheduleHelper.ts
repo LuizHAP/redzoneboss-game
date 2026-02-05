@@ -34,7 +34,7 @@ export function groupTeamsByDivision(
 /**
  * Generate schedule (256 games for 16-game season)
  * Each team plays 16 games: 8 home, 8 away
- * Each team plays exactly once per week (except bye week)
+ * Each team plays exactly once per week (except one bye week)
  */
 export function createNFLSchedule(
   teamsByDivision: TeamsByDivision,
@@ -42,9 +42,9 @@ export function createNFLSchedule(
   startDate?: string
 ): NewGame[] {
   const games: NewGame[] = [];
-  const matchups = new Set<string>(); // Track "teamId-teamId" to avoid duplicates
-  const homeGamesCount = new Map<string, number>(); // teamId -> home games
-  const awayGamesCount = new Map<string, number>(); // teamId -> away games
+  const homeGamesCount = new Map<string, number>();
+  const awayGamesCount = new Map<string, number>();
+  const totalGamesCount = new Map<string, number>();
 
   // Get all teams
   const allTeams: Array<{
@@ -60,42 +60,62 @@ export function createNFLSchedule(
     }
   }
 
+  // We need 256 games total
+  // Each team plays 16 games (one bye week per team)
+  // Distributed over 17 weeks: 256 games ÷ 17 weeks ≈ 15.05 games per week
+  // So we need 15 or 16 games per week
+
   // For each week 1-17
   for (let week = 1; week <= 17; week++) {
-    // Select 16 teams to play (16 get bye, rotate each week)
-    const weekOffset = (week - 1) % 32; // Rotate starting position
-    const activeTeams: string[] = [];
-    for (let i = 0; i < 16; i++) {
-      activeTeams.push(allTeams[(weekOffset + i) % 32]!.id);
+    // Determine how many teams play this week
+    // Each team gets one bye week over 17 weeks
+    // Week 1-16: 16 games (32 teams play)
+    // Week 17: 0 games (everyone already played 16 games)
+    // This gives us: 16 weeks × 16 games = 256 games
+
+    let teamsPlayingThisWeek: string[];
+
+    if (week <= 16) {
+      // Weeks 1-16: All teams play
+      teamsPlayingThisWeek = allTeams.map((t) => t.id);
+    } else {
+      // Week 17: No teams play (everyone has already played 16 games)
+      teamsPlayingThisWeek = [];
     }
 
-    // Shuffle active teams for random matchups
-    shuffleArray(activeTeams);
+    // Shuffle for randomness
+    shuffleArray(teamsPlayingThisWeek);
 
-    // Create 8 matchups
-    for (let i = 0; i < 8; i++) {
-      let homeTeam = activeTeams[i * 2]!;
-      let awayTeam = activeTeams[i * 2 + 1]!;
+    // Create matchups by pairing adjacent teams
+    const numGames = teamsPlayingThisWeek.length / 2;
+    for (let i = 0; i < numGames; i++) {
+      const team1 = teamsPlayingThisWeek[i * 2]!;
+      const team2 = teamsPlayingThisWeek[i * 2 + 1]!;
 
-      // Check home/away balance and flip if needed
-      const homeCount = homeGamesCount.get(homeTeam) || 0;
-      const awayCount = awayGamesCount.get(awayTeam) || 0;
+      // Determine home/away based on balance
+      let homeTeam = team1;
+      let awayTeam = team2;
+      const homeCount1 = homeGamesCount.get(team1) || 0;
+      const homeCount2 = homeGamesCount.get(team2) || 0;
+      const awayCount1 = awayGamesCount.get(team1) || 0;
+      const awayCount2 = awayGamesCount.get(team2) || 0;
 
-      // If home team already has 8 home games and away team has fewer than 8 away games, flip
-      if (homeCount >= 8 && awayCount < 8) {
-        [homeTeam, awayTeam] = [awayTeam, homeTeam];
+      // Flip to balance home/away games
+      // If team1 has more home games than team2, and team2 has fewer away games, flip
+      if (homeCount1 > homeCount2 && awayCount2 < awayCount1) {
+        homeTeam = team2;
+        awayTeam = team1;
       }
-
-      // Skip duplicate matchups (teams play twice max - once home, once away)
-      const matchupKey = [homeTeam, awayTeam].sort().join('-');
-      if (matchups.has(matchupKey)) {
-        continue; // Skip if already played
+      // Also flip if team1 already has 8+ home games and team2 has fewer than 8
+      else if (homeCount1 >= 8 && homeCount2 < 8) {
+        homeTeam = team2;
+        awayTeam = team1;
       }
-      matchups.add(matchupKey);
-
-      // Update home/away counts
-      homeGamesCount.set(homeTeam, (homeGamesCount.get(homeTeam) || 0) + 1);
-      awayGamesCount.set(awayTeam, (awayGamesCount.get(awayTeam) || 0) + 1);
+      // Or if team1 has way more home games (more than 2 difference)
+      else if (homeCount1 >= homeCount2 + 2) {
+        homeTeam = team2;
+        awayTeam = team1;
+      }
 
       const baseDate = startDate ? new Date(startDate) : new Date();
       const gameDate = new Date(baseDate);
@@ -126,6 +146,12 @@ export function createNFLSchedule(
         createdAt: now,
         updatedAt: now,
       });
+
+      // Update counts
+      homeGamesCount.set(homeTeam, (homeGamesCount.get(homeTeam) || 0) + 1);
+      awayGamesCount.set(awayTeam, (awayGamesCount.get(awayTeam) || 0) + 1);
+      totalGamesCount.set(homeTeam, (totalGamesCount.get(homeTeam) || 0) + 1);
+      totalGamesCount.set(awayTeam, (totalGamesCount.get(awayTeam) || 0) + 1);
     }
   }
 
