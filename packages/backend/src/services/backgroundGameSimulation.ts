@@ -2311,6 +2311,10 @@ class BackgroundGameSimulationService {
       teamAbbreviation,
     };
 
+    // CRITICAL: Save scoring team BEFORE possession changes (needed for correct point tracking)
+    // This must be saved here because possession may change in the logic below
+    const scoringTeam = worker.possession;
+
     // Update possession and downs (same logic as executeBackgroundPlay)
     if (isTurnover) {
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
@@ -2319,8 +2323,7 @@ class BackgroundGameSimulationService {
       worker.yardLine = 20;
     } else if (playResult.result === 'touchdown') {
       // Touchdown + extra point completed, execute kickoff
-      // CRITICAL: Save who scored BEFORE flipping possession (needed for correct point tracking)
-      const scoringTeam = worker.possession;
+      // scoringTeam was saved above (before possession changes)
 
       // Flip possession to RECEIVING team (opponent of scoring team)
       // The scoring team will kick off, so the OTHER team receives
@@ -2356,8 +2359,7 @@ class BackgroundGameSimulationService {
       // possession stays with receiving team (already set above)
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
-      // CRITICAL: Save who scored BEFORE flipping possession
-      const scoringTeam = worker.possession;
+      // scoringTeam was saved above (before possession changes)
 
       // Flip possession to RECEIVING team (opponent of scoring team)
       // The scoring team will kick off, so the OTHER team receives
@@ -2415,7 +2417,8 @@ class BackgroundGameSimulationService {
 
     // Handle touchdown points
     if (playResult.result === 'touchdown' && playResult.points > 0) {
-      if (worker.possession === 'home') {
+      // CRITICAL FIX: Use scoringTeam (saved BEFORE possession flip) not worker.possession
+      if (scoringTeam === 'home') {
         worker.homeScore += playResult.points;
       } else {
         worker.awayScore += playResult.points;
@@ -2424,7 +2427,7 @@ class BackgroundGameSimulationService {
       // Attempt extra point (~94% success rate)
       const xpSuccess = Math.random() < 0.94;
       if (xpSuccess) {
-        if (worker.possession === 'home') {
+        if (scoringTeam === 'home') {
           worker.homeScore += 1;
         } else {
           worker.awayScore += 1;
@@ -2436,7 +2439,7 @@ class BackgroundGameSimulationService {
       const seconds = worker.timeRemaining % 60;
       const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
       const teamAbbr =
-        worker.possession === 'home'
+        scoringTeam === 'home'
           ? worker.homeTeamAbbreviation || 'Home'
           : worker.awayTeamAbbreviation || 'Away';
       const xpDescription = xpSuccess
@@ -2456,11 +2459,11 @@ class BackgroundGameSimulationService {
         yardsGained: 0,
         playerId: null,
         description: xpDescription,
-        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
         isScoring: xpSuccess,
       });
 
-      worker.lastScoringTeam = worker.possession;
+      worker.lastScoringTeam = scoringTeam;
     }
 
     // Handle field goal points (3 points)
