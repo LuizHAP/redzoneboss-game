@@ -73,6 +73,7 @@ interface BackgroundGameWorker {
     penalties: number;
     penaltyYards: number;
     timeOfPossessionSeconds: number;
+    possessions: number;
   };
   awayStats: {
     totalYards: number;
@@ -87,6 +88,7 @@ interface BackgroundGameWorker {
     penalties: number;
     penaltyYards: number;
     timeOfPossessionSeconds: number;
+    possessions: number;
   };
 }
 
@@ -294,6 +296,7 @@ class BackgroundGameSimulationService {
           penalties: 0,
           penaltyYards: 0,
           timeOfPossessionSeconds: 0,
+          possessions: 0,
         },
         awayStats: {
           totalYards: 0,
@@ -308,6 +311,7 @@ class BackgroundGameSimulationService {
           penalties: 0,
           penaltyYards: 0,
           timeOfPossessionSeconds: 0,
+          possessions: 0,
         },
       };
 
@@ -683,10 +687,10 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
 
-        // Record possession for receiving team after opening kickoff
+        // Record possession for kicking team (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       }
 
@@ -763,10 +767,10 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
-        // Record possession for team gaining possession after turnover
+        // Record possession for team that lost the ball (they just had it)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       } else if (playResult.result === 'touchdown') {
         // Touchdown + extra point completed, execute kickoff
@@ -802,10 +806,10 @@ class BackgroundGameSimulationService {
         // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
         // possession stays with receiving team (already set above)
-        // Record possession for receiving team after kickoff
+        // Record possession for scoring team (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       } else if (playResult.result === 'field_goal') {
         // Field goal completed, execute kickoff
@@ -841,10 +845,10 @@ class BackgroundGameSimulationService {
         // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
         // possession stays with receiving team (already set above)
-        // Record possession for receiving team after kickoff
+        // Record possession for scoring team (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       } else if (playResult.result === 'punt') {
         // Punt - possession changes to other team
@@ -852,10 +856,10 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         // yardLine stays where it landed after punt (set in executePlay)
-        // Record possession for receiving team after punt
+        // Record possession for punting team (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       } else if (playResult.yards >= worker.distance) {
         // First down
@@ -921,10 +925,10 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 35; // Free kick from 35
-        // Record possession for team gaining possession after safety
+        // Record possession for team that gave up the safety (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       }
 
@@ -934,10 +938,10 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
-        // Record possession for team gaining possession after turnover on downs
+        // Record possession for team that turned it over on downs (they just had the ball)
         recordPossession(
           worker,
-          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+          worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
         );
       }
 
@@ -1979,6 +1983,7 @@ class BackgroundGameSimulationService {
         penalties: 0,
         penaltyYards: 0,
         timeOfPossessionSeconds: 0,
+        possessions: 0,
       },
       awayStats: {
         totalYards: 0,
@@ -1993,6 +1998,7 @@ class BackgroundGameSimulationService {
         penalties: 0,
         penaltyYards: 0,
         timeOfPossessionSeconds: 0,
+        possessions: 0,
       },
     };
 
@@ -2184,6 +2190,7 @@ class BackgroundGameSimulationService {
           penalties: 0,
           penaltyYards: 0,
           timeOfPossessionSeconds: 0,
+          possessions: 0,
         },
         awayStats: {
           totalYards: 0,
@@ -2198,6 +2205,7 @@ class BackgroundGameSimulationService {
           penalties: 0,
           penaltyYards: 0,
           timeOfPossessionSeconds: 0,
+          possessions: 0,
         },
       };
 
@@ -2247,10 +2255,10 @@ class BackgroundGameSimulationService {
       worker.down = 1;
       worker.distance = 10;
 
-      // Record possession for receiving team
+      // Record possession for kicking team (they just had the ball)
       recordPossession(
         worker,
-        worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId
       );
     }
 

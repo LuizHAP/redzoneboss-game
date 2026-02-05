@@ -52,6 +52,7 @@ const mockWorker: BackgroundGameWorker = {
     penalties: 0,
     penaltyYards: 0,
     timeOfPossessionSeconds: 0,
+    possessions: 0,
   },
   awayStats: {
     totalYards: 0,
@@ -66,6 +67,7 @@ const mockWorker: BackgroundGameWorker = {
     penalties: 0,
     penaltyYards: 0,
     timeOfPossessionSeconds: 0,
+    possessions: 0,
   },
 };
 

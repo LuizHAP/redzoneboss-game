@@ -18,6 +18,7 @@ export function createInitialTeamStats(): TeamGameStats {
     penalties: 0,
     penaltyYards: 0,
     timeOfPossessionSeconds: 0,
+    possessions: 0,
   };
 }
 
