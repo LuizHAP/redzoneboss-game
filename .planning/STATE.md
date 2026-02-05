@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction (gap closure)
-**Status:** Phase 2 Gap Closure - Plan 16/20 complete (2026-02-05)
+**Status:** Phase 2 Gap Closure - Plan 17/20 complete (2026-02-05)
 
 ---
 
@@ -117,23 +117,22 @@ bbc8491 Configure GSD workflow
 
 - [x] 02-15-PLAN.md — Verify possession tracking fix committed ✅
 - [x] 02-16-PLAN.md — Fix kickoff yardline calculation bug ✅
-- [ ] 02-17-PLAN.md — Implement executeLivePlay with proper play generation
+- [x] 02-17-PLAN.md — Create LiveGameService for state persistence ✅
 - [ ] 02-18-PLAN.md — Fix all weekly games not being simulated
 - [ ] 02-19-PLAN.md — Delete temporary monolith workarounds
 - [ ] 02-20-PLAN.md — Final UAT re-verification
 
-**Progress:** `████████░░` 80% (16/20 plans complete in Phase 2)
+**Progress:** `█████████░` 85% (17/20 plans complete in Phase 2)
 
-**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure in progress: 2/8 gaps addressed (possession tracking, kickoff yardline).
+**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure in progress: 3/8 gaps addressed (possession tracking, kickoff yardline, LiveGameService for state persistence).
 
 **Next Steps:**
 
-1. Continue Phase 2 Gap Closure - Execute remaining plans (02-17 through 02-20)
-2. Plan 02-17: Implement executeLivePlay with proper play generation
-3. Plan 02-18: Fix "not all weekly games simulated" data issue
-4. Plan 02-19: Delete temporary monolith workarounds
-5. Plan 02-20: Final UAT re-verification
-6. Then begin Phase 3 (Simulation Engine Decoupling)
+1. Continue Phase 2 Gap Closure - Execute remaining plans (02-18 through 02-20)
+2. Plan 02-18: Fix "not all weekly games simulated" data issue
+3. Plan 02-19: Delete temporary monolith workarounds
+4. Plan 02-20: Final UAT re-verification
+5. Then begin Phase 3 (Simulation Engine Decoupling)
 
 ### Phase 1 Scope
 
@@ -677,6 +676,24 @@ packages/
     - Changed `yardLine: 35` to `yardLine: worker.yardLine` in all database inserts
     - This accurately records where the kickoff originated from (35 for home kicking, 65 for away kicking)
 
+### Phase 2 - Plan 17: LiveGameService for State Persistence
+
+16. **LiveGameService uses in-memory Map for live game state**
+    - Game state persists only during server runtime, not persisted to database
+    - This is intentional for HTTP request-scoped live gameplay (state between play-by-play calls)
+    - Map<gameId, LiveGameState> provides O(1) lookup for active games
+
+17. **Factory Pattern for worker creation to maintain SOLID compliance**
+    - Extracted createWorkerFromGame to separate liveGameWorkerFactory.ts module
+    - Keeps LiveGameService under 150 lines per STYLE_GUIDE.md (102 lines)
+    - Factory module is 68 lines, well under limit
+    - Improves separation of concerns and testability
+
+18. **LiveGameService injected into BackgroundGameSimulationFacade**
+    - Added as constructor parameter for executeLivePlay gap closure
+    - Facade now has access to state persistence service
+    - Ready for integration in plan 02-18 (executeLivePlay implementation)
+
 ---
 
 ## Metrics
@@ -729,11 +746,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 Gap Closure in progress - Plan 16/20 complete
+**Current status:** Phase 2 Gap Closure in progress - Plan 17/20 complete
 
-**Last session:** 2026-02-05T20:55:00Z
-**Stopped at:** Completed Phase 2 Plan 16 (Fix kickoff yardline calculation bug)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-16-SUMMARY.md
+**Last session:** 2026-02-05T20:57:42Z
+**Stopped at:** Completed Phase 2 Plan 17 (Create LiveGameService for state persistence)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-17-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -744,6 +761,6 @@ packages/
 _Project state initialized: 2026-02-02_
 _Phase 1 complete: 2026-02-02 (5 plans)_
 _Phase 2 core complete: 2026-02-05 (14 plans)_
-_Phase 2 gap closure: 2026-02-05 (2/6 plans)_
-_Phase 1 & 2 execution: 21 plans completed_
-_Total progress: 16/20 Phase 2 plans complete_
+_Phase 2 gap closure: 2026-02-05 (3/6 plans)_
+_Phase 1 & 2 execution: 22 plans completed_
+_Total progress: 17/20 Phase 2 plans complete_
