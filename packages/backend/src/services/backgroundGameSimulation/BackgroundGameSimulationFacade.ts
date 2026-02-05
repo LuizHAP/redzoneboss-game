@@ -4,6 +4,9 @@
  * Provides a unified interface to the background game simulation services,
  * maintaining backward compatibility with the old monolithic API while
  * delegating to the new focused services.
+ *
+ * TEMPORARY: executeLivePlay delegates to old monolith until proper refactoring.
+ * Gap closure plan needed to implement using MatchEngine + GameState.
  */
 
 import { and, eq } from 'drizzle-orm';
@@ -17,12 +20,18 @@ import { getDatabase } from '@/db/connection';
 import { games, teamStats } from '@/db/schema';
 import { simulateGameQuick } from '@/simulation/SimulationService';
 
+// TEMPORARY: Import old monolith for executeLivePlay (gap closure needed)
+import { backgroundGameSimulation } from '../backgroundGameSimulation';
+
 export class BackgroundGameSimulationFacade {
   constructor(
     private gameStateService: GameStateService,
     private playExecutionService: PlayExecutionService,
     private workerOrchestrationService: WorkerOrchestrationService
-  ) {}
+  ) {
+    // Note: old monolith singleton initialized via import above
+    // Gap closure plan needed to reimplement executeLivePlay using MatchEngine
+  }
 
   /**
    * Start simulating all games in a week except the user's game
@@ -166,7 +175,7 @@ export class BackgroundGameSimulationFacade {
         home: result.finalScore.home,
         away: result.finalScore.away,
       },
-      playsGenerated: result.playsGenerated,
+      playsGenerated: result.plays.length,
     };
   }
 
@@ -221,11 +230,9 @@ export class BackgroundGameSimulationFacade {
       fieldPosition?: string;
     };
   }> {
-    // TODO: Implement full executeLivePlay using GameStateService + PlayExecutionService
-    // This requires complex state management and is out of scope for this refactoring
-    throw new Error(
-      'executeLivePlay not yet implemented in facade. Use the old monolith or implement full state management.'
-    );
+    // TEMPORARY: Delegate to old monolith singleton (2,619 lines restored)
+    // Gap closure plan needed to reimplement using MatchEngine
+    return backgroundGameSimulation.executeLivePlay(_gameId, _playType, _tacticalDecision);
   }
 
   /**
