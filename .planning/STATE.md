@@ -2,8 +2,8 @@
 
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
-**Current Phase:** 03-simulation-engine-decoupling
-**Status:** Phase 2 Complete - All 14 plans executed and verified (2026-02-05)
+**Current Phase:** 02-service-layer-extraction (gap closure)
+**Status:** Phase 2 Gap Closure - Plan 15/20 complete (2026-02-05)
 
 ---
 
@@ -113,15 +113,28 @@ bbc8491 Configure GSD workflow
 - [x] 02-13-PLAN.md — Delete old backgroundGameSimulation monolith ✅
 - [x] 02-14-PLAN.md — Extract LiveGameStatsService from scheduleController ✅
 
-**Progress:** `█████████░` 94% (19/19 plans complete across Phases 1-2)
+**Phase 2 Gap Closure (2026-02-05):**
+
+- [x] 02-15-PLAN.md — Verify possession tracking fix committed ✅
+- [ ] 02-16-PLAN.md — Fix yard line calculation bug (line 683)
+- [ ] 02-17-PLAN.md — Implement executeLivePlay with proper play generation
+- [ ] 02-18-PLAN.md — Fix all weekly games not being simulated
+- [ ] 02-19-PLAN.md — Delete temporary monolith workarounds
+- [ ] 02-20-PLAN.md — Final UAT re-verification
+
+**Progress:** `█████████░` 75% (15/20 plans complete in Phase 2)
 
 **Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure complete: 8/8 gaps addressed (from 3/11 in initial verification to 11/11 in re-verification).
 
 **Next Steps:**
 
-1. Begin Phase 3 (Simulation Engine Decoupling) planning
-2. Run `/gsd:discuss-phase 03` to gather context and clarify approach
-3. Or run `/gsd:plan-phase 03` to plan directly
+1. Continue Phase 2 Gap Closure - Execute remaining plans (02-16 through 02-20)
+2. Plan 02-16: Fix yard line calculation bug (wrong perspective on line 683)
+3. Plan 02-17: Implement executeLivePlay with proper play generation
+4. Plan 02-18: Fix "not all weekly games simulated" data issue
+5. Plan 02-19: Delete temporary monolith workarounds
+6. Plan 02-20: Final UAT re-verification
+7. Then begin Phase 3 (Simulation Engine Decoupling)
 
 ### Phase 1 Scope
 
@@ -627,6 +640,15 @@ packages/
    - dependency-cruiser: Validates dependency rules in CI
    - Dual enforcement prevents technical debt accumulation
 
+### Phase 2 - Plan 15: Possession Tracking Fix Verification
+
+10. **Possession credits opposite of current possession (team that JUST HAD ball)**
+    - When possession flips from Team A to Team B, credit Team A with the possession stat
+    - Formula: `worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId`
+    - Applied to all 8 locations: kickoff, TD+XP, FG+kickoff, punt, safety, turnover on downs (2x), opening kickoff
+    - Fixes bug where scoring team showed 0 possessions (GB scored 41 points with 0 possessions vs NYG with 23)
+    - Fix was committed in 7cb63e8 as part of UAT completion
+
 ---
 
 ## Metrics
@@ -679,11 +701,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 execution in progress - Plan 04/05 complete
+**Current status:** Phase 2 Gap Closure in progress - Plan 15/20 complete
 
-**Last session:** 2026-02-03T19:48:00Z
-**Stopped at:** Completed Phase 2 Plan 04 (BackgroundGameSimulation split)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-04-SUMMARY.md
+**Last session:** 2026-02-05T20:50:41Z
+**Stopped at:** Completed Phase 2 Plan 15 (Verify possession tracking fix committed)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-15-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -693,6 +715,7 @@ packages/
 
 _Project state initialized: 2026-02-02_
 _Phase 1 complete: 2026-02-02 (5 plans)_
-_Phase 2 in progress: 2026-02-03 (4/5 plans)_
-_Phase 1 & 2 execution: 8 additional plans completed_
-_Total progress: 7 documents, 25+ commits_
+_Phase 2 core complete: 2026-02-05 (14 plans)_
+_Phase 2 gap closure: 2026-02-05 (1/6 plans)_
+_Phase 1 & 2 execution: 20 plans completed_
+_Total progress: 15/20 Phase 2 plans complete_

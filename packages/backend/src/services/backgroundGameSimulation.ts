@@ -655,7 +655,7 @@ class BackgroundGameSimulationService {
         worker.possession = kickingTeam;
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 35; // Kicking from own 35
+        worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking from own 35 (yardline from home perspective)
 
         // Execute kickoff
         const kickoffResult = this.executePlay('kickoff', worker);
@@ -668,7 +668,7 @@ class BackgroundGameSimulationService {
           time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
           down: 1,
           distance: 10,
-          yardLine: 35,
+          yardLine: worker.yardLine,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
@@ -779,7 +779,7 @@ class BackgroundGameSimulationService {
         worker.possession = scoringTeam === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 35; // Kicking team kicks from their 35
+        worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
         // Execute kickoff (with receiving team as "possession" for yard line calculation)
         const kickoffResult = this.executePlay('kickoff', worker);
@@ -792,7 +792,7 @@ class BackgroundGameSimulationService {
           time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
           down: 1,
           distance: 10,
-          yardLine: 35,
+          yardLine: worker.yardLine,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
@@ -818,7 +818,7 @@ class BackgroundGameSimulationService {
         worker.possession = scoringTeam === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 35; // Kicking team kicks from their 35
+        worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
         // Execute kickoff (with receiving team as "possession" for yard line calculation)
         const kickoffResult = this.executePlay('kickoff', worker);
@@ -831,7 +831,7 @@ class BackgroundGameSimulationService {
           time: `${Math.floor(worker.timeRemaining / 60)}:${(worker.timeRemaining % 60).toString().padStart(2, '0')}`,
           down: 1,
           distance: 10,
-          yardLine: 35,
+          yardLine: worker.yardLine,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
@@ -924,7 +924,7 @@ class BackgroundGameSimulationService {
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 35; // Free kick from 35
+        worker.yardLine = worker.possession === 'home' ? 35 : 65; // Free kick from 35 (yardline from home perspective)
         // Record possession for team that gave up the safety (they just had the ball)
         recordPossession(
           worker,
@@ -957,7 +957,7 @@ class BackgroundGameSimulationService {
           worker.possession = worker.possession === 'home' ? 'away' : 'home';
           worker.down = 1;
           worker.distance = 10;
-          worker.yardLine = 35; // Kicking team kicks from their 35
+          worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
           // Execute kickoff
           const kickoffResult = this.executePlay('kickoff', worker);
@@ -1351,19 +1351,21 @@ class BackgroundGameSimulationService {
         const isTouchback = roll < 0.15;
 
         if (isTouchback) {
-          // Touchback - ball placed at 25
+          // Touchback - receiving team gets ball at their 25-yard line
           result = 'touchback';
-          yards = 0;
-          // From kicking team's perspective (at 35), touchback means ball goes to 25 (opponent's 25)
-          // For the receiving team starting at their 25
+          // Calculate yards needed to place receiving team at their 25
+          // If home kicks (possession='home'), away receives at their 25 = yardline 75 (from home perspective)
+          // If away kicks (possession='away'), home receives at their 25 = yardline 25 (from home perspective)
+          const receivingTeam25Yardline = worker.possession === 'home' ? 75 : 25;
+          yards = receivingTeam25Yardline - worker.yardLine;
           description = `${teamAbbr} kicks it deep... Touchback! ${defenseAbbr} will start at their 25.`;
         } else {
           // Return play
           const kickDistance = Math.floor(Math.random() * 15) + 60; // 60-75 yard kick
           const returnYards = Math.floor(Math.random() * 40) + 10; // 10-50 yard return
 
-          // Calculate where return ends (from kicking team's 35)
-          const startAt = 35; // Kicking from own 35
+          // Calculate where return ends (from kicking team's position, which is already set in worker.yardLine)
+          const startAt = worker.yardLine; // Kicking team's position from home perspective
           const endAt = Math.min(99, Math.max(1, startAt + kickDistance - returnYards));
 
           result = 'kickoff';
@@ -2222,7 +2224,7 @@ class BackgroundGameSimulationService {
       worker.possession = kickingTeam;
       worker.down = 1;
       worker.distance = 10;
-      worker.yardLine = 35; // Kicking from own 35
+      worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking from own 35 (yardline from home perspective)
 
       // Execute kickoff
       const kickoffResult = this.executePlay('kickoff', worker);
@@ -2236,7 +2238,7 @@ class BackgroundGameSimulationService {
         time: kickoffTime,
         down: 1,
         distance: 10,
-        yardLine: 35,
+        yardLine: worker.yardLine,
         playType: 'kickoff',
         result: kickoffResult.result,
         yardsGained: kickoffResult.yards,
@@ -2366,7 +2368,7 @@ class BackgroundGameSimulationService {
       worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      worker.yardLine = 35; // Kicking team kicks from their 35
+      worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
       // Execute kickoff (with receiving team as "possession" for yard line calculation)
       const kickoffResult = this.executePlay('kickoff', worker);
@@ -2379,7 +2381,7 @@ class BackgroundGameSimulationService {
         time: timeStr,
         down: 1,
         distance: 10,
-        yardLine: 35,
+        yardLine: worker.yardLine,
         playType: 'kickoff',
         result: kickoffResult.result,
         yardsGained: kickoffResult.yards,
@@ -2402,7 +2404,7 @@ class BackgroundGameSimulationService {
       worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      worker.yardLine = 35; // Kicking team kicks from their 35
+      worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
       // Execute kickoff (with receiving team as "possession" for yard line calculation)
       const kickoffResult = this.executePlay('kickoff', worker);
@@ -2415,7 +2417,7 @@ class BackgroundGameSimulationService {
         time: timeStr,
         down: 1,
         distance: 10,
-        yardLine: 35,
+        yardLine: worker.yardLine,
         playType: 'kickoff',
         result: kickoffResult.result,
         yardsGained: kickoffResult.yards,
@@ -2526,7 +2528,7 @@ class BackgroundGameSimulationService {
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      worker.yardLine = 35; // Free kick from 35
+      worker.yardLine = worker.possession === 'home' ? 35 : 65; // Free kick from 35 (yardline from home perspective)
     }
 
     // Check for turnover on downs
@@ -2549,7 +2551,7 @@ class BackgroundGameSimulationService {
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
-        worker.yardLine = 35; // Kicking team kicks from their 35
+        worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35 (yardline from home perspective)
 
         // Execute kickoff
         const kickoffResult = this.executePlay('kickoff', worker);
@@ -2562,7 +2564,7 @@ class BackgroundGameSimulationService {
           time: '15:00',
           down: 1,
           distance: 10,
-          yardLine: 35,
+          yardLine: worker.yardLine,
           playType: 'kickoff',
           result: kickoffResult.result,
           yardsGained: kickoffResult.yards,
