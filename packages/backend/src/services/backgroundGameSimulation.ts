@@ -675,6 +675,9 @@ class BackgroundGameSimulationService {
         worker.possession = kickingTeam === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
+
+        // Record possession for receiving team after opening kickoff
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       }
 
       // Check if game is over (4th quarter, time expired)
