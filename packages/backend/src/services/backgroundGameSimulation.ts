@@ -2209,6 +2209,7 @@ class BackgroundGameSimulationService {
 
       // Record possession for receiving team
       recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
+    }
 
     // Override playType based on tactical decision (for 4th down)
     if (worker.down === 4 && tacticalDecision) {
