@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction
-**Status:** Phase 2 In Progress - Plan 14/16 complete (gap closure in progress)
+**Status:** Phase 2 In Progress - Plan 15/16 complete (gap closure in progress)
 
 ---
 
@@ -110,15 +110,16 @@ bbc8491 Configure GSD workflow
 - [x] 02-10-PLAN.md — Create stats repository layer (TeamStats, PlayerStats) ✅
 - [x] 02-11-PLAN.md — Update controllers to use stats repositories ✅
 - [x] 02-12-PLAN.md — Extract TeamStatsService from standingsController ✅
+- [x] 02-13-PLAN.md — Delete old backgroundGameSimulation monolith ✅
 - [x] 02-14-PLAN.md — Extract LiveGameStatsService from scheduleController ✅
 
-**Progress:** `█████████░` 88% (14/16 plans complete across all phases)
+**Progress:** `█████████░` 94% (15/16 plans complete across all phases)
 
 **Verification:** Phase 2 ongoing - gap closure plans (02-06 through 02-13) addressing verification failures from 02-service-layer-extraction-VERIFICATION.md
 
 **Next Steps:**
 
-1. Continue executing gap closure plans (02-13, 02-15, 02-16)
+1. Execute final gap closure plan (02-15)
 2. Re-verify Phase 2 after all gap closure plans complete
 3. Begin Phase 3 (Simulation Engine) planning after Phase 2 verification passes
 
@@ -472,6 +473,26 @@ packages/
     - Manual type verification performed for new code only
     - Pattern: Don't let pre-existing technical debt block new development
 
+**From Phase 2 Plan 13 (Delete Old BackgroundGameSimulation Monolith - 2026-02-05):**
+
+23. **Use Facade Pattern for Backward Compatibility When Replacing Monoliths**
+    - Created BackgroundGameSimulationFacade to maintain API compatibility while delegating to new services
+    - Facade wraps GameStateService, PlayExecutionService, WorkerOrchestrationService
+    - All old monolith functionality preserved through facade methods
+    - Pattern: When deleting large files, create facade to maintain backward compatibility
+
+24. **Lazy Initialization with Explicit Proxy Class (Not JavaScript Proxy)**
+    - Initial implementation used JavaScript Proxy but method binding failed in tests
+    - Replaced with explicit BackgroundGameSimulationProxy class
+    - All methods explicitly declared for type safety and proper binding
+    - Pattern: Explicit proxy class more reliable than dynamic Proxy for method delegation
+
+25. **Delete Unused Helper Files After Monolith Removal**
+    - databaseOperations.ts (209 lines) only used by deleted monolith
+    - No imports found outside of index.ts export
+    - Deleted to reduce technical debt
+    - Pattern: When deleting monoliths, also delete helper files that become unused
+
 ### Future Phase Research
 
 **Phase 2 (Service Layer Extraction):** Complex integration with existing controllers — needs `/gsd:research-phase`
@@ -484,12 +505,12 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-04T22:32:00Z
-**Stopped at:** Completed Phase 2 Plan 14 (LiveGameStatsService extraction)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-14-SUMMARY.md
+**Last session:** 2026-02-05T08:37:33Z
+**Stopped at:** Completed Phase 2 Plan 13 (Delete old backgroundGameSimulation monolith)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-13-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
-**Progress:** Phase 2 (Service Layer Extraction) - In progress (14/16 plans complete)
+**Progress:** Phase 2 (Service Layer Extraction) - In progress (15/16 plans complete)
 
 **Completed plans:**
 
@@ -510,6 +531,7 @@ packages/
 - 02-10: Stats repository layer ✅ (ITeamStatsRepository, IPlayerStatsRepository with implementations and tests)
 - 02-11: Controllers using stats repositories ✅ (standingsController, playerStatsController refactored)
 - 02-12: TeamStatsService extraction ✅ (63-line service, 6 tests passing, standingsController delegation)
+- 02-13: Delete old backgroundGameSimulation monolith ✅ (2,828 lines deleted, BackgroundGameSimulationFacade created)
 
 **Verification:**
 
