@@ -108,7 +108,7 @@ Create a safety net of tests and tooling that prevents breaking existing functio
 **Requirements:** REQ-003, REQ-010
 **Complexity:** HIGH
 **Value:** Separates business logic from HTTP layer, improves testability
-**Status:** ⚠️ IN PROGRESS - Initial extraction complete (5/12 plans), gap closure plans created (7 additional plans)
+**Status:** ⚠️ IN PROGRESS - Initial extraction complete (5/14 plans), gap closure plans created (9 additional plans)
 
 ### Goal
 
@@ -134,8 +134,10 @@ Extract business logic from bloated controllers into focused services following 
 - [ ] 02-08-PLAN.md — Extract PlayoffService from scheduleController (~400 lines)
 - [ ] 02-09-PLAN.md — Extract SeasonManagementService from scheduleController (~250 lines)
 - [ ] 02-10-PLAN.md — Create PlayerStatsRepository and TeamStatsRepository (eliminate direct DB access)
-- [ ] 02-11-PLAN.md — Extract TeamStatsService from standingsController (~300 lines)
-- [ ] 02-12-PLAN.md — Refactor old backgroundGameSimulation.ts monolith (2,619 lines) to use new services
+- [ ] 02-11-PLAN.md — Update standingsController and playerStatsController to use stats repositories
+- [ ] 02-12-PLAN.md — Extract TeamStatsService from standingsController (~300 lines)
+- [ ] 02-13-PLAN.md — Refactor old backgroundGameSimulation.ts monolith (2,619 lines) - delete and update usage
+- [ ] 02-14-PLAN.md — Extract PlayerStatsService from playerStatsController (~400 lines)
 
 ### Deliverables
 
