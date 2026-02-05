@@ -43,6 +43,8 @@ export function createNFLSchedule(
 ): NewGame[] {
   const games: NewGame[] = [];
   const matchups = new Set<string>(); // Track "teamId-teamId" to avoid duplicates
+  const homeGamesCount = new Map<string, number>(); // teamId -> home games
+  const awayGamesCount = new Map<string, number>(); // teamId -> away games
 
   // Get all teams
   const allTeams: Array<{
@@ -72,8 +74,17 @@ export function createNFLSchedule(
 
     // Create 8 matchups
     for (let i = 0; i < 8; i++) {
-      const homeTeam = activeTeams[i * 2]!;
-      const awayTeam = activeTeams[i * 2 + 1]!;
+      let homeTeam = activeTeams[i * 2]!;
+      let awayTeam = activeTeams[i * 2 + 1]!;
+
+      // Check home/away balance and flip if needed
+      const homeCount = homeGamesCount.get(homeTeam) || 0;
+      const awayCount = awayGamesCount.get(awayTeam) || 0;
+
+      // If home team already has 8 home games and away team has fewer than 8 away games, flip
+      if (homeCount >= 8 && awayCount < 8) {
+        [homeTeam, awayTeam] = [awayTeam, homeTeam];
+      }
 
       // Skip duplicate matchups (teams play twice max - once home, once away)
       const matchupKey = [homeTeam, awayTeam].sort().join('-');
@@ -81,6 +92,10 @@ export function createNFLSchedule(
         continue; // Skip if already played
       }
       matchups.add(matchupKey);
+
+      // Update home/away counts
+      homeGamesCount.set(homeTeam, (homeGamesCount.get(homeTeam) || 0) + 1);
+      awayGamesCount.set(awayTeam, (awayGamesCount.get(awayTeam) || 0) + 1);
 
       const baseDate = startDate ? new Date(startDate) : new Date();
       const gameDate = new Date(baseDate);
