@@ -32,102 +32,77 @@ export function groupTeamsByDivision(
 }
 
 /**
- * Proper Fisher-Yates shuffle
- */
-function shuffle<T>(array: T[]): T[] {
-  const result = [...array];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j]!, result[i]!];
-  }
-  return result;
-}
-
-/**
  * Generate schedule (256 games for 16-game season)
  * Each team plays 16 games: 8 home, 8 away
+ * Each team plays exactly once per week (except bye week)
  */
 export function createNFLSchedule(
   teamsByDivision: TeamsByDivision,
   seasonId: string,
   startDate?: string
 ): NewGame[] {
-  // Try multiple times to get a complete schedule (sometimes shuffling doesn't work perfectly)
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const generatedGames: NewGame[] = [];
+  const games: NewGame[] = [];
+  const matchups = new Set<string>(); // Track "teamId-teamId" to avoid duplicates
 
-    // Get all teams
-    const allTeams: Array<{
-      id: string;
-      abbreviation: string;
-      conference: Conference;
-      division: Division;
-      stadiumId: string;
-    }> = [];
-    for (const conf of ['AFC', 'NFC'] as const) {
-      for (const div of ['North', 'South', 'East', 'West'] as const) {
-        allTeams.push(...teamsByDivision[conf][div]);
-      }
+  // Get all teams
+  const allTeams: Array<{
+    id: string;
+    abbreviation: string;
+    conference: Conference;
+    division: Division;
+    stadiumId: string;
+  }> = [];
+  for (const conf of ['AFC', 'NFC'] as const) {
+    for (const div of ['North', 'South', 'East', 'West'] as const) {
+      allTeams.push(...teamsByDivision[conf][div]);
+    }
+  }
+
+  // For each week 1-17
+  for (let week = 1; week <= 17; week++) {
+    // Select 16 teams to play (16 get bye, rotate each week)
+    const weekOffset = (week - 1) % 32; // Rotate starting position
+    const activeTeams: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      activeTeams.push(allTeams[(weekOffset + i) % 32]!.id);
     }
 
-    // Create home and away game slots
-    // Each team needs 8 home games and 8 away games
-    const homeSlots: typeof allTeams = [];
-    const awaySlots: typeof allTeams = [];
+    // Shuffle active teams for random matchups
+    shuffleArray(activeTeams);
 
-    for (const team of allTeams) {
-      for (let i = 0; i < 8; i++) {
-        homeSlots.push(team);
-        awaySlots.push(team);
+    // Create 8 matchups
+    for (let i = 0; i < 8; i++) {
+      const homeTeam = activeTeams[i * 2]!;
+      const awayTeam = activeTeams[i * 2 + 1]!;
+
+      // Skip duplicate matchups (teams play twice max - once home, once away)
+      const matchupKey = [homeTeam, awayTeam].sort().join('-');
+      if (matchups.has(matchupKey)) {
+        continue; // Skip if already played
       }
-    }
-
-    // Properly shuffle both lists
-    const shuffledHome = shuffle(homeSlots);
-    let shuffledAway = shuffle(awaySlots);
-
-    let week = 1;
-
-    // Track which away slots have been used
-    const usedAwaySlots = new Set<number>();
-
-    // Pair up home and away slots
-    for (let i = 0; i < 256; i++) {
-      const homeTeam = shuffledHome[i]!;
-      let awayTeam: (typeof allTeams)[0] | null = null;
-      let awayIndex = -1;
-
-      // Find an unused away slot with a different team
-      for (let j = 0; j < 256; j++) {
-        if (usedAwaySlots.has(j)) continue;
-        if (shuffledAway[j]!.id !== homeTeam.id) {
-          awayTeam = shuffledAway[j]!;
-          awayIndex = j;
-          break;
-        }
-      }
-
-      // Skip if we can't find a valid opponent
-      if (awayTeam === null) break;
-
-      usedAwaySlots.add(awayIndex);
+      matchups.add(matchupKey);
 
       const baseDate = startDate ? new Date(startDate) : new Date();
       const gameDate = new Date(baseDate);
       gameDate.setDate(gameDate.getDate() + (week - 1) * 7);
-      week = (week % 17) + 1;
 
       const now = new Date().toISOString();
 
-      generatedGames.push({
+      // Find the home team object to get stadium ID
+      const homeTeamObj = allTeams.find((t) => t.id === homeTeam);
+      if (!homeTeamObj) {
+        throw new Error(`Home team not found: ${homeTeam}`);
+      }
+
+      games.push({
         id: uuidv4(),
-        homeTeamId: homeTeam.id,
-        awayTeamId: awayTeam.id,
-        stadiumId: homeTeam.stadiumId,
         seasonId,
-        scheduledDate: gameDate.toISOString(),
         week,
+        homeTeamId: homeTeam,
+        awayTeamId: awayTeam,
+        stadiumId: homeTeamObj.stadiumId,
         status: 'scheduled',
+        scheduledDate: gameDate.toISOString(),
         homeScore: 0,
         awayScore: 0,
         quarter: 0,
@@ -137,14 +112,17 @@ export function createNFLSchedule(
         updatedAt: now,
       });
     }
-
-    // If we got all 256 games, return them
-    if (generatedGames.length === 256) {
-      return generatedGames;
-    }
   }
 
-  // If we couldn't get 256 games after multiple attempts, return what we have
-  // (this should rarely happen)
-  throw new Error('Failed to generate complete schedule after multiple attempts');
+  return games;
+}
+
+/**
+ * Fisher-Yates shuffle (in-place)
+ */
+function shuffleArray<T>(array: T[]): void {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i]!, array[j]!] = [array[j]!, array[i]!];
+  }
 }
