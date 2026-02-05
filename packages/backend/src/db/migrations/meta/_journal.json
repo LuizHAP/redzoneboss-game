@@ -8,6 +8,13 @@
       "when": 1768967674000,
       "tag": "0000_smiling_robin_chapel",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1770295562069,
+      "tag": "0001_plain_mathemanic",
+      "breakpoints": true
     }
   ]
 }
