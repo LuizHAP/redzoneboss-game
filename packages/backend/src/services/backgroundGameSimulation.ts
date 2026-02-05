@@ -2322,13 +2322,14 @@ class BackgroundGameSimulationService {
       // CRITICAL: Save who scored BEFORE flipping possession (needed for correct point tracking)
       const scoringTeam = worker.possession;
 
-      // First, flip possession for the kickoff
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      // Flip possession to RECEIVING team (opponent of scoring team)
+      // The scoring team will kick off, so the OTHER team receives
+      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
       worker.yardLine = 35; // Kicking team kicks from their 35
 
-      // Execute kickoff
+      // Execute kickoff (with receiving team as "possession" for yard line calculation)
       const kickoffResult = this.executePlay('kickoff', worker);
 
       // Track the kickoff play
@@ -2346,30 +2347,26 @@ class BackgroundGameSimulationService {
         playerId: kickoffResult.playerId || null,
         secondaryPlayerId: kickoffResult.receiverId || null,
         description: kickoffResult.description,
-        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
         isScoring: false,
       });
 
-      // Update yard line based on kickoff result
+      // Update yard line based on kickoff result (receiving team's yard line)
       worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
-
-      // CRITICAL FIX: Flip possession to RECEIVING team (the team that will receive kickoff)
-      // The kicking team (scoringTeam) kicked off, so possession goes to the OTHER team
-      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
-      worker.down = 1;
-      worker.distance = 10;
+      // possession stays with receiving team (already set above)
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
       // CRITICAL: Save who scored BEFORE flipping possession
       const scoringTeam = worker.possession;
 
-      // First, flip possession for the kickoff
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      // Flip possession to RECEIVING team (opponent of scoring team)
+      // The scoring team will kick off, so the OTHER team receives
+      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
       worker.yardLine = 35; // Kicking team kicks from their 35
 
-      // Execute kickoff
+      // Execute kickoff (with receiving team as "possession" for yard line calculation)
       const kickoffResult = this.executePlay('kickoff', worker);
 
       // Track the kickoff play
@@ -2387,18 +2384,13 @@ class BackgroundGameSimulationService {
         playerId: kickoffResult.playerId || null,
         secondaryPlayerId: kickoffResult.receiverId || null,
         description: kickoffResult.description,
-        teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+        teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
         isScoring: false,
       });
 
-      // Update yard line based on kickoff result
+      // Update yard line based on kickoff result (receiving team's yard line)
       worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
-
-      // CRITICAL FIX: Flip possession to RECEIVING team (the team that will receive kickoff)
-      // The kicking team (scoringTeam) kicked off, so possession goes to the OTHER team
-      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
-      worker.down = 1;
-      worker.distance = 10;
+      // possession stays with receiving team (already set above)
     } else if (playResult.result === 'punt') {
       // Punt - possession changes to other team
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
