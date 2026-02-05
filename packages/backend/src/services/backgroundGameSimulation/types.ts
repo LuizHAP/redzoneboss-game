@@ -62,6 +62,10 @@ export interface BackgroundGameStatus {
   gameId: string;
   homeTeamId: string;
   awayTeamId: string;
+  homeTeamAbbreviation?: string;
+  awayTeamAbbreviation?: string;
+  homeTeamRecord?: string;
+  awayTeamRecord?: string;
   homeScore: number;
   awayScore: number;
   quarter: number;

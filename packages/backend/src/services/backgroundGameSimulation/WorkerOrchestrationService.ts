@@ -35,8 +35,8 @@ export class WorkerOrchestrationService {
     const games = (await this.gameRepo.findByWeek(week, seasonId)).filter(
       (g) => g.id !== excludeId && g.status === 'scheduled'
     );
-    if (!games.length) return;
-    if (!this.weekSims.has(week)) this.weekSims.set(week, new Set());
+    if (games.length === 0) return;
+    if (this.weekSims.has(week) === false) this.weekSims.set(week, new Set());
 
     await Promise.all(
       games.map(async (g) => {
@@ -52,7 +52,7 @@ export class WorkerOrchestrationService {
 
   pauseGame(id: string): void {
     const w = this.workers.get(id);
-    if (w?.intervalId) {
+    if (w?.intervalId !== undefined) {
       clearInterval(w.intervalId);
       w.intervalId = null as unknown as NodeJS.Timeout;
     }
@@ -60,9 +60,9 @@ export class WorkerOrchestrationService {
 
   resumeGame(id: string, speed: SimulationSpeed): void {
     const w = this.workers.get(id);
-    if (!w || w.intervalId || w.isCompleted) return;
+    if (w === undefined || w === null || w.intervalId !== null || w.isCompleted) return;
     w.intervalId = setInterval(() => {
-      if (this.playCb) void this.playCb(id);
+      if (this.playCb !== undefined) void this.playCb(id);
     }, getIntervalForSpeed(speed));
   }
 
@@ -73,7 +73,7 @@ export class WorkerOrchestrationService {
 
   getGameStatus(id: string): BackgroundGameStatus | null {
     const w = this.workers.get(id);
-    if (!w) return null;
+    if (w === undefined || w === null) return null;
     const mins = Math.floor(w.timeRemaining / 60);
     const secs = w.timeRemaining % 60;
     return {
@@ -85,8 +85,10 @@ export class WorkerOrchestrationService {
       quarter: w.quarter,
       timeRemaining: `${mins}:${secs.toString().padStart(2, '0')}`,
       status: w.isCompleted ? 'completed' : 'in_progress',
-      ...(w.lastPlayDescription && { lastPlayDescription: w.lastPlayDescription }),
-      ...(w.lastScoringTeam && { lastScoringTeam: w.lastScoringTeam }),
+      ...(w.lastPlayDescription !== undefined && w.lastPlayDescription !== ''
+        ? { lastPlayDescription: w.lastPlayDescription }
+        : {}),
+      ...(w.lastScoringTeam !== undefined && { lastScoringTeam: w.lastScoringTeam }),
     };
   }
 
@@ -96,6 +98,14 @@ export class WorkerOrchestrationService {
 
   setWorker(id: string, w: BackgroundGameWorker): void {
     this.workers.set(id, w);
+  }
+
+  getWeekGameIds(week: number): Set<string> | undefined {
+    return this.weekSims.get(week);
+  }
+
+  getAllWorkers(): Map<string, BackgroundGameWorker> {
+    return this.workers;
   }
 
   deleteWorker(id: string): void {
