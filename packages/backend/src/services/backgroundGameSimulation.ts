@@ -9,6 +9,7 @@ import { eq, and, or } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { playerStatsTrackerService } from './playerStatsTracker';
+import { recordPossession } from './teamStatsTracker';
 
 import { getDatabase } from '@/db/connection';
 import { games, teams, plays, players, teamGameStats, teamStats } from '@/db/schema';
@@ -740,6 +741,8 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
+        // Record possession for team gaining possession after turnover
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       } else if (playResult.result === 'touchdown') {
         // Touchdown + extra point completed, execute kickoff
         // Flip possession to RECEIVING team (opponent of scoring team)
@@ -774,6 +777,8 @@ class BackgroundGameSimulationService {
         // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
         // possession stays with receiving team (already set above)
+        // Record possession for receiving team after kickoff
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       } else if (playResult.result === 'field_goal') {
         // Field goal completed, execute kickoff
         // Flip possession to RECEIVING team (opponent of scoring team)
@@ -808,12 +813,16 @@ class BackgroundGameSimulationService {
         // Update yard line based on kickoff result (receiving team's yard line)
         worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
         // possession stays with receiving team (already set above)
+        // Record possession for receiving team after kickoff
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       } else if (playResult.result === 'punt') {
         // Punt - possession changes to other team
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
         // yardLine stays where it landed after punt (set in executePlay)
+        // Record possession for receiving team after punt
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       } else if (playResult.yards >= worker.distance) {
         // First down
         worker.down = 1;
@@ -865,18 +874,21 @@ class BackgroundGameSimulationService {
 
       // Handle safety (2 points for other team)
       if (playResult.result === 'safety') {
-        if (worker.possession === 'home') {
+        // CRITICAL: Use scoringTeam (saved BEFORE possession flip) not worker.possession
+        if (scoringTeam === 'home') {
           worker.awayScore += 2;
         } else {
           worker.homeScore += 2;
         }
-        worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
+        worker.lastScoringTeam = scoringTeam === 'home' ? 'away' : 'home';
 
         // After safety, kick the ball to the other team (free kick)
         worker.possession = worker.possession === 'home' ? 'away' : 'home';
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 35; // Free kick from 35
+        // Record possession for team gaining possession after safety
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       }
 
       // Check for turnover on downs
@@ -885,6 +897,8 @@ class BackgroundGameSimulationService {
         worker.down = 1;
         worker.distance = 10;
         worker.yardLine = 20;
+        // Record possession for team gaining possession after turnover on downs
+        recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
       }
 
       // Handle end of quarter
@@ -2192,7 +2206,9 @@ class BackgroundGameSimulationService {
       worker.possession = kickingTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-    }
+
+      // Record possession for receiving team
+      recordPossession(worker, worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId);
 
     // Override playType based on tactical decision (for 4th down)
     if (worker.down === 4 && tacticalDecision) {
