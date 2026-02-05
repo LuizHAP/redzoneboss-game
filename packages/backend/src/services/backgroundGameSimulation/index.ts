@@ -30,44 +30,113 @@ export { BackgroundGameSimulationFacade } from './BackgroundGameSimulationFacade
  * import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
  * await backgroundGameSimulation.startWeekSimulation(...);
  */
-let _backgroundGameSimulationInstance: BackgroundGameSimulationFacade | null = null;
+class BackgroundGameSimulationProxy {
+  private _instance: BackgroundGameSimulationFacade | null = null;
 
-function getBackgroundGameSimulationInstance(): BackgroundGameSimulationFacade {
-  if (_backgroundGameSimulationInstance === null) {
-    const db = getDatabase();
-    if (db === undefined) {
-      throw new Error('Database not initialized');
+  private getInstance(): BackgroundGameSimulationFacade {
+    if (this._instance === null) {
+      const db = getDatabase();
+      if (db === undefined) {
+        throw new Error('Database not initialized');
+      }
+
+      const gameRepo = new DrizzleGameRepository(db);
+      const playerRepo = new DrizzlePlayerRepository(db);
+
+      const gameStateService = new GameStateService(gameRepo);
+      const playExecutionService = new PlayExecutionService(playerRepo);
+      const workerOrchestrationService = new WorkerOrchestrationService(
+        gameRepo,
+        gameStateService,
+        playExecutionService
+      );
+
+      this._instance = new BackgroundGameSimulationFacade(
+        gameStateService,
+        playExecutionService,
+        workerOrchestrationService
+      );
     }
 
-    const gameRepo = new DrizzleGameRepository(db);
-    const playerRepo = new DrizzlePlayerRepository(db);
-
-    const gameStateService = new GameStateService(gameRepo);
-    const playExecutionService = new PlayExecutionService(playerRepo);
-    const workerOrchestrationService = new WorkerOrchestrationService(
-      gameRepo,
-      gameStateService,
-      playExecutionService
-    );
-
-    _backgroundGameSimulationInstance = new BackgroundGameSimulationFacade(
-      gameStateService,
-      playExecutionService,
-      workerOrchestrationService
-    );
+    return this._instance;
   }
 
-  return _backgroundGameSimulationInstance;
+  async startWeekSimulation(
+    week: number,
+    seasonId: string,
+    excludeGameId: string,
+    speed?: import('./types').SimulationSpeed
+  ): Promise<void> {
+    return this.getInstance().startWeekSimulation(week, seasonId, excludeGameId, speed);
+  }
+
+  async stopWeekSimulation(week: number): Promise<void> {
+    return this.getInstance().stopWeekSimulation(week);
+  }
+
+  async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {
+    return this.getInstance().getSimulationStatus(week);
+  }
+
+  async simulateGameInstant(gameId: string): Promise<{
+    finalScore: { home: number; away: number };
+    playsGenerated: number;
+  }> {
+    return this.getInstance().simulateGameInstant(gameId);
+  }
+
+  async executeLivePlay(
+    gameId: string,
+    playType:
+      | 'run'
+      | 'pass'
+      | 'punt'
+      | 'field_goal'
+      | 'kickoff'
+      | 'extra_point'
+      | 'two_point_conversion'
+      | 'kneel'
+      | 'spike',
+    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
+  ): Promise<{
+    play: {
+      quarter: number;
+      time: string;
+      down: number;
+      distance: number;
+      yardLine: number;
+      playType: string;
+      result: string;
+      yardsGained: number;
+      description: string;
+      points: number;
+    };
+    gameState: {
+      homeScore: number;
+      awayScore: number;
+      quarter: number;
+      timeRemaining: string;
+      down: number;
+      distance: number;
+      yardLine: number;
+      possession: 'home' | 'away';
+      fieldPosition?: string;
+      isCompleted: boolean;
+    };
+    nextDown: {
+      down: number;
+      distance: number;
+      yardLine: number;
+      possession: 'home' | 'away';
+      fieldPosition?: string;
+    };
+  }> {
+    return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision);
+  }
+
+  async stopAll(): Promise<void> {
+    return this.getInstance().stopAll();
+  }
 }
 
-// Export a proxy that lazily initializes the facade
-export const backgroundGameSimulation = new Proxy({} as BackgroundGameSimulationFacade, {
-  get(_target, prop) {
-    const instance = getBackgroundGameSimulationInstance();
-    const value = (instance as never as Record<string, unknown>)[prop as string];
-    if (typeof value === 'function') {
-      return value.bind(instance);
-    }
-    return value;
-  },
-});
+export const backgroundGameSimulation = new BackgroundGameSimulationProxy();
