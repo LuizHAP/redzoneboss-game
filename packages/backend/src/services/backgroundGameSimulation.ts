@@ -1479,6 +1479,7 @@ class BackgroundGameSimulationService {
           thirdDownAttempts: worker.homeStats.thirdDownAttempts,
           penalties: worker.homeStats.penalties,
           penaltyYards: worker.homeStats.penaltyYards,
+          possessions: worker.homeStats.possessions,
         },
         {
           id: uuidv4(),
@@ -1499,6 +1500,7 @@ class BackgroundGameSimulationService {
           thirdDownAttempts: worker.awayStats.thirdDownAttempts,
           penalties: worker.awayStats.penalties,
           penaltyYards: worker.awayStats.penaltyYards,
+          possessions: worker.awayStats.possessions,
         },
       ]);
 

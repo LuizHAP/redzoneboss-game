@@ -65,6 +65,7 @@ export const teamGameStats = sqliteTable('team_game_stats', {
   thirdDownAttempts: integer('third_down_attempts').notNull().default(0),
   penalties: integer('penalties').notNull().default(0),
   penaltyYards: integer('penalty_yards').notNull().default(0),
+  possessions: integer('possessions').notNull().default(0),
   createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
   updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
 });

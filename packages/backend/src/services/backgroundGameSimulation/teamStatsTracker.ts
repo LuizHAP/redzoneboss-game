@@ -14,6 +14,7 @@ export function createTeamStats(): TeamGameStats {
     penalties: 0,
     penaltyYards: 0,
     timeOfPossessionSeconds: 0,
+    possessions: 0,
   };
 }
 
@@ -46,9 +47,26 @@ export function trackTeamStats(
     }
   }
 
+  // Track field goals
+  if (playType === 'field_goal') {
+    stats.fieldGoalsAttempted++;
+    if (playResult.result === 'field_goal_good') {
+      stats.fieldGoalsMade++;
+    }
+  }
+
   if (playResult.result === 'turnover' || playResult.result === 'interception' || playResult.result === 'fumble') {
     stats.turnovers++;
   }
 
   stats.timeOfPossessionSeconds += playResult.timeElapsed;
+}
+
+/**
+ * Records a new possession for a team
+ * Should be called when a team gains possession of the ball
+ */
+export function recordPossession(worker: BackgroundGameWorker, teamId: string): void {
+  const stats = teamId === worker.homeTeamId ? worker.homeStats : worker.awayStats;
+  stats.possessions++;
 }

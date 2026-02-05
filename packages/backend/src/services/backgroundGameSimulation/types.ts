@@ -56,6 +56,7 @@ export interface TeamGameStats {
   penalties: number;
   penaltyYards: number;
   timeOfPossessionSeconds: number;
+  possessions: number;
 }
 
 export interface BackgroundGameStatus {
