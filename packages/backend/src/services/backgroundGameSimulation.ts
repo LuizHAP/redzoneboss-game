@@ -566,7 +566,7 @@ class BackgroundGameSimulationService {
     // Track field goals
     if (playType === 'field_goal') {
       teamStats.fieldGoalsAttempted += 1;
-      if (playResult.result === 'field_goal') {
+      if (playResult.result === 'field_goal_good') {
         teamStats.fieldGoalsMade += 1;
       }
     }
