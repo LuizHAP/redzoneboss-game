@@ -1,5 +1,6 @@
 import { BackgroundGameSimulationFacade } from './BackgroundGameSimulationFacade';
 import { GameStateService } from './GameStateService';
+import { LiveGameService } from './LiveGameService';
 import { PlayExecutionService } from './PlayExecutionService';
 import { WorkerOrchestrationService } from './WorkerOrchestrationService';
 
@@ -15,6 +16,7 @@ export * from './playerStatsTracker';
 
 // Export new services (replacing old monolithic backgroundGameSimulation)
 export { GameStateService } from './GameStateService';
+export { LiveGameService } from './LiveGameService';
 export { PlayExecutionService } from './PlayExecutionService';
 export { WorkerOrchestrationService } from './WorkerOrchestrationService';
 export { TimeManagementService } from './TimeManagementService';
@@ -44,6 +46,7 @@ class BackgroundGameSimulationProxy {
       const playerRepo = new DrizzlePlayerRepository(db);
 
       const gameStateService = new GameStateService(gameRepo);
+      const liveGameService = new LiveGameService(gameStateService, gameRepo);
       const playExecutionService = new PlayExecutionService(playerRepo);
       const workerOrchestrationService = new WorkerOrchestrationService(
         gameRepo,
@@ -54,7 +57,8 @@ class BackgroundGameSimulationProxy {
       this._instance = new BackgroundGameSimulationFacade(
         gameStateService,
         playExecutionService,
-        workerOrchestrationService
+        workerOrchestrationService,
+        liveGameService
       );
     }
 

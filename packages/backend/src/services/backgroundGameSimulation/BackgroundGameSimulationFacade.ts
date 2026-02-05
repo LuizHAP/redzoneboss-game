@@ -12,6 +12,7 @@
 import { and, eq } from 'drizzle-orm';
 
 import { GameStateService } from './GameStateService';
+import { LiveGameService } from './LiveGameService';
 import { PlayExecutionService } from './PlayExecutionService';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
 import { WorkerOrchestrationService } from './WorkerOrchestrationService';
@@ -27,10 +28,12 @@ export class BackgroundGameSimulationFacade {
   constructor(
     private gameStateService: GameStateService,
     private playExecutionService: PlayExecutionService,
-    private workerOrchestrationService: WorkerOrchestrationService
+    private workerOrchestrationService: WorkerOrchestrationService,
+    private liveGameService: LiveGameService
   ) {
     // Note: old monolith singleton initialized via import above
     // Gap closure plan needed to reimplement executeLivePlay using MatchEngine
+    // LiveGameService is now available for state persistence across HTTP requests
   }
 
   /**
