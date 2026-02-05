@@ -2550,6 +2550,9 @@ class BackgroundGameSimulationService {
     worker.playCount++;
     worker.lastUpdate = new Date();
 
+    // CRITICAL FIX: Save worker state back to map so next executeLivePlay uses updated state
+    this.workers.set(gameId, worker);
+
     // Update database
     await this.updateGameInDatabase(gameId);
 
