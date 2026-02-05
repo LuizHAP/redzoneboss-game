@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 02-service-layer-extraction (gap closure)
-**Status:** Phase 2 Gap Closure - Plan 15/20 complete (2026-02-05)
+**Status:** Phase 2 Gap Closure - Plan 16/20 complete (2026-02-05)
 
 ---
 
@@ -116,25 +116,24 @@ bbc8491 Configure GSD workflow
 **Phase 2 Gap Closure (2026-02-05):**
 
 - [x] 02-15-PLAN.md — Verify possession tracking fix committed ✅
-- [ ] 02-16-PLAN.md — Fix yard line calculation bug (line 683)
+- [x] 02-16-PLAN.md — Fix kickoff yardline calculation bug ✅
 - [ ] 02-17-PLAN.md — Implement executeLivePlay with proper play generation
 - [ ] 02-18-PLAN.md — Fix all weekly games not being simulated
 - [ ] 02-19-PLAN.md — Delete temporary monolith workarounds
 - [ ] 02-20-PLAN.md — Final UAT re-verification
 
-**Progress:** `█████████░` 75% (15/20 plans complete in Phase 2)
+**Progress:** `████████░░` 80% (16/20 plans complete in Phase 2)
 
-**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure complete: 8/8 gaps addressed (from 3/11 in initial verification to 11/11 in re-verification).
+**Verification:** Phase 2 complete - All 11 must-haves verified (100%). Gap closure in progress: 2/8 gaps addressed (possession tracking, kickoff yardline).
 
 **Next Steps:**
 
-1. Continue Phase 2 Gap Closure - Execute remaining plans (02-16 through 02-20)
-2. Plan 02-16: Fix yard line calculation bug (wrong perspective on line 683)
-3. Plan 02-17: Implement executeLivePlay with proper play generation
-4. Plan 02-18: Fix "not all weekly games simulated" data issue
-5. Plan 02-19: Delete temporary monolith workarounds
-6. Plan 02-20: Final UAT re-verification
-7. Then begin Phase 3 (Simulation Engine Decoupling)
+1. Continue Phase 2 Gap Closure - Execute remaining plans (02-17 through 02-20)
+2. Plan 02-17: Implement executeLivePlay with proper play generation
+3. Plan 02-18: Fix "not all weekly games simulated" data issue
+4. Plan 02-19: Delete temporary monolith workarounds
+5. Plan 02-20: Final UAT re-verification
+6. Then begin Phase 3 (Simulation Engine Decoupling)
 
 ### Phase 1 Scope
 
@@ -649,6 +648,35 @@ packages/
     - Fixes bug where scoring team showed 0 possessions (GB scored 41 points with 0 possessions vs NYG with 23)
     - Fix was committed in 7cb63e8 as part of UAT completion
 
+### Phase 2 - Plan 16: Kickoff Yardline Calculation Fix
+
+11. **Yardline coordinate system: ALWAYS from home perspective (0 = home endzone, 100 = away endzone)**
+    - "Home at their 35" = yardline 35
+    - "Away at their 35" = yardline 65 (100 - 35)
+    - This is critical for kickoff calculations since the kicking team's position determines the starting yardline
+
+12. **Kickoff yardline assignment uses conditional formula based on kicking team**
+    - Formula: `worker.yardLine = worker.possession === 'home' ? 35 : 65`
+    - Since `worker.possession` is set to the kicking team before setting yardline, we can use it to determine the correct position
+    - Home kicks from 35 → yardline = 35
+    - Away kicks from 35 → yardline = 65 (from home perspective)
+
+13. **executePlay uses worker.yardLine for kickoff starting position**
+    - Changed from hardcoded `const startAt = 35` to `const startAt = worker.yardLine`
+    - This ensures executePlay calculates from the correct kicking team position (35 for home, 65 for away)
+
+14. **Touchback calculation places receiving team at their 25-yard line**
+    - Formula: `const receivingTeam25Yardline = worker.possession === 'home' ? 75 : 25`
+    - Yards offset: `yards = receivingTeam25Yardline - worker.yardLine`
+    - This works with the caller's formula `worker.yardLine + kickoffResult.yards`
+    - Examples:
+      - Home kicks from 35, away gets touchback: yards = 75 - 35 = 40, final yardline = 35 + 40 = 75 (away's 25)
+      - Away kicks from 65, home gets touchback: yards = 25 - 65 = -40, final yardline = 65 + (-40) = 25 (home's 25)
+
+15. **Database inserts record actual kickoff yardline, not hardcoded 35**
+    - Changed `yardLine: 35` to `yardLine: worker.yardLine` in all database inserts
+    - This accurately records where the kickoff originated from (35 for home kicking, 65 for away kicking)
+
 ---
 
 ## Metrics
@@ -701,11 +729,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 Gap Closure in progress - Plan 15/20 complete
+**Current status:** Phase 2 Gap Closure in progress - Plan 16/20 complete
 
-**Last session:** 2026-02-05T20:50:41Z
-**Stopped at:** Completed Phase 2 Plan 15 (Verify possession tracking fix committed)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-15-SUMMARY.md
+**Last session:** 2026-02-05T20:55:00Z
+**Stopped at:** Completed Phase 2 Plan 16 (Fix kickoff yardline calculation bug)
+**Resume file:** .planning/phases/02-service-layer-extraction/02-16-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
@@ -716,6 +744,6 @@ packages/
 _Project state initialized: 2026-02-02_
 _Phase 1 complete: 2026-02-02 (5 plans)_
 _Phase 2 core complete: 2026-02-05 (14 plans)_
-_Phase 2 gap closure: 2026-02-05 (1/6 plans)_
-_Phase 1 & 2 execution: 20 plans completed_
-_Total progress: 15/20 Phase 2 plans complete_
+_Phase 2 gap closure: 2026-02-05 (2/6 plans)_
+_Phase 1 & 2 execution: 21 plans completed_
+_Total progress: 16/20 Phase 2 plans complete_
