@@ -2319,6 +2319,9 @@ class BackgroundGameSimulationService {
       worker.yardLine = 20;
     } else if (playResult.result === 'touchdown') {
       // Touchdown + extra point completed, execute kickoff
+      // CRITICAL: Save who scored BEFORE flipping possession (needed for correct point tracking)
+      const scoringTeam = worker.possession;
+
       // First, flip possession for the kickoff
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
@@ -2350,12 +2353,16 @@ class BackgroundGameSimulationService {
       // Update yard line based on kickoff result
       worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
 
-      // Flip possession to receiving team
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      // CRITICAL FIX: Flip possession to RECEIVING team (the team that will receive kickoff)
+      // The kicking team (scoringTeam) kicked off, so possession goes to the OTHER team
+      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
+      // CRITICAL: Save who scored BEFORE flipping possession
+      const scoringTeam = worker.possession;
+
       // First, flip possession for the kickoff
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
@@ -2387,8 +2394,9 @@ class BackgroundGameSimulationService {
       // Update yard line based on kickoff result
       worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
 
-      // Flip possession to receiving team
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      // CRITICAL FIX: Flip possession to RECEIVING team (the team that will receive kickoff)
+      // The kicking team (scoringTeam) kicked off, so possession goes to the OTHER team
+      worker.possession = scoringTeam === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
     } else if (playResult.result === 'punt') {
@@ -2465,12 +2473,13 @@ class BackgroundGameSimulationService {
 
     // Handle field goal points (3 points)
     if (playResult.result === 'field_goal' && playResult.points > 0) {
-      if (worker.possession === 'home') {
+      // CRITICAL FIX: Use scoringTeam (saved BEFORE possession flip) not worker.possession
+      if (scoringTeam === 'home') {
         worker.homeScore += playResult.points;
       } else {
         worker.awayScore += playResult.points;
       }
-      worker.lastScoringTeam = worker.possession;
+      worker.lastScoringTeam = scoringTeam;
     }
 
     // Handle safety (2 points for other team)
