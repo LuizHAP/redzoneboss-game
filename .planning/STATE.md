@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 03-simulation-engine-decoupling
-**Status:** Phase 3 In Progress - 8/8 plans complete (03-01, 03-02, 03-03, 03-04, 03-05, 03-06, 03-07, 03-08) ✅ (2026-02-06)
+**Status:** Phase 3 Gap Closure In Progress - 8/8 original plans complete + 1/4 gap closure plans complete (03-09 ✅, 03-10 🔄, 03-11 🔄, 03-12 🔄) (2026-02-06)
 
 ---
 
@@ -786,6 +786,25 @@ packages/
     - Prevents degenerate case where 0 transitions causes "No possession established" error
     - Test now properly validates quarter transition scenarios (at least 1 transition required)
 
+### Phase 3 - Plan 09: Fix runPlay test failures
+
+31. **Test mocks must account for indirect RNG calls through utility functions**
+    - `calculateRunBigPlayBonus` calls `rng.rollSuccess()` internally (line 148 in yardage/index.ts)
+    - Tests mocking `rollSuccess` must include this indirect call in the sequence
+    - Correct call order: isSuccessful → bigPlayCheck → isFumble → fumbleLost (conditional)
+    - This pattern applies to all tests using RNG-dependent utility functions
+
+32. **MAX_NORMAL_GAIN cap requires touchdown test adjustment**
+    - `calculateRunYards` caps yardage at `RUN_YARDAGE_DISTRIBUTION.MAX_NORMAL_GAIN` (20 yards)
+    - Touchdown tests must start at LOS 85+ to achieve TD with 20-yard run
+    - Tests cannot create 80+ yard runs due to this cap
+    - This is a game balance constraint, not a bug
+
+33. **Direction parameter should be included in all run descriptions**
+    - `generateRunDescription` must include direction in ALL outcome branches
+    - Fixed: "tackled for loss" and "stopped for no gain" descriptions now include direction
+    - Ensures UI users get complete play information regardless of outcome
+
 ---
 
 ---
@@ -840,11 +859,11 @@ packages/
 
 **Project location:** `/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator`
 
-**Current status:** Phase 2 Gap Closure - 18/20 plans complete (2 remaining)
+**Current status:** Phase 3 Gap Closure - 8/8 original plans complete + 1/4 gap closure plans complete
 
-**Last session:** 2026-02-05T21:15:47Z
-**Stopped at:** Completed Phase 2 Plan 18 (Extract NFL play logic from old monolith)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-18-SUMMARY.md
+**Last session:** 2026-02-06T19:24:43Z
+**Stopped at:** Completed Phase 3 Plan 09 (Fix runPlay test failures)
+**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-09-SUMMARY.md
 
 **User language:** Portuguese (communicates in English)
 
