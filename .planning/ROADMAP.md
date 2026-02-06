@@ -237,6 +237,13 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 
 - [ ] 03-08-PLAN.md — Fix quarter transition scoring bug (TDD) ✅
 
+**Gap Closure Plans (addressing verification failures):**
+
+- [x] 03-09-PLAN.md — Fix runPlay test failures ✅
+- [x] 03-10-PLAN.md — Split passPlay module to comply with STYLE_GUIDE.md ✅
+- [x] 03-11-PLAN.md — Split playCalling/helpers.ts into focused modules ✅
+- [x] 03-12-PLAN.md — Fix remaining test failures (rosterController, api-compatibility) ✅
+
 ### Deliverables
 
 - [ ] **Dependency injection for simulation components**
