@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 03-simulation-engine-decoupling
-**Status:** Phase 3 In Progress - 6/8 plans complete (03-01, 03-02, 03-03, 03-04, 03-05, 03-06) ✅ (2026-02-06)
+**Status:** Phase 3 In Progress - 7/8 plans complete (03-01, 03-02, 03-03, 03-04, 03-05, 03-06, 03-08) ✅ (2026-02-06)
 
 ---
 
@@ -134,10 +134,10 @@ bbc8491 Configure GSD workflow
 - [x] 03-04-PLAN.md — Extract offensive/defensive play call logic ✅
 - [x] 03-05-PLAN.md — Extract shared helper functions ✅
 - [x] 03-06-PLAN.md — Inject ovrModifier as dependency ✅
-- [ ] 03-07-PLAN.md — Decouple GameState types from logic
-- [ ] 03-08-PLAN.md — Extract MatchEngine orchestration layer
+- [ ] 03-07-PLAN.md — Decouple GameState types from logic ⚠️ (pending)
+- [x] 03-08-PLAN.md — Fix quarter transition scoring bug ✅
 
-**Progress:** `██████` 75% (6/8 plans complete in Phase 3)
+**Progress:** `███████` 87.5% (7/8 plans complete in Phase 3)
 
 **Next Steps:**
 
@@ -526,13 +526,13 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-06T17:54:00Z
-**Stopped at:** Completed Phase 3 Plan 05 (Extract shared helper functions)
-**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-05-SUMMARY.md
+**Last session:** 2026-02-06T18:04:23Z
+**Stopped at:** Completed Phase 3 Plan 08 (Fix quarter transition scoring bug)
+**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-08-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 **Progress:** Phase 2 (Service Layer Extraction) - 100% complete ✅
-**Progress:** Phase 3 (Simulation Engine Decoupling) - In progress (6/8 plans complete)
+**Progress:** Phase 3 (Simulation Engine Decoupling) - In progress (7/8 plans complete)
 
 **Completed plans:**
 
@@ -766,6 +766,25 @@ packages/
     - Created `verify-schedule.sql` with 6 queries to verify schedule correctness
     - Queries check: no multiple games per week, 16 games per week, 8 home/8 away per team, 256 total games, no duplicate matchups
     - Can be run manually after schedule generation without requiring complex algorithm redesign
+
+### Phase 3 - Plan 08: Quarter Transition Scoring Bug Fix
+
+28. **Capture quarter at play start for consistent scoring attribution**
+    - Bug: When `elapseTime()` crossed quarter boundaries, scoring functions used NEW quarter value instead of quarter when play happened
+    - Fix: Capture `quarterWhenPlayStarted` in `applyPlayResult()`, pass to all scoring functions via `quarterOverride` parameter
+    - Scoring functions: `handleTouchdown()`, `handleSafety()`, `handleExtraPoint()`, `handleTwoPointConversion()`, `handleFieldGoal()`
+    - Ensures `score.sum == sum(score.homeByQuarter)` invariant holds across quarter transitions
+
+29. **Optional quarterOverride parameter for backward compatibility**
+    - Added `quarterOverride?: number` to all scoring functions
+    - Uses captured quarter if provided, otherwise falls back to `state.clock.quarter`
+    - No breaking changes to existing call sites
+    - Maintains clean API with minimal code changes
+
+30. **Property-based test constraint fix (1-5 transitions instead of 0-4)**
+    - Test constraint changed from `fc.nat({ max: 4 })` to `fc.nat({ max: 4 }).map(n => n + 1)`
+    - Prevents degenerate case where 0 transitions causes "No possession established" error
+    - Test now properly validates quarter transition scenarios (at least 1 transition required)
 
 ---
 
