@@ -215,6 +215,28 @@ Extract business logic from bloated controllers into focused services following 
 
 Apply SOLID principles to simulation engine. Extract position-specific logic from playGenerator (1,652 lines) and implement dependency injection. Fix scoring bugs during this phase.
 
+### Plans
+
+**Wave 1 (parallel execution - position-specific modules):**
+
+- [ ] 03-01-PLAN.md — Extract runPlay module from playGenerator ✅
+- [ ] 03-02-PLAN.md — Extract passPlay module from playGenerator ✅
+- [ ] 03-03-PLAN.md — Extract specialTeams module from playGenerator ✅
+
+**Wave 2 (parallel execution - shared infrastructure):**
+
+- [ ] 03-04-PLAN.md — Extract playCalling AI module ✅
+- [ ] 03-05-PLAN.md — Extract shared helpers module ✅
+
+**Wave 3 (parallel execution - dependency injection):**
+
+- [ ] 03-06-PLAN.md — Inject ovrModifierService as dependency ✅
+- [ ] 03-07-PLAN.md — Separate GameState types from logic ✅
+
+**Wave 4 (bug fixes):**
+
+- [ ] 03-08-PLAN.md — Fix quarter transition scoring bug (TDD) ✅
+
 ### Deliverables
 
 - [ ] **Dependency injection for simulation components**
@@ -225,8 +247,9 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 - [ ] **Position-specific logic extracted**
   - `playGenerator/runPlay/index.ts`: Run play logic
   - `playGenerator/passPlay/index.ts`: Pass play logic
-  - `playGenerator/fieldGoal/index.ts`: Field goal logic
-  - `playGenerator/punt/index.ts`: Punting logic
+  - `playGenerator/specialTeams/index.ts`: Field goal, punt, PAT, 2PC logic
+  - `playGenerator/playCalling/index.ts`: AI play calling logic
+  - `playGenerator/helpers/index.ts`: Shared utility functions
   - Each module max 150 lines (STYLE_GUIDE.md compliance)
 
 - [ ] **GameState types separated from logic**
@@ -234,26 +257,23 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
   - `simulation/GameState/`: Logic separate from types
   - Clear separation between data and behavior
 
-- [ ] **Comprehensive scoring tests**
-  - Unit tests for all scoring calculations
-  - Property-based tests for scoring invariants
-  - Integration tests for full game simulation
-  - Regression tests for known scoring bugs
+- [ ] **Dependency injection implemented**
+  - ovrModifierService injected via createPlayGenerator parameter
+  - No global singleton imports in simulation modules
+  - Tests can mock dependencies for isolation
 
-- [ ] **SOLID compliance verified**
-  - Single Responsibility: One reason to change per service
-  - Open/Closed: Extend through composition (Strategy pattern for play types)
-  - Dependency Inversion: Depend on abstractions (interfaces), not concretions
-  - Liskov Substitution: Subtypes interchangeable via interfaces
+- [ ] **Bug fixes**
+  - Quarter transition scoring bug fixed (score.sum == sum of quarter scores)
+  - Property-based test passes
 
 ### Success Criteria
 
 - [ ] All simulation modules max 150 lines
-- [ ] Scoring logic has 100% test coverage (prevents recurring bugs)
-- [ ] All scoring tests pass (no regressions)
-- [ ] Simulation components use dependency injection
-- [ ] Property-based tests cover scoring invariants (scores >= 0, OVR 1-100)
-- [ ] Game simulation produces correct results (verified by integration tests)
+- [ ] playGenerator/index.ts reduced to under 300 lines (82% reduction)
+- [ ] ovrModifierService injected as dependency (not global import)
+- [ ] GameState types separated from logic
+- [ ] Quarter transition bug fixed, property-based test passes
+- [ ] All simulation tests pass (no regressions)
 
 ### Avoided Pitfalls
 
@@ -263,7 +283,7 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 
 ### Dependencies
 
-- **Blocked by:** Phase 2 (Service Layer) — Simulation engine needs repository layer for data access
+- **Blocked by:** Phase 2 (Service Layer) — Simulation engine needs repository layer for data access ✅
 - **Blocks:** Phase 4 (Frontend) — Frontend depends on stable simulation API
 
 ---
