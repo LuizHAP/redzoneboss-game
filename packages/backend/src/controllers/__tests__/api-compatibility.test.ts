@@ -3,7 +3,7 @@ import request from 'supertest';
 
 import { initDatabase, getDatabase } from '@/db/connection';
 import { seedDatabase } from '@/db/seed';
-import { createApp as createExpressApp } from '@/app';
+import { app } from '@/index';
 import { teams, games, seasons, players } from '@/db/schema';
 
 /**
@@ -13,7 +13,6 @@ import { teams, games, seasons, players } from '@/db/schema';
  * Tests response formats without asserting exact values (which vary).
  */
 describe('API Compatibility Tests', () => {
-  let app: ReturnType<typeof createExpressApp>;
   let db: ReturnType<typeof getDatabase>;
 
   beforeAll(async () => {
@@ -24,9 +23,6 @@ describe('API Compatibility Tests', () => {
 
     // Seed with test data
     await seedDatabase();
-
-    // Create Express app
-    app = createExpressApp();
   });
 
   describe('Schedule Endpoints', () => {

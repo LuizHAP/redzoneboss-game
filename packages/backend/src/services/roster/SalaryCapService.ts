@@ -68,6 +68,19 @@ export class SalaryCapService {
       };
     }
 
+    // Add empty array guard (Decision #14)
+    if (!players || !Array.isArray(players) || players.length === 0) {
+      return {
+        teamCap: SALARY_CAP.TEAM_CAP,
+        minimumSpend: SALARY_CAP.MINIMUM_SPEND,
+        totalCommitted: 0,
+        capSpace: SALARY_CAP.TEAM_CAP,
+        capUsagePercent: 0,
+        isOverCap: false,
+        isUnderFloor: true,
+      };
+    }
+
     const totalCommitted = players.reduce((sum, player) => sum + (player.salary ?? 0), 0);
 
     const capSpace = SALARY_CAP.TEAM_CAP - totalCommitted;
