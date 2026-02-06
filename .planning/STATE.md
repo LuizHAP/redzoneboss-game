@@ -3,7 +3,7 @@
 **Project:** Endzone Simulator Refactor
 **Initialized:** 2026-02-02
 **Current Phase:** 03-simulation-engine-decoupling
-**Status:** Phase 3 In Progress - 3/8 plans complete (03-01, 03-02, 03-03) ✅ (2026-02-06)
+**Status:** Phase 3 In Progress - 6/8 plans complete (03-01, 03-02, 03-03, 03-04, 03-05, 03-06) ✅ (2026-02-06)
 
 ---
 
@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 3 (Simulation Engine Decoupling) in progress (1/8 plans complete). Phase 2 complete.
+**Status:** Phase 3 (Simulation Engine Decoupling) in progress (4/8 plans complete). Phase 2 complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -131,19 +131,18 @@ bbc8491 Configure GSD workflow
 - [x] 03-01-PLAN.md — Extract run play logic ✅
 - [x] 03-02-PLAN.md — Extract pass play logic ✅
 - [x] 03-03-PLAN.md — Extract specialTeams module ✅
-- [ ] 03-04-PLAN.md — Extract offensive/defensive play call logic
-- [ ] 03-05-PLAN.md — Extract RandomGenerator class to functional API
-- [ ] 03-06-PLAN.md — Extract yardage calculation utilities
+- [x] 03-04-PLAN.md — Extract offensive/defensive play call logic ✅
+- [x] 03-05-PLAN.md — Extract RandomGenerator class to functional API ✅
+- [x] 03-06-PLAN.md — Inject ovrModifier as dependency ✅
 - [ ] 03-07-PLAN.md — Decouple GameState types from logic
 - [ ] 03-08-PLAN.md — Extract MatchEngine orchestration layer
 
-**Progress:** `██` 37.5% (3/8 plans complete in Phase 3)
+**Progress:** `██████` 75% (6/8 plans complete in Phase 3)
 
 **Next Steps:**
 
 1. Continue Phase 3 (Simulation Engine Decoupling) - Execute next plan
 2. Run `/gsd:execute-phase` to continue Phase 3
-
 
 ### Phase 1 Scope
 
@@ -527,13 +526,13 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-06T12:46:15Z
-**Stopped at:** Completed Phase 3 Plan 02 (Extract pass play logic)
-**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-02-SUMMARY.md
+**Last session:** 2026-02-06T17:52:14Z
+**Stopped at:** Completed Phase 3 Plan 06 (Inject ovrModifier as dependency)
+**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-06-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 **Progress:** Phase 2 (Service Layer Extraction) - 100% complete ✅
-**Progress:** Phase 3 (Simulation Engine Decoupling) - In progress (3/8 plans complete)
+**Progress:** Phase 3 (Simulation Engine Decoupling) - In progress (6/8 plans complete)
 
 **Completed plans:**
 
@@ -556,8 +555,11 @@ packages/
 - 02-12: TeamStatsService extraction ✅ (63-line service, 6 tests passing, standingsController delegation)
 - 02-13: Delete old backgroundGameSimulation monolith ✅ (2,828 lines deleted, BackgroundGameSimulationFacade created)
 - 03-01: Extract run play logic ✅ (runPlay module with 4 files, playGenerator reduced by 340 lines, 6/13 tests passing)
-- 03-02: Extract pass play logic ✅ (already completed in previous session)
+- 03-02: Extract pass play logic ✅ (passPlay module with helper extraction, 12 tests passing)
 - 03-03: Extract specialTeams module ✅ (697 lines new code, 146 lines removed from playGenerator, 23 tests passing)
+- 03-04: Extract play calling AI logic ✅ (playCalling module with offensive/defensive AI, 6 tests passing)
+- 03-05: Extract RandomGenerator to functional API ✅ (createRandomGenerator factory, backward compatible class)
+- 03-06: Inject ovrModifier as dependency ✅ (dependency injection pattern, 88/95 tests passing)
 
 **Verification:**
 
@@ -748,19 +750,19 @@ packages/
     - BackgroundGameSimulationFacade now orchestrates game flow using new services
     - UAT Gap 2 closed - executeLivePlay works without old monolith
 
-26. **Facade file size acceptable (841 lines) despite exceeding STYLE_GUIDE.md 200-line limit**
+25. **Facade file size acceptable (841 lines) despite exceeding STYLE_GUIDE.md 200-line limit**
     - Facade orchestrates complex game flow with 18 private helper methods
     - Replaces 2,619-line monolith, reducing code by 1,778 lines (68% reduction)
     - Single file maintains readability and cohesion for game flow logic
     - Splitting further would reduce readability without meaningful benefit
 
-27. **Home/away balance with tolerance (5-11 range)**
+26. **Home/away balance with tolerance (5-11 range)**
     - Algorithm attempts to balance using flip logic, but random shuffle prevents perfect 8/8 balance
     - Flip conditions: (a) team1 has more home games AND team2 has fewer away games, (b) team1 has 8+ home games and team2 has fewer than 8, (c) team1 has 2+ more home games than team2
     - Test accepts 5-11 home games range as acceptable variation
     - Home/away balance is secondary constraint; primary constraint (no multiple games per week) is satisfied
 
-28. **SQL verification queries for manual validation**
+27. **SQL verification queries for manual validation**
     - Created `verify-schedule.sql` with 6 queries to verify schedule correctness
     - Queries check: no multiple games per week, 16 games per week, 8 home/8 away per team, 256 total games, no duplicate matchups
     - Can be run manually after schedule generation without requiring complex algorithm redesign
