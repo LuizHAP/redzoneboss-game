@@ -132,7 +132,7 @@ bbc8491 Configure GSD workflow
 - [x] 03-02-PLAN.md — Extract pass play logic ✅
 - [x] 03-03-PLAN.md — Extract specialTeams module ✅
 - [x] 03-04-PLAN.md — Extract offensive/defensive play call logic ✅
-- [x] 03-05-PLAN.md — Extract RandomGenerator class to functional API ✅
+- [x] 03-05-PLAN.md — Extract shared helper functions ✅
 - [x] 03-06-PLAN.md — Inject ovrModifier as dependency ✅
 - [ ] 03-07-PLAN.md — Decouple GameState types from logic
 - [ ] 03-08-PLAN.md — Extract MatchEngine orchestration layer
@@ -526,9 +526,9 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-06T17:52:14Z
-**Stopped at:** Completed Phase 3 Plan 06 (Inject ovrModifier as dependency)
-**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-06-SUMMARY.md
+**Last session:** 2026-02-06T17:54:00Z
+**Stopped at:** Completed Phase 3 Plan 05 (Extract shared helper functions)
+**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-05-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
 **Progress:** Phase 2 (Service Layer Extraction) - 100% complete ✅
