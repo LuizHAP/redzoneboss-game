@@ -86,7 +86,7 @@ bbc8491 Configure GSD workflow
 
 ### Active Phase
 
-**Status:** Phase 3 (Simulation Engine Decoupling) not started. Phase 2 complete.
+**Status:** Phase 3 (Simulation Engine Decoupling) in progress (1/8 plans complete). Phase 2 complete.
 
 **Phase 1 Complete (2026-02-02):**
 
@@ -126,10 +126,23 @@ bbc8491 Configure GSD workflow
 
 **Verification:** Phase 2 complete - All must-haves verified (100%). All UAT gaps closed (possession tracking, kickoff yardline, executeLivePlay, schedule generator).
 
+**Phase 3 In Progress (2026-02-06):**
+
+- [x] 03-03-PLAN.md — Extract specialTeams module ✅
+- [ ] 03-01-PLAN.md — Extract run play logic
+- [ ] 03-02-PLAN.md — Extract pass play logic
+- [ ] 03-04-PLAN.md — Extract offensive/defensive play call logic
+- [ ] 03-05-PLAN.md — Extract RandomGenerator class to functional API
+- [ ] 03-06-PLAN.md — Extract yardage calculation utilities
+- [ ] 03-07-PLAN.md — Decouple GameState types from logic
+- [ ] 03-08-PLAN.md — Extract MatchEngine orchestration layer
+
+**Progress:** `█` 12.5% (1/8 plans complete in Phase 3)
+
 **Next Steps:**
 
-1. Begin Phase 3 (Simulation Engine Decoupling) - Run `/gsd:discuss-phase 03` to gather context
-2. Or run `/gsd:plan-phase 03` to plan directly
+1. Continue Phase 3 (Simulation Engine Decoupling) - Execute next plan
+2. Run `/gsd:execute-phase` to continue Phase 3
 
 
 ### Phase 1 Scope
@@ -514,12 +527,13 @@ packages/
 
 ### Session Continuity
 
-**Last session:** 2026-02-05T08:37:33Z
-**Stopped at:** Completed Phase 2 Plan 13 (Delete old backgroundGameSimulation monolith)
-**Resume file:** .planning/phases/02-service-layer-extraction/02-13-SUMMARY.md
+**Last session:** 2026-02-06T12:38:18Z
+**Stopped at:** Completed Phase 3 Plan 03 (Extract specialTeams module)
+**Resume file:** .planning/phases/03-simulation-engine-decoupling/03-03-SUMMARY.md
 
 **Progress:** Phase 1 (Test Safety Net) - 100% complete ✅
-**Progress:** Phase 2 (Service Layer Extraction) - In progress (15/16 plans complete)
+**Progress:** Phase 2 (Service Layer Extraction) - 100% complete ✅
+**Progress:** Phase 3 (Simulation Engine Decoupling) - In progress (1/8 plans complete)
 
 **Completed plans:**
 
@@ -541,6 +555,7 @@ packages/
 - 02-11: Controllers using stats repositories ✅ (standingsController, playerStatsController refactored)
 - 02-12: TeamStatsService extraction ✅ (63-line service, 6 tests passing, standingsController delegation)
 - 02-13: Delete old backgroundGameSimulation monolith ✅ (2,828 lines deleted, BackgroundGameSimulationFacade created)
+- 03-03: Extract specialTeams module ✅ (697 lines new code, 146 lines removed from playGenerator, 23 tests passing)
 
 **Verification:**
 
