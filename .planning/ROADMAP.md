@@ -308,6 +308,30 @@ Split monolithic GamePlay context (3,074 lines) into focused contexts by update 
 
 ### Deliverables
 
+### Plans
+
+**Wave 1 (parallel execution - performance baseline & context factory):**
+
+- [ ] 04-01-PLAN.md — Performance baseline measurement
+- [ ] 04-02-PLAN.md — Context factory implementation
+
+**Wave 2 (parallel execution - context splitting):**
+
+- [ ] 04-03-PLAN.md — StaticGameContext extraction
+- [ ] 04-04-PLAN.md — GameStateContext extraction
+- [ ] 04-05-PLAN.md — PlayByPlayContext extraction
+- [ ] 04-06-PLAN.md — UIStateContext extraction
+- [ ] 04-07-PLAN.md — ActionsContext implementation
+
+**Wave 3 (component decomposition):**
+
+- [ ] 04-08-PLAN.md — LiveGameBroadcast component decomposition
+
+**Wave 4 (integration & validation):**
+
+- [ ] 04-09-PLAN.md — GamePlayProvider integration & testing
+- [ ] 04-10-PLAN.md — Performance validation
+
 - [ ] **Performance baseline established**
   - React DevTools Profiler run on current monolithic context
   - Re-render frequency documented for each context data slice
