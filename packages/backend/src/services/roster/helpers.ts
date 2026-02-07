@@ -86,7 +86,7 @@ export function groupByPosition(players: Player[]): Record<string, Player[]> {
   const result: Record<string, Player[]> = {};
   players.forEach((p) => {
     if (!result[p.position]) result[p.position] = [];
-    result[p.position].push(p);
+    result[p.position]!.push(p);
   });
   return result;
 }

@@ -10,20 +10,6 @@ import { RosterValidationService } from '@/services/roster/RosterValidationServi
 import { TradeValidationService } from '@/services/roster/TradeValidationService';
 import { TransactionExecutionService } from '@/services/roster/TransactionExecutionService';
 
-// NFL Salary Cap constants (2024 season)
-const _SALARY_CAP = {
-  TEAM_CAP: 255400000, // $255.4 million
-  MINIMUM_SPEND: 214650000, // 89% of cap floor
-  ROOKIE_MINIMUM: 795000,
-  VETERAN_MINIMUM: 1125000,
-};
-
-const _ROSTER_LIMITS = {
-  ACTIVE_ROSTER: 53,
-  PRACTICE_SQUAD: 16,
-  INJURED_RESERVE: 999,
-};
-
 /**
  * Helper function to get roster service instance
  */

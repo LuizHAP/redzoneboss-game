@@ -20,6 +20,7 @@ export interface Player {
   overallRating: number;
   salary: number;
   contractYears: number;
+  status?: 'active' | 'inactive' | 'injured_reserve' | 'practice_squad' | 'free_agent' | 'suspended';
 }
 
 export interface PlayerStats {
