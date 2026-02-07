@@ -1094,7 +1094,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     }
 
     // Get all plays and players for stat calculation
-    const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
+    const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId)) as any[];
     const homePlayers = await db.select().from(players).where(eq(players.teamId, gameRow.homeTeamId));
     const awayPlayers = await db.select().from(players).where(eq(players.teamId, gameRow.awayTeamId));
 
@@ -1205,7 +1205,12 @@ export async function advanceWeek(req: Request, res: Response) {
   const seasonManagementService = getSeasonManagementService();
 
   // Complete in-progress games function (passed to service)
-  const completeGamesFn = async (games: typeof games.$inferSelect[]) => {
+  const completeGamesFn = async (games: Array<{
+    id: string;
+    homeScore: number;
+    awayScore: number;
+    status: string;
+  }>) => {
     for (const game of games) {
       // Get final scores from the worker if available
       const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
@@ -1682,7 +1687,7 @@ export async function accelerateBackgroundSimulation(req: Request, res: Response
 
   const { simulationSpeed = 'fast' } = req.body;
 
-  backgroundGameSimulation.accelerateWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
+  backgroundGameSimulation.accelerateWeekSimulation(weekNumber);
 
   res.json({
     success: true,

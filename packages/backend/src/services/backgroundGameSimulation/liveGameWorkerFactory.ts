@@ -4,7 +4,8 @@
  * Extracted from LiveGameService to keep files under STYLE_GUIDE.md limits
  */
 
-import type { BackgroundGameWorker, Game } from './types';
+import type { BackgroundGameWorker } from './types';
+import { games } from '@/db/schema';
 
 /**
  * Default team stats for new games
@@ -42,7 +43,7 @@ function parseTimeToSeconds(timeStr: string): number {
  * @param game - Game entity from database
  * @returns Background game worker for simulation
  */
-export function createWorkerFromGame(game: Game): BackgroundGameWorker {
+export function createWorkerFromGame(game: typeof games.$inferSelect): BackgroundGameWorker {
   return {
     gameId: game.id,
     intervalId: {} as NodeJS.Timeout, // Placeholder - will be set by orchestration

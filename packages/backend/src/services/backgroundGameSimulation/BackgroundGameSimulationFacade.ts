@@ -23,7 +23,7 @@ import { simulateGameQuick } from '@/simulation/SimulationService';
 
 export class BackgroundGameSimulationFacade {
   constructor(
-    private _gameStateService: GameStateService,
+    // private gameStateService: GameStateService, // Reserved for future use
     private playExecutionService: PlayExecutionService,
     private workerOrchestrationService: WorkerOrchestrationService,
     private liveGameService: LiveGameService

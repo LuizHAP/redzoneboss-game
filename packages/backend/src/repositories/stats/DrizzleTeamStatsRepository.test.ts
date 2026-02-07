@@ -339,8 +339,8 @@ describe('DrizzleTeamStatsRepository', () => {
       const result = await repository.findByTeam(teamId);
 
       expect(result).toHaveLength(2);
-      expect(result[0].seasonId).toBe(seasonId); // Most recent first
-      expect(result[1].seasonId).toBe('season-2023');
+      expect(result[0]!.seasonId).toBe(seasonId); // Most recent first
+      expect(result[1]!.seasonId).toBe('season-2023');
     });
 
     it('should return empty array when team has no stats', async () => {
@@ -380,7 +380,7 @@ describe('DrizzleTeamStatsRepository', () => {
 
       // Insert initial stats
       const initialStats: NewTeamStats = {
-        teamId: teamIds[0],
+        teamId: teamIds[0]!,
         seasonId,
         wins: 5,
         losses: 3,
@@ -468,10 +468,10 @@ describe('DrizzleTeamStatsRepository', () => {
 
       expect(result).toHaveLength(4);
       // Order: Steelers (11-5), then teams with 10-6 ordered by points for
-      expect(result[0].teamId).toBe(teamIds[2]); // 11-5
-      expect(result[1].teamId).toBe(teamIds[3]); // 10-6, 370 points
+      expect(result[0]!.teamId).toBe(teamIds[2]); // 11-5
+      expect(result[1]!.teamId).toBe(teamIds[3]); // 10-6, 370 points
       expect(result[2]?.teamId).toBe(teamIds[0]); // 10-6, 350 points
-      expect(result[3].teamId).toBe(teamIds[1]); // 9-7
+      expect(result[3]!.teamId).toBe(teamIds[1]); // 9-7
     });
 
     it('should return empty array when no stats for season', async () => {
@@ -528,8 +528,8 @@ describe('DrizzleTeamStatsRepository', () => {
       const result = await repository.getDivisionStandings(seasonId, 'AFC', 'East');
 
       expect(result).toHaveLength(2);
-      expect(result[0].teamId).toBe('team-1'); // 10-6
-      expect(result[1].teamId).toBe('team-2'); // 9-7
+      expect(result[0]!.teamId).toBe('team-1'); // 10-6
+      expect(result[1]!.teamId).toBe('team-2'); // 9-7
     });
 
     it('should return AFC North standings', async () => {
@@ -579,8 +579,8 @@ describe('DrizzleTeamStatsRepository', () => {
       const result = await repository.getDivisionStandings(seasonId, 'AFC', 'North');
 
       expect(result).toHaveLength(2);
-      expect(result[0].teamId).toBe('team-3'); // 11-5
-      expect(result[1].teamId).toBe('team-4'); // 8-8
+      expect(result[0]!.teamId).toBe('team-3'); // 11-5
+      expect(result[1]!.teamId).toBe('team-4'); // 8-8
     });
 
     it('should return empty array for division with no teams', async () => {

@@ -8,13 +8,14 @@
 
 import { GameStateService } from './GameStateService';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
-import type { BackgroundGameWorker, Game } from './types';
+import type { BackgroundGameWorker } from './types';
+import { games } from '@/db/schema';
 
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 
 interface LiveGameState {
   worker: BackgroundGameWorker;
-  game: Game;
+  game: typeof games.$inferSelect;
   lastUpdated: Date;
 }
 
