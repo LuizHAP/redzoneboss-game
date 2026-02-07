@@ -78,6 +78,18 @@ class BackgroundGameSimulationProxy {
     return this.getInstance().stopWeekSimulation(week);
   }
 
+  pauseWeekSimulation(week: number): void {
+    this.getInstance().pauseWeekSimulation(week);
+  }
+
+  resumeWeekSimulation(week: number, speed?: import('./types').SimulationSpeed): void {
+    this.getInstance().resumeWeekSimulation(week, speed);
+  }
+
+  accelerateWeekSimulation(week: number): void {
+    this.getInstance().accelerateWeekSimulation(week);
+  }
+
   async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {
     return this.getInstance().getSimulationStatus(week);
   }

@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
+import { describe, it, expect, beforeAll } from 'vitest';
 
 import { initDatabase, getDatabase } from '@/db/connection';
+import { teams, games, seasons, players } from '@/db/schema';
 import { seedDatabase } from '@/db/seed';
 import { app } from '@/index';
-import { teams, games, seasons, players } from '@/db/schema';
 
 /**
  * API Compatibility Tests
@@ -25,6 +25,12 @@ describe('API Compatibility Tests', () => {
     await seedDatabase();
   });
 
+  // Helper function to ensure db is non-null in tests
+  function getDb() {
+    if (!db) throw new Error('Database not available');
+    return db;
+  }
+
   describe('Schedule Endpoints', () => {
     it('GET /api/schedule/week/:week returns valid response structure', async () => {
       const response = await request(app)
@@ -43,7 +49,7 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/schedule/team/:teamId returns team schedule', async () => {
       // Get a valid team ID
-      const teamList = await db.select().from(teams).limit(1);
+      const teamList = await getDb().select().from(teams).limit(1);
       expect(teamList.length).toBeGreaterThan(0);
 
       const teamId = teamList[0]!.id;
@@ -83,7 +89,7 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/standings/team/:teamId/stats returns team statistics', async () => {
       // Get a valid team ID
-      const teamList = await db.select().from(teams).limit(1);
+      const teamList = await getDb().select().from(teams).limit(1);
       expect(teamList.length).toBeGreaterThan(0);
 
       const teamId = teamList[0]!.id;
@@ -105,7 +111,7 @@ describe('API Compatibility Tests', () => {
   describe('Roster Endpoints', () => {
     it('GET /api/rosters/:teamId returns team roster', async () => {
       // Get a valid team ID
-      const teamList = await db.select().from(teams).limit(1);
+      const teamList = await getDb().select().from(teams).limit(1);
       expect(teamList.length).toBeGreaterThan(0);
 
       const teamId = teamList[0]!.id;
@@ -128,7 +134,7 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/rosters/:teamId/salary-cap returns salary cap information', async () => {
       // Get a valid team ID
-      const teamList = await db.select().from(teams).limit(1);
+      const teamList = await getDb().select().from(teams).limit(1);
       expect(teamList.length).toBeGreaterThan(0);
 
       const teamId = teamList[0]!.id;
@@ -151,7 +157,7 @@ describe('API Compatibility Tests', () => {
   describe('Games Endpoints', () => {
     it('GET /api/games/:gameId returns game object', async () => {
       // Get a valid game ID
-      const gameList = await db.select().from(games).limit(1);
+      const gameList = await getDb().select().from(games).limit(1);
       expect(gameList.length).toBeGreaterThan(0);
 
       const gameId = gameList[0]!.id;
@@ -172,7 +178,7 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/games/:gameId/details returns enhanced game data', async () => {
       // Get a valid game ID
-      const gameList = await db.select().from(games).limit(1);
+      const gameList = await getDb().select().from(games).limit(1);
       expect(gameList.length).toBeGreaterThan(0);
 
       const gameId = gameList[0]!.id;
@@ -192,7 +198,7 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/games/:gameId/plays returns play-by-play data', async () => {
       // Get a valid game ID
-      const gameList = await db.select().from(games).limit(1);
+      const gameList = await getDb().select().from(games).limit(1);
       expect(gameList.length).toBeGreaterThan(0);
 
       const gameId = gameList[0]!.id;
@@ -215,7 +221,7 @@ describe('API Compatibility Tests', () => {
   describe('Player Stats Endpoints', () => {
     it('GET /api/player-stats/leaders/:seasonId returns stat leaders', async () => {
       // Get a valid season ID
-      const seasonList = await db.select().from(seasons).limit(1);
+      const seasonList = await getDb().select().from(seasons).limit(1);
       expect(seasonList.length).toBeGreaterThan(0);
 
       const seasonId = seasonList[0]!.id;
@@ -236,8 +242,8 @@ describe('API Compatibility Tests', () => {
 
     it('GET /api/player-stats/:playerId/:seasonId returns player stats', async () => {
       // Get valid player and season IDs
-      const playerList = await db.select().from(players).limit(1);
-      const seasonList = await db.select().from(seasons).limit(1);
+      const playerList = await getDb().select().from(players).limit(1);
+      const seasonList = await getDb().select().from(seasons).limit(1);
       expect(playerList.length).toBeGreaterThan(0);
       expect(seasonList.length).toBeGreaterThan(0);
 

@@ -2,7 +2,7 @@ import { eq, asc } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { games, teams, stadiums, plays } from '@/db/schema';
+import { games, stadiums, plays } from '@/db/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';

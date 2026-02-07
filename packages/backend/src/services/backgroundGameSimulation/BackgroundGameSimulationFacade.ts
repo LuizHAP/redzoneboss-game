@@ -23,7 +23,7 @@ import { simulateGameQuick } from '@/simulation/SimulationService';
 
 export class BackgroundGameSimulationFacade {
   constructor(
-    private gameStateService: GameStateService,
+    private _gameStateService: GameStateService,
     private playExecutionService: PlayExecutionService,
     private workerOrchestrationService: WorkerOrchestrationService,
     private liveGameService: LiveGameService
@@ -58,6 +58,32 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
+   * Resume simulating all games in a week
+   * Delegates to WorkerOrchestrationService
+   */
+  resumeWeekSimulation(week: number, speed: SimulationSpeed = 'normal'): void {
+    this.workerOrchestrationService.resumeWeekSimulation(week, speed);
+  }
+
+  /**
+   * Pause simulating all games in a week
+   * Delegates to WorkerOrchestrationService
+   */
+  pauseWeekSimulation(week: number): void {
+    this.workerOrchestrationService.pauseWeekSimulation(week);
+  }
+
+  /**
+   * Accelerate simulating all games in a week
+   * Delegates to WorkerOrchestrationService
+   * TODO: Implement in WorkerOrchestrationService
+   */
+  accelerateWeekSimulation(_week: number): void {
+    // TODO: Not yet implemented in WorkerOrchestrationService
+    console.warn('[BackgroundSim] accelerateWeekSimulation not yet implemented');
+  }
+
+  /**
    * Get simulation status for all games in a week
    * Aggregates status from all workers for the week
    */
@@ -73,8 +99,11 @@ export class BackgroundGameSimulationFacade {
       return [];
     }
 
-    const statuses: BackgroundGameStatus[] = [];
+    // TypeScript knows db is non-null here after the check
+    const dbNonNull = db!;
     const workers = this.workerOrchestrationService.getAllWorkers();
+
+    const statuses: BackgroundGameStatus[] = [];
 
     for (const gameId of gameIds) {
       const worker = workers.get(gameId);
@@ -87,14 +116,14 @@ export class BackgroundGameSimulationFacade {
 
       // Fetch team stats for records
       const [homeStats, awayStats] = await Promise.all([
-        db
+        dbNonNull
           .select()
           .from(teamStats)
           .where(
             and(eq(teamStats.teamId, worker.homeTeamId), eq(teamStats.seasonId, worker.seasonId))
           )
           .limit(1),
-        db
+        dbNonNull
           .select()
           .from(teamStats)
           .where(
@@ -156,10 +185,12 @@ export class BackgroundGameSimulationFacade {
       throw new Error('Database not initialized');
     }
 
+    const dbNonNull = db!;
+
     console.log(`[BackgroundSim] Simulating game ${gameId} instantly`);
 
     // Get the game
-    const game = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+    const game = await dbNonNull.select().from(games).where(eq(games.id, gameId)).limit(1);
     const gameData = game[0];
     if (gameData === undefined) {
       throw new Error(`Game ${gameId} not found`);
@@ -273,7 +304,10 @@ export class BackgroundGameSimulationFacade {
     const initialQuarter = worker.quarter;
 
     // 6. Execute the play using NFL-realistic logic
-    const playResult = this.playExecutionService.executePlay(worker, finalPlayType);
+    const playResult = this.playExecutionService.executePlay(
+      worker,
+      finalPlayType as 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff'
+    );
 
     // 7. Track team game stats
     trackTeamStats(worker, finalPlayType, playResult);
@@ -294,7 +328,20 @@ export class BackgroundGameSimulationFacade {
         ? worker.playerNames.get(playResult.playerId)
         : undefined;
 
-    const playResponse = {
+    const playResponse: {
+      quarter: number;
+      time: string;
+      down: number;
+      distance: number;
+      yardLine: number;
+      playType: string;
+      result: string;
+      yardsGained: number;
+      description: string;
+      points: number;
+      playerName?: string;
+      teamAbbreviation?: string;
+    } = {
       quarter: initialQuarter,
       time: this.formatTime(worker.timeRemaining),
       down: worker.down,
@@ -305,15 +352,19 @@ export class BackgroundGameSimulationFacade {
       yardsGained: playResult.yards,
       description: playResult.description,
       points: playResult.points,
-      playerName,
-      teamAbbreviation,
     };
+
+    if (playerName !== undefined) playResponse.playerName = playerName;
+    if (teamAbbreviation !== undefined) playResponse.teamAbbreviation = teamAbbreviation;
 
     // 11. CRITICAL: Save scoring team BEFORE possession changes
     const scoringTeam = worker.possession;
 
     // 12. Update game state based on play result
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
+
+    // 12.5. Decrement time remaining based on play duration
+    worker.timeRemaining -= playResult.timeElapsed;
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -346,6 +397,8 @@ export class BackgroundGameSimulationFacade {
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
+    if (!db) throw new Error('Database not available');
+
     // Determine who kicks off (coin toss winner usually defers, so we'll randomize)
     // For simplicity, the team with "possession" will receive the kickoff
     const kickingTeam = worker.possession === 'home' ? 'away' : 'home';
@@ -360,7 +413,7 @@ export class BackgroundGameSimulationFacade {
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
 
     // Track the kickoff play
-    await db.insert(plays).values({
+    await db!.insert(plays).values({
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -380,6 +433,9 @@ export class BackgroundGameSimulationFacade {
 
     // Update yard line based on kickoff result
     worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+    // Decrement time for kickoff
+    worker.timeRemaining -= kickoffResult.timeElapsed;
 
     // Flip possession to receiving team (they now have the ball)
     worker.possession = kickingTeam === 'home' ? 'away' : 'home';
@@ -491,6 +547,8 @@ export class BackgroundGameSimulationFacade {
     const db = getDatabase();
     if (db === undefined || db === null) return;
 
+    const dbNonNull = db;
+
     const xpSuccess = Math.random() < 0.94;
     if (xpSuccess) {
       if (scoringTeam === 'home') {
@@ -508,7 +566,7 @@ export class BackgroundGameSimulationFacade {
       ? `${teamAbbr} extra point is GOOD!`
       : `${teamAbbr} extra point is NO GOOD!`;
 
-    await db.insert(plays).values({
+    await dbNonNull.insert(plays).values({
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -524,6 +582,9 @@ export class BackgroundGameSimulationFacade {
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: xpSuccess,
     });
+
+    // Extra points take minimal time (5 seconds)
+    worker.timeRemaining -= 5;
   }
 
   /**
@@ -534,6 +595,8 @@ export class BackgroundGameSimulationFacade {
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
+    if (!db) throw new Error('Database not available');
+
     // Flip possession to RECEIVING team (opponent of scoring team)
     worker.possession = scoringTeam === 'home' ? 'away' : 'home';
     worker.down = 1;
@@ -544,7 +607,7 @@ export class BackgroundGameSimulationFacade {
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
 
     // Track the kickoff play
-    await db.insert(plays).values({
+    await db!.insert(plays).values({
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -564,6 +627,10 @@ export class BackgroundGameSimulationFacade {
 
     // Update yard line based on kickoff result (receiving team's yard line)
     worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+
+    // Decrement time for kickoff
+    worker.timeRemaining -= kickoffResult.timeElapsed;
+
     // possession stays with receiving team (already set above)
   }
 
@@ -609,7 +676,7 @@ export class BackgroundGameSimulationFacade {
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
 
     // Track the kickoff play
-    await db.insert(plays).values({
+    await db!.insert(plays).values({
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -643,6 +710,8 @@ export class BackgroundGameSimulationFacade {
     playType: string,
     playResult: import('./types').PlayResult
   ): Promise<void> {
+    if (!db) throw new Error('Database not available');
+
     const isScoring = playResult.points > 0;
 
     await db.insert(plays).values({
@@ -653,7 +722,16 @@ export class BackgroundGameSimulationFacade {
       down: worker.down,
       distance: worker.distance,
       yardLine: worker.yardLine,
-      playType,
+      playType: playType as
+        | 'run'
+        | 'pass'
+        | 'punt'
+        | 'field_goal'
+        | 'kickoff'
+        | 'extra_point'
+        | 'two_point_conversion'
+        | 'kneel'
+        | 'spike',
       result: playResult.result,
       yardsGained: playResult.yards,
       playerId: playResult.playerId ?? null,
@@ -681,7 +759,7 @@ export class BackgroundGameSimulationFacade {
         quarter: worker.quarter,
         timeRemaining: this.formatTime(worker.timeRemaining),
         status: worker.isCompleted ? 'completed' : 'in_progress',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       })
       .where(eq(games.id, gameId));
   }
@@ -697,7 +775,7 @@ export class BackgroundGameSimulationFacade {
       .update(games)
       .set({
         status: 'completed',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       })
       .where(eq(games.id, gameId));
   }

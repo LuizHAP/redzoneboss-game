@@ -52,7 +52,7 @@ export function createWorkerFromGame(game: Game): BackgroundGameWorker {
     week: game.week,
     homeScore: game.homeScore,
     awayScore: game.awayScore,
-    quarter: game.quarter,
+    quarter: game.quarter || 1,
     timeRemaining: parseTimeToSeconds(game.timeRemaining || '15:00'),
     down: 1,
     distance: 10,
