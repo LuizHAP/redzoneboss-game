@@ -313,7 +313,7 @@ export class BackgroundGameSimulationFacade {
     const scoringTeam = worker.possession;
 
     // 12. Update game state based on play result
-    await this.updateGameStateAfterPlay(worker, playResult, scoringTeam);
+    await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -394,6 +394,7 @@ export class BackgroundGameSimulationFacade {
    * Update game state after a play is executed
    */
   private async updateGameStateAfterPlay(
+    db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker,
     playResult: import('./types').PlayResult,
     scoringTeam: 'home' | 'away'
@@ -412,11 +413,11 @@ export class BackgroundGameSimulationFacade {
       // Touchdown + extra point completed, execute kickoff
       this.handleScoringPlay(worker, scoringTeam, 6);
       await this.executeExtraPoint(worker, scoringTeam);
-      await this.executeKickoffAfterScore(worker, scoringTeam);
+      await this.executeKickoffAfterScore(db, worker, scoringTeam);
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
       this.handleScoringPlay(worker, scoringTeam, 3);
-      await this.executeKickoffAfterScore(worker, scoringTeam);
+      await this.executeKickoffAfterScore(db, worker, scoringTeam);
     } else if (playResult.result === 'punt') {
       // Punt - possession changes to other team
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
