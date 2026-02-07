@@ -301,12 +301,11 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 **Requirements:** REQ-007, REQ-009
 **Complexity:** HIGH
 **Value:** Improves frontend performance and maintainability
+**Status:** 🟡 PLANNED (2026-02-06)
 
 ### Goal
 
-Split monolithic GamePlay context (3,074 lines) into focused contexts by update frequency. Break down large components into composable pieces following STYLE_GUIDE.md.
-
-### Deliverables
+Split monolithic GamePlay context (3,081 lines) into focused contexts by update frequency. Break down large components into composable pieces following STYLE_GUIDE.md.
 
 ### Plans
 
@@ -338,19 +337,19 @@ Split monolithic GamePlay context (3,074 lines) into focused contexts by update 
   - Performance metrics recorded (render time, component count)
 
 - [ ] **Contexts split by update frequency**
-  - `GameSelectionContext`: Rarely-changing data (selected team, season) — renders < 1% of time
-  - `GameStatsContext`: Moderate frequency (game stats, player stats) — renders ~10% of time
-  - `GameStateContext`: High frequency (game state updates every play) — renders every play
-  - `GamePlaysContext`: High frequency (play array updates every play) — renders every play
-  - `GameUIContext`: Separate (simulation speed, modals, panels) — renders on UI interaction
+  - `StaticGameContext`: Rarely-changing data (gameId, teams, seasonId) — renders < 1% of time
+  - `GameStateContext`: High frequency (gameState, stats) — renders every play
+  - `PlayByPlayContext`: High frequency (plays array) — renders every play
+  - `UIStateContext`: Interaction updates (simulationSpeed, modals, panels) — renders on UI interaction
+  - `ActionsContext`: Stable function references — never triggers re-renders
 
 - [ ] **Context factory implemented**
   - Consistent provider API for all contexts
-  - Type-safe context hooks (`useGameSelection()`, `useGameState()`, etc.)
+  - Type-safe context hooks (`useStaticGame()`, `useGameState()`, `usePlayByPlay()`, `useUIState()`, `useGameActions()`)
   - Memoized context values to prevent unnecessary re-renders
 
 - [ ] **Component composition implemented**
-  - `gamePlay.tsx` (3,074 lines) split into components (max 200 lines each)
+  - `LiveGameBroadcast.tsx` (815 lines) split into 5 components (max 200 lines each)
   - Children props, render props, compound components used throughout
   - Sub-components in `ComponentName/components/SubName/index.tsx`
   - All components have co-located test files (`index.test.tsx`)
