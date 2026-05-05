@@ -219,23 +219,23 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 
 **Wave 1 (parallel execution - position-specific modules):**
 
-- [ ] 03-01-PLAN.md — Extract runPlay module from playGenerator ✅
-- [ ] 03-02-PLAN.md — Extract passPlay module from playGenerator ✅
-- [ ] 03-03-PLAN.md — Extract specialTeams module from playGenerator ✅
+- [x] 03-01-PLAN.md — Extract runPlay module from playGenerator ✅
+- [x] 03-02-PLAN.md — Extract passPlay module from playGenerator ✅
+- [x] 03-03-PLAN.md — Extract specialTeams module from playGenerator ✅
 
 **Wave 2 (parallel execution - shared infrastructure):**
 
-- [ ] 03-04-PLAN.md — Extract playCalling AI module ✅
-- [ ] 03-05-PLAN.md — Extract shared helpers module ✅
+- [x] 03-04-PLAN.md — Extract playCalling AI module ✅
+- [x] 03-05-PLAN.md — Extract shared helpers module ✅
 
 **Wave 3 (parallel execution - dependency injection):**
 
-- [ ] 03-06-PLAN.md — Inject ovrModifierService as dependency ✅
-- [ ] 03-07-PLAN.md — Separate GameState types from logic ✅
+- [x] 03-06-PLAN.md — Inject ovrModifierService as dependency ✅
+- [x] 03-07-PLAN.md — Separate GameState types from logic ✅
 
 **Wave 4 (bug fixes):**
 
-- [ ] 03-08-PLAN.md — Fix quarter transition scoring bug (TDD) ✅
+- [x] 03-08-PLAN.md — Fix quarter transition scoring bug (TDD) ✅
 
 **Gap Closure Plans (addressing verification failures):**
 
