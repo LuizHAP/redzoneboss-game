@@ -1,5 +1,6 @@
-import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
 import type { Player } from '@endzone/shared';
+
+import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
 
 const ROSTER_RESET = {
   isStarter: false,
@@ -47,8 +48,8 @@ export class TransactionExecutionService {
       status: 'free_agent',
       isStarter: false,
       depthChartPosition: 1,
-      salary: null,
-      contractYears: null,
+      salary: 0,
+      contractYears: 0,
       updatedAt: new Date().toISOString(),
     });
   }

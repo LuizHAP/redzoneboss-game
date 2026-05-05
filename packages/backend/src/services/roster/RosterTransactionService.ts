@@ -1,9 +1,9 @@
-import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
-import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
-import { type Player, type Team } from '@endzone/shared';
-import { ApiError } from '@/middleware/errorHandler';
 import { TradeValidationService } from './TradeValidationService';
 import { TransactionExecutionService } from './TransactionExecutionService';
+
+import { ApiError } from '@/middleware/errorHandler';
+import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
+import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
 
 const SALARY_CAP = { TEAM_CAP: 255400000 };
 const ROSTER_LIMITS = { ACTIVE_ROSTER: 53 };
@@ -52,7 +52,9 @@ export class RosterTransactionService {
     if (!player) throw new RosterTransactionError(`Player with ID '${playerId}' not found`);
 
     if (player.teamId !== null && player.status !== 'free_agent') {
-      throw new RosterTransactionError(`Player '${player.firstName} ${player.lastName}' is not a free agent`);
+      throw new RosterTransactionError(
+        `Player '${player.firstName} ${player.lastName}' is not a free agent`
+      );
     }
 
     const { currentSalary } = await this.transactionExecutionService.calculateSalaryImpact(teamId);
@@ -68,7 +70,9 @@ export class RosterTransactionService {
 
     const activePlayers = await this.playerRepo.findByTeamIdAndStatus(teamId, 'active');
     if (activePlayers.length >= ROSTER_LIMITS.ACTIVE_ROSTER) {
-      throw new RosterTransactionError(`Cannot sign player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`);
+      throw new RosterTransactionError(
+        `Cannot sign player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
+      );
     }
 
     const updatedPlayer = await this.transactionExecutionService.executeSign(playerId, {
@@ -96,16 +100,23 @@ export class RosterTransactionService {
 
     const player = await this.playerRepo.findById(playerId);
     if (!player || player.teamId !== teamId) {
-      throw new RosterTransactionError(`Player with ID '${playerId}' not found on team '${teamId}'`);
+      throw new RosterTransactionError(
+        `Player with ID '${playerId}' not found on team '${teamId}'`
+      );
     }
 
     const releasedSalary = player.salary || 0;
     await this.transactionExecutionService.executeRelease(playerId);
 
-    const { currentSalary: newTotalSalary } = await this.transactionExecutionService.calculateSalaryImpact(teamId);
+    const { currentSalary: newTotalSalary } =
+      await this.transactionExecutionService.calculateSalaryImpact(teamId);
 
     return {
-      player: { id: player.id, name: `${player.firstName} ${player.lastName}`, position: player.position },
+      player: {
+        id: player.id,
+        name: `${player.firstName} ${player.lastName}`,
+        position: player.position,
+      },
       salaryCap: {
         salaryFreed: releasedSalary,
         newCapSpace: SALARY_CAP.TEAM_CAP - newTotalSalary,
@@ -118,7 +129,9 @@ export class RosterTransactionService {
     const validationResult = await this.tradeValidationService.validateTrade(sourceTeamId, request);
 
     if (!validationResult.valid) {
-      throw new RosterTransactionError(`Trade validation failed: ${validationResult.errors.join(', ')}`);
+      throw new RosterTransactionError(
+        `Trade validation failed: ${validationResult.errors.join(', ')}`
+      );
     }
 
     const { sourceTeam, targetTeam, outgoingPlayers, incomingPlayers } = validationResult;
@@ -127,8 +140,14 @@ export class RosterTransactionService {
     const incomingSalary = incomingPlayers.reduce((sum, p) => sum + (p.salary || 0), 0);
 
     await this.transactionExecutionService.executeTrade({
-      outgoingPlayers: request.outgoingPlayerIds.map((id) => ({ playerId: id, newTeamId: request.targetTeamId })),
-      incomingPlayers: request.incomingPlayerIds.map((id) => ({ playerId: id, newTeamId: sourceTeamId })),
+      outgoingPlayers: request.outgoingPlayerIds.map((id) => ({
+        playerId: id,
+        newTeamId: request.targetTeamId,
+      })),
+      incomingPlayers: request.incomingPlayerIds.map((id) => ({
+        playerId: id,
+        newTeamId: sourceTeamId,
+      })),
     });
 
     return {

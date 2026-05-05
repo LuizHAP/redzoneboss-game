@@ -1,3 +1,6 @@
+import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime';
+import type { RandomGenerator } from '@/simulation/RandomGenerator';
+
 export interface PlayResult {
   yards: number;
   result: string;
@@ -10,7 +13,8 @@ export interface PlayResult {
 
 export interface BackgroundGameWorker {
   gameId: string;
-  intervalId: NodeJS.Timeout;
+  intervalId: NodeJS.Timeout | null;
+  rng: RandomGenerator;
   homeTeamId: string;
   awayTeamId: string;
   seasonId: string;
@@ -41,6 +45,15 @@ export interface BackgroundGameWorker {
   homeTeamAbbreviation?: string;
   awayTeamAbbreviation?: string;
   playerNames?: Map<string, string>;
+  playerOVRs?: Map<string, number>;
+  // Overtime tracking
+  isOvertime: boolean;
+  overtimeNumber: number;
+  homeTeamHasPossessedInOT: boolean;
+  awayTeamHasPossessedInOT: boolean;
+  // Proper overtime state tracking (uses NFL overtime rules module)
+  overtimeState?: OvertimeState | undefined;
+  overtimeConfig?: OvertimeConfig | undefined;
 }
 
 export interface TeamGameStats {

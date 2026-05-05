@@ -1,7 +1,9 @@
+import { type Player } from '@endzone/shared';
+
+import { RosterTransactionError } from './RosterTransactionService';
+
 import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
 import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
-import { type Player } from '@endzone/shared';
-import { RosterTransactionError } from './RosterTransactionService';
 
 const ROSTER_LIMITS = { ACTIVE_ROSTER: 53 };
 const SALARY_TOLERANCE = 0.1;
@@ -36,7 +38,10 @@ export class TradeValidationService {
     private readonly teamRepo: ITeamRepository
   ) {}
 
-  async validateTrade(sourceTeamId: string, request: TradeValidationRequest): Promise<TradeValidationResult> {
+  async validateTrade(
+    sourceTeamId: string,
+    request: TradeValidationRequest
+  ): Promise<TradeValidationResult> {
     const { targetTeamId, outgoingPlayerIds, incomingPlayerIds } = request;
     const errors: string[] = [];
 
@@ -44,17 +49,35 @@ export class TradeValidationService {
     if (!sourceTeam) throw new RosterTransactionError(`Team with ID '${sourceTeamId}' not found`);
 
     const targetTeam = await this.teamRepo.findById(targetTeamId);
-    if (!targetTeam) throw new RosterTransactionError(`Target team with ID '${targetTeamId}' not found`);
+    if (!targetTeam)
+      throw new RosterTransactionError(`Target team with ID '${targetTeamId}' not found`);
 
     if (sourceTeamId === targetTeamId) {
       throw new RosterTransactionError('Cannot trade players with your own team');
     }
 
-    const outgoingPlayers = await this.verifyPlayers(outgoingPlayerIds, sourceTeamId, errors, 'source');
-    const incomingPlayers = await this.verifyPlayers(incomingPlayerIds, targetTeamId, errors, 'target');
+    const outgoingPlayers = await this.verifyPlayers(
+      outgoingPlayerIds,
+      sourceTeamId,
+      errors,
+      'source'
+    );
+    const incomingPlayers = await this.verifyPlayers(
+      incomingPlayerIds,
+      targetTeamId,
+      errors,
+      'target'
+    );
 
     if (errors.length > 0) {
-      return this.buildResult(false, sourceTeam, targetTeam, outgoingPlayers, incomingPlayers, errors);
+      return this.buildResult(
+        false,
+        sourceTeam,
+        targetTeam,
+        outgoingPlayers,
+        incomingPlayers,
+        errors
+      );
     }
 
     const salaryError = this.validateSalaryMatching(outgoingPlayers, incomingPlayers);
@@ -98,7 +121,10 @@ export class TradeValidationService {
     return players;
   }
 
-  private validateSalaryMatching(outgoingPlayers: Player[], incomingPlayers: Player[]): string | null {
+  private validateSalaryMatching(
+    outgoingPlayers: Player[],
+    incomingPlayers: Player[]
+  ): string | null {
     const outgoingSalary = outgoingPlayers.reduce((sum, p) => sum + (p.salary || 0), 0);
     const incomingSalary = incomingPlayers.reduce((sum, p) => sum + (p.salary || 0), 0);
     const salaryDifference = Math.abs(outgoingSalary - incomingSalary);

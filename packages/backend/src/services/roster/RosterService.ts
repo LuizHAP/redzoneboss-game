@@ -1,9 +1,3 @@
-import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
-import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
-import { ApiError } from '@/middleware/errorHandler';
-import { SalaryCapService, type SalaryCapInfo } from './SalaryCapService';
-import { RosterValidationService } from './RosterValidationService';
-import type { RosterOptions, LineupUpdate, TeamRosterResult } from './types';
 import {
   emptyRoster,
   emptyCounts,
@@ -15,6 +9,13 @@ import {
   mapTopSalaries,
   groupByPosition,
 } from './helpers';
+import { RosterValidationService } from './RosterValidationService';
+import { SalaryCapService } from './SalaryCapService';
+import type { RosterOptions, LineupUpdate, TeamRosterResult } from './types';
+
+import { ApiError } from '@/middleware/errorHandler';
+import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
+import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
 
 const SALARY_CAP = { TEAM_CAP: 255400000 };
 
@@ -50,7 +51,12 @@ export class RosterService {
     if (!roster?.length) {
       const result: TeamRosterResult = { team, roster: emptyRoster, rosterCounts: emptyCounts };
       if (includeSalary) {
-        result.salaryCap = { teamCap: SALARY_CAP.TEAM_CAP, totalSalary: 0, capSpace: SALARY_CAP.TEAM_CAP, capUsagePercent: '0.00' };
+        result.salaryCap = {
+          teamCap: SALARY_CAP.TEAM_CAP,
+          totalSalary: 0,
+          capSpace: SALARY_CAP.TEAM_CAP,
+          capUsagePercent: '0.00',
+        };
       }
       return result;
     }
@@ -71,8 +77,17 @@ export class RosterService {
 
     return {
       team,
-      lineup: { starters, backups, startersByPosition: groupByPosition(starters), backupsByPosition: groupByPosition(backups) },
-      counts: { totalActive: activePlayers.length, starters: starters.length, backups: backups.length },
+      lineup: {
+        starters,
+        backups,
+        startersByPosition: groupByPosition(starters),
+        backupsByPosition: groupByPosition(backups),
+      },
+      counts: {
+        totalActive: activePlayers.length,
+        starters: starters.length,
+        backups: backups.length,
+      },
     };
   }
 
@@ -87,7 +102,16 @@ export class RosterService {
       throw new RosterValidationError(validation.errors.join('; '));
     }
 
-    const updatedPlayer = await this.playerRepo.update(playerId, { status, updatedAt: new Date().toISOString() });
+    const updatedPlayer = await this.playerRepo.update(playerId, {
+      status: status as
+        | 'active'
+        | 'inactive'
+        | 'injured_reserve'
+        | 'practice_squad'
+        | 'free_agent'
+        | 'suspended',
+      updatedAt: new Date().toISOString(),
+    });
     return { message: `Player status updated to '${status}'`, player: updatedPlayer };
   }
 
@@ -101,16 +125,25 @@ export class RosterService {
     formatTeam(await this.teamRepo.findById(teamId));
 
     if (starterIds?.length) {
-      await this.playerRepo.updateByTeamId(teamId, { isStarter: false, updatedAt: new Date().toISOString() });
+      await this.playerRepo.updateByTeamId(teamId, {
+        isStarter: false,
+        updatedAt: new Date().toISOString(),
+      });
       for (const playerId of starterIds) {
-        await this.playerRepo.update(playerId, { isStarter: true, updatedAt: new Date().toISOString() });
+        await this.playerRepo.update(playerId, {
+          isStarter: true,
+          updatedAt: new Date().toISOString(),
+        });
       }
     }
 
     if (depthChart) {
       for (const [playerId, position] of Object.entries(depthChart)) {
         if (typeof position === 'number') {
-          await this.playerRepo.update(playerId, { depthChartPosition: position, updatedAt: new Date().toISOString() });
+          await this.playerRepo.update(playerId, {
+            depthChartPosition: position,
+            updatedAt: new Date().toISOString(),
+          });
         }
       }
     }
@@ -129,7 +162,13 @@ export class RosterService {
       salaryByPosition[p.position] = (salaryByPosition[p.position] ?? 0) + (p.salary ?? 0);
     });
 
-    return { team, salaryCap: salaryCapInfo, playerContracts: mapPlayerContracts(teamPlayers), topSalaries: mapTopSalaries(teamPlayers), salaryByPosition };
+    return {
+      team,
+      salaryCap: salaryCapInfo,
+      playerContracts: mapPlayerContracts(teamPlayers),
+      topSalaries: mapTopSalaries(teamPlayers),
+      salaryByPosition,
+    };
   }
 
   async getFreeAgents(position?: string) {

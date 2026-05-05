@@ -4,8 +4,12 @@
  * Helper functions to create mock data for tests.
  */
 
-import type { SimulationTeamRoster } from '@endzone/shared/types/simulation';
-import type { QBAttributes, KickerAttributes, PunterAttributes } from '@endzone/shared/types/simulation';
+import type {
+  SimulationTeamRoster,
+  QBAttributes,
+  KickerAttributes,
+  PunterAttributes,
+} from '@endzone/shared/types/simulation';
 
 /**
  * Creates a mock team roster for testing special teams plays
@@ -37,16 +41,7 @@ export function createMockTeam(overallRating: number = 75): SimulationTeamRoster
           decisionMaking: rating,
         } as QBAttributes,
       },
-      jerseyNumber: parseInt(id.replace(/\D/g, '')) || 0,
-      height: 72,
-      weight: 200,
-      age: 25,
-      college: 'Mock College',
-      draftYear: 2020,
-      draftRound: 1,
-      draftPick: 1,
-      contractYearsRemaining: 3,
-      salary: 1000000,
+      fatigue: 0,
     };
   };
 
@@ -87,10 +82,10 @@ export function createMockTeam(overallRating: number = 75): SimulationTeamRoster
   return {
     teamId,
     teamName: 'Mock Team',
+    teamCity: 'Mock City',
     teamAbbreviation: 'MCK',
     teamPrimaryColor: '#FF0000',
     teamSecondaryColor: '#0000FF',
-    teamLogoUrl: undefined,
     players,
     starters: {
       offense: {
@@ -124,8 +119,6 @@ export function createMockTeam(overallRating: number = 75): SimulationTeamRoster
         k: 'k1',
         p: 'p1',
         ls: 'mlb1',
-        h: 'p1',
-        ko: 'k1',
         pr: 'wr1',
         kr: 'wr1',
       },

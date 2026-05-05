@@ -5,11 +5,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { LiveGameService } from '../LiveGameService';
-import { GameStateService } from '../GameStateService';
 import type { BackgroundGameWorker } from '../types';
 
-import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { Game } from '@/db/schema/games';
+import type { IGameRepository } from '@/repositories/game/IGameRepository';
+import { RandomGenerator } from '@/simulation/RandomGenerator';
 
 const mockGame: Game = {
   id: 'game-1',
@@ -38,11 +38,9 @@ const mockGameRepo = {
 
 describe('LiveGameService', () => {
   let service: LiveGameService;
-  let gameStateService: GameStateService;
 
   beforeEach(() => {
-    gameStateService = new GameStateService(mockGameRepo);
-    service = new LiveGameService(gameStateService, mockGameRepo);
+    service = new LiveGameService(mockGameRepo);
   });
 
   describe('getState', () => {
@@ -115,7 +113,8 @@ describe('LiveGameService', () => {
     it('should throw error for game not found in live games', async () => {
       const worker: BackgroundGameWorker = {
         gameId: 'non-existent',
-        intervalId: {} as NodeJS.Timeout,
+        intervalId: null,
+        rng: new RandomGenerator(1),
         homeTeamId: 'team-home',
         awayTeamId: 'team-away',
         seasonId: 'season-1',
@@ -132,6 +131,8 @@ describe('LiveGameService', () => {
         playCount: 0,
         lastUpdate: new Date(),
         playersWithStats: new Set<string>(),
+        playerNames: new Map(),
+        playerOVRs: new Map(),
         homeStats: {
           totalYards: 0,
           passingYards: 0,
@@ -162,6 +163,11 @@ describe('LiveGameService', () => {
           timeOfPossessionSeconds: 0,
           possessions: 0,
         },
+        // Overtime tracking
+        isOvertime: false,
+        overtimeNumber: 0,
+        homeTeamHasPossessedInOT: false,
+        awayTeamHasPossessedInOT: false,
       };
 
       expect(() => service.updateState('non-existent', worker)).toThrow(
@@ -213,7 +219,7 @@ describe('LiveGameService', () => {
         },
       } as unknown as IGameRepository;
 
-      const service2 = new LiveGameService(gameStateService, mockGameRepo2);
+      const service2 = new LiveGameService(mockGameRepo2);
 
       await service2.initializeGame('game-1');
       await service2.initializeGame('game-2');

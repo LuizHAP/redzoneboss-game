@@ -5,8 +5,8 @@ import { BadRequestError } from '@/middleware/errorHandler';
 import { DrizzlePlayerRepository } from '@/repositories/player/DrizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { RosterService, RosterTransactionService } from '@/services/roster';
-import { SalaryCapService } from '@/services/roster/SalaryCapService';
 import { RosterValidationService } from '@/services/roster/RosterValidationService';
+import { SalaryCapService } from '@/services/roster/SalaryCapService';
 import { TradeValidationService } from '@/services/roster/TradeValidationService';
 import { TransactionExecutionService } from '@/services/roster/TransactionExecutionService';
 

@@ -38,7 +38,7 @@ class BackgroundGameSimulationProxy {
   private getInstance(): BackgroundGameSimulationFacade {
     if (this._instance === null) {
       const db = getDatabase();
-      if (db === undefined) {
+      if (db === undefined || db === null) {
         throw new Error('Database not initialized');
       }
 
@@ -46,7 +46,7 @@ class BackgroundGameSimulationProxy {
       const playerRepo = new DrizzlePlayerRepository(db);
 
       const gameStateService = new GameStateService(gameRepo);
-      const liveGameService = new LiveGameService(gameStateService, gameRepo);
+      const liveGameService = new LiveGameService(gameRepo);
       const playExecutionService = new PlayExecutionService(playerRepo);
       const workerOrchestrationService = new WorkerOrchestrationService(
         gameRepo,
@@ -55,11 +55,18 @@ class BackgroundGameSimulationProxy {
       );
 
       this._instance = new BackgroundGameSimulationFacade(
-        gameStateService,
         playExecutionService,
         workerOrchestrationService,
         liveGameService
       );
+
+      // CRITICAL: Set the play callback so background games actually execute plays
+      workerOrchestrationService.setPlayCallback(async (gameId: string) => {
+        const instance = this._instance;
+        if (instance !== null) {
+          await instance.executeBackgroundPlay(gameId);
+        }
+      });
     }
 
     return this._instance;
@@ -86,8 +93,8 @@ class BackgroundGameSimulationProxy {
     this.getInstance().resumeWeekSimulation(week, speed);
   }
 
-  accelerateWeekSimulation(week: number): void {
-    this.getInstance().accelerateWeekSimulation(week);
+  accelerateWeekSimulation(week: number, speed?: import('./types').SimulationSpeed): void {
+    this.getInstance().accelerateWeekSimulation(week, speed);
   }
 
   async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {

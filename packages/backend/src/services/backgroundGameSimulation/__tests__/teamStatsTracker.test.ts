@@ -3,10 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { createTeamStats, trackTeamStats } from '../teamStatsTracker';
 import type { BackgroundGameWorker, PlayResult } from '../types';
 
+import { RandomGenerator } from '@/simulation/RandomGenerator';
+
 function createMockWorker(): BackgroundGameWorker {
   return {
     gameId: 'game1',
-    intervalId: {} as NodeJS.Timeout,
+    intervalId: null,
+    rng: new RandomGenerator(1),
     homeTeamId: 'home1',
     awayTeamId: 'away1',
     seasonId: 'season1',
@@ -25,6 +28,12 @@ function createMockWorker(): BackgroundGameWorker {
     homeStats: createTeamStats(),
     awayStats: createTeamStats(),
     playersWithStats: new Set(),
+    playerNames: new Map(),
+    playerOVRs: new Map(),
+    isOvertime: false,
+    overtimeNumber: 0,
+    homeTeamHasPossessedInOT: false,
+    awayTeamHasPossessedInOT: false,
   };
 }
 

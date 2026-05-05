@@ -5,7 +5,18 @@
  */
 
 import type { BackgroundGameWorker } from './types';
+
 import { games } from '@/db/schema';
+import { RandomGenerator } from '@/simulation/RandomGenerator';
+
+function seedFromGameId(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
 
 /**
  * Default team stats for new games
@@ -46,7 +57,8 @@ function parseTimeToSeconds(timeStr: string): number {
 export function createWorkerFromGame(game: typeof games.$inferSelect): BackgroundGameWorker {
   return {
     gameId: game.id,
-    intervalId: {} as NodeJS.Timeout, // Placeholder - will be set by orchestration
+    intervalId: null,
+    rng: new RandomGenerator(seedFromGameId(game.id)),
     homeTeamId: game.homeTeamId,
     awayTeamId: game.awayTeamId,
     seasonId: game.seasonId,
@@ -63,7 +75,17 @@ export function createWorkerFromGame(game: typeof games.$inferSelect): Backgroun
     playCount: 0,
     lastUpdate: new Date(),
     playersWithStats: new Set<string>(),
+    playerNames: new Map(),
+    playerOVRs: new Map(),
     homeStats: { ...defaultTeamStats },
     awayStats: { ...defaultTeamStats },
+    // Overtime tracking
+    isOvertime: (game.quarter || 1) > 4, // If quarter > 4, already in overtime
+    overtimeNumber: (game.quarter || 1) > 4 ? (game.quarter || 1) - 4 : 0,
+    homeTeamHasPossessedInOT: false,
+    awayTeamHasPossessedInOT: false,
+    // Overtime state will be initialized when overtime starts
+    overtimeState: undefined,
+    overtimeConfig: undefined,
   };
 }

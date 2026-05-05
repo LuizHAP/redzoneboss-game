@@ -18,16 +18,16 @@ import {
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
 import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import {
   backgroundGameSimulation,
   type SimulationSpeed,
 } from '@/services/backgroundGameSimulation';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
-import { SeasonManagementService } from '@/services/season/SeasonManagementService';
 import { PlayoffService } from '@/services/season/PlayoffService';
+import { SeasonManagementService } from '@/services/season/SeasonManagementService';
 import { LiveGameStatsService } from '@/services/stats/LiveGameStatsService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
@@ -1023,7 +1023,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
   if (!gameId) {
     throw BadRequestError('Game ID is required');
   }
-  const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays } = req.body;
+  const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays: playsFromFrontend } = req.body;
 
   console.log(
     `[ScheduleController] 💾 Saving live game result for ${gameId}: ${homeScore}-${awayScore}`
@@ -1063,11 +1063,22 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     .where(eq(games.id, gameId));
 
   // Save plays if provided
-  console.log(`[ScheduleController] Received ${plays?.length || 0} plays for game ${gameId}`);
-  if (plays && plays.length > 0) {
-    console.log(`[ScheduleController] First play sample:`, JSON.stringify(plays[0], null, 2));
-    await savePlaysFromFrontend(db, plays, gameId, gameRow.homeTeamId, gameRow.awayTeamId);
-    console.log(`[ScheduleController] ✅ Saved ${plays.length} plays for ${gameId}`);
+  console.log(
+    `[ScheduleController] Received ${playsFromFrontend?.length || 0} plays for game ${gameId}`
+  );
+  if (playsFromFrontend && playsFromFrontend.length > 0) {
+    console.log(
+      `[ScheduleController] First play sample:`,
+      JSON.stringify(playsFromFrontend[0], null, 2)
+    );
+    await savePlaysFromFrontend(
+      db,
+      playsFromFrontend,
+      gameId,
+      gameRow.homeTeamId,
+      gameRow.awayTeamId
+    );
+    console.log(`[ScheduleController] ✅ Saved ${playsFromFrontend.length} plays for ${gameId}`);
   } else {
     console.warn(`[ScheduleController] ⚠️ No plays received for game ${gameId}`);
   }
@@ -1083,7 +1094,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
   }
 
   // Calculate and save player stats from plays (for live games where player stats aren't sent)
-  if (plays && plays.length > 0) {
+  if (playsFromFrontend && playsFromFrontend.length > 0) {
     const liveGameStatsService = getLiveGameStatsService();
 
     // Get current season
@@ -1094,9 +1105,15 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     }
 
     // Get all plays and players for stat calculation
-    const allPlays = await db.select().from(plays).where(eq(plays.gameId, gameId)) as any[];
-    const homePlayers = await db.select().from(players).where(eq(players.teamId, gameRow.homeTeamId));
-    const awayPlayers = await db.select().from(players).where(eq(players.teamId, gameRow.awayTeamId));
+    const allPlays = (await db.select().from(plays).where(eq(plays.gameId, gameId))) as any[];
+    const homePlayers = await db
+      .select()
+      .from(players)
+      .where(eq(players.teamId, gameRow.homeTeamId));
+    const awayPlayers = await db
+      .select()
+      .from(players)
+      .where(eq(players.teamId, gameRow.awayTeamId));
 
     await liveGameStatsService.calculatePlayerStatsFromPlays(
       gameId,
@@ -1205,13 +1222,17 @@ export async function advanceWeek(req: Request, res: Response) {
   const seasonManagementService = getSeasonManagementService();
 
   // Complete in-progress games function (passed to service)
-  const completeGamesFn = async (games: Array<{
-    id: string;
-    homeScore: number;
-    awayScore: number;
-    status: string;
-  }>) => {
-    for (const game of games) {
+  const completeGamesFn = async (
+    gamesToComplete: Array<{
+      id: string;
+      homeTeamId: string;
+      awayTeamId: string;
+      homeScore: number;
+      awayScore: number;
+      status: string;
+    }>
+  ) => {
+    for (const game of gamesToComplete) {
       // Get final scores from the worker if available
       const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
       const worker = workerStatus.find((w) => w.gameId === game.id);
@@ -1298,7 +1319,11 @@ export async function advanceWeek(req: Request, res: Response) {
   };
 
   // Delegate to service
-  const result = await seasonManagementService.advanceWeek(targetSeasonId, currentWeek, completeGamesFn);
+  const result = await seasonManagementService.advanceWeek(
+    targetSeasonId,
+    currentWeek,
+    completeGamesFn
+  );
 
   res.json({
     success: true,
@@ -1382,7 +1407,7 @@ export async function resetSeason(req: Request, res: Response) {
   };
 
   // Insert team stats function (passed to service)
-  const insertTeamStatsFn = async (stats: typeof teamStats.$inferInsert[]) => {
+  const insertTeamStatsFn = async (stats: (typeof teamStats.$inferInsert)[]) => {
     await db.insert(teamStats).values(stats).onConflictDoNothing();
   };
 
@@ -1687,7 +1712,7 @@ export async function accelerateBackgroundSimulation(req: Request, res: Response
 
   const { simulationSpeed = 'fast' } = req.body;
 
-  backgroundGameSimulation.accelerateWeekSimulation(weekNumber);
+  backgroundGameSimulation.accelerateWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
 
   res.json({
     success: true,

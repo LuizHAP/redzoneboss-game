@@ -249,11 +249,11 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
   const isFirstDown =
     !playType?.includes('punt') && (outcome?.isFirstDown ?? description.includes('FIRST DOWN'));
   // Check if specifically a touchdown (not just any scoring play like field goals)
+  const isFieldGoal = playType === 'field_goal' && description.includes('GOOD');
   const isTouchdown =
     outcome?.result === 'touchdown' ||
     description.includes('TOUCHDOWN') ||
-    (outcome?.isScoring && playType !== 'field_goal');
-  const isFieldGoal = playType === 'field_goal' && description.includes('GOOD');
+    (outcome?.isScoring && !isFieldGoal);
   const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
 
   const yardsClass =

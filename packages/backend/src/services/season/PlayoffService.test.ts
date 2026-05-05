@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+
 import { PlayoffService } from './PlayoffService';
+import { mockSeason, createMockTeam, createMockTeams } from './testFixtures';
+
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { ISeasonRepository, TeamWithStats } from '@/repositories/season/ISeasonRepository';
-import { mockSeason, createMockTeam, createMockTeams } from './testFixtures';
 
 describe('PlayoffService', () => {
   let gameRepo: IGameRepository;
@@ -70,21 +72,51 @@ describe('PlayoffService', () => {
       const result = await service.calculatePlayoffSeeding(seasonId);
 
       expect(result.seasonId).toBe(seasonId);
-      expect(result.afc.divisionWinners[0].teamId).toBe('pit');
+      expect(result.afc.divisionWinners[0]?.teamId).toBe('pit');
     });
 
     it('should correctly identify wild card teams', async () => {
       const seasonId = 'season-1';
       const mockTeams: TeamWithStats[] = [
         // Division winners
-        createMockTeam({ teamId: 'afc1', conference: 'AFC', division: 'North', wins: 12, losses: 4 }),
-        createMockTeam({ teamId: 'afc2', conference: 'AFC', division: 'East', wins: 11, losses: 5 }),
-        createMockTeam({ teamId: 'afc3', conference: 'AFC', division: 'South', wins: 10, losses: 6 }),
+        createMockTeam({
+          teamId: 'afc1',
+          conference: 'AFC',
+          division: 'North',
+          wins: 12,
+          losses: 4,
+        }),
+        createMockTeam({
+          teamId: 'afc2',
+          conference: 'AFC',
+          division: 'East',
+          wins: 11,
+          losses: 5,
+        }),
+        createMockTeam({
+          teamId: 'afc3',
+          conference: 'AFC',
+          division: 'South',
+          wins: 10,
+          losses: 6,
+        }),
         createMockTeam({ teamId: 'afc4', conference: 'AFC', division: 'West', wins: 9, losses: 7 }),
         // Wild card candidates
-        createMockTeam({ teamId: 'afc5', conference: 'AFC', division: 'North', wins: 8, losses: 8 }),
+        createMockTeam({
+          teamId: 'afc5',
+          conference: 'AFC',
+          division: 'North',
+          wins: 8,
+          losses: 8,
+        }),
         createMockTeam({ teamId: 'afc6', conference: 'AFC', division: 'East', wins: 7, losses: 9 }),
-        createMockTeam({ teamId: 'afc7', conference: 'AFC', division: 'South', wins: 6, losses: 10 }),
+        createMockTeam({
+          teamId: 'afc7',
+          conference: 'AFC',
+          division: 'South',
+          wins: 6,
+          losses: 10,
+        }),
       ];
 
       vi.mocked(seasonRepo.findTeamsWithStats).mockResolvedValue(mockTeams);
@@ -92,7 +124,7 @@ describe('PlayoffService', () => {
       const result = await service.calculatePlayoffSeeding(seasonId);
 
       expect(result.afc.wildCards).toHaveLength(3);
-      expect(result.afc.wildCards[0].teamId).toBe('afc5');
+      expect(result.afc.wildCards[0]?.teamId).toBe('afc5');
     });
 
     it('should return teams seeded 1-7 per conference', async () => {
@@ -102,8 +134,8 @@ describe('PlayoffService', () => {
       const result = await service.calculatePlayoffSeeding(seasonId);
 
       expect(result.afc.seeding).toHaveLength(7);
-      expect(result.afc.seeding[0].seed).toBe(1);
-      expect(result.afc.seeding[6].seed).toBe(7);
+      expect(result.afc.seeding[0]?.seed).toBe(1);
+      expect(result.afc.seeding[6]?.seed).toBe(7);
     });
   });
 

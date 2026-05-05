@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
+
 import { TeamStatsService } from './TeamStatsService';
-import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
+
 import type { TeamStats } from '@/db/schema/seasons';
+import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
 
 describe('TeamStatsService', () => {
   const mockTeamStats: TeamStats[] = [

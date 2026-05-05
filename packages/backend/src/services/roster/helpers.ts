@@ -1,6 +1,9 @@
 import type { Player, Team } from '@endzone/shared';
+
 import { RosterValidationError } from './RosterService';
 import type { GroupedRoster, RosterCounts } from './types';
+
+import type { Team as DbTeam } from '@/db/schema/teams';
 
 const SALARY_CAP = { TEAM_CAP: 255400000 };
 const ROSTER_LIMITS = { ACTIVE_ROSTER: 53, PRACTICE_SQUAD: 16 };
@@ -55,7 +58,7 @@ export function calculateSalaryInfo(roster: Player[]) {
   };
 }
 
-export function formatTeam(teamFromDb: Team | null): Team {
+export function formatTeam(teamFromDb: DbTeam | null): Team {
   if (!teamFromDb) throw new RosterValidationError('Team not found');
   return { ...teamFromDb, logoUrl: teamFromDb.logoUrl || '' };
 }

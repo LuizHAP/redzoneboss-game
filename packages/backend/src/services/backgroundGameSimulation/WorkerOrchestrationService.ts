@@ -35,6 +35,7 @@ export class WorkerOrchestrationService {
     const games = (await this.gameRepo.findByWeek(week, seasonId)).filter(
       (g) => g.id !== excludeId && g.status === 'scheduled'
     );
+
     if (games.length === 0) return;
     if (this.weekSims.has(week) === false) this.weekSims.set(week, new Set());
 
@@ -52,9 +53,9 @@ export class WorkerOrchestrationService {
 
   pauseGame(id: string): void {
     const w = this.workers.get(id);
-    if (w?.intervalId !== undefined) {
+    if (w?.intervalId) {
       clearInterval(w.intervalId);
-      w.intervalId = null as unknown as NodeJS.Timeout;
+      w.intervalId = null;
     }
   }
 
@@ -133,11 +134,16 @@ export class WorkerOrchestrationService {
     speed: SimulationSpeed
   ): Promise<void> {
     if (this.workers.has(id)) return;
+
     const interval = getIntervalForSpeed(speed);
     const worker = createWorker(id, homeId, awayId, seasonId, week);
 
     worker.intervalId = setInterval(() => {
-      if (this.playCb) void this.playCb(id);
+      if (this.playCb) {
+        void this.playCb(id);
+      } else {
+        console.error(`[WorkerOrchestrationService] No play callback set for game ${id}!`);
+      }
     }, interval);
 
     this.workers.set(id, worker);
@@ -146,7 +152,7 @@ export class WorkerOrchestrationService {
   private stopGame(id: string): void {
     const w = this.workers.get(id);
     if (!w) return;
-    clearInterval(w.intervalId);
+    if (w.intervalId) clearInterval(w.intervalId);
     this.workers.delete(id);
   }
 }

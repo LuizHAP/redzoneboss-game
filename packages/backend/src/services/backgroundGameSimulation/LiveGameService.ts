@@ -6,11 +6,10 @@
  * between play-by-play calls during live gameplay.
  */
 
-import { GameStateService } from './GameStateService';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
 import type { BackgroundGameWorker } from './types';
-import { games } from '@/db/schema';
 
+import { games } from '@/db/schema';
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 
 interface LiveGameState {
@@ -29,10 +28,7 @@ interface LiveGameState {
 export class LiveGameService {
   private liveGames: Map<string, LiveGameState> = new Map();
 
-  constructor(
-    private gameStateService: GameStateService,
-    private gameRepository: IGameRepository
-  ) {}
+  constructor(private gameRepository: IGameRepository) {}
 
   /**
    * Get existing live game state or undefined

@@ -9,7 +9,6 @@
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
-import { GameStateService } from './GameStateService';
 import { LiveGameService } from './LiveGameService';
 import { trackPlayerStats } from './playerStatsTracker';
 import { PlayExecutionService } from './PlayExecutionService';
@@ -18,7 +17,12 @@ import type { BackgroundGameStatus, SimulationSpeed } from './types';
 import { WorkerOrchestrationService } from './WorkerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
-import { games, plays, teamStats } from '@/db/schema';
+import { games, plays, teamStats, players } from '@/db/schema';
+import {
+  createOvertimeState,
+  switchPossession,
+  simulateOvertimeCoinToss,
+} from '@/simulation/overtime';
 import { simulateGameQuick } from '@/simulation/SimulationService';
 
 export class BackgroundGameSimulationFacade {
@@ -78,7 +82,7 @@ export class BackgroundGameSimulationFacade {
    * Delegates to WorkerOrchestrationService
    * TODO: Implement in WorkerOrchestrationService
    */
-  accelerateWeekSimulation(_week: number): void {
+  accelerateWeekSimulation(_week: number, _speed?: SimulationSpeed): void {
     // TODO: Not yet implemented in WorkerOrchestrationService
     console.warn('[BackgroundSim] accelerateWeekSimulation not yet implemented');
   }
@@ -209,6 +213,115 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
+   * Execute a single play in a background game (automatic, no user input)
+   * This is called by the WorkerOrchestrationService interval callback
+   */
+  async executeBackgroundPlay(gameId: string): Promise<void> {
+    const worker = this.workerOrchestrationService.getWorker(gameId);
+    if (!worker || worker.isCompleted) return;
+
+    const db = getDatabase();
+    if (!db) return;
+
+    // Load players on first play if not already loaded
+    if (worker.playCount === 0 && (!worker.homeQB || !worker.awayQB)) {
+      await this.loadPlayersForWorker(db, worker);
+      this.workerOrchestrationService.setWorker(gameId, worker);
+    }
+
+    // Determine play type based on game situation (simple logic for now)
+    let playType: 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' = 'run';
+
+    // 4th down logic
+    if (worker.down === 4) {
+      const yardsToGo = worker.distance;
+      const fieldPosition = worker.yardLine;
+
+      // Inside opponent's 35, try field goal
+      if (fieldPosition > 65) {
+        playType = 'field_goal';
+      }
+      // Punt if backed up or long to go
+      else if (yardsToGo > 3 || fieldPosition < 40) {
+        playType = 'punt';
+      }
+      // Otherwise go for it with run or pass
+      else {
+        playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
+      }
+    } else {
+      // 1st-3rd down: mix of run (60%) and pass (40%)
+      playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
+    }
+
+    // Execute the play using the same logic as live games
+    const playResult = this.playExecutionService.executePlay(worker, playType);
+
+    // Track stats
+    trackTeamStats(worker, playType, playResult);
+    await trackPlayerStats(worker, playType, playResult);
+
+    // Save play to database
+    await this.savePlayToDatabase(db, worker, playType, playResult);
+
+    // Decrement time, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
+
+    // Handle quarter transitions
+    await this.handleEndOfQuarter(db, worker);
+
+    // Update worker state
+    worker.playCount++;
+    worker.lastUpdate = new Date();
+    worker.lastPlayDescription = playResult.description;
+    if (playResult.points > 0) {
+      worker.lastScoringTeam = worker.possession;
+    }
+
+    // Update game state based on play result
+    const scoringTeam = worker.possession;
+    await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
+
+    // Update worker in orchestration service
+    this.workerOrchestrationService.setWorker(gameId, worker);
+
+    // Update database
+    await this.updateGameInDatabase(gameId, worker);
+
+    // CRITICAL: Check if game was completed during updateGameStateAfterPlay (e.g., overtime TD)
+    // This needs to happen AFTER updateGameStateAfterPlay because that's where overtime completion is checked
+    if (worker.isCompleted) {
+      if (worker.intervalId) {
+        clearInterval(worker.intervalId);
+        worker.intervalId = null;
+      }
+      this.workerOrchestrationService.setWorker(gameId, worker);
+      return;
+    }
+
+    // Check if game is over
+    if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
+      // Check if game is tied - if so, go to overtime
+      if (worker.homeScore === worker.awayScore) {
+        await this.startOvertime(db, worker);
+        this.workerOrchestrationService.setWorker(gameId, worker);
+        await this.updateGameInDatabase(gameId, worker);
+        return;
+      }
+
+      worker.isCompleted = true;
+      await this.completeGame(gameId);
+
+      if (worker.intervalId) {
+        clearInterval(worker.intervalId);
+        worker.intervalId = null;
+      }
+
+      this.workerOrchestrationService.setWorker(gameId, worker);
+    }
+  }
+
+  /**
    * Execute a single play in a live game
    * Uses LiveGameService for state persistence, PlayExecutionService for NFL-realistic execution
    */
@@ -271,6 +384,12 @@ export class BackgroundGameSimulationFacade {
 
     const { worker } = liveState;
 
+    // 1.5. Load players on first play if not already loaded
+    if (worker.playCount === 0 && (!worker.homeQB || !worker.awayQB)) {
+      await this.loadPlayersForWorker(db, worker);
+      this.liveGameService.updateState(gameId, worker);
+    }
+
     // 2. Execute opening kickoff if this is the first play
     if (worker.playCount === 0) {
       await this.executeOpeningKickoff(db, worker);
@@ -285,6 +404,13 @@ export class BackgroundGameSimulationFacade {
         finalPlayType = 'field_goal';
       }
       // If 'go_for_it', keep the original playType (run or pass)
+    }
+
+    // 3.5. CRITICAL FIX: Handle quarter transition BEFORE executing play if time is expired
+    // This prevents the game from getting stuck when time reaches 00:00
+    if (worker.timeRemaining <= 0 && worker.quarter < 4) {
+      await this.handleEndOfQuarter(db, worker);
+      this.liveGameService.updateState(gameId, worker);
     }
 
     // 4. Check if game is already over
@@ -363,8 +489,8 @@ export class BackgroundGameSimulationFacade {
     // 12. Update game state based on play result
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
-    // 12.5. Decrement time remaining based on play duration
-    worker.timeRemaining -= playResult.timeElapsed;
+    // 12.5. Decrement time remaining based on play duration, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -381,6 +507,15 @@ export class BackgroundGameSimulationFacade {
 
     // 17. Check if game is over after this play
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
+      // Check if game is tied - if so, go to overtime
+      if (worker.homeScore === worker.awayScore) {
+        await this.startOvertime(db, worker);
+        this.liveGameService.updateState(gameId, worker);
+        await this.updateGameInDatabase(gameId, worker);
+        // Return response with overtime info
+        return this.formatLivePlayResponse(worker, playResponse);
+      }
+
       await this.completeGame(gameId);
       worker.isCompleted = true;
       this.liveGameService.updateState(gameId, worker);
@@ -399,15 +534,18 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
 
-    // Determine who kicks off (coin toss winner usually defers, so we'll randomize)
-    // For simplicity, the team with "possession" will receive the kickoff
+    // Determine who kicks off (coin toss loser usually kicks)
+    // For simplicity, if home has "possession", away kicks, and vice versa
     const kickingTeam = worker.possession === 'home' ? 'away' : 'home';
+    const receivingTeam = worker.possession; // Team with possession receives
 
-    // Set kicking team's position for kickoff
+    // Set possession to KICKING team (executeNFLKickoff expects this)
     worker.possession = kickingTeam;
     worker.down = 1;
     worker.distance = 10;
-    worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking from own 35
+
+    // Kicking from their own 35 yard line
+    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
 
     // Execute kickoff
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
@@ -427,23 +565,125 @@ export class BackgroundGameSimulationFacade {
       playerId: kickoffResult.playerId ?? null,
       secondaryPlayerId: kickoffResult.receiverId ?? null,
       description: kickoffResult.description,
-      teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: false,
     });
 
     // Update yard line based on kickoff result
-    worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+    // Calculate where ball landed from kicking team's perspective
+    const ballLandedFromKickingPerspective = Math.min(
+      100,
+      Math.max(0, worker.yardLine + kickoffResult.yards)
+    );
 
-    // Decrement time for kickoff
-    worker.timeRemaining -= kickoffResult.timeElapsed;
+    // Invert perspective based on WHO is kicking, not who is receiving
+    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
+    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
+    const receivingTeamYardLine =
+      kickingTeam === 'home'
+        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
+        : ballLandedFromKickingPerspective;
 
-    // Flip possession to receiving team (they now have the ball)
-    worker.possession = kickingTeam === 'home' ? 'away' : 'home';
+    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
+    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
+      worker.yardLine = 25; // Away's 25 yard line
+    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
+      worker.yardLine = 75; // Home's 25 yard line
+    } else {
+      worker.yardLine = receivingTeamYardLine;
+    }
+
+    // Decrement time for kickoff, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
+
+    // Set possession to RECEIVING team (they now have the ball)
+    worker.possession = receivingTeam;
     worker.down = 1;
     worker.distance = 10;
 
-    // Record possession for kicking team (they just had the ball)
-    recordPossession(worker, worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId);
+    // Record possession for the RECEIVING team (they now have the ball)
+    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, receivingTeamId);
+  }
+
+  /**
+   * Check if a scoring play should end the game in overtime
+   * Implements NFL overtime rules:
+   * - First possession TD = game over immediately
+   * - After both teams have possessed, any score = game over (sudden death)
+   *
+   * @returns true if the game should end, false otherwise
+   */
+  private checkOvertimeGameOver(
+    worker: import('./types').BackgroundGameWorker,
+    scoringType: 'touchdown' | 'field_goal' | 'safety',
+    scoringTeam: 'home' | 'away'
+  ): boolean {
+    // Not in overtime, don't end game
+    if (!worker.isOvertime || !worker.overtimeState) {
+      return false;
+    }
+
+    const otState = worker.overtimeState;
+
+    // First possession TD = game over immediately
+    if (!otState.firstPossessionComplete && scoringType === 'touchdown') {
+      otState.isOver = true;
+      otState.winner = scoringTeam;
+      worker.isCompleted = true;
+      return true;
+    }
+
+    // Mark first possession as complete if it wasn't already
+    if (!otState.firstPossessionComplete) {
+      otState.firstPossessionComplete = true;
+    }
+
+    // Mark the current team's possession as complete
+    if (otState.possession === 'home') {
+      otState.homePossessionComplete = true;
+      worker.homeTeamHasPossessedInOT = true;
+    } else if (otState.possession === 'away') {
+      otState.awayPossessionComplete = true;
+      worker.awayTeamHasPossessedInOT = true;
+    }
+
+    // Both teams have had possession - sudden death applies
+    if (otState.homeHasPossessed && otState.awayHasPossessed) {
+      otState.isOver = true;
+      otState.winner = scoringTeam;
+      worker.isCompleted = true;
+      return true;
+    }
+
+    // First possession FG - other team gets one possession
+    return false;
+  }
+
+  /**
+   * Update overtime possession when a drive ends (turnover, punt, etc.)
+   */
+  private updateOvertimePossession(worker: import('./types').BackgroundGameWorker): void {
+    if (!worker.isOvertime || !worker.overtimeState) {
+      return;
+    }
+
+    const otState = worker.overtimeState;
+
+    // Mark first possession as complete if it wasn't already
+    if (!otState.firstPossessionComplete) {
+      otState.firstPossessionComplete = true;
+    }
+
+    // Switch possession using the overtime module
+    const newPossession = switchPossession(otState);
+
+    // Update legacy possession tracking
+    if (newPossession === 'home') {
+      worker.homeTeamHasPossessedInOT = true;
+    } else {
+      worker.awayTeamHasPossessedInOT = true;
+    }
   }
 
   /**
@@ -461,6 +701,14 @@ export class BackgroundGameSimulationFacade {
       playResult.result === 'fumble';
 
     if (isTurnover) {
+      // Record possession for the team that gained possession (opponent of the team that lost it)
+      const newPossessionTeamId =
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
+      recordPossession(worker, newPossessionTeamId);
+
+      // Update overtime possession tracking
+      this.updateOvertimePossession(worker);
+
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -468,14 +716,36 @@ export class BackgroundGameSimulationFacade {
     } else if (playResult.result === 'touchdown') {
       // Touchdown + extra point completed, execute kickoff
       this.handleScoringPlay(worker, scoringTeam, 6);
+
+      // Check if this touchdown ends the game in overtime
+      if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
+        await this.completeGame(worker.gameId);
+        return;
+      }
+
       await this.executeExtraPoint(worker, scoringTeam);
       await this.executeKickoffAfterScore(db, worker, scoringTeam);
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
       this.handleScoringPlay(worker, scoringTeam, 3);
+
+      // Check if this field goal ends the game in overtime
+      if (this.checkOvertimeGameOver(worker, 'field_goal', scoringTeam)) {
+        await this.completeGame(worker.gameId);
+        return;
+      }
+
       await this.executeKickoffAfterScore(db, worker, scoringTeam);
     } else if (playResult.result === 'punt') {
       // Punt - possession changes to other team
+      // Record possession for the receiving team (team that will have the ball after punt)
+      const newPossessionTeamId =
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
+      recordPossession(worker, newPossessionTeamId);
+
+      // Update overtime possession tracking
+      this.updateOvertimePossession(worker);
+
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -506,6 +776,11 @@ export class BackgroundGameSimulationFacade {
       worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
 
       // After safety, kick the ball to the other team (free kick)
+      // Record possession for the team that will receive the free kick
+      const newPossessionTeamId =
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
+      recordPossession(worker, newPossessionTeamId);
+
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -514,6 +789,14 @@ export class BackgroundGameSimulationFacade {
 
     // Check for turnover on downs
     if (worker.down > 4) {
+      // Record possession for the team that gains possession (opponent)
+      const newPossessionTeamId =
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
+      recordPossession(worker, newPossessionTeamId);
+
+      // Update overtime possession tracking
+      this.updateOvertimePossession(worker);
+
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -549,7 +832,7 @@ export class BackgroundGameSimulationFacade {
 
     const dbNonNull = db;
 
-    const xpSuccess = Math.random() < 0.94;
+    const xpSuccess = worker.rng.rollSuccess(0.94);
     if (xpSuccess) {
       if (scoringTeam === 'home') {
         worker.homeScore += 1;
@@ -597,13 +880,21 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
 
-    // Flip possession to RECEIVING team (opponent of scoring team)
-    worker.possession = scoringTeam === 'home' ? 'away' : 'home';
+    // The scoring team KICKS from their own 35
+    const kickingTeam = scoringTeam;
+    const receivingTeam = scoringTeam === 'home' ? 'away' : 'home';
+
+    // Set possession to KICKING team (executeNFLKickoff expects this)
+    worker.possession = kickingTeam;
     worker.down = 1;
     worker.distance = 10;
-    worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35
 
-    // Execute kickoff (with receiving team as "possession" for yard line calculation)
+    // Kicking from their own 35 yard line
+    // If home is kicking: yardLine = 65 (kicking from home's 35 = their own territory)
+    // If away is kicking: yardLine = 35 (kicking from away's 35 = their own territory)
+    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
+
+    // Execute kickoff
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
 
     // Track the kickoff play
@@ -621,17 +912,43 @@ export class BackgroundGameSimulationFacade {
       playerId: kickoffResult.playerId ?? null,
       secondaryPlayerId: kickoffResult.receiverId ?? null,
       description: kickoffResult.description,
-      teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
+      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
       isScoring: false,
     });
 
-    // Update yard line based on kickoff result (receiving team's yard line)
-    worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+    // Update yard line based on kickoff result
+    // Calculate where ball landed from kicking team's perspective
+    const ballLandedFromKickingPerspective = Math.min(
+      100,
+      Math.max(0, worker.yardLine + kickoffResult.yards)
+    );
 
-    // Decrement time for kickoff
-    worker.timeRemaining -= kickoffResult.timeElapsed;
+    // Invert perspective based on WHO is kicking, not who is receiving
+    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
+    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
+    const receivingTeamYardLine =
+      kickingTeam === 'home'
+        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
+        : ballLandedFromKickingPerspective;
 
-    // possession stays with receiving team (already set above)
+    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
+    // Touchback happens when ball goes into receiving team's endzone
+    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
+      worker.yardLine = 25; // Away's 25 yard line (their own territory)
+    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
+      worker.yardLine = 75; // Home's 25 yard line (their own territory)
+    } else {
+      worker.yardLine = receivingTeamYardLine;
+    }
+
+    // Decrement time for kickoff, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
+
+    // Set possession to RECEIVING team (they now have the ball)
+    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, receivingTeamId);
+
+    worker.possession = receivingTeam;
   }
 
   /**
@@ -666,11 +983,18 @@ export class BackgroundGameSimulationFacade {
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
-    // Flip possession for kickoff (other team receives)
-    worker.possession = worker.possession === 'home' ? 'away' : 'home';
+    // Determine who kicks and who receives
+    // The team that had possession at the end of previous quarter KICKS
+    const kickingTeam = worker.possession; // Team that had ball kicks off
+    const receivingTeam = worker.possession === 'home' ? 'away' : 'home';
+
+    // Set possession to KICKING team (executeNFLKickoff expects this)
+    worker.possession = kickingTeam;
     worker.down = 1;
     worker.distance = 10;
-    worker.yardLine = worker.possession === 'home' ? 35 : 65; // Kicking team kicks from their 35
+
+    // Kicking from their own 35 yard line
+    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
 
     // Execute kickoff
     const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
@@ -690,15 +1014,40 @@ export class BackgroundGameSimulationFacade {
       playerId: kickoffResult.playerId ?? null,
       secondaryPlayerId: kickoffResult.receiverId ?? null,
       description: kickoffResult.description,
-      teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
+      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: false,
     });
 
     // Update yard line based on kickoff result
-    worker.yardLine = Math.min(100, Math.max(1, worker.yardLine + kickoffResult.yards));
+    // Calculate where ball landed from kicking team's perspective
+    const ballLandedFromKickingPerspective = Math.min(
+      100,
+      Math.max(0, worker.yardLine + kickoffResult.yards)
+    );
 
-    // Flip possession to receiving team
-    worker.possession = worker.possession === 'home' ? 'away' : 'home';
+    // Invert perspective based on WHO is kicking, not who is receiving
+    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
+    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
+    const receivingTeamYardLine =
+      kickingTeam === 'home'
+        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
+        : ballLandedFromKickingPerspective;
+
+    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
+    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
+      worker.yardLine = 25; // Away's 25 yard line
+    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
+      worker.yardLine = 75; // Home's 25 yard line
+    } else {
+      worker.yardLine = receivingTeamYardLine;
+    }
+
+    // Set possession to RECEIVING team (they now have the ball)
+    // Record possession for the receiving team
+    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, receivingTeamId);
+
+    worker.possession = receivingTeam;
   }
 
   /**
@@ -815,6 +1164,125 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
+   * Start overtime period
+   * NFL overtime rules (post-2017):
+   * - Both teams get at least one possession (unless first team scores TD)
+   * - If tied after both possessions, sudden death
+   * - Coin toss determines who receives
+   */
+  private async startOvertime(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker
+  ): Promise<void> {
+    if (!db) throw new Error('Database not available');
+
+    const dbNonNull = db!;
+
+    // Update worker for overtime
+    worker.overtimeNumber++;
+    worker.isOvertime = true;
+    worker.quarter = 4 + worker.overtimeNumber; // OT1 = Q5, OT2 = Q6, etc.
+    worker.timeRemaining = 900; // 15 minutes for overtime
+
+    // Overtime coin toss using the worker's seeded RNG (deterministic replay)
+    const coinTossResult = simulateOvertimeCoinToss(worker.rng);
+    const coinTossWinner = coinTossResult.winner; // 'home' or 'away'
+
+    // Determine receiving team based on coin toss choice
+    const receivingTeam: 'home' | 'away' =
+      coinTossResult.choice === 'receive'
+        ? coinTossWinner
+        : coinTossWinner === 'home'
+          ? 'away'
+          : 'home';
+    const kickingTeam: 'home' | 'away' = receivingTeam === 'home' ? 'away' : 'home';
+
+    const winnerName =
+      coinTossWinner === 'home'
+        ? worker.homeTeamAbbreviation || 'Home'
+        : worker.awayTeamAbbreviation || 'Away';
+
+    // Initialize overtime state using the NFL overtime rules module
+    worker.overtimeConfig = {
+      isPostseason: false, // TODO: Determine from game data
+      maxPeriods: 1, // Regular season: 1 OT period
+    };
+
+    worker.overtimeState = createOvertimeState(
+      worker.homeScore,
+      worker.awayScore,
+      coinTossWinner,
+      coinTossResult.choice,
+      worker.overtimeConfig
+    );
+
+    // Reset legacy possession tracking for backward compatibility
+    worker.homeTeamHasPossessedInOT = false;
+    worker.awayTeamHasPossessedInOT = false;
+
+    // Set possession to KICKING team for the kickoff execution
+    worker.possession = kickingTeam;
+    worker.down = 1;
+    worker.distance = 10;
+
+    // Kicking from their own 35 yard line
+    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
+
+    // Execute overtime kickoff
+    const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
+
+    // Track the kickoff play with more descriptive text
+    await dbNonNull.insert(plays).values({
+      id: uuidv4(),
+      gameId: worker.gameId,
+      quarter: worker.quarter,
+      time: '15:00',
+      down: 1,
+      distance: 10,
+      yardLine: worker.yardLine,
+      playType: 'kickoff',
+      result: kickoffResult.result,
+      yardsGained: kickoffResult.yards,
+      playerId: kickoffResult.playerId ?? null,
+      secondaryPlayerId: kickoffResult.receiverId ?? null,
+      description: `OVERTIME: ${winnerName} won the coin toss and ${coinTossResult.choice === 'receive' ? 'will receive' : 'deferred'}. Kickoff to ${receivingTeam === 'home' ? worker.homeTeamAbbreviation || 'Home' : worker.awayTeamAbbreviation || 'Away'}.`,
+      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
+      isScoring: false,
+    });
+
+    // Update yard line based on kickoff result
+    const ballLandedFromKickingPerspective = Math.min(
+      100,
+      Math.max(0, worker.yardLine + kickoffResult.yards)
+    );
+
+    // Invert perspective based on WHO is kicking
+    const receivingTeamYardLine =
+      kickingTeam === 'home'
+        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
+        : ballLandedFromKickingPerspective;
+
+    // Handle touchback
+    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
+      worker.yardLine = 25; // Away's 25 yard line
+    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
+      worker.yardLine = 75; // Home's 25 yard line
+    } else {
+      worker.yardLine = receivingTeamYardLine;
+    }
+
+    // Decrement time for kickoff, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
+
+    // Set possession to RECEIVING team (they now have the ball)
+    // Record possession for the receiving team
+    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, receivingTeamId);
+
+    worker.possession = receivingTeam;
+  }
+
+  /**
    * Format live play response for API
    */
   private formatLivePlayResponse(
@@ -893,6 +1361,88 @@ export class BackgroundGameSimulationFacade {
         fieldPosition,
       },
     };
+  }
+
+  /**
+   * Load players for a worker (QB, RBs, WRs, Kicker)
+   * This is needed for realistic play execution with proper player selection
+   */
+  private async loadPlayersForWorker(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker
+  ): Promise<void> {
+    if (!db) return;
+
+    try {
+      // Get all active players for both teams
+      const homePlayers = await db
+        .select()
+        .from(players)
+        .where(eq(players.teamId, worker.homeTeamId))
+        .limit(53); // Max roster size
+
+      const awayPlayers = await db
+        .select()
+        .from(players)
+        .where(eq(players.teamId, worker.awayTeamId))
+        .limit(53);
+
+      // Filter by position and create name map
+      const homeQBs = homePlayers.filter((p) => p.position === 'QB');
+      const homeRBs = homePlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
+      const homeWRs = homePlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
+
+      const awayQBs = awayPlayers.filter((p) => p.position === 'QB');
+      const awayRBs = awayPlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
+      const awayWRs = awayPlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
+
+      // Select best QB by overall rating
+      const homeQB =
+        homeQBs.length > 0
+          ? homeQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
+          : null;
+      const awayQB =
+        awayQBs.length > 0
+          ? awayQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
+          : null;
+
+      // Get top 5 RBs and WRs by overall rating
+      const topHomeRBs = homeRBs
+        .sort((a, b) => b.overallRating - a.overallRating)
+        .slice(0, 5)
+        .map((p) => p.id);
+      const topHomeWRs = homeWRs
+        .sort((a, b) => b.overallRating - a.overallRating)
+        .slice(0, 5)
+        .map((p) => p.id);
+      const topAwayRBs = awayRBs
+        .sort((a, b) => b.overallRating - a.overallRating)
+        .slice(0, 5)
+        .map((p) => p.id);
+      const topAwayWRs = awayWRs
+        .sort((a, b) => b.overallRating - a.overallRating)
+        .slice(0, 5)
+        .map((p) => p.id);
+
+      // Create player name map and OVR map
+      const allPlayers = [...homePlayers, ...awayPlayers];
+      if (!worker.playerNames) worker.playerNames = new Map();
+      if (!worker.playerOVRs) worker.playerOVRs = new Map();
+      for (const player of allPlayers) {
+        worker.playerNames.set(player.id, `${player.firstName} ${player.lastName}`);
+        worker.playerOVRs.set(player.id, player.overallRating);
+      }
+
+      // Assign to worker (only if not undefined)
+      if (homeQB?.id) worker.homeQB = homeQB.id;
+      if (awayQB?.id) worker.awayQB = awayQB.id;
+      worker.homeRBs = topHomeRBs;
+      worker.awayRBs = topAwayRBs;
+      worker.homeWRs = topHomeWRs;
+      worker.awayWRs = topAwayWRs;
+    } catch (error) {
+      console.error(`[loadPlayersForWorker] Error loading players for ${worker.gameId}:`, error);
+    }
   }
 
   /**

@@ -26,11 +26,12 @@ export class PlayExecutionService {
       homeWRs?: string[];
       awayWRs?: string[];
       playerNames?: Map<string, string>;
+      playerOVRs?: Map<string, number>;
     },
     playCall: PlayCall
   ): PlayResult {
     // Use NFL-realistic play execution logic
-    return executeNFLPlay(state, playCall);
+    return executeNFLPlay(state, playCall, state.playerOVRs);
   }
 
   calculatePlayResult(playType: PlayCall): PlayResult {
@@ -46,20 +47,5 @@ export class PlayExecutionService {
 
   getPlayDescription(playResult: PlayResult): string {
     return playResult.description;
-  }
-
-  private executeDefaultPlay(state: BackgroundGameWorker): PlayResult {
-    const teamAbbr =
-      state.possession === 'home'
-        ? state.homeTeamAbbreviation || 'Home'
-        : state.awayTeamAbbreviation || 'Away';
-    const y = Math.floor(Math.random() * 5) + 1;
-    return {
-      yards: y,
-      result: 'run',
-      points: 0,
-      description: `${teamAbbr} runs for ${y} yards.`,
-      timeElapsed: Math.floor(Math.random() * 20) + 15,
-    };
   }
 }

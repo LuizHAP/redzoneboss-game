@@ -304,7 +304,8 @@ export async function executeBackendPlay(
       // Scoring plays
       if (points > 0) {
         if (playType === 'field_goal') {
-          return `${result === 'field_goal_good' ? 'Field goal is GOOD!' : 'Field goal is NO GOOD!'}`;
+          // FIX: Backend returns 'field_goal' for successful field goals, not 'field_goal_good'
+          return `${result === 'field_goal' ? 'Field goal is GOOD!' : 'Field goal is NO GOOD!'}`;
         }
         // Touchdown with player name
         if (playerName) {
@@ -1207,6 +1208,37 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           currentWeek,
           isLoading: false,
         });
+
+        // Start background game simulation when entering Live game
+        // This will start the other games in the week automatically
+        if (currentWeek > 0 && gameId) {
+          const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+          fetch(`${apiUrl}/schedule/week/${currentWeek}/start-background-simulation`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              excludeGameId: gameId,
+              simulationSpeed: 'fast',
+            }),
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              console.log('[GamePlay] Background simulation started on initialize:', data);
+              // Immediately pause background games until user's kickoff completes
+              return fetch(`${apiUrl}/schedule/week/${currentWeek}/pause-background-simulation`, {
+                method: 'POST',
+              });
+            })
+            .then(() => {
+              console.log('[GamePlay] Background simulation paused until kickoff');
+            })
+            .catch((err) => {
+              console.error(
+                '[GamePlay] Failed to start/pause background simulation on initialize:',
+                err
+              );
+            });
+        }
       } catch (error) {
         console.error('[GamePlay] Error initializing game:', error);
         setState((prev) => ({
@@ -2438,37 +2470,11 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         return prev;
       }
 
-      // Start background game simulation BUT pause it until kickoff completes
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-      if (prev.currentWeek > 0 && prev.gameId) {
-        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/start-background-simulation`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            excludeGameId: prev.gameId,
-            simulationSpeed: 'fast',
-          }),
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            console.log('[GamePlay] Background simulation started:', data);
-            // Immediately pause background games until user's kickoff completes
-            return fetch(
-              `${apiUrl}/schedule/week/${prev.currentWeek}/pause-background-simulation`,
-              {
-                method: 'POST',
-              }
-            );
-          })
-          .then(() => {
-            console.log('[GamePlay] Background simulation paused until kickoff');
-          })
-          .catch((err) => {
-            console.error('[GamePlay] Failed to start/pause background simulation:', err);
-          });
-      }
+      // Note: Background simulation was already started in initializeGame
+      // No need to start it again here - polling will resume it after kickoff
 
       // Start polling for live status updates with enhanced data
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
       liveStatusIntervalRef.current = setInterval(() => {
         // Stop polling if game is no longer active
         const current = stateRef.current;

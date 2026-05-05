@@ -4,6 +4,17 @@
 
 import type { BackgroundGameWorker, SimulationSpeed, TeamGameStats } from './types';
 
+import { RandomGenerator } from '@/simulation/RandomGenerator';
+
+function seedFromGameId(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 export function createInitialTeamStats(): TeamGameStats {
   return {
     totalYards: 0,
@@ -29,11 +40,13 @@ export function createWorker(
   seasonId: string,
   week: number
 ): BackgroundGameWorker {
-  const possession = Math.random() < 0.5 ? 'home' : 'away';
+  const rng = new RandomGenerator(seedFromGameId(id));
+  const possession = rng.rollSuccess(0.5) ? 'home' : 'away';
 
   return {
     gameId: id,
-    intervalId: null as unknown as NodeJS.Timeout,
+    intervalId: null,
+    rng,
     homeTeamId: homeId,
     awayTeamId: awayId,
     seasonId,
@@ -51,8 +64,17 @@ export function createWorker(
     lastUpdate: new Date(),
     playersWithStats: new Set<string>(),
     playerNames: new Map(),
+    playerOVRs: new Map(),
     homeStats: createInitialTeamStats(),
     awayStats: createInitialTeamStats(),
+    // Overtime tracking
+    isOvertime: false,
+    overtimeNumber: 0,
+    homeTeamHasPossessedInOT: false,
+    awayTeamHasPossessedInOT: false,
+    // Overtime state will be initialized when overtime starts
+    overtimeState: undefined,
+    overtimeConfig: undefined,
   };
 }
 

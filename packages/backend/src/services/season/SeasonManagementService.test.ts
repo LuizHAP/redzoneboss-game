@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SeasonManagementService } from './SeasonManagementService';
+
+import type { Game } from '@/db/schema/games';
 import type { IGameRepository } from '@/repositories/game/IGameRepository';
 import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
 import type { ITeamRepository } from '@/repositories/team/ITeamRepository';
-import type { Game } from '@/db/schema/games';
 
 // Helper to create mock game
-const createMockGame = (id: string, status: Game['status'], week: number, seasonId: string): Game => ({
+const createMockGame = (
+  id: string,
+  status: Game['status'],
+  week: number,
+  seasonId: string
+): Game => ({
   id,
   homeTeamId: `team-${id}`,
   awayTeamId: `team-${parseInt(id) + 100}`,
@@ -20,6 +26,7 @@ const createMockGame = (id: string, status: Game['status'], week: number, season
   awayScore: 7,
   quarter: status === 'completed' ? 4 : 3,
   timeRemaining: status === 'completed' ? '00:00' : '05:00',
+  possession: null,
   createdAt: '2024-10-01T12:00:00Z',
   updatedAt: '2024-10-01T12:30:00Z',
 });
@@ -30,7 +37,7 @@ const createMockTeam = (id: string) => ({
   name: `Team ${id}`,
   city: `City ${id}`,
   abbreviation: `T${id.padStart(2, '0')}`,
-  conference: 'AFC',
+  conference: 'AFC' as const,
   division: 'North' as const,
   primaryColor: '#FF0000',
   secondaryColor: '#0000FF',
@@ -111,9 +118,17 @@ describe('SeasonManagementService', () => {
       const seasonYear = 2024;
       const deleteGamesFn = vi.fn();
       const insertTeamStatsFn = vi.fn();
-      const regenerateScheduleFn = vi.fn().mockResolvedValue({ gamesGenerated: 256, teamsScheduled: 32 });
+      const regenerateScheduleFn = vi
+        .fn()
+        .mockResolvedValue({ gamesGenerated: 256, teamsScheduled: 32 });
 
-      const result = await service.resetSeason(seasonId, seasonYear, deleteGamesFn, insertTeamStatsFn, regenerateScheduleFn);
+      const result = await service.resetSeason(
+        seasonId,
+        seasonYear,
+        deleteGamesFn,
+        insertTeamStatsFn,
+        regenerateScheduleFn
+      );
 
       expect(deleteGamesFn).toHaveBeenCalledWith(seasonId);
       expect(insertTeamStatsFn).toHaveBeenCalled();
@@ -127,7 +142,9 @@ describe('SeasonManagementService', () => {
       const seasonYear = 2024;
       const deleteGamesFn = vi.fn();
       const insertTeamStatsFn = vi.fn();
-      const regenerateScheduleFn = vi.fn().mockResolvedValue({ gamesGenerated: 256, teamsScheduled: 32 });
+      const regenerateScheduleFn = vi
+        .fn()
+        .mockResolvedValue({ gamesGenerated: 256, teamsScheduled: 32 });
       const callOrder: string[] = [];
 
       deleteGamesFn.mockImplementation(async () => callOrder.push('delete'));
@@ -137,7 +154,13 @@ describe('SeasonManagementService', () => {
         return { gamesGenerated: 256, teamsScheduled: 32 };
       });
 
-      await service.resetSeason(seasonId, seasonYear, deleteGamesFn, insertTeamStatsFn, regenerateScheduleFn);
+      await service.resetSeason(
+        seasonId,
+        seasonYear,
+        deleteGamesFn,
+        insertTeamStatsFn,
+        regenerateScheduleFn
+      );
 
       expect(callOrder).toEqual(['delete', 'insert', 'regenerate']);
     });
@@ -156,8 +179,24 @@ describe('SeasonManagementService', () => {
       expect(mockTeamRepo.findAll).toHaveBeenCalled();
       expect(insertTeamStatsFn).toHaveBeenCalledWith(
         expect.arrayContaining([
-          expect.objectContaining({ teamId: 'team-1', seasonId, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 }),
-          expect.objectContaining({ teamId: 'team-2', seasonId, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 }),
+          expect.objectContaining({
+            teamId: 'team-1',
+            seasonId,
+            wins: 0,
+            losses: 0,
+            ties: 0,
+            pointsFor: 0,
+            pointsAgainst: 0,
+          }),
+          expect.objectContaining({
+            teamId: 'team-2',
+            seasonId,
+            wins: 0,
+            losses: 0,
+            ties: 0,
+            pointsFor: 0,
+            pointsAgainst: 0,
+          }),
         ])
       );
       expect(result).toHaveLength(2);

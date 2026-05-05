@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
+
 import { LiveGameStatsService } from './LiveGameStatsService';
+
+import type { Play, Player } from '@/db/schema';
 import type { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
 import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
-import type { Play, Player } from '@/db/schema';
 
 describe('LiveGameStatsService', () => {
   const mockPlayerStatsRepository: IPlayerStatsRepository = {
@@ -26,7 +28,7 @@ describe('LiveGameStatsService', () => {
     deleteBySeason: vi.fn(),
   };
 
-  const mockHomePlayers: Player[] = [
+  const mockHomePlayers = [
     {
       id: 'home-qb',
       teamId: 'home-team',
@@ -34,7 +36,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'QB',
       position: 'QB',
       overallRating: 85,
-      jerseyNumber: 12,
+      number: 12,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -45,7 +47,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'RB',
       position: 'RB',
       overallRating: 80,
-      jerseyNumber: 25,
+      number: 25,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -56,7 +58,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'WR1',
       position: 'WR',
       overallRating: 88,
-      jerseyNumber: 81,
+      number: 81,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -67,7 +69,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'WR2',
       position: 'WR',
       overallRating: 82,
-      jerseyNumber: 82,
+      number: 82,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -78,13 +80,13 @@ describe('LiveGameStatsService', () => {
       lastName: 'K',
       position: 'K',
       overallRating: 75,
-      jerseyNumber: 9,
+      number: 9,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
-  ];
+  ] as unknown as Player[];
 
-  const mockAwayPlayers: Player[] = [
+  const mockAwayPlayers = [
     {
       id: 'away-qb',
       teamId: 'away-team',
@@ -92,7 +94,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'QB',
       position: 'QB',
       overallRating: 84,
-      jerseyNumber: 12,
+      number: 12,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -103,7 +105,7 @@ describe('LiveGameStatsService', () => {
       lastName: 'RB',
       position: 'RB',
       overallRating: 79,
-      jerseyNumber: 25,
+      number: 25,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
@@ -114,13 +116,13 @@ describe('LiveGameStatsService', () => {
       lastName: 'K',
       position: 'K',
       overallRating: 74,
-      jerseyNumber: 9,
+      number: 9,
       createdAt: '2024-01-01',
       updatedAt: '2024-01-01',
     },
-  ];
+  ] as unknown as Player[];
 
-  const mockPlays: Play[] = [
+  const mockPlays = [
     {
       id: 'play1',
       gameId: 'game1',
@@ -138,7 +140,6 @@ describe('LiveGameStatsService', () => {
       description: 'Pass complete to WR1',
       isScoring: false,
       createdAt: '2024-01-01',
-      updatedAt: '2024-01-01',
     },
     {
       id: 'play2',
@@ -156,7 +157,6 @@ describe('LiveGameStatsService', () => {
       description: 'Run up the middle',
       isScoring: false,
       createdAt: '2024-01-01',
-      updatedAt: '2024-01-01',
     },
     {
       id: 'play3',
@@ -174,16 +174,12 @@ describe('LiveGameStatsService', () => {
       description: 'Field goal good',
       isScoring: true,
       createdAt: '2024-01-01',
-      updatedAt: '2024-01-01',
     },
-  ];
+  ] as unknown as Play[];
 
   describe('calculatePlayerStatsFromPlays', () => {
     it('should correctly process play events and calculate stats', async () => {
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.calculatePlayerStatsFromPlays(
         'game1',
@@ -227,10 +223,7 @@ describe('LiveGameStatsService', () => {
     });
 
     it('should handle empty plays array', async () => {
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.calculatePlayerStatsFromPlays(
         'game1',
@@ -264,14 +257,10 @@ describe('LiveGameStatsService', () => {
           description: 'Pass complete',
           isScoring: false,
           createdAt: '2024-01-01',
-          updatedAt: '2024-01-01',
         },
       ];
 
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.calculatePlayerStatsFromPlays(
         'game1',
@@ -305,14 +294,10 @@ describe('LiveGameStatsService', () => {
           description: 'Touchdown pass',
           isScoring: true,
           createdAt: '2024-01-01',
-          updatedAt: '2024-01-01',
         },
       ];
 
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.calculatePlayerStatsFromPlays(
         'game1',
@@ -357,14 +342,10 @@ describe('LiveGameStatsService', () => {
           description: 'Intercepted',
           isScoring: false,
           createdAt: '2024-01-01',
-          updatedAt: '2024-01-01',
         },
       ];
 
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.calculatePlayerStatsFromPlays(
         'game1',
@@ -396,10 +377,7 @@ describe('LiveGameStatsService', () => {
 
       mockPlayerStatsRepository.findBySeason = vi.fn().mockResolvedValue(mockStats);
 
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       const result = await service.aggregateGameStats('game1', 'season1');
 
@@ -410,10 +388,7 @@ describe('LiveGameStatsService', () => {
 
   describe('updateLiveStats', () => {
     it('should call calculatePlayerStatsFromPlays for real-time updates', async () => {
-      const service = new LiveGameStatsService(
-        mockPlayerStatsRepository,
-        mockTeamStatsRepository
-      );
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
 
       await service.updateLiveStats('game1', {}, 'season1');
 

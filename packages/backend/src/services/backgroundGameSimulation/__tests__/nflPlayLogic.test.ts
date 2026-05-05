@@ -3,8 +3,16 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { executeNFLPlay, selectPlayerByOVR, calculateFumbleChance, calculateINTChance } from '../playExecution/nflPlayLogic';
+
+import {
+  executeNFLPlay,
+  selectPlayerByOVR,
+  calculateFumbleChance,
+  calculateINTChance,
+} from '../playExecution/nflPlayLogic';
 import type { BackgroundGameWorker } from '../types';
+
+import { RandomGenerator } from '@/simulation/RandomGenerator';
 
 describe('nflPlayLogic', () => {
   describe('selectPlayerByOVR', () => {
@@ -88,7 +96,8 @@ describe('nflPlayLogic', () => {
       playerNames?: Map<string, string>;
     } => ({
       gameId: 'game1',
-      intervalId: {} as NodeJS.Timeout,
+      intervalId: null,
+      rng: new RandomGenerator(1),
       homeTeamId: 'team1',
       awayTeamId: 'team2',
       seasonId: 'season1',
@@ -152,6 +161,11 @@ describe('nflPlayLogic', () => {
         ['wr2', 'Tyreek Hill'],
         ['wr3', 'Cooper Kupp'],
       ]),
+      playerOVRs: new Map(),
+      isOvertime: false,
+      overtimeNumber: 0,
+      homeTeamHasPossessedInOT: false,
+      awayTeamHasPossessedInOT: false,
     });
 
     it('should return valid PlayResult for run play', () => {

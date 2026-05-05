@@ -50,12 +50,16 @@ export function trackTeamStats(
   // Track field goals
   if (playType === 'field_goal') {
     stats.fieldGoalsAttempted++;
-    if (playResult.result === 'field_goal_good') {
+    if (playResult.result === 'field_goal') {
       stats.fieldGoalsMade++;
     }
   }
 
-  if (playResult.result === 'turnover' || playResult.result === 'interception' || playResult.result === 'fumble') {
+  if (
+    playResult.result === 'turnover' ||
+    playResult.result === 'interception' ||
+    playResult.result === 'fumble'
+  ) {
     stats.turnovers++;
   }
 

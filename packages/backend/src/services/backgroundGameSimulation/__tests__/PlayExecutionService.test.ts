@@ -8,12 +8,14 @@ import { PlayExecutionService } from '../PlayExecutionService';
 import type { BackgroundGameWorker } from '../types';
 
 import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
+import { RandomGenerator } from '@/simulation/RandomGenerator';
 
 const mockPlayerRepo = {} as unknown as IPlayerRepository;
 
 const mockWorker: BackgroundGameWorker = {
   gameId: 'game-1',
-  intervalId: null as unknown as NodeJS.Timeout,
+  intervalId: null,
+  rng: new RandomGenerator(1),
   homeTeamId: 'team-home',
   awayTeamId: 'team-away',
   seasonId: 'season-1',
@@ -39,6 +41,11 @@ const mockWorker: BackgroundGameWorker = {
   awayWRs: ['wr-away'],
   playersWithStats: new Set<string>(),
   playerNames: new Map(),
+  playerOVRs: new Map(),
+  isOvertime: false,
+  overtimeNumber: 0,
+  homeTeamHasPossessedInOT: false,
+  awayTeamHasPossessedInOT: false,
   homeStats: {
     totalYards: 0,
     passingYards: 0,

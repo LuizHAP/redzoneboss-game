@@ -1,6 +1,3 @@
-import type { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
-import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
-import type { Play, Player } from '@/db/schema';
 import {
   getPlayerByPosition,
   getPlayersByPosition,
@@ -8,6 +5,11 @@ import {
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
 } from './statsCalculators';
+
+import type { Play, Player } from '@/db/schema';
+import type { NewPlayerStats } from '@/db/schema/playerStats';
+import type { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
+import type { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
 
 /**
  * Service for calculating and managing live game statistics
@@ -19,7 +21,8 @@ import {
 export class LiveGameStatsService {
   constructor(
     private readonly playerStatsRepository: IPlayerStatsRepository,
-    private readonly teamStatsRepository: ITeamStatsRepository
+    // teamStatsRepository reserved for future use when team stats aggregation is added
+    _teamStatsRepository: ITeamStatsRepository
   ) {}
 
   /**
@@ -33,7 +36,7 @@ export class LiveGameStatsService {
    * @param seasonId - Season ID
    */
   async calculatePlayerStatsFromPlays(
-    gameId: string,
+    _gameId: string,
     allPlays: Play[],
     homePlayers: Player[],
     awayPlayers: Player[],
@@ -53,7 +56,7 @@ export class LiveGameStatsService {
       awayK: getPlayerByPosition(awayTeamId, 'K', homeTeamId, homePlayers, awayPlayers),
     };
 
-    const playerStatsMap = new Map<string, Omit<Parameters<typeof updatePlayerStatsFromPlay>[0], 'clear' | 'delete' | 'forEach' | 'get' | 'has' | 'set'>>();
+    const playerStatsMap = new Map<string, Omit<NewPlayerStats, 'seasonId'>>();
 
     for (const play of allPlays) {
       const { primaryPlayer, secondaryPlayer } = autoAssignPlayer(
@@ -106,14 +109,6 @@ export class LiveGameStatsService {
     // This is a placeholder for real-time updates
     // Currently, live stats are calculated when all plays are saved
     // This method can be extended for incremental updates in the future
-    await this.calculatePlayerStatsFromPlays(
-      gameId,
-      [],
-      [],
-      [],
-      '',
-      '',
-      seasonId
-    );
+    await this.calculatePlayerStatsFromPlays(gameId, [], [], [], '', '', seasonId);
   }
 }
