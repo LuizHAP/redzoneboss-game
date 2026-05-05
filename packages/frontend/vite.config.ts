@@ -59,7 +59,7 @@ export default defineConfig({
     TanStackRouterVite({
       routeFileIgnorePattern: 'src/routes/(api|__root).tsx',
       generatedRouteTree: 'src/routeTree.gen.ts',
-    }),
+    }) as any,
     react(),
   ],
   resolve: {
