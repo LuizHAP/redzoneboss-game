@@ -8,7 +8,16 @@ import type { PlayResult, BackgroundGameWorker } from './types';
 
 import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
 
-export type PlayCall = 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff';
+export type PlayCall =
+  | 'run'
+  | 'pass'
+  | 'punt'
+  | 'field_goal'
+  | 'kickoff'
+  | 'screen'
+  | 'draw'
+  | 'play_action'
+  | 'qb_sneak';
 
 export class PlayExecutionService {
   constructor(_playerRepo: IPlayerRepository) {}

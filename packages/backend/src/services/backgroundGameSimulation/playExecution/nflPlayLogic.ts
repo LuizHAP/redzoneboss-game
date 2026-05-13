@@ -6,6 +6,12 @@
 import type { PlayResult, BackgroundGameWorker } from '../types';
 import { executeNFLPassPlay } from './nflPassLogic';
 import { executeNFLRunPlay } from './nflRunLogic';
+import {
+  executeNFLScreenPass,
+  executeNFLDrawPlay,
+  executeNFLPlayAction,
+  executeNFLQBSneak,
+} from './nflScreenDrawLogic';
 import { executeNFLFieldGoal, executeNFLPunt, executeNFLKickoff } from './nflSpecialTeamsLogic';
 
 interface PlayerWithOVR {
@@ -85,6 +91,14 @@ export function executeNFLPlay(
       return executeNFLPunt(worker);
     case 'kickoff':
       return executeNFLKickoff(worker);
+    case 'screen':
+      return executeNFLScreenPass(worker, playerOVRs);
+    case 'draw':
+      return executeNFLDrawPlay(worker, playerOVRs);
+    case 'play_action':
+      return executeNFLPlayAction(worker, playerOVRs);
+    case 'qb_sneak':
+      return executeNFLQBSneak(worker);
     default:
       // Default fallback to simple run
       const teamAbbr =

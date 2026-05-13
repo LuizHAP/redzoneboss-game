@@ -11,7 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { LiveGameService } from './LiveGameService';
 import { trackPlayerStats } from './playerStatsTracker';
-import { PlayExecutionService } from './PlayExecutionService';
+import { PlayExecutionService, type PlayCall } from './PlayExecutionService';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
 import { WorkerOrchestrationService } from './WorkerOrchestrationService';
@@ -230,7 +230,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     // Determine play type based on game situation (simple logic for now)
-    let playType: 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' = 'run';
+    let playType: PlayCall = 'run';
 
     // 4th down logic
     if (worker.down === 4) {
@@ -250,8 +250,19 @@ export class BackgroundGameSimulationFacade {
         playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
       }
     } else {
-      // 1st-3rd down: mix of run (60%) and pass (40%)
-      playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
+      // 1st-3rd down: run/pass mix with occasional special plays (~5% each)
+      const autoRoll = Math.random();
+      if (autoRoll < 0.05) {
+        playType = 'screen';
+      } else if (autoRoll < 0.1) {
+        playType = 'draw';
+      } else if (autoRoll < 0.15) {
+        playType = 'play_action';
+      } else if (autoRoll < 0.2) {
+        playType = 'qb_sneak';
+      } else {
+        playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
+      }
     }
 
     // Execute the play using the same logic as live games
@@ -430,10 +441,7 @@ export class BackgroundGameSimulationFacade {
     const initialQuarter = worker.quarter;
 
     // 6. Execute the play using NFL-realistic logic
-    const playResult = this.playExecutionService.executePlay(
-      worker,
-      finalPlayType as 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff'
-    );
+    const playResult = this.playExecutionService.executePlay(worker, finalPlayType as PlayCall);
 
     // 7. Track team game stats
     trackTeamStats(worker, finalPlayType, playResult);
