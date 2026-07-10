@@ -12,7 +12,6 @@ import { DrizzlePlayerRepository } from '@/repositories/player/DrizzlePlayerRepo
 export * from './types';
 export * from './simulationControl';
 export * from './teamStatsTracker';
-export * from './playerStatsTracker';
 
 // Export new services (replacing old monolithic backgroundGameSimulation)
 export { GameStateService } from './GameStateService';

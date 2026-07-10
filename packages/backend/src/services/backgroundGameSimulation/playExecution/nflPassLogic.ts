@@ -3,6 +3,8 @@
  * NFL-realistic pass play execution
  */
 
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
+
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
 interface PlayerWithOVR {
@@ -107,7 +109,7 @@ export function executeNFLPassPlay(
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
       const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
       playerId = tdWR || qb || undefined;
@@ -132,7 +134,7 @@ export function executeNFLPassPlay(
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
       const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
       playerId = tdWR || qb || undefined;
@@ -157,7 +159,7 @@ export function executeNFLPassPlay(
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
       const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
       playerId = tdWR || qb || undefined;

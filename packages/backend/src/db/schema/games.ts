@@ -6,13 +6,23 @@ import { teams } from './teams';
 
 export const games = sqliteTable('games', {
   id: text('id').primaryKey(),
-  homeTeamId: text('home_team_id').notNull().references(() => teams.id),
-  awayTeamId: text('away_team_id').notNull().references(() => teams.id),
-  stadiumId: text('stadium_id').notNull().references(() => stadiums.id),
-  seasonId: text('season_id').notNull().references(() => seasons.id),
+  homeTeamId: text('home_team_id')
+    .notNull()
+    .references(() => teams.id),
+  awayTeamId: text('away_team_id')
+    .notNull()
+    .references(() => teams.id),
+  stadiumId: text('stadium_id')
+    .notNull()
+    .references(() => stadiums.id),
+  seasonId: text('season_id')
+    .notNull()
+    .references(() => seasons.id),
   scheduledDate: text('scheduled_date').notNull(), // ISO date string
   week: integer('week').notNull(),
-  status: text('status', { enum: ['scheduled', 'in_progress', 'completed', 'postponed'] }).notNull().default('scheduled'),
+  status: text('status', { enum: ['scheduled', 'in_progress', 'completed', 'postponed'] })
+    .notNull()
+    .default('scheduled'),
   homeScore: integer('home_score').notNull().default(0),
   awayScore: integer('away_score').notNull().default(0),
   quarter: integer('quarter').notNull().default(0),
@@ -23,13 +33,26 @@ export const games = sqliteTable('games', {
 });
 
 export const playTypes = [
-  'run', 'pass', 'punt', 'field_goal', 'kickoff',
-  'extra_point', 'two_point_conversion', 'kneel', 'spike'
+  'run',
+  'pass',
+  'punt',
+  'field_goal',
+  'kickoff',
+  'extra_point',
+  'two_point_conversion',
+  'kneel',
+  'spike',
+  'screen',
+  'draw',
+  'play_action',
+  'qb_sneak',
 ] as const;
 
 export const plays = sqliteTable('plays', {
   id: text('id').primaryKey(),
-  gameId: text('game_id').notNull().references(() => games.id),
+  gameId: text('game_id')
+    .notNull()
+    .references(() => games.id),
   quarter: integer('quarter').notNull(),
   time: text('time').notNull(),
   down: integer('down').notNull(),
@@ -41,15 +64,21 @@ export const plays = sqliteTable('plays', {
   playerId: text('player_id'), // Primary player (QB for passes, rusher for runs, kicker for FGs)
   secondaryPlayerId: text('secondary_player_id'), // Receiver for passes
   description: text('description').notNull(),
-  teamId: text('team_id').notNull().references(() => teams.id),
+  teamId: text('team_id')
+    .notNull()
+    .references(() => teams.id),
   isScoring: integer('is_scoring', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
 });
 
 export const teamGameStats = sqliteTable('team_game_stats', {
   id: text('id').primaryKey(),
-  gameId: text('game_id').notNull().references(() => games.id),
-  teamId: text('team_id').notNull().references(() => teams.id),
+  gameId: text('game_id')
+    .notNull()
+    .references(() => games.id),
+  teamId: text('team_id')
+    .notNull()
+    .references(() => teams.id),
   totalYards: integer('total_yards').notNull().default(0),
   passingYards: integer('passing_yards').notNull().default(0),
   rushingYards: integer('rushing_yards').notNull().default(0),

@@ -5,13 +5,30 @@ export const gameStatuses = ['scheduled', 'in_progress', 'completed', 'postponed
 export type GameStatus = (typeof gameStatuses)[number];
 
 // Season status enum values
-export const seasonStatuses = ['upcoming', 'preseason', 'regular', 'playoffs', 'completed'] as const;
+export const seasonStatuses = [
+  'upcoming',
+  'preseason',
+  'regular',
+  'playoffs',
+  'completed',
+] as const;
 export type SeasonStatus = (typeof seasonStatuses)[number];
 
 // Play type enum values - using different name to avoid conflict with types/game.ts
 export const playTypeValues = [
-  'run', 'pass', 'punt', 'field_goal', 'kickoff',
-  'extra_point', 'two_point_conversion', 'kneel', 'spike'
+  'run',
+  'pass',
+  'punt',
+  'field_goal',
+  'kickoff',
+  'extra_point',
+  'two_point_conversion',
+  'kneel',
+  'spike',
+  'screen',
+  'draw',
+  'play_action',
+  'qb_sneak',
 ] as const;
 export type PlayTypeValue = (typeof playTypeValues)[number];
 
@@ -23,23 +40,45 @@ const timeRemainingPattern = /^[0-5]?[0-9]:[0-5][0-9]$/;
  */
 const seasonBaseSchema = z.object({
   id: z.string().min(1, 'Season ID is required'),
-  year: z.number().int().min(1920, 'Year must be 1920 or later').max(2100, 'Year cannot exceed 2100'),
-  name: z.string().min(1, 'Season name is required').max(100, 'Season name must be 100 characters or less'),
+  year: z
+    .number()
+    .int()
+    .min(1920, 'Year must be 1920 or later')
+    .max(2100, 'Year cannot exceed 2100'),
+  name: z
+    .string()
+    .min(1, 'Season name is required')
+    .max(100, 'Season name must be 100 characters or less'),
   status: z.enum(seasonStatuses, { errorMap: () => ({ message: 'Invalid season status' }) }),
-  startDate: z.string().datetime({ message: 'Start date must be a valid ISO date string' }).optional().nullable(),
-  endDate: z.string().datetime({ message: 'End date must be a valid ISO date string' }).optional().nullable(),
-  currentWeek: z.number().int().min(0, 'Current week cannot be negative').max(22, 'Current week cannot exceed 22'),
-  totalWeeks: z.number().int().min(1, 'Total weeks must be at least 1').max(22, 'Total weeks cannot exceed 22'),
+  startDate: z
+    .string()
+    .datetime({ message: 'Start date must be a valid ISO date string' })
+    .optional()
+    .nullable(),
+  endDate: z
+    .string()
+    .datetime({ message: 'End date must be a valid ISO date string' })
+    .optional()
+    .nullable(),
+  currentWeek: z
+    .number()
+    .int()
+    .min(0, 'Current week cannot be negative')
+    .max(22, 'Current week cannot exceed 22'),
+  totalWeeks: z
+    .number()
+    .int()
+    .min(1, 'Total weeks must be at least 1')
+    .max(22, 'Total weeks cannot exceed 22'),
 });
 
 /**
  * Season validation schema with business logic refinements
  */
 export const seasonSchema = seasonBaseSchema
-  .refine(
-    (data) => data.currentWeek <= data.totalWeeks,
-    { message: 'Current week cannot exceed total weeks' }
-  )
+  .refine((data) => data.currentWeek <= data.totalWeeks, {
+    message: 'Current week cannot exceed total weeks',
+  })
   .refine(
     (data) => {
       if (data.startDate && data.endDate) {
@@ -74,18 +113,25 @@ const gameBaseSchema = z.object({
   status: z.enum(gameStatuses, { errorMap: () => ({ message: 'Invalid game status' }) }),
   homeScore: z.number().int().min(0, 'Home score cannot be negative'),
   awayScore: z.number().int().min(0, 'Away score cannot be negative'),
-  quarter: z.number().int().min(0, 'Quarter cannot be negative').max(5, 'Quarter cannot exceed 5 (overtime)'),
-  timeRemaining: z.string().regex(timeRemainingPattern, 'Time must be in MM:SS format').optional().nullable(),
+  quarter: z
+    .number()
+    .int()
+    .min(0, 'Quarter cannot be negative')
+    .max(5, 'Quarter cannot exceed 5 (overtime)'),
+  timeRemaining: z
+    .string()
+    .regex(timeRemainingPattern, 'Time must be in MM:SS format')
+    .optional()
+    .nullable(),
   possession: z.string().min(1).optional().nullable(),
 });
 
 /**
  * Game validation schema with business logic refinements
  */
-export const gameSchema = gameBaseSchema.refine(
-  (data) => data.homeTeamId !== data.awayTeamId,
-  { message: 'Home team and away team cannot be the same' }
-);
+export const gameSchema = gameBaseSchema.refine((data) => data.homeTeamId !== data.awayTeamId, {
+  message: 'Home team and away team cannot be the same',
+});
 
 /**
  * Game creation schema (without ID)
@@ -103,16 +149,35 @@ export const updateGameSchema = gameBaseSchema.partial().omit({ id: true });
 export const playSchema = z.object({
   id: z.string().min(1, 'Play ID is required'),
   gameId: z.string().min(1, 'Game ID is required'),
-  quarter: z.number().int().min(1, 'Quarter must be at least 1').max(5, 'Quarter cannot exceed 5 (overtime)'),
+  quarter: z
+    .number()
+    .int()
+    .min(1, 'Quarter must be at least 1')
+    .max(5, 'Quarter cannot exceed 5 (overtime)'),
   time: z.string().regex(timeRemainingPattern, 'Time must be in MM:SS format'),
   down: z.number().int().min(1, 'Down must be at least 1').max(4, 'Down cannot exceed 4'),
-  distance: z.number().int().min(0, 'Distance cannot be negative').max(100, 'Distance cannot exceed 100 yards'),
-  yardLine: z.number().int().min(0, 'Yard line cannot be negative').max(100, 'Yard line cannot exceed 100'),
+  distance: z
+    .number()
+    .int()
+    .min(0, 'Distance cannot be negative')
+    .max(100, 'Distance cannot exceed 100 yards'),
+  yardLine: z
+    .number()
+    .int()
+    .min(0, 'Yard line cannot be negative')
+    .max(100, 'Yard line cannot exceed 100'),
   playType: z.enum(playTypeValues, { errorMap: () => ({ message: 'Invalid play type' }) }),
   result: z.string().min(1, 'Result is required').max(500, 'Result must be 500 characters or less'),
-  yardsGained: z.number().int().min(-100, 'Yards gained cannot be less than -100').max(100, 'Yards gained cannot exceed 100'),
+  yardsGained: z
+    .number()
+    .int()
+    .min(-100, 'Yards gained cannot be less than -100')
+    .max(100, 'Yards gained cannot exceed 100'),
   playerId: z.string().min(1).optional().nullable(),
-  description: z.string().min(1, 'Description is required').max(1000, 'Description must be 1000 characters or less'),
+  description: z
+    .string()
+    .min(1, 'Description is required')
+    .max(1000, 'Description must be 1000 characters or less'),
   teamId: z.string().min(1, 'Team ID is required'),
   isScoring: z.boolean(),
 });
@@ -138,7 +203,11 @@ const teamGameStatsBaseSchema = z.object({
   passingYards: z.number().int().default(0),
   rushingYards: z.number().int().default(0),
   turnovers: z.number().int().min(0, 'Turnovers cannot be negative').default(0),
-  timeOfPossession: z.string().regex(timeRemainingPattern, 'Time must be in MM:SS format').optional().nullable(),
+  timeOfPossession: z
+    .string()
+    .regex(timeRemainingPattern, 'Time must be in MM:SS format')
+    .optional()
+    .nullable(),
   firstDowns: z.number().int().min(0, 'First downs cannot be negative').default(0),
   thirdDownConversions: z.number().int().min(0).default(0),
   thirdDownAttempts: z.number().int().min(0).default(0),
@@ -150,14 +219,12 @@ const teamGameStatsBaseSchema = z.object({
  * Team game stats validation schema with business logic refinements
  */
 export const teamGameStatsSchema = teamGameStatsBaseSchema
-  .refine(
-    (data) => data.thirdDownConversions <= data.thirdDownAttempts,
-    { message: 'Third down conversions cannot exceed third down attempts' }
-  )
-  .refine(
-    (data) => data.totalYards === data.passingYards + data.rushingYards,
-    { message: 'Total yards must equal passing yards plus rushing yards' }
-  );
+  .refine((data) => data.thirdDownConversions <= data.thirdDownAttempts, {
+    message: 'Third down conversions cannot exceed third down attempts',
+  })
+  .refine((data) => data.totalYards === data.passingYards + data.rushingYards, {
+    message: 'Total yards must equal passing yards plus rushing yards',
+  });
 
 /**
  * Team game stats creation schema (without ID)

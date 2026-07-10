@@ -8,6 +8,28 @@ import type { Play, NewPlayerStats, Player } from '@/db/schema';
  */
 
 /**
+ * Play types that count as a pass attempt by the QB (primary player).
+ */
+export function isPassPlayType(playType: string): boolean {
+  return playType === 'pass' || playType === 'screen' || playType === 'play_action';
+}
+
+/**
+ * Play types that count as a carry by the primary player.
+ */
+export function isRunPlayType(playType: string): boolean {
+  return playType === 'run' || playType === 'draw' || playType === 'qb_sneak';
+}
+
+/**
+ * Both engines label a made field goal differently:
+ * instant sim uses 'field_goal_good', live/background workers use 'field_goal'.
+ */
+export function isMadeFieldGoalResult(result: string): boolean {
+  return result === 'field_goal_good' || result === 'field_goal';
+}
+
+/**
  * Get a player by position from a team
  */
 export function getPlayerByPosition(
@@ -89,14 +111,16 @@ export function autoAssignPlayer(
 
     if (play.playType === 'field_goal' || play.playType === 'extra_point') {
       playerId = isHome ? assignments.homeK : assignments.awayK;
-    } else if (play.playType === 'pass') {
+    } else if (isPassPlayType(play.playType)) {
       playerId = isHome ? assignments.homeQB : assignments.awayQB;
 
       // Auto-assign receiver if missing
       if (!secondaryPlayerId) {
         secondaryPlayerId = selectReceiverByWeight(teamWRs);
       }
-    } else if (play.playType === 'run') {
+    } else if (play.playType === 'qb_sneak') {
+      playerId = isHome ? assignments.homeQB : assignments.awayQB;
+    } else if (isRunPlayType(play.playType)) {
       playerId = isHome ? assignments.homeRB1 : assignments.awayRB1;
     }
   }
@@ -153,7 +177,7 @@ export function updatePlayerStatsFromPlay(
   // Field goals
   if (play.playType === 'field_goal') {
     stats.fieldGoalsAttempted = (stats.fieldGoalsAttempted ?? 0) + 1;
-    if (result === 'field_goal_good') {
+    if (isMadeFieldGoalResult(result)) {
       stats.fieldGoalsMade = (stats.fieldGoalsMade ?? 0) + 1;
     }
   }
@@ -166,8 +190,9 @@ export function updatePlayerStatsFromPlay(
     }
   }
 
-  // Passing plays
-  if (play.playType === 'pass') {
+  // Passing plays (pass, screen, play_action). A sack is recorded against the
+  // QB as the primary player but is NOT a pass attempt.
+  if (isPassPlayType(play.playType) && result !== 'sack') {
     stats.attempts = (stats.attempts ?? 0) + 1;
     if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
       stats.completions = (stats.completions ?? 0) + 1;
@@ -181,8 +206,8 @@ export function updatePlayerStatsFromPlay(
     }
   }
 
-  // Rushing plays
-  if (play.playType === 'run') {
+  // Rushing plays (run, draw, qb_sneak)
+  if (isRunPlayType(play.playType)) {
     stats.carries = (stats.carries ?? 0) + 1;
     stats.rushingYards = (stats.rushingYards ?? 0) + yardsGained;
     if (result === 'touchdown') {
@@ -190,19 +215,11 @@ export function updatePlayerStatsFromPlay(
     }
   }
 
-  // Defensive stats
-  if (result === 'sack') {
-    stats.sacks = (stats.sacks ?? 0) + 1;
-  }
-  if (result === 'interception') {
-    stats.defensiveInterceptions = (stats.defensiveInterceptions ?? 0) + 1;
-  }
-  if (result === 'fumble') {
-    stats.forcedFumbles = (stats.forcedFumbles ?? 0) + 1;
-  }
-  if (result === 'tackle') {
-    stats.tackles = (stats.tackles ?? 0) + 1;
-  }
+  // NOTE: defensive stats (sacks, tackles, forced fumbles, defensive INTs) are
+  // intentionally NOT derived here. The primary player of an offensive play is
+  // the QB/carrier — crediting them with defensive stats double-counted every
+  // sack and interception against the wrong player. Defensive attribution
+  // requires defender IDs on the play, which the engines don't produce yet.
 }
 
 /**

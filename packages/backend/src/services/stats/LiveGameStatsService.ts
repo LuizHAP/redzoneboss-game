@@ -2,6 +2,7 @@ import {
   getPlayerByPosition,
   getPlayersByPosition,
   autoAssignPlayer,
+  isPassPlayType,
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
 } from './statsCalculators';
@@ -70,9 +71,9 @@ export class LiveGameStatsService {
         updatePlayerStatsFromPlay(playerStatsMap, primaryPlayer, play);
       }
 
-      if (play.playType === 'pass' && secondaryPlayer) {
+      if (isPassPlayType(play.playType) && secondaryPlayer) {
         updateReceiverStatsFromPlay(playerStatsMap, secondaryPlayer, play);
-      } else if (play.playType === 'pass' && play.secondaryPlayerId) {
+      } else if (isPassPlayType(play.playType) && play.secondaryPlayerId) {
         updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId as string, play);
       }
     }
@@ -84,7 +85,9 @@ export class LiveGameStatsService {
     }));
 
     if (statsArray.length > 0) {
-      await this.playerStatsRepository.upsert(statsArray as NewPlayerStats[]);
+      // Increment (not replace): these are single-game deltas that must be
+      // added onto the player's season totals so stats accumulate week by week.
+      await this.playerStatsRepository.incrementMany(statsArray as NewPlayerStats[]);
     }
   }
 

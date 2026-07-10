@@ -66,35 +66,15 @@ export class PlayerStatsTrackerService {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
-    // Build insert values with all stats initialized to 0
+    // Ensure the row exists with all stats at 0, then apply the increments below.
+    // The insert must NOT carry the update values: if it did, a brand-new row
+    // would receive them twice (once on insert, once on the increment update).
     const insertValues = {
       playerId,
       seasonId,
       gamesPlayed: 0,
-      passingYards: updates.passingYards || 0,
-      passingTouchdowns: updates.passingTouchdowns || 0,
-      interceptions: updates.interceptions || 0,
-      completions: updates.completions || 0,
-      attempts: updates.attempts || 0,
-      rushingYards: updates.rushingYards || 0,
-      rushingTouchdowns: updates.rushingTouchdowns || 0,
-      carries: updates.carries || 0,
-      receivingYards: updates.receivingYards || 0,
-      receivingTouchdowns: updates.receivingTouchdowns || 0,
-      receptions: updates.receptions || 0,
-      targets: updates.targets || 0,
-      tackles: updates.tackles || 0,
-      sacks: updates.sacks || 0,
-      forcedFumbles: updates.forcedFumbles || 0,
-      defensiveInterceptions: updates.defensiveInterceptions || 0,
-      fieldGoalsMade: updates.fieldGoalsMade || 0,
-      fieldGoalsAttempted: updates.fieldGoalsAttempted || 0,
-      extraPointsMade: updates.extraPointsMade || 0,
-      extraPointsAttempted: updates.extraPointsAttempted || 0,
     };
 
-    // Use onConflictDoUpdate to handle race conditions
-    // If record exists, increment stats; if not, insert new record
     await db
       .insert(playerStats)
       .values(insertValues)
@@ -134,13 +114,15 @@ export class PlayerStatsTrackerService {
     const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
-    // Insert with default values, or update if exists
+    // Insert counting this game, or increment if the row already exists.
+    // The inserted value must be 1 (not 0): a brand-new row takes the insert
+    // path, where the conflict increment does not run.
     await db
       .insert(playerStats)
       .values({
         playerId,
         seasonId,
-        gamesPlayed: 0,
+        gamesPlayed: 1,
       })
       .onConflictDoUpdate({
         target: [playerStats.playerId, playerStats.seasonId],

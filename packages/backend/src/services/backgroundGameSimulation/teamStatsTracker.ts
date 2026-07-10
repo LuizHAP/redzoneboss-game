@@ -1,5 +1,11 @@
 import type { BackgroundGameWorker, PlayResult, TeamGameStats } from './types';
 
+/** Play types that produce passing yardage */
+const PASS_PLAY_TYPES = new Set(['pass', 'screen', 'play_action']);
+
+/** Play types that produce rushing yardage */
+const RUN_PLAY_TYPES = new Set(['run', 'draw', 'qb_sneak']);
+
 export function createTeamStats(): TeamGameStats {
   return {
     totalYards: 0,
@@ -26,10 +32,13 @@ export function trackTeamStats(
   const isHomePossession = worker.possession === 'home';
   const stats = isHomePossession ? worker.homeStats : worker.awayStats;
 
-  if (playType === 'run' || playType === 'pass') {
+  const isRun = RUN_PLAY_TYPES.has(playType);
+  const isPass = PASS_PLAY_TYPES.has(playType);
+
+  if (isRun || isPass) {
     stats.totalYards += playResult.yards;
 
-    if (playType === 'run') {
+    if (isRun) {
       stats.rushingYards += playResult.yards;
     } else {
       stats.passingYards += playResult.yards;

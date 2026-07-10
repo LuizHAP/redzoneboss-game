@@ -106,6 +106,48 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
       });
   }
 
+  async incrementMany(stats: NewPlayerStats[]): Promise<void> {
+    if (stats.length === 0) {
+      return;
+    }
+
+    // Adds the given per-game deltas onto stored season totals. COALESCE guards
+    // against NULLs in the nullable stat columns.
+    const add = (column: { name: string }) =>
+      sql.raw(`COALESCE(${column.name}, 0) + COALESCE(excluded.${column.name}, 0)`);
+
+    await this.db
+      .insert(playerStats)
+      .values(stats)
+      .onConflictDoUpdate({
+        target: [playerStats.playerId, playerStats.seasonId],
+        set: {
+          gamesPlayed: add(playerStats.gamesPlayed),
+          passingYards: add(playerStats.passingYards),
+          passingTouchdowns: add(playerStats.passingTouchdowns),
+          interceptions: add(playerStats.interceptions),
+          completions: add(playerStats.completions),
+          attempts: add(playerStats.attempts),
+          rushingYards: add(playerStats.rushingYards),
+          rushingTouchdowns: add(playerStats.rushingTouchdowns),
+          carries: add(playerStats.carries),
+          receivingYards: add(playerStats.receivingYards),
+          receivingTouchdowns: add(playerStats.receivingTouchdowns),
+          receptions: add(playerStats.receptions),
+          targets: add(playerStats.targets),
+          tackles: add(playerStats.tackles),
+          sacks: add(playerStats.sacks),
+          forcedFumbles: add(playerStats.forcedFumbles),
+          defensiveInterceptions: add(playerStats.defensiveInterceptions),
+          fieldGoalsMade: add(playerStats.fieldGoalsMade),
+          fieldGoalsAttempted: add(playerStats.fieldGoalsAttempted),
+          extraPointsMade: add(playerStats.extraPointsMade),
+          extraPointsAttempted: add(playerStats.extraPointsAttempted),
+          updatedAt: sql`CURRENT_TIMESTAMP`,
+        },
+      });
+  }
+
   async createMany(stats: NewPlayerStats[]): Promise<void> {
     if (stats.length === 0) {
       return;

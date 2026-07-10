@@ -13,6 +13,7 @@ describe('LiveGameStatsService', () => {
     findByTeamAndSeason: vi.fn(),
     findLeaders: vi.fn(),
     upsert: vi.fn(),
+    incrementMany: vi.fn(),
     createMany: vi.fn(),
     findBySeason: vi.fn(),
     deleteBySeason: vi.fn(),
@@ -191,7 +192,7 @@ describe('LiveGameStatsService', () => {
         'season1'
       );
 
-      expect(mockPlayerStatsRepository.upsert).toHaveBeenCalledWith(
+      expect(mockPlayerStatsRepository.incrementMany).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
             playerId: 'home-qb',
@@ -235,7 +236,7 @@ describe('LiveGameStatsService', () => {
         'season1'
       );
 
-      expect(mockPlayerStatsRepository.upsert).not.toHaveBeenCalled();
+      expect(mockPlayerStatsRepository.incrementMany).not.toHaveBeenCalled();
     });
 
     it('should auto-assign players when playerId is missing', async () => {
@@ -272,7 +273,7 @@ describe('LiveGameStatsService', () => {
         'season1'
       );
 
-      expect(mockPlayerStatsRepository.upsert).toHaveBeenCalled();
+      expect(mockPlayerStatsRepository.incrementMany).toHaveBeenCalled();
     });
 
     it('should handle touchdowns correctly', async () => {
@@ -309,7 +310,7 @@ describe('LiveGameStatsService', () => {
         'season1'
       );
 
-      expect(mockPlayerStatsRepository.upsert).toHaveBeenCalledWith(
+      expect(mockPlayerStatsRepository.incrementMany).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
             playerId: 'home-qb',
@@ -357,7 +358,7 @@ describe('LiveGameStatsService', () => {
         'season1'
       );
 
-      expect(mockPlayerStatsRepository.upsert).toHaveBeenCalledWith(
+      expect(mockPlayerStatsRepository.incrementMany).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
             playerId: 'home-qb',
@@ -393,7 +394,7 @@ describe('LiveGameStatsService', () => {
       await service.updateLiveStats('game1', {}, 'season1');
 
       // This is a placeholder method, currently just calls calculatePlayerStatsFromPlays
-      expect(mockPlayerStatsRepository.upsert).not.toHaveBeenCalled();
+      expect(mockPlayerStatsRepository.incrementMany).not.toHaveBeenCalled();
     });
   });
 });

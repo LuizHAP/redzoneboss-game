@@ -13,22 +13,19 @@ import {
   plays,
   teamGameStats,
   playerStats,
-  players,
 } from '@/db/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
-import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
-import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
 import {
   backgroundGameSimulation,
   type SimulationSpeed,
 } from '@/services/backgroundGameSimulation';
+import { finalizeGame } from '@/services/gameFinalization';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/ScheduleGeneratorService';
 import { PlayoffService } from '@/services/season/PlayoffService';
 import { SeasonManagementService } from '@/services/season/SeasonManagementService';
-import { LiveGameStatsService } from '@/services/stats/LiveGameStatsService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/SimulationService';
 
 // Helper function to get schedule generator service instance
@@ -64,17 +61,6 @@ function getSeasonManagementService(): SeasonManagementService {
   const teamRepo = new DrizzleTeamRepository(db);
   const seasonRepo = new DrizzleSeasonRepository(db);
   return new SeasonManagementService(gameRepo, teamRepo, seasonRepo);
-}
-
-// Helper function to get live game stats service instance
-function getLiveGameStatsService(): LiveGameStatsService {
-  const db = getDatabase();
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-  const playerStatsRepository = new DrizzlePlayerStatsRepository(db);
-  const teamStatsRepository = new DrizzleTeamStatsRepository(db);
-  return new LiveGameStatsService(playerStatsRepository, teamStatsRepository);
 }
 
 /**
@@ -1034,11 +1020,12 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     throw new Error('Database not initialized');
   }
 
-  // Get team IDs from the game
+  // Get team IDs and status from the game
   const gameData = await db
     .select({
       homeTeamId: games.homeTeamId,
       awayTeamId: games.awayTeamId,
+      status: games.status,
     })
     .from(games)
     .where(eq(games.id, gameId))
@@ -1049,13 +1036,21 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     throw new Error(`Game ${gameId} not found`);
   }
 
-  // Update game with live results
+  // Idempotency guard: a game already finalized must not be saved again,
+  // otherwise plays/stats would be double counted on retries.
+  if (gameRow.status === 'completed') {
+    console.warn(`[ScheduleController] Game ${gameId} already completed - skipping save`);
+    res.json({
+      success: true,
+      message: 'Game was already completed; result not saved again',
+    });
+    return;
+  }
+
+  // Update clock fields; score + status are written by finalizeGame below
   await db
     .update(games)
     .set({
-      homeScore,
-      awayScore,
-      status: 'completed',
       quarter: 4,
       timeRemaining: '00:00',
       updatedAt: new Date().toISOString(),
@@ -1093,39 +1088,11 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     console.log(`[ScheduleController] Saved away team stats for ${gameId}`);
   }
 
-  // Calculate and save player stats from plays (for live games where player stats aren't sent)
-  if (playsFromFrontend && playsFromFrontend.length > 0) {
-    const liveGameStatsService = getLiveGameStatsService();
-
-    // Get current season
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const seasonId = currentSeason[0]?.id;
-    if (!seasonId) {
-      throw new Error('No season found');
-    }
-
-    // Get all plays and players for stat calculation
-    const allPlays = (await db.select().from(plays).where(eq(plays.gameId, gameId))) as any[];
-    const homePlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.teamId, gameRow.homeTeamId));
-    const awayPlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.teamId, gameRow.awayTeamId));
-
-    await liveGameStatsService.calculatePlayerStatsFromPlays(
-      gameId,
-      allPlays,
-      homePlayers,
-      awayPlayers,
-      gameRow.homeTeamId,
-      gameRow.awayTeamId,
-      seasonId
-    );
-    console.log(`[ScheduleController] Calculated and saved player stats from plays for ${gameId}`);
-  }
+  // Finalize: marks the game completed with the final score, updates both
+  // teams' season records and aggregates player stats from the saved plays.
+  // Idempotent — finalizeGame skips games already completed.
+  await finalizeGame(gameId, { home: homeScore, away: awayScore });
+  console.log(`[ScheduleController] ✅ Finalized game ${gameId} (records + player stats)`);
 
   res.json({
     success: true,
@@ -1232,89 +1199,28 @@ export async function advanceWeek(req: Request, res: Response) {
       status: string;
     }>
   ) => {
+    // Worker scores (when a background worker was mid-game) take priority
+    const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
+
     for (const game of gamesToComplete) {
-      // Get final scores from the worker if available
-      const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
       const worker = workerStatus.find((w) => w.gameId === game.id);
 
-      if (worker) {
-        // Use the final scores from the simulation
-        await db
-          .update(games)
-          .set({
-            status: 'completed',
-            homeScore: worker.homeScore,
-            awayScore: worker.awayScore,
-            quarter: 4,
-            timeRemaining: '00:00',
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(games.id, game.id));
+      await db
+        .update(games)
+        .set({
+          quarter: 4,
+          timeRemaining: '00:00',
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(games.id, game.id));
 
-        // Update team stats
-        const homeWon = worker.homeScore > worker.awayScore;
-        const awayWon = worker.awayScore > worker.homeScore;
-        const tie = worker.homeScore === worker.awayScore;
-
-        // Home team stats
-        const homeStatsResult = await db
-          .select()
-          .from(teamStats)
-          .where(and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId)))
-          .limit(1);
-
-        const homeStats = homeStatsResult[0];
-        if (homeStats) {
-          await db
-            .update(teamStats)
-            .set({
-              wins: homeStats.wins + (homeWon ? 1 : 0),
-              losses: homeStats.losses + (awayWon ? 1 : 0),
-              ties: homeStats.ties + (tie ? 1 : 0),
-              pointsFor: homeStats.pointsFor + worker.homeScore,
-              pointsAgainst: homeStats.pointsAgainst + worker.awayScore,
-              updatedAt: new Date().toISOString(),
-            })
-            .where(
-              and(eq(teamStats.teamId, game.homeTeamId), eq(teamStats.seasonId, targetSeasonId))
-            );
-        }
-
-        // Away team stats
-        const awayStatsResult = await db
-          .select()
-          .from(teamStats)
-          .where(and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId)))
-          .limit(1);
-
-        const awayStats = awayStatsResult[0];
-        if (awayStats) {
-          await db
-            .update(teamStats)
-            .set({
-              wins: awayStats.wins + (awayWon ? 1 : 0),
-              losses: awayStats.losses + (homeWon ? 1 : 0),
-              ties: awayStats.ties + (tie ? 1 : 0),
-              pointsFor: awayStats.pointsFor + worker.awayScore,
-              pointsAgainst: awayStats.pointsAgainst + worker.homeScore,
-              updatedAt: new Date().toISOString(),
-            })
-            .where(
-              and(eq(teamStats.teamId, game.awayTeamId), eq(teamStats.seasonId, targetSeasonId))
-            );
-        }
-      } else {
-        // No worker found - complete with current scores
-        await db
-          .update(games)
-          .set({
-            status: 'completed',
-            quarter: 4,
-            timeRemaining: '00:00',
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(games.id, game.id));
-      }
+      // finalizeGame marks the game completed, updates both teams' season
+      // records and aggregates player stats from the saved plays. Idempotent,
+      // so games the workers already finalized are skipped automatically.
+      await finalizeGame(
+        game.id,
+        worker ? { home: worker.homeScore, away: worker.awayScore } : undefined
+      );
     }
   };
 

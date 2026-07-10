@@ -163,5 +163,43 @@ describe('teamStatsTracker', () => {
 
       expect(worker.homeStats.timeOfPossessionSeconds).toBe(10);
     });
+
+    it('should count screen and play_action yards as passing yards', () => {
+      const worker = createMockWorker();
+
+      const play = (yards: number): PlayResult => ({
+        yards,
+        result: 'complete',
+        points: 0,
+        description: 'completion',
+        timeElapsed: 20,
+      });
+
+      trackTeamStats(worker, 'screen', play(8));
+      trackTeamStats(worker, 'play_action', play(15));
+
+      expect(worker.homeStats.passingYards).toBe(23);
+      expect(worker.homeStats.totalYards).toBe(23);
+      expect(worker.homeStats.rushingYards).toBe(0);
+    });
+
+    it('should count draw and qb_sneak yards as rushing yards', () => {
+      const worker = createMockWorker();
+
+      const play = (yards: number): PlayResult => ({
+        yards,
+        result: 'run',
+        points: 0,
+        description: 'run',
+        timeElapsed: 20,
+      });
+
+      trackTeamStats(worker, 'draw', play(6));
+      trackTeamStats(worker, 'qb_sneak', play(2));
+
+      expect(worker.homeStats.rushingYards).toBe(8);
+      expect(worker.homeStats.totalYards).toBe(8);
+      expect(worker.homeStats.passingYards).toBe(0);
+    });
   });
 });

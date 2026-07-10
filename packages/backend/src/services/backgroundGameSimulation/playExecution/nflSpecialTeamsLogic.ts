@@ -3,6 +3,8 @@
  * NFL-realistic field goal, punt, and kickoff execution
  */
 
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
+
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
 /**
@@ -34,7 +36,7 @@ export function executeNFLFieldGoal(
 
   if (roll < fgSuccessRate) {
     result = 'field_goal';
-    points = 3;
+    points = SCORING.FIELD_GOAL;
     description = `${teamAbbr} field goal is GOOD from ${fgDistance} yards!`;
   } else {
     result = 'missed';

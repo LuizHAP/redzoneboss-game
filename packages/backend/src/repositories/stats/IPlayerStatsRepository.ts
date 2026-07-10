@@ -40,9 +40,20 @@ export interface IPlayerStatsRepository {
 
   /**
    * Create or update player stats (upsert).
+   * WARNING: on conflict this REPLACES the stored season totals with the given
+   * values. For per-game deltas that must accumulate across weeks, use
+   * incrementMany instead.
    * @param stats - Array of player stats to upsert
    */
   upsert(stats: NewPlayerStats[]): Promise<void>;
+
+  /**
+   * Add per-game stat deltas onto the stored season totals (insert if missing).
+   * This is the correct operation when persisting a single game's stats, so a
+   * player's season totals keep accumulating week over week.
+   * @param stats - Array of per-game stat deltas keyed by playerId+seasonId
+   */
+  incrementMany(stats: NewPlayerStats[]): Promise<void>;
 
   /**
    * Bulk insert player stats.

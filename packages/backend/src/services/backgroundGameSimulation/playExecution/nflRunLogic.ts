@@ -3,6 +3,8 @@
  * NFL-realistic run play execution
  */
 
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
+
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
 interface PlayerWithOVR {
@@ -97,7 +99,7 @@ export function executeNFLRunPlay(
     if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       const tdRB = selectPlayerByOVR(rbs);
       const tdRBName = tdRB ? worker.playerNames?.get(tdRB) : null;
       playerId = tdRB || qb || undefined;
@@ -108,7 +110,7 @@ export function executeNFLRunPlay(
     } else if (worker.yardLine + yards >= 100 && qb) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       playerId = qb;
       description = qbName
         ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
@@ -132,7 +134,7 @@ export function executeNFLRunPlay(
     if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       const tdRB = selectPlayerByOVR(rbs);
       const tdRBName = tdRB ? worker.playerNames?.get(tdRB) : null;
       playerId = tdRB || qb || undefined;
@@ -143,7 +145,7 @@ export function executeNFLRunPlay(
     } else if (worker.yardLine + yards >= 100 && qb) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
-      points = 6;
+      points = SCORING.TOUCHDOWN;
       playerId = qb;
       description = qbName
         ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`

@@ -3,6 +3,8 @@
  * nflRunLogic under the 150-line style limit.
  */
 
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
+
 import type { BackgroundGameWorker, PlayResult } from '../types';
 
 interface PlayerWithOVR {
@@ -67,6 +69,7 @@ export function executeNFLScreenPass(
       yards: 0,
       result: 'interception',
       points: 0,
+      ...pid(qb),
       description: `${def} intercepts the screen pass!`,
       timeElapsed: t,
     };
@@ -75,6 +78,7 @@ export function executeNFLScreenPass(
       yards: 0,
       result: 'incomplete',
       points: 0,
+      ...pid(qb),
       ...rid(wr),
       description: wrN ? `Screen pass to ${wrN} - incomplete.` : 'Screen pass incomplete.',
       timeElapsed: t,
@@ -98,8 +102,8 @@ export function executeNFLScreenPass(
     return {
       yards,
       result: 'touchdown',
-      points: 6,
-      ...pid(recv || qb),
+      points: SCORING.TOUCHDOWN,
+      ...pid(qb),
       ...rid(recv),
       description: recvN
         ? `Screen pass to ${recvN} ${yards} yard TOUCHDOWN!`
@@ -153,7 +157,7 @@ export function executeNFLDrawPlay(
       yards: 0,
       result: 'fumble',
       points: 0,
-      ...rid(rb),
+      ...pid(rb),
       description: `${def} team recovers fumble!${rbN ? ` (Fumble by ${rbN})` : ''}`,
       timeElapsed: t,
     };
@@ -163,7 +167,7 @@ export function executeNFLDrawPlay(
       yards: loss,
       result: 'run',
       points: 0,
-      ...rid(rb),
+      ...pid(rb),
       description: rbN
         ? `${rbN} tackled for ${Math.abs(loss)} yard loss on a draw play.`
         : `${team} draw play tackled for loss.`,
@@ -178,9 +182,8 @@ export function executeNFLDrawPlay(
     return {
       yards,
       result: 'touchdown',
-      points: 6,
+      points: SCORING.TOUCHDOWN,
       ...pid(rb || qb),
-      ...rid(rb),
       description: rbN
         ? `${rbN} ${yards} yard TOUCHDOWN on a draw play!`
         : `${team} draw TOUCHDOWN!`,
@@ -192,7 +195,6 @@ export function executeNFLDrawPlay(
     result: 'run',
     points: 0,
     ...pid(rb || qb),
-    ...rid(rb),
     description: rbN
       ? `${rbN} runs for ${yards} yards on a draw play.`
       : `${team} runs for ${yards} yards on a draw play.`,
@@ -234,6 +236,7 @@ export function executeNFLPlayAction(
       yards: 0,
       result: 'interception',
       points: 0,
+      ...pid(qb),
       ...rid(wr),
       description: `${def} intercepts! (play action)`,
       timeElapsed: t,
@@ -243,6 +246,7 @@ export function executeNFLPlayAction(
       yards: 0,
       result: 'incomplete',
       points: 0,
+      ...pid(qb),
       ...rid(wr),
       description: wrN
         ? `${qbN ?? team} to ${wrN} incomplete (play action).`
@@ -272,8 +276,8 @@ export function executeNFLPlayAction(
     return {
       yards,
       result: 'touchdown',
-      points: 6,
-      ...pid(wr || qb),
+      points: SCORING.TOUCHDOWN,
+      ...pid(qb),
       ...rid(wr),
       description: wrN
         ? `${qbN ?? team} to ${wrN} ${yards} yard TOUCHDOWN! (play action)`
@@ -313,7 +317,7 @@ export function executeNFLQBSneak(
     return {
       yards: 100 - worker.yardLine,
       result: 'touchdown',
-      points: 6,
+      points: SCORING.TOUCHDOWN,
       ...pid(qb),
       description: qbN ? `${qbN} QB sneak TOUCHDOWN!` : `${team} QB sneak TOUCHDOWN!`,
       timeElapsed: t,

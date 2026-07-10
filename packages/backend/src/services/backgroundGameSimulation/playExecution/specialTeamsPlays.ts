@@ -2,6 +2,8 @@
  * Special teams play execution logic - extracted from PlayExecutionService
  */
 
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
+
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
 export function executePunt(state: BackgroundGameWorker): PlayResult {
@@ -45,7 +47,7 @@ export function executeFieldGoal(state: BackgroundGameWorker): PlayResult {
     return {
       yards: 0,
       result: 'field_goal',
-      points: 3,
+      points: SCORING.FIELD_GOAL,
       description: `${teamAbbr} FG GOOD from ${dist}!`,
       timeElapsed: 8,
     };

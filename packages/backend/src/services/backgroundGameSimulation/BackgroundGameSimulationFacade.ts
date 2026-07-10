@@ -6,11 +6,12 @@
  * delegating to the new focused services.
  */
 
+import { NFL_SCORING } from '@endzone/shared/constants/nfl.constants';
+import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { LiveGameService } from './LiveGameService';
-import { trackPlayerStats } from './playerStatsTracker';
 import { PlayExecutionService, type PlayCall } from './PlayExecutionService';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
@@ -18,6 +19,7 @@ import { WorkerOrchestrationService } from './WorkerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema';
+import { finalizeGame } from '@/services/gameFinalization';
 import {
   createOvertimeState,
   switchPossession,
@@ -268,9 +270,8 @@ export class BackgroundGameSimulationFacade {
     // Execute the play using the same logic as live games
     const playResult = this.playExecutionService.executePlay(worker, playType);
 
-    // Track stats
+    // Track stats (player season stats are aggregated from plays at game completion)
     trackTeamStats(worker, playType, playResult);
-    await trackPlayerStats(worker, playType, playResult);
 
     // Save play to database
     await this.savePlayToDatabase(db, worker, playType, playResult);
@@ -321,7 +322,7 @@ export class BackgroundGameSimulationFacade {
       }
 
       worker.isCompleted = true;
-      await this.completeGame(gameId);
+      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
 
       if (worker.intervalId) {
         clearInterval(worker.intervalId);
@@ -431,7 +432,7 @@ export class BackgroundGameSimulationFacade {
 
     // Check if game should be over (4th quarter, time expired)
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      await this.completeGame(gameId);
+      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
       worker.isCompleted = true;
       this.liveGameService.updateState(gameId, worker);
       throw new Error('Game is over');
@@ -443,11 +444,9 @@ export class BackgroundGameSimulationFacade {
     // 6. Execute the play using NFL-realistic logic
     const playResult = this.playExecutionService.executePlay(worker, finalPlayType as PlayCall);
 
-    // 7. Track team game stats
+    // 7. Track team game stats (player season stats are aggregated from plays
+    //    at game completion by finalizeGame)
     trackTeamStats(worker, finalPlayType, playResult);
-
-    // 8. Track player stats
-    await trackPlayerStats(worker, finalPlayType, playResult);
 
     // 9. Save play to database
     await this.savePlayToDatabase(db, worker, finalPlayType, playResult);
@@ -524,7 +523,7 @@ export class BackgroundGameSimulationFacade {
         return this.formatLivePlayResponse(worker, playResponse);
       }
 
-      await this.completeGame(gameId);
+      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
       worker.isCompleted = true;
       this.liveGameService.updateState(gameId, worker);
     }
@@ -723,11 +722,14 @@ export class BackgroundGameSimulationFacade {
       worker.yardLine = 20;
     } else if (playResult.result === 'touchdown') {
       // Touchdown + extra point completed, execute kickoff
-      this.handleScoringPlay(worker, scoringTeam, 6);
+      this.handleScoringPlay(worker, scoringTeam, SCORING.TOUCHDOWN);
 
       // Check if this touchdown ends the game in overtime
       if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
-        await this.completeGame(worker.gameId);
+        await this.completeGame(worker.gameId, {
+          home: worker.homeScore,
+          away: worker.awayScore,
+        });
         return;
       }
 
@@ -735,11 +737,14 @@ export class BackgroundGameSimulationFacade {
       await this.executeKickoffAfterScore(db, worker, scoringTeam);
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
-      this.handleScoringPlay(worker, scoringTeam, 3);
+      this.handleScoringPlay(worker, scoringTeam, SCORING.FIELD_GOAL);
 
       // Check if this field goal ends the game in overtime
       if (this.checkOvertimeGameOver(worker, 'field_goal', scoringTeam)) {
-        await this.completeGame(worker.gameId);
+        await this.completeGame(worker.gameId, {
+          home: worker.homeScore,
+          away: worker.awayScore,
+        });
         return;
       }
 
@@ -774,12 +779,12 @@ export class BackgroundGameSimulationFacade {
       }
     }
 
-    // Handle safety (2 points for other team)
+    // Handle safety (points for other team)
     if (playResult.result === 'safety') {
       if (worker.possession === 'home') {
-        worker.awayScore += 2;
+        worker.awayScore += SCORING.SAFETY;
       } else {
-        worker.homeScore += 2;
+        worker.homeScore += SCORING.SAFETY;
       }
       worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
 
@@ -840,12 +845,12 @@ export class BackgroundGameSimulationFacade {
 
     const dbNonNull = db;
 
-    const xpSuccess = worker.rng.rollSuccess(0.94);
+    const xpSuccess = worker.rng.rollSuccess(NFL_SCORING.EXTRA_POINT_SUCCESS_RATE);
     if (xpSuccess) {
       if (scoringTeam === 'home') {
-        worker.homeScore += 1;
+        worker.homeScore += SCORING.EXTRA_POINT;
       } else {
-        worker.awayScore += 1;
+        worker.awayScore += SCORING.EXTRA_POINT;
       }
     }
 
@@ -1092,6 +1097,7 @@ export class BackgroundGameSimulationFacade {
       result: playResult.result,
       yardsGained: playResult.yards,
       playerId: playResult.playerId ?? null,
+      secondaryPlayerId: playResult.receiverId ?? null,
       description: playResult.description,
       teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring,
@@ -1122,19 +1128,19 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Complete game and update status
+   * Complete game: marks it finished, updates both teams' season records and
+   * aggregates player stats from the saved plays. Idempotent (finalizeGame
+   * skips games already completed).
    */
-  private async completeGame(gameId: string): Promise<void> {
-    const db = getDatabase();
-    if (db === undefined || db === null) return;
-
-    await db
-      .update(games)
-      .set({
-        status: 'completed',
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(games.id, gameId));
+  private async completeGame(
+    gameId: string,
+    finalScore?: { home: number; away: number }
+  ): Promise<void> {
+    try {
+      await finalizeGame(gameId, finalScore);
+    } catch (error) {
+      console.error(`[BackgroundSim] Error finalizing game ${gameId}:`, error);
+    }
   }
 
   /**

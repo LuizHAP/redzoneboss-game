@@ -89,8 +89,8 @@ export const PASS_YARDAGE_RANGES = {
  * Run yardage distribution parameters
  */
 export const RUN_YARDAGE_DISTRIBUTION = {
-  /** Mean yards per carry */
-  MEAN: 5.0, // Aumentado para 5.0 para compensar jogadas falhadas
+  /** Mean yards per carry - matches NFL_YARDAGE.RUSH_YARDS_PER_ATTEMPT (4.2) */
+  MEAN: 4.2,
 
   /** Standard deviation */
   STD_DEV: 3,
@@ -98,8 +98,8 @@ export const RUN_YARDAGE_DISTRIBUTION = {
   /** Maximum gain before "big play" bonus */
   MAX_NORMAL_GAIN: 20,
 
-  /** Minimum loss - reduzido de -4 para -2 */
-  MIN_LOSS: -2,
+  /** Minimum loss */
+  MIN_LOSS: -4,
 } as const;
 
 /**
@@ -109,19 +109,19 @@ export const BIG_PLAY_SETTINGS = {
   /** Minimum yards to be considered a "big play" */
   MIN_BIG_PLAY_YARDS: 20,
 
-  /** Chance for RB big play based on speed (speed / DIVISOR) */
-  RB_SPEED_DIVISOR: 350, // Lower = more big plays (aumentado de 400)
+  /** Chance for RB big play based on speed (speed / DIVISOR). Lower = more big plays */
+  RB_SPEED_DIVISOR: 400,
 
   /** Big play yardage bonus for runs */
   RUN_BONUS_MIN: 5,
-  RUN_BONUS_MAX: 18, // Aumentado de 15
+  RUN_BONUS_MAX: 15,
 
   /** YAC (Yards After Catch) activation chance */
-  YAC_CHANCE_MULTIPLIER: 0.5, // Aumentado de 0.45
+  YAC_CHANCE_MULTIPLIER: 0.45,
 
   /** YAC yardage range */
   YAC_MIN: 3,
-  YAC_MAX: 12, // Aumentado de 10
+  YAC_MAX: 10,
 } as const;
 
 /**
@@ -149,10 +149,10 @@ export const FIELD_GOAL = {
     MEDIUM: 0.75,
 
     /** Long (51-55 yards) */
-    LONG: 0.60,
+    LONG: 0.6,
 
     /** Very long (56+ yards) */
-    VERY_LONG: 0.40,
+    VERY_LONG: 0.4,
   } as const,
 
   /** Distance ranges */
@@ -284,6 +284,26 @@ export const GAME_TIMING = {
 
   /** Two-minute warning time remaining */
   TWO_MINUTE_WARNING: 120,
+} as const;
+
+/**
+ * Per-play game clock consumption (seconds elapsed between snaps).
+ *
+ * These are the ONLY source of how fast the quarter clock ticks down.
+ * NFL teams average ~65 offensive snaps each (~130 combined) across 3600
+ * seconds of game clock, so the blended average across all play types here
+ * must land around ~33-40s/play or a game generates far too many (or too
+ * few) plays for the 60 minutes of clock available.
+ */
+export const PLAY_TIMING = {
+  /** Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap */
+  CLOCK_RUNNING_PLAY: { MIN: 34, MAX: 48 },
+
+  /** Incomplete pass — clock stops immediately, only brief administrative time before next snap */
+  CLOCK_STOPPED_PLAY: { MIN: 5, MAX: 9 },
+
+  /** Touchdown (run, pass, or screen) — clock stops on the score */
+  TOUCHDOWN_PLAY: { MIN: 18, MAX: 30 },
 } as const;
 
 /**

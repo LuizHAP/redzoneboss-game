@@ -777,6 +777,68 @@ describe('DrizzlePlayerStatsRepository', () => {
     });
   });
 
+  describe('incrementMany', () => {
+    it('should insert new stats when no row exists', async () => {
+      const { playerId, seasonId } = await seedTestData(db);
+
+      await repository.incrementMany([
+        {
+          playerId,
+          seasonId,
+          gamesPlayed: 1,
+          passingYards: 300,
+          passingTouchdowns: 3,
+        },
+      ]);
+
+      const result = await repository.findById(playerId, seasonId);
+      expect(result?.gamesPlayed).toBe(1);
+      expect(result?.passingYards).toBe(300);
+      expect(result?.passingTouchdowns).toBe(3);
+    });
+
+    it('should ADD deltas onto existing season totals (week-over-week accumulation)', async () => {
+      const { playerId, seasonId } = await seedTestData(db);
+
+      // Week 1
+      await repository.incrementMany([
+        {
+          playerId,
+          seasonId,
+          gamesPlayed: 1,
+          passingYards: 300,
+          passingTouchdowns: 3,
+          attempts: 30,
+          completions: 20,
+        },
+      ]);
+
+      // Week 2 — must be summed, never replace week 1
+      await repository.incrementMany([
+        {
+          playerId,
+          seasonId,
+          gamesPlayed: 1,
+          passingYards: 250,
+          passingTouchdowns: 1,
+          attempts: 28,
+          completions: 17,
+        },
+      ]);
+
+      const result = await repository.findById(playerId, seasonId);
+      expect(result?.gamesPlayed).toBe(2);
+      expect(result?.passingYards).toBe(550);
+      expect(result?.passingTouchdowns).toBe(4);
+      expect(result?.attempts).toBe(58);
+      expect(result?.completions).toBe(37);
+    });
+
+    it('should handle empty array', async () => {
+      await repository.incrementMany([]);
+    });
+  });
+
   describe('createMany', () => {
     it('should insert multiple stats', async () => {
       const { teamId, seasonId } = await seedTestData(db);
