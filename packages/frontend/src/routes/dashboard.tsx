@@ -3,13 +3,13 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, LogOut, Wrench } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
-import { FranchiseOverview } from '@/components/dashboard/FranchiseOverview';
-import { QuickActions } from '@/components/dashboard/QuickActions';
-import { RosterSummary } from '@/components/dashboard/RosterSummary';
-import { SalaryCapStatus } from '@/components/dashboard/SalaryCapStatus';
-import { SeasonProgress } from '@/components/dashboard/SeasonProgress';
-import { ContextualTooltip } from '@/components/onboarding/ContextualTooltip';
-import { Button } from '@/components/ui/Button';
+import { FranchiseOverview } from '@/components/dashboard/franchiseOverview';
+import { QuickActions } from '@/components/dashboard/quickActions';
+import { RosterSummary } from '@/components/dashboard/rosterSummary';
+import { SalaryCapStatus } from '@/components/dashboard/salaryCapStatus';
+import { SeasonProgress } from '@/components/dashboard/seasonProgress';
+import { ContextualTooltip } from '@/components/onboarding/contextualTooltip';
+import { Button } from '@/components/ui/button/button';
 import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/dashboard')({

@@ -3,8 +3,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, User, Users, Play, Trophy } from 'lucide-react';
 import * as React from 'react';
 
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/button/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/card';
 import { useAuth } from '@/lib/auth';
 import { useFranchise } from '@/lib/franchise';
 

@@ -8,8 +8,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, CheckCircle } from 'lucide-react';
 import { useState, useCallback, type FormEvent } from 'react';
 
-import { Alert, AlertDescription } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
+import { Alert, AlertDescription } from '@/components/ui/alert/alert';
+import { Button } from '@/components/ui/button/button';
 import {
   Card,
   CardContent,
@@ -17,9 +17,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
+} from '@/components/ui/card/card';
+import { Input } from '@/components/ui/input/input';
+import { Label } from '@/components/ui/label/label';
 import { useAuth } from '@/lib/auth';
 
 export const Route = createFileRoute('/signup')({

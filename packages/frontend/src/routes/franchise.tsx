@@ -7,12 +7,18 @@ import {
   FranchiseFilters,
   type Conference,
   type Division,
-} from '@/components/franchise/FranchiseFilters';
-import { TeamCard } from '@/components/franchise/TeamCard';
-import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/TeamDetailsModal';
-import { Alert, AlertDescription } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+} from '@/components/franchise/franchiseFilters';
+import { TeamCard } from '@/components/franchise/teamCard';
+import { TeamDetailsModal, type TeamDetails } from '@/components/franchise/teamDetailsModal';
+import { Alert, AlertDescription } from '@/components/ui/alert/alert';
+import { Button } from '@/components/ui/button/button';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card/card';
 import { useAuth } from '@/lib/auth';
 import { useFranchise } from '@/lib/franchise';
 

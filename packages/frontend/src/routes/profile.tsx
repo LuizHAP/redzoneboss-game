@@ -10,8 +10,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, CheckCircle, X, ShieldAlert, RotateCcw } from 'lucide-react';
 import * as React from 'react';
 
-import { Alert, AlertDescription } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
+import { Alert, AlertDescription } from '@/components/ui/alert/alert';
+import { Button } from '@/components/ui/button/button';
 import {
   Card,
   CardContent,
@@ -19,17 +19,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
+} from '@/components/ui/card/card';
+import { Checkbox } from '@/components/ui/checkbox/checkbox';
+import { Input } from '@/components/ui/input/input';
+import { Label } from '@/components/ui/label/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/Select';
+} from '@/components/ui/select/select';
 import { useAuth } from '@/lib/auth';
 import { useOnboarding } from '@/lib/onboarding';
 

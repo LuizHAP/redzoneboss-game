@@ -12,18 +12,18 @@ import {
 } from 'lucide-react';
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { PlayerCard } from '@/components/roster/PlayerCard';
-import type { Player } from '@/components/roster/PlayerCard';
-import { PlayerDetailsModal } from '@/components/roster/PlayerDetailsModal';
+import { PlayerCard } from '@/components/roster/playerCard';
+import type { Player } from '@/components/roster/playerCard';
+import { PlayerDetailsModal } from '@/components/roster/playerDetailsModal';
 import {
   RosterFilters,
   defaultFilters,
   POSITION_GROUPS,
   type RosterFiltersState,
-} from '@/components/roster/RosterFilters';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+} from '@/components/roster/rosterFilters';
+import { Button } from '@/components/ui/button/button';
+import { Card, CardContent } from '@/components/ui/card/card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs/tabs';
 import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/roster')({

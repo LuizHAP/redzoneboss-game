@@ -1,8 +1,8 @@
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/button/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/card';
 
 export const Route = createFileRoute('/about')({
   component: AboutPage,
@@ -29,9 +29,8 @@ function AboutPage() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground leading-relaxed">
-                {APP_NAME} is a comprehensive football manager simulation game
-                designed for NFL fans who want to experience the thrill of running
-                their own franchise.
+                {APP_NAME} is a comprehensive football manager simulation game designed for NFL fans
+                who want to experience the thrill of running their own franchise.
               </p>
             </CardContent>
           </Card>
@@ -48,7 +47,14 @@ function AboutPage() {
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-primary font-medium shrink-0">Built with:</span>
                 <div className="flex flex-wrap gap-2">
-                  {['React', 'Vite', 'TanStack Router', 'Electron', 'Tailwind CSS', 'Shadcn/UI'].map((tech) => (
+                  {[
+                    'React',
+                    'Vite',
+                    'TanStack Router',
+                    'Electron',
+                    'Tailwind CSS',
+                    'Shadcn/UI',
+                  ].map((tech) => (
                     <span
                       key={tech}
                       className="px-2 py-1 text-xs rounded-full bg-secondary text-secondary-foreground"

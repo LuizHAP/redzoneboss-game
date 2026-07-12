@@ -2,10 +2,10 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, Home, Calendar, Trophy } from 'lucide-react';
 import * as React from 'react';
 
-import { PlayoffBracket } from '@/components/schedule/PlayoffBracket';
-import { ScheduleView } from '@/components/schedule/ScheduleView';
-import { Button } from '@/components/ui/Button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+import { PlayoffBracket } from '@/components/schedule/playoffBracket';
+import { ScheduleView } from '@/components/schedule/scheduleView';
+import { Button } from '@/components/ui/button/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs/tabs';
 import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/schedule')({
@@ -70,10 +70,7 @@ function SchedulePage() {
 
             {/* Team Info */}
             <div>
-              <h1
-                className="page-title"
-                style={{ color: selectedFranchise.primaryColor }}
-              >
+              <h1 className="page-title" style={{ color: selectedFranchise.primaryColor }}>
                 Season Schedule
               </h1>
               <div className="flex items-center gap-2 mt-1">
@@ -98,11 +95,7 @@ function SchedulePage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate({ to: '/dashboard' })}
-            >
+            <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/dashboard' })}>
               <Home className="h-4 w-4 mr-1" />
               Dashboard
             </Button>

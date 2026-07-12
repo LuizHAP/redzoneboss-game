@@ -4,14 +4,14 @@ import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-
 import { useQueryState, parseAsString } from 'nuqs';
 import { useState, useEffect } from 'react';
 
-import { DivisionStandings } from '@/components/standings/DivisionStandings';
-import { GameRecords } from '@/components/standings/GameRecords';
-import { LeagueRankings } from '@/components/standings/LeagueRankings';
-import { PlayerPerformance } from '@/components/standings/PlayerPerformance';
-import { TeamComparison } from '@/components/standings/TeamComparison';
-import { TeamStatistics } from '@/components/standings/TeamStatistics';
-import { Button } from '@/components/ui/Button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { DivisionStandings } from '@/components/standings/divisionStandings';
+import { GameRecords } from '@/components/standings/gameRecords';
+import { LeagueRankings } from '@/components/standings/leagueRankings';
+import { PlayerPerformance } from '@/components/standings/playerPerformance';
+import { TeamComparison } from '@/components/standings/teamComparison';
+import { TeamStatistics } from '@/components/standings/teamStatistics';
+import { Button } from '@/components/ui/button/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs/tabs';
 
 export const Route = createFileRoute('/standings')({
   component: StandingsPage,

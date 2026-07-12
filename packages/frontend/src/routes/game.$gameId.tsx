@@ -8,8 +8,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import * as React from 'react';
 
-import { LiveGameBroadcast } from '@/components/live-game-ui/LiveGameBroadcast';
-import { Button } from '@/components/ui/Button';
+import { LiveGameBroadcast } from '@/components/liveGameUi/liveGameBroadcast';
+import { Button } from '@/components/ui/button/button';
 import { env } from '@/lib/env';
 import { useFranchise } from '@/lib/franchise';
 import type { TeamInfo } from '@/lib/gamePlay';

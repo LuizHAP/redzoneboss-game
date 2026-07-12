@@ -2,7 +2,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ThemeProvider } from './components/ThemeProvider';
+import { ThemeProvider } from './components/themeProvider/themeProvider';
 import { AuthProvider } from './lib/auth';
 import { FranchiseProvider } from './lib/franchise';
 import { OnboardingProvider } from './lib/onboarding';
