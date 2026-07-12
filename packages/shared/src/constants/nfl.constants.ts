@@ -66,22 +66,22 @@ export const PASS_YARDAGE_RANGES = {
   /** Short passes */
   SHORT: {
     MIN: 2,
-    MAX: 9,
-    MEAN: 5.5,
+    MAX: 10,
+    MEAN: 6,
   },
 
   /** Medium passes */
   MEDIUM: {
     MIN: 9,
-    MAX: 18,
-    MEAN: 13,
+    MAX: 20,
+    MEAN: 14,
   },
 
   /** Deep passes */
   DEEP: {
-    MIN: 17,
-    MAX: 40,
-    MEAN: 27,
+    MIN: 18,
+    MAX: 42,
+    MEAN: 29,
   },
 } as const;
 
@@ -117,7 +117,7 @@ export const BIG_PLAY_SETTINGS = {
   RUN_BONUS_MAX: 15,
 
   /** YAC (Yards After Catch) activation chance */
-  YAC_CHANCE_MULTIPLIER: 0.22,
+  YAC_CHANCE_MULTIPLIER: 0.35,
 
   /** YAC yardage range */
   YAC_MIN: 2,
