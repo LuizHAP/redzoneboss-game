@@ -56,18 +56,21 @@ npm run build            # Build all workspaces
 
 ### File Structure Rules
 
-- **Each component** in its own folder: `ComponentName/index.tsx`
-- **NO BARREL RE-EXPORTS** - Never create `index.ts` that re-exports multiple modules
+- **camelCase folders + files**, named for exactly what they do (SRP): `componentName/componentName.tsx`
+- **NO `index.ts`/`index.tsx`** — main file named after the unit. Exceptions: TanStack routes
+  under `routes/**` + `routeTree.gen.ts`, and package entrypoints (`shared/src/index.ts`,
+  `shared/src/schemas/index.ts`). Backend entry is `server.ts`.
+- **NO BARREL RE-EXPORTS** - Never create a file that re-exports multiple modules
 - **Max file sizes**: Components 200 lines, Services 150 lines, Hooks 100 lines
-- **Types separate**: `ComponentName/types.ts` for multiple type definitions
-- **Sub-components**: In `ComponentName/components/SubComponent/index.tsx`
+- **Types separate**: `componentName/types.ts` for multiple type definitions
+- **Sub-components**: In `componentName/components/subName/subName.tsx`
 
 ### Import Conventions
 
 ```typescript
-// Frontend - Use @ alias
-import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/lib/auth';
+// Frontend - Use @ alias, import by explicit file path
+import { Button } from '@/components/ui/button/button';
+import { useAuth } from '@/lib/auth/auth';
 
 // Shared package
 import { Team, Player } from '@endzone/shared';
@@ -89,7 +92,7 @@ import { getDatabase } from '../db/connection';
 ### Component Patterns
 
 ```typescript
-// ComponentName/index.tsx (max 200 lines)
+// componentName/componentName.tsx (max 200 lines)
 export function ComponentName({ prop1, prop2 }: ComponentProps) {
   // Hooks first
   const [state, setState] = useState('');
@@ -114,7 +117,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 ### Naming Conventions
 
-- **Files**: PascalCase components (`GameCard.tsx`), camelCase utilities (`formatScore.ts`)
+- **Files/folders**: always camelCase (`gameCard/gameCard.tsx`, `formatScore.ts`); the exported symbol keeps its natural casing (`export function GameCard`)
 - **Constants**: `SCREAMING_SNAKE_CASE`
 - **Types/Interfaces**: PascalCase
 - **Functions**: camelCase, verb-first for actions
@@ -145,7 +148,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 ### Testing Standards
 
-- Co-locate tests with source files (`ComponentName.test.tsx`)
+- Co-locate tests with source files, named after the file under test (`componentName.test.tsx`)
 - Use React Testing Library for components
 - Use MSW for API mocking
 - Test structure: describe() > describe() > it()

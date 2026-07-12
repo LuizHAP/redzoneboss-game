@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## CRITICAL: Development Environment
 
 **NEVER attempt to start the frontend or backend servers.** They are always running during development:
+
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3001
 
@@ -27,28 +28,37 @@ npm run build
 ```
 
 **Never manually restart the backend** - the user manages this themselves. The hot reload from `tsc --watch` in the shared package will make changes available automatically.
+
 ## IMPORTANT: Code Style Requirements
 
-**Before writing ANY code, read `STYLE_GUIDE.md` in the root directory.**
+**Before writing ANY code, read `docs/STYLE_GUIDE.md`.**
 
 Key rules that MUST be followed:
 
-1. **FOLDER STRUCTURE** - Each component in its own folder: `ComponentName/index.tsx`
-2. **NO BARREL RE-EXPORTS** - Never create `index.ts` that re-exports multiple modules
-3. **FILE SIZE LIMITS** - Components max 200 lines, services max 150 lines
-4. **SOLID PRINCIPLES** - Single responsibility per file/function
-5. **TYPES SEPARATE** - Types in `ComponentName/types.ts`
-6. **SUB-COMPONENTS** - In `ComponentName/components/SubName/index.tsx`
+1. **camelCase FOLDERS** - Every folder is `camelCase`: `componentName/`, `gameState/`.
+2. **camelCase FILES, DESCRIPTIVE** - Every file is `camelCase` and named for exactly what it
+   does (SRP): `recordGameResult.ts`, `simulationService.ts`. No `PascalCase`/`kebab-case`
+   filenames. The exported symbol keeps its natural casing (`export function GameCard`).
+3. **NO `index.ts`/`index.tsx`** - A unit's main file is named after the unit
+   (`componentName/componentName.tsx`), never `index`. Only two exceptions: TanStack Router
+   route files under `routes/**` + `routeTree.gen.ts`, and published package entrypoints
+   (`shared/src/index.ts`, `shared/src/schemas/index.ts`). Backend entry is `server.ts`.
+4. **NO BARREL RE-EXPORTS** - Never create a file that re-exports multiple modules.
+5. **FILE SIZE LIMITS** - Components max 200 lines, services max 150 lines.
+6. **SOLID PRINCIPLES** - Single responsibility per file/function.
+7. **TYPES SEPARATE** - Types in `componentName/types.ts`.
+8. **SUB-COMPONENTS** - In `componentName/components/subName/subName.tsx`.
 
 Example structure:
+
 ```
-ComponentName/
-├── index.tsx           # Main component
-├── types.ts            # Types
-├── index.test.tsx      # Tests
+componentName/
+├── componentName.tsx        # Main component (same name as folder)
+├── types.ts                 # Types
+├── componentName.test.tsx   # Tests
 └── components/
-    └── SubComponent/
-        └── index.tsx
+    └── subComponent/
+        └── subComponent.tsx
 ```
 
 ## Project Overview
