@@ -43,6 +43,11 @@ export interface BackgroundGameWorker {
   distance: number;
   yardLine: number;
   possession: 'home' | 'away';
+  /**
+   * Which team receives the 2nd-half kickoff (the team that KICKED the opening
+   * kickoff). Set when the opening kickoff is executed. [GR-ENGINE-0]
+   */
+  secondHalfReceiver?: 'home' | 'away';
   isCompleted: boolean;
   playCount: number;
   lastUpdate: Date;

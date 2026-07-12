@@ -144,3 +144,27 @@ export function applySkillOutcome(
   }
   return { kind: 'next_down', possessionChanged: false };
 }
+
+/**
+ * Advances the quarter through the shared clock rule when regulation time in a
+ * quarter (1-3) expires, writing the new quarter + clock back onto the worker.
+ *
+ * Returns `'halftime'` when the 2nd half is about to begin (so the caller runs
+ * the halftime kickoff) or `'continue'` when the SAME drive carries across the
+ * quarter boundary — Q1→Q2 and Q3→Q4 — exactly like the NFL (no kickoff).
+ *
+ * [GR-ENGINE-0] The quarter, clock and phase are computed by the SAME shared
+ * `handleEndOfQuarter` MatchEngine uses, reached here via `elapseTime`.
+ */
+export function advanceQuarterViaSharedClock(
+  worker: BackgroundGameWorker
+): 'continue' | 'halftime' {
+  const state = buildSharedState(worker, clampYardLine(worker.yardLine));
+  state.clock.timeRemaining = 1;
+  const gameState = createGameStateFromJSON(state);
+  gameState.elapseTime(1); // crosses zero -> shared handleEndOfQuarter fires
+  const next = gameState.getState();
+  worker.quarter = next.clock.quarter;
+  worker.timeRemaining = next.clock.timeRemaining;
+  return next.phase === 'halftime' ? 'halftime' : 'continue';
+}

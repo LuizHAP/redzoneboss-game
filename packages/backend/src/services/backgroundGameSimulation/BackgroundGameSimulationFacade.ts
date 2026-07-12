@@ -12,7 +12,7 @@ import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { LiveGameService } from './LiveGameService';
-import { applySkillOutcome } from './playExecution/liveStateMachine';
+import { applySkillOutcome, advanceQuarterViaSharedClock } from './playExecution/liveStateMachine';
 import { PlayExecutionService, type PlayCall } from './PlayExecutionService';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
@@ -616,6 +616,9 @@ export class BackgroundGameSimulationFacade {
     const receivingTeam = worker.possession;
     const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
 
+    // The opening kicker receives the 2nd-half kickoff (standard NFL rule).
+    worker.secondHalfReceiver = kickingTeam;
+
     await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
       time: this.formatTime(worker.timeRemaining),
     });
@@ -1005,44 +1008,33 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Handle end of quarter transitions
+   * Handle end of quarter transitions for quarters 1-3.
+   *
+   * [GR-ENGINE-0] The quarter/clock advance uses the SAME shared
+   * `handleEndOfQuarter` rule as MatchEngine: a drive carries seamlessly across
+   * Q1→Q2 and Q3→Q4 (no kickoff, like real NFL), and only the start of the 2nd
+   * half kicks off — to the team that kicked the opening kickoff. (Q4 end / OT
+   * is handled by the caller.)
    */
   private async handleEndOfQuarter(
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
-    if (worker.timeRemaining <= 0 && worker.quarter < 4) {
-      const previousQuarter = worker.quarter;
-      worker.quarter++;
-      worker.timeRemaining = 900;
+    if (worker.timeRemaining > 0 || worker.quarter >= 4) return;
 
-      // After 1st and 3rd quarters, execute kickoff to start next half
-      if (previousQuarter === 1 || previousQuarter === 3) {
-        await this.executeQuarterTransitionKickoff(db, worker);
-      } else {
-        // After 2nd quarter (halftime), just flip possession, no kickoff
-        worker.possession = worker.possession === 'home' ? 'away' : 'home';
-        worker.down = 1;
-        worker.distance = 10;
-        worker.yardLine = 20;
+    const transition = advanceQuarterViaSharedClock(worker);
+
+    if (transition === 'halftime') {
+      const receivingTeam =
+        worker.secondHalfReceiver ?? (worker.possession === 'home' ? 'away' : 'home');
+      const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
+      if (db) {
+        await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
+          time: this.formatTime(worker.timeRemaining),
+        });
       }
     }
-  }
-
-  /**
-   * Execute kickoff after quarter transition (1st and 3rd quarters).
-   * The team that had possession at the end of the previous quarter kicks off.
-   */
-  private async executeQuarterTransitionKickoff(
-    db: ReturnType<typeof getDatabase>,
-    worker: import('./types').BackgroundGameWorker
-  ): Promise<void> {
-    if (!db) throw new Error('Database not available');
-
-    const kickingTeam = worker.possession;
-    const receivingTeam = worker.possession === 'home' ? 'away' : 'home';
-
-    await this.applyKickoff(db, worker, kickingTeam, receivingTeam, { time: '15:00' });
+    // Q1→Q2 and Q3→Q4: the same drive continues — no kickoff, no reset.
   }
 
   /**

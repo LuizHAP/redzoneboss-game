@@ -2,7 +2,7 @@ import type { PlayOutcome } from '@endzone/shared/types/simulation';
 import { describe, it, expect } from 'vitest';
 
 import type { BackgroundGameWorker } from '../types';
-import { applySkillOutcome } from './liveStateMachine';
+import { applySkillOutcome, advanceQuarterViaSharedClock } from './liveStateMachine';
 
 /** Minimal worker with just the fields the state machine reads/writes. */
 function makeWorker(overrides: Partial<BackgroundGameWorker> = {}): BackgroundGameWorker {
@@ -119,5 +119,41 @@ describe('applySkillOutcome (live state machine over shared GameState)', () => {
 
     expect(t.kind).toBe('touchdown');
     expect(w.awayScore).toBe(6);
+  });
+});
+
+describe('advanceQuarterViaSharedClock (NFL quarter cadence via shared GameState)', () => {
+  it('continues the same drive across Q1 -> Q2 (no kickoff, no reset)', () => {
+    const w = makeWorker({ quarter: 1, possession: 'away', down: 3, distance: 5, yardLine: 40 });
+    const transition = advanceQuarterViaSharedClock(w);
+
+    expect(transition).toBe('continue');
+    expect(w.quarter).toBe(2);
+    expect(w.timeRemaining).toBe(15 * 60);
+    // Drive continues untouched.
+    expect(w.possession).toBe('away');
+    expect(w.down).toBe(3);
+    expect(w.distance).toBe(5);
+    expect(w.yardLine).toBe(40);
+  });
+
+  it('signals halftime at the end of Q2', () => {
+    const w = makeWorker({ quarter: 2 });
+    const transition = advanceQuarterViaSharedClock(w);
+
+    expect(transition).toBe('halftime');
+    expect(w.quarter).toBe(3);
+    expect(w.timeRemaining).toBe(15 * 60);
+  });
+
+  it('continues the same drive across Q3 -> Q4', () => {
+    const w = makeWorker({ quarter: 3, possession: 'home', down: 2, distance: 8, yardLine: 55 });
+    const transition = advanceQuarterViaSharedClock(w);
+
+    expect(transition).toBe('continue');
+    expect(w.quarter).toBe(4);
+    expect(w.possession).toBe('home');
+    expect(w.down).toBe(2);
+    expect(w.yardLine).toBe(55);
   });
 });
