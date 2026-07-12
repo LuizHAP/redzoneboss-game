@@ -1,4 +1,4 @@
-import { getBackendPort, getBackendApiUrl, type PortInfo } from './port-discovery';
+import { getBackendPort, getBackendApiUrl, type PortInfo } from './portDiscovery';
 
 let cachedPortInfo: PortInfo | null = null;
 
@@ -18,7 +18,10 @@ export async function discoverBackendPort(): Promise<PortInfo> {
 
     if (response.ok) {
       const json = await response.json();
-      const data = json as { success?: boolean; data?: { port?: number; url?: string; apiUrl?: string } };
+      const data = json as {
+        success?: boolean;
+        data?: { port?: number; url?: string; apiUrl?: string };
+      };
       if (data.success && data.data) {
         cachedPortInfo = {
           port: data.data.port ?? defaultPort,

@@ -5,7 +5,7 @@
  * using Vite's import.meta.env feature.
  */
 
-import { discoverBackendPort } from '@endzone/shared/utils/port-discovery-browser';
+import { discoverBackendPort } from '@endzone/shared/utils/portDiscoveryBrowser';
 
 /**
  * Environment configuration schema
