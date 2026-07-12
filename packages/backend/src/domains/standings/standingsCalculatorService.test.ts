@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { StandingsCalculatorService } from './StandingsCalculatorService';
+import { StandingsCalculatorService } from './standingsCalculatorService';
 
 import { games } from '@/db/schema/games';
 import { seasons, teamStats } from '@/db/schema/seasons';

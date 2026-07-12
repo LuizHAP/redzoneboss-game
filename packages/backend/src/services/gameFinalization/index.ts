@@ -1,47 +1,18 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import type { FinalScore, FinalizeGameResult } from './types';
 
 import { getDatabase } from '@/db/connection';
-import { games, players, plays, teamStats } from '@/db/schema';
+import { games, players, plays } from '@/db/schema';
+import {
+  createGameCompletionStore,
+  createPlayerSeasonStatsStore,
+  createSeasonRecordStore,
+} from '@/domains/season/recordGameResult/drizzleSeasonStores';
+import { recordGameResult } from '@/domains/season/recordGameResult/recordGameResult';
 import { DrizzlePlayerStatsRepository } from '@/repositories/stats/DrizzlePlayerStatsRepository';
 import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStatsRepository';
 import { LiveGameStatsService } from '@/services/stats/LiveGameStatsService';
-
-type Db = NonNullable<ReturnType<typeof getDatabase>>;
-
-/**
- * Adds one game's result onto a team's season record (wins/losses/ties,
- * points for/against). Incremental so it can run as each game finishes.
- */
-async function applyResultToRecord(
-  db: Db,
-  teamId: string,
-  seasonId: string,
-  pointsFor: number,
-  pointsAgainst: number
-): Promise<void> {
-  const won = pointsFor > pointsAgainst;
-  const lost = pointsFor < pointsAgainst;
-  const tied = pointsFor === pointsAgainst;
-
-  await db
-    .insert(teamStats)
-    .values({ teamId, seasonId })
-    .onConflictDoNothing({ target: [teamStats.teamId, teamStats.seasonId] });
-
-  await db
-    .update(teamStats)
-    .set({
-      wins: sql`${teamStats.wins} + ${won ? 1 : 0}`,
-      losses: sql`${teamStats.losses} + ${lost ? 1 : 0}`,
-      ties: sql`${teamStats.ties} + ${tied ? 1 : 0}`,
-      pointsFor: sql`${teamStats.pointsFor} + ${pointsFor}`,
-      pointsAgainst: sql`${teamStats.pointsAgainst} + ${pointsAgainst}`,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(and(eq(teamStats.teamId, teamId), eq(teamStats.seasonId, seasonId)));
-}
 
 /**
  * Finalizes a game played play-by-play (user live game or background worker).
@@ -53,9 +24,14 @@ async function applyResultToRecord(
  *  3. player season stats aggregated from the game's plays (incremental,
  *     so totals accumulate week over week)
  *
+ * Steps 1–2 delegate to the season domain's `recordGameResult` — the single
+ * writer the instant/MatchEngine path also uses, so score → standings math is
+ * identical across every engine. Player stats here are sourced from the saved
+ * plays (the live path's own source), so they stay with `LiveGameStatsService`.
+ *
  * Games already completed are skipped, which makes retries safe and prevents
- * double counting. The instant-sim path (MatchEngine) does NOT use this
- * function: it persists its own stats play by play.
+ * double counting. The instant-sim path (MatchEngine) reaches the same
+ * `recordGameResult` writer directly from `SimulationService`.
  */
 export async function finalizeGame(
   gameId: string,
@@ -72,18 +48,20 @@ export async function finalizeGame(
   const homeScore = finalScore?.home ?? game.homeScore;
   const awayScore = finalScore?.away ?? game.awayScore;
 
-  await db
-    .update(games)
-    .set({
-      status: 'completed',
-      homeScore,
-      awayScore,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(games.id, gameId));
-
-  await applyResultToRecord(db, game.homeTeamId, game.seasonId, homeScore, awayScore);
-  await applyResultToRecord(db, game.awayTeamId, game.seasonId, awayScore, homeScore);
+  await recordGameResult(
+    {
+      gameStore: createGameCompletionStore(db),
+      recordStore: createSeasonRecordStore(db),
+      playerStatsStore: createPlayerSeasonStatsStore(),
+    },
+    {
+      gameId,
+      seasonId: game.seasonId,
+      homeTeamId: game.homeTeamId,
+      awayTeamId: game.awayTeamId,
+      finalScore: { home: homeScore, away: awayScore },
+    }
+  );
 
   const gamePlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
   if (gamePlays.length > 0) {

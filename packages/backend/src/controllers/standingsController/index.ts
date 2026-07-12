@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { teams, seasons, games, teamGameStats, players, plays } from '@/db/schema';
+import { StandingsCalculatorService } from '@/domains/standings/standingsCalculatorService';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
@@ -12,7 +13,6 @@ import { DrizzleTeamStatsRepository } from '@/repositories/stats/DrizzleTeamStat
 import { IPlayerStatsRepository } from '@/repositories/stats/IPlayerStatsRepository';
 import { ITeamStatsRepository } from '@/repositories/stats/ITeamStatsRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
-import { StandingsCalculatorService } from '@/services/standings/StandingsCalculatorService';
 import { TeamStatsService } from '@/services/stats/TeamStatsService';
 
 /**
