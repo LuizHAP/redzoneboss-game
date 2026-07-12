@@ -146,6 +146,37 @@ export function applySkillOutcome(
 }
 
 /**
+ * Applies a field-goal outcome to the worker through the shared
+ * `GameState.handleFieldGoal`, so both a made kick (score + kickoff to follow)
+ * and a miss (turnover on downs at the spot, own-relative) obey the exact same
+ * rule as MatchEngine.
+ *
+ * On a MAKE, only the score is projected back — possession stays with the
+ * scoring team so the caller can run the kickoff (the shared state parks
+ * possession as null pending the kickoff, which the worker cannot represent).
+ * On a MISS, possession + field position are projected from the shared
+ * turnover-on-downs.
+ *
+ * @returns true when the field goal was good.
+ */
+export function applyFieldGoalOutcome(worker: BackgroundGameWorker, outcome: PlayOutcome): boolean {
+  const made = outcome.result === 'field_goal_good';
+  const state = buildSharedState(worker, clampYardLine(worker.yardLine));
+  const gameState = createGameStateFromJSON(state);
+
+  gameState.handleFieldGoal(made);
+  const next = gameState.getState();
+
+  if (made) {
+    worker.homeScore = next.score.home;
+    worker.awayScore = next.score.away;
+  } else {
+    projectOntoWorker(worker, next);
+  }
+  return made;
+}
+
+/**
  * Advances the quarter through the shared clock rule when regulation time in a
  * quarter (1-3) expires, writing the new quarter + clock back onto the worker.
  *

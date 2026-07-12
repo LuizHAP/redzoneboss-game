@@ -12,7 +12,12 @@ import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { LiveGameService } from './LiveGameService';
-import { applySkillOutcome, advanceQuarterViaSharedClock } from './playExecution/liveStateMachine';
+import {
+  applySkillOutcome,
+  applyFieldGoalOutcome,
+  advanceQuarterViaSharedClock,
+} from './playExecution/liveStateMachine';
+import { resolveExtraPointViaSharedEngine } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './PlayExecutionService';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
@@ -719,7 +724,11 @@ export class BackgroundGameSimulationFacade {
     // paths below.
     const sharedOutcome = playResult.sharedOutcome;
     if (sharedOutcome !== undefined) {
-      await this.applySkillPlayTransition(db, worker, sharedOutcome, scoringTeam);
+      if (sharedOutcome.playType === 'field_goal') {
+        await this.applyFieldGoalTransition(db, worker, sharedOutcome, scoringTeam);
+      } else {
+        await this.applySkillPlayTransition(db, worker, sharedOutcome, scoringTeam);
+      }
       return;
     }
 
@@ -923,6 +932,40 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
+   * [GR-ENGINE-0] Applies a shared-engine field-goal outcome to the worker via
+   * the shared `GameState.handleFieldGoal`. A made kick scores 3 (already
+   * credited by the shared state) and kicks off; a miss is a turnover on downs
+   * the shared state already applied, so only possession bookkeeping remains.
+   */
+  private async applyFieldGoalTransition(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker,
+    outcome: import('@endzone/shared/types/simulation').PlayOutcome,
+    scoringTeam: 'home' | 'away'
+  ): Promise<void> {
+    const made = applyFieldGoalOutcome(worker, outcome);
+
+    if (made) {
+      worker.lastScoringTeam = scoringTeam;
+      if (this.checkOvertimeGameOver(worker, 'field_goal', scoringTeam)) {
+        await this.completeGame(worker.gameId, {
+          home: worker.homeScore,
+          away: worker.awayScore,
+        });
+        return;
+      }
+      await this.executeKickoffAfterScore(db, worker, scoringTeam);
+      return;
+    }
+
+    // Missed: the shared engine already flipped possession + field position.
+    const newPossessionTeamId =
+      worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, newPossessionTeamId);
+    this.updateOvertimePossession(worker);
+  }
+
+  /**
    * Handle scoring play (update score)
    */
   private handleScoringPlay(
@@ -950,7 +993,13 @@ export class BackgroundGameSimulationFacade {
 
     const dbNonNull = db;
 
-    const xpSuccess = worker.rng.rollSuccess(NFL_SCORING.EXTRA_POINT_SUCCESS_RATE);
+    // [GR-ENGINE-0] Decide the extra point through the shared engine (kicker
+    // rating), falling back to the flat NFL rate only when rosters aren't wired.
+    const xpOutcome = resolveExtraPointViaSharedEngine(worker);
+    const xpSuccess =
+      xpOutcome !== null
+        ? xpOutcome.result === 'extra_point_good'
+        : worker.rng.rollSuccess(NFL_SCORING.EXTRA_POINT_SUCCESS_RATE);
     if (xpSuccess) {
       if (scoringTeam === 'home') {
         worker.homeScore += SCORING.EXTRA_POINT;

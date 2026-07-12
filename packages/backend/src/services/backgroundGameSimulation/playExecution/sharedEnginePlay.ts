@@ -5,20 +5,25 @@
  * This bridges the worker's flat state to the shared `playGenerator` so a live
  * game (and the gradual background sim) draws identical outcomes to MatchEngine.
  *
- * It only handles "skill" plays (run/pass and variants); special teams still go
- * through the legacy path for now (tracked in [GR-ENGINE-0 status]). The worker
- * state machine consumes a `result` vocabulary that differs slightly from the
- * shared engine's, so outcomes are mapped back on the way out.
+ * It handles "skill" plays (run/pass and variants) and place-kicks (field goal,
+ * extra point). The worker state machine consumes a `result` vocabulary that
+ * differs slightly from the shared engine's, so outcomes are mapped back on the
+ * way out while the raw `sharedOutcome` rides along for the state transition.
  */
 import type {
   OffensivePlayCall,
+  DefensivePlayCall,
   DownAndDistance,
   GameClock,
   PlayOutcome,
+  GameModifiers,
+  SimulationTeamRoster,
 } from '@endzone/shared/types/simulation';
 
 import type { PlayCall } from '../PlayExecutionService';
 import type { PlayResult, BackgroundGameWorker } from '../types';
+
+import type { PlayGeneratorInstance } from '@/simulation/playGenerator';
 
 const SKILL_PLAYS = new Set<PlayCall>(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
 
@@ -26,14 +31,22 @@ export function isSkillPlay(playCall: PlayCall): boolean {
   return SKILL_PLAYS.has(playCall);
 }
 
+/** The pieces the shared `playGenerator.resolvePlay` needs, built from a worker. */
+interface SharedPlayContext {
+  playGen: PlayGeneratorInstance;
+  offense: SimulationTeamRoster;
+  defense: SimulationTeamRoster;
+  downAndDistance: DownAndDistance;
+  clock: GameClock;
+  modifiers: GameModifiers;
+  rng: BackgroundGameWorker['rng'];
+}
+
 /**
- * Resolves a skill play via the shared engine. Returns null when the worker has
- * not been wired with shared rosters yet (caller falls back to the legacy path).
+ * Builds the shared resolve-play context from the worker's flat state, or null
+ * when shared rosters aren't wired yet (caller falls back to the legacy path).
  */
-export function resolveSkillPlayViaSharedEngine(
-  worker: BackgroundGameWorker,
-  playCall: PlayCall
-): PlayResult | null {
+function buildSharedPlayContext(worker: BackgroundGameWorker): SharedPlayContext | null {
   const playGen = worker.sharedPlayGen;
   const homeRoster = worker.sharedHomeRoster;
   const awayRoster = worker.sharedAwayRoster;
@@ -44,37 +57,53 @@ export function resolveSkillPlayViaSharedEngine(
     return null;
   }
 
-  const offense = worker.possession === 'home' ? homeRoster : awayRoster;
-  const defense = worker.possession === 'home' ? awayRoster : homeRoster;
-
   const distance = Math.max(1, worker.distance);
   const los = Math.min(99, Math.max(1, worker.yardLine));
-  const downAndDistance: DownAndDistance = {
-    down: Math.min(4, Math.max(1, worker.down)) as 1 | 2 | 3 | 4,
-    distance,
-    lineOfScrimmage: los,
-    firstDownMarker: Math.min(100, los + distance),
+  return {
+    playGen,
+    offense: worker.possession === 'home' ? homeRoster : awayRoster,
+    defense: worker.possession === 'home' ? awayRoster : homeRoster,
+    downAndDistance: {
+      down: Math.min(4, Math.max(1, worker.down)) as 1 | 2 | 3 | 4,
+      distance,
+      lineOfScrimmage: los,
+      firstDownMarker: Math.min(100, los + distance),
+    },
+    clock: {
+      quarter: Math.min(5, Math.max(1, worker.quarter)) as 1 | 2 | 3 | 4 | 5,
+      timeRemaining: Math.max(0, worker.timeRemaining),
+      playClockRemaining: 40,
+      isRunning: true,
+    },
+    modifiers,
+    rng,
   };
-  const clock: GameClock = {
-    quarter: Math.min(5, Math.max(1, worker.quarter)) as 1 | 2 | 3 | 4 | 5,
-    timeRemaining: Math.max(0, worker.timeRemaining),
-    playClockRemaining: 40,
-    isRunning: true,
-  };
+}
 
-  const offensivePlay = mapOffensivePlay(playCall, rng);
-  const defensivePlay = playGen.generateDefensivePlayCall(
-    downAndDistance,
-    clock,
+/**
+ * Resolves a skill play via the shared engine. Returns null when the worker has
+ * not been wired with shared rosters yet (caller falls back to the legacy path).
+ */
+export function resolveSkillPlayViaSharedEngine(
+  worker: BackgroundGameWorker,
+  playCall: PlayCall
+): PlayResult | null {
+  const ctx = buildSharedPlayContext(worker);
+  if (!ctx) return null;
+
+  const offensivePlay = mapOffensivePlay(playCall, ctx.rng);
+  const defensivePlay = ctx.playGen.generateDefensivePlayCall(
+    ctx.downAndDistance,
+    ctx.clock,
     offensivePlay.type
   );
-  const outcome = playGen.resolvePlay(
+  const outcome = ctx.playGen.resolvePlay(
     offensivePlay,
     defensivePlay,
-    offense,
-    defense,
-    downAndDistance,
-    modifiers
+    ctx.offense,
+    ctx.defense,
+    ctx.downAndDistance,
+    ctx.modifiers
   );
 
   const result = mapOutcomeToPlayResult(outcome);
@@ -82,6 +111,54 @@ export function resolveSkillPlayViaSharedEngine(
   // it through the shared GameState instead of its own ad-hoc rules.
   result.sharedOutcome = outcome;
   return result;
+}
+
+/** Defense call is irrelevant to place-kicks; a fixed block look keeps the API happy. */
+const KICK_DEFENSE: DefensivePlayCall = { type: 'field_goal_block' };
+
+/**
+ * Resolves a field-goal attempt through the shared engine (kicker rating +
+ * distance + weather), returning null when shared rosters aren't wired.
+ *
+ * The worker's legacy `result` vocabulary ('field_goal' | 'missed') is kept for
+ * DB/UI compatibility, while the raw outcome rides on `sharedOutcome` so the
+ * state machine can apply it via the shared `GameState.handleFieldGoal`.
+ */
+export function resolveFieldGoalViaSharedEngine(worker: BackgroundGameWorker): PlayResult | null {
+  const ctx = buildSharedPlayContext(worker);
+  if (!ctx) return null;
+
+  const outcome = ctx.playGen.resolvePlay(
+    { type: 'field_goal' },
+    KICK_DEFENSE,
+    ctx.offense,
+    ctx.defense,
+    ctx.downAndDistance,
+    ctx.modifiers
+  );
+
+  const result = mapOutcomeToPlayResult(outcome);
+  result.result = outcome.result === 'field_goal_good' ? 'field_goal' : 'missed';
+  result.sharedOutcome = outcome;
+  return result;
+}
+
+/**
+ * Resolves an extra-point attempt through the shared engine (make/miss decided
+ * by the kicker). Returns the raw outcome, or null when rosters aren't wired.
+ */
+export function resolveExtraPointViaSharedEngine(worker: BackgroundGameWorker): PlayOutcome | null {
+  const ctx = buildSharedPlayContext(worker);
+  if (!ctx) return null;
+
+  return ctx.playGen.resolvePlay(
+    { type: 'extra_point' },
+    KICK_DEFENSE,
+    ctx.offense,
+    ctx.defense,
+    ctx.downAndDistance,
+    ctx.modifiers
+  );
 }
 
 /** Turns the user's coarse play choice into a concrete shared-engine play call. */

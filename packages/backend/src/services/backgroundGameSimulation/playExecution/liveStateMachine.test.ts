@@ -2,7 +2,11 @@ import type { PlayOutcome } from '@endzone/shared/types/simulation';
 import { describe, it, expect } from 'vitest';
 
 import type { BackgroundGameWorker } from '../types';
-import { applySkillOutcome, advanceQuarterViaSharedClock } from './liveStateMachine';
+import {
+  applySkillOutcome,
+  applyFieldGoalOutcome,
+  advanceQuarterViaSharedClock,
+} from './liveStateMachine';
 
 /** Minimal worker with just the fields the state machine reads/writes. */
 function makeWorker(overrides: Partial<BackgroundGameWorker> = {}): BackgroundGameWorker {
@@ -119,6 +123,37 @@ describe('applySkillOutcome (live state machine over shared GameState)', () => {
 
     expect(t.kind).toBe('touchdown');
     expect(w.awayScore).toBe(6);
+  });
+});
+
+describe('applyFieldGoalOutcome (field goals via shared GameState.handleFieldGoal)', () => {
+  it('credits 3 and keeps possession on a made field goal (kickoff to follow)', () => {
+    const w = makeWorker({ possession: 'home', yardLine: 70, homeScore: 7, awayScore: 3 });
+    const made = applyFieldGoalOutcome(
+      w,
+      outcome({ playType: 'field_goal', result: 'field_goal_good', isScoring: true })
+    );
+
+    expect(made).toBe(true);
+    expect(w.homeScore).toBe(10); // 7 + 3
+    expect(w.awayScore).toBe(3);
+    expect(w.possession).toBe('home'); // caller runs the kickoff
+  });
+
+  it('turns the ball over to the opponent on a missed field goal', () => {
+    const w = makeWorker({ possession: 'away', down: 4, distance: 6, yardLine: 55, awayScore: 0 });
+    const made = applyFieldGoalOutcome(
+      w,
+      outcome({ playType: 'field_goal', result: 'field_goal_miss', isTurnover: true })
+    );
+
+    expect(made).toBe(false);
+    expect(w.possession).toBe('home'); // opponent takes over
+    expect(w.down).toBe(1);
+    expect(w.distance).toBe(10);
+    expect(w.yardLine).toBeGreaterThanOrEqual(1);
+    expect(w.yardLine).toBeLessThanOrEqual(99);
+    expect(w.awayScore).toBe(0); // no points on a miss
   });
 });
 
