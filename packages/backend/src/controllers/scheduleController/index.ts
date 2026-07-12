@@ -64,6 +64,39 @@ function getSeasonManagementService(): SeasonManagementService {
 }
 
 /**
+ * Resolve which season an action should operate on.
+ *
+ * Mirrors getCurrentSeason: an explicit id wins, otherwise prefer the season
+ * pinned in game_settings, and only fall back to the most recent season by
+ * year. This keeps reset/advance-week aligned with the season the app is
+ * actually showing, instead of blindly targeting the newest season.
+ */
+async function resolveTargetSeasonId(explicitSeasonId?: string): Promise<string | null> {
+  if (explicitSeasonId) {
+    return explicitSeasonId;
+  }
+
+  const db = getDatabase();
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+
+  const settings = await db
+    .select()
+    .from(gameSettings)
+    .where(eq(gameSettings.id, 'default'))
+    .limit(1);
+
+  const pinnedSeasonId = settings[0]?.currentSeasonId;
+  if (pinnedSeasonId) {
+    return pinnedSeasonId;
+  }
+
+  const latestSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
+  return latestSeason[0]?.id ?? null;
+}
+
+/**
  * Schedule Controller
  * Handles season schedule generation, playoff bracket, and game management
  */
@@ -1154,13 +1187,7 @@ export async function advanceWeek(req: Request, res: Response) {
 
   const { seasonId } = req.body;
 
-  let targetSeasonId = seasonId;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveTargetSeasonId(seasonId);
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
@@ -1251,13 +1278,7 @@ export async function resetSeason(req: Request, res: Response) {
 
   const { seasonId } = req.body;
 
-  let targetSeasonId = seasonId;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveTargetSeasonId(seasonId);
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
