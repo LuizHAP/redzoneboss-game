@@ -77,3 +77,7 @@ test-results/
 .worktrees/
 .security-key
 logs/security/
+
+# Backend runtime port-discovery file
+.endzone-port
+**/.endzone-port

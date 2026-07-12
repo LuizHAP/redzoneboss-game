@@ -13,7 +13,7 @@ test.describe('Home Page', () => {
 
   test('should display the app title and version', async ({ page }) => {
     // Check for the app name
-    await expect(page.locator('.title')).toContainText('Endzone Simulator');
+    await expect(page.locator('.title')).toContainText('Redzone Boss');
 
     // Check for version display
     await expect(page.locator('.version')).toBeVisible();
@@ -37,10 +37,9 @@ test.describe('Home Page', () => {
   });
 
   test('should have navigation links', async ({ page }) => {
-    // Check for Start Franchise link
-    const franchiseLink = page.locator('a[href="/franchise"]');
-    await expect(franchiseLink).toBeVisible();
-    await expect(franchiseLink).toContainText('Start Franchise');
+    // Logged out with Supabase configured, the primary CTA routes to sign-in.
+    const signInCta = page.locator('a[href="/login"]');
+    await expect(signInCta.first()).toBeVisible();
 
     // Check for About link
     const aboutLink = page.locator('a[href="/about"]');
@@ -48,9 +47,10 @@ test.describe('Home Page', () => {
     await expect(aboutLink).toContainText('About');
   });
 
-  test('should navigate to franchise page when clicking Start Franchise', async ({ page }) => {
-    await page.click('a[href="/franchise"]');
-    await expect(page).toHaveURL('/franchise');
+  test('should navigate to login when clicking the sign-in CTA', async ({ page }) => {
+    // The hero call-to-action (not the sticky-header nav link).
+    await page.getByRole('link', { name: /Sign In to Start/i }).click();
+    await expect(page).toHaveURL(/\/login/);
   });
 
   test('should navigate to about page when clicking About', async ({ page }) => {

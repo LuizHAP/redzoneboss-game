@@ -17,7 +17,7 @@ test.describe('Health Check API', () => {
     const body = await response.json();
     expect(body.success).toBe(true);
     expect(body.data.status).toBe('healthy');
-    expect(body.data.app).toBe('Endzone Simulator');
+    expect(body.data.app).toBe('Redzone Boss');
     expect(body.data.version).toBeDefined();
     expect(body.data.uptime).toBeGreaterThan(0);
     expect(body.data.timestamp).toBeDefined();

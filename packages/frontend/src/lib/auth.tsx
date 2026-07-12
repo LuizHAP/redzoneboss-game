@@ -46,6 +46,53 @@ async function syncUserToBackend(userId: string): Promise<boolean> {
 }
 
 /**
+ * [E2E test-auth] Deterministic identity used only when VITE_E2E_AUTH=1, so
+ * Playwright can drive login/logout without Supabase. The stable UUID lets the
+ * backend `/api/users/sync` upsert a matching local user (and its franchise) so
+ * user-scoped data persists across the test run. Never used in production.
+ */
+const E2E_USER_ID = 'e2e00000-0000-4000-8000-000000000001';
+
+/** localStorage flag so the mock session survives full page reloads (like Supabase). */
+const E2E_SESSION_KEY = 'e2e-auth-session';
+
+function e2eSessionActive(): boolean {
+  try {
+    return window.localStorage.getItem(E2E_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setE2eSessionActive(active: boolean): void {
+  try {
+    if (active) window.localStorage.setItem(E2E_SESSION_KEY, '1');
+    else window.localStorage.removeItem(E2E_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function makeE2ESession(): { user: User; session: Session } {
+  const user = {
+    id: E2E_USER_ID,
+    email: 'e2e@test.local',
+    app_metadata: {},
+    user_metadata: { username: 'e2e-tester' },
+    aud: 'authenticated',
+    created_at: new Date(0).toISOString(),
+  } as unknown as User;
+  const session = {
+    access_token: 'e2e-access-token',
+    refresh_token: 'e2e-refresh-token',
+    expires_in: 3600,
+    token_type: 'bearer',
+    user,
+  } as unknown as Session;
+  return { user, session };
+}
+
+/**
  * Authentication state interface
  */
 export interface AuthState {
@@ -121,7 +168,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user: null,
     session: null,
     isLoading: true,
-    isConfigured: isSupabaseConfigured(),
+    // In E2E test-auth mode we report "configured" so `isAuthenticated`
+    // (isConfigured && user) can become true without real Supabase creds.
+    isConfigured: env.e2eAuth || isSupabaseConfigured(),
     error: null,
     sessionExpired: false,
   });
@@ -133,6 +182,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Initialize authentication state from stored session
    */
   useEffect(() => {
+    // [E2E test-auth] Restore the persisted mock session (survives reloads) or
+    // start logged out. Skip Supabase entirely so the test run is hermetic.
+    if (env.e2eAuth) {
+      if (e2eSessionActive()) {
+        const { user, session } = makeE2ESession();
+        void syncUserToBackend(user.id);
+        setState((prev) => ({ ...prev, user, session, isLoading: false }));
+      } else {
+        setState((prev) => ({ ...prev, user: null, session: null, isLoading: false }));
+      }
+      return;
+    }
+
     if (!state.isConfigured) {
       setState((prev) => ({ ...prev, isLoading: false }));
       return;
@@ -164,7 +226,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log('[Auth] Auth state changed:', event);
 
       // Sync user to backend on sign in
-      if (event === 'SIGNED_IN' && session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
+      if (
+        event === 'SIGNED_IN' &&
+        session?.user?.id &&
+        !syncedUserIds.current.has(session.user.id)
+      ) {
         syncedUserIds.current.add(session.user.id);
         await syncUserToBackend(session.user.id);
       }
@@ -182,7 +248,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         session,
         user: session?.user ?? null,
         isLoading: false,
-        sessionExpired: isSessionExpired || (prev.user && !session?.user ? true : prev.sessionExpired),
+        sessionExpired:
+          isSessionExpired || (prev.user && !session?.user ? true : prev.sessionExpired),
       }));
     });
 
@@ -196,6 +263,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
    */
   const signUp = useCallback(
     async (email: string, password: string): Promise<{ error: AuthError | null }> => {
+      // [E2E test-auth] Sign-up logs straight in as the fixed test user.
+      if (env.e2eAuth) {
+        const { user, session } = makeE2ESession();
+        setE2eSessionActive(true);
+        await syncUserToBackend(user.id);
+        setState((prev) => ({ ...prev, user, session, isLoading: false, error: null }));
+        return { error: null };
+      }
+
       if (!state.isConfigured) {
         const error = { message: 'Supabase is not configured', status: 500 } as AuthError;
         setState((prev) => ({ ...prev, error }));
@@ -226,6 +302,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
    */
   const signIn = useCallback(
     async (email: string, password: string): Promise<{ error: AuthError | null }> => {
+      // [E2E test-auth] Any credentials succeed and log in the fixed test user.
+      if (env.e2eAuth) {
+        const { user, session } = makeE2ESession();
+        setE2eSessionActive(true);
+        await syncUserToBackend(user.id);
+        setState((prev) => ({
+          ...prev,
+          user,
+          session,
+          isLoading: false,
+          error: null,
+          sessionExpired: false,
+        }));
+        return { error: null };
+      }
+
       if (!state.isConfigured) {
         const error = { message: 'Supabase is not configured', status: 500 } as AuthError;
         setState((prev) => ({ ...prev, error }));
@@ -255,6 +347,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Sign out the current user
    */
   const signOut = useCallback(async (): Promise<{ error: AuthError | null }> => {
+    // [E2E test-auth] Clear the persisted session.
+    if (env.e2eAuth) {
+      setE2eSessionActive(false);
+      setState((prev) => ({ ...prev, user: null, session: null, isLoading: false }));
+      return { error: null };
+    }
+
     if (!state.isConfigured) {
       return { error: null };
     }

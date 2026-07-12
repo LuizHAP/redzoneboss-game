@@ -25,6 +25,12 @@ export interface EnvConfig {
   supabaseUrl?: string;
   /** Supabase anonymous key (if configured) */
   supabaseAnonKey?: string;
+  /**
+   * E2E test-auth mode. When true (VITE_E2E_AUTH=1), the AuthProvider uses a
+   * deterministic in-memory session instead of Supabase so Playwright can drive
+   * login/logout hermetically. NEVER enabled in production builds.
+   */
+  e2eAuth: boolean;
 }
 
 /**
@@ -55,6 +61,7 @@ async function getEnvConfig(): Promise<EnvConfig> {
     isDev: import.meta.env.DEV,
     isProd: import.meta.env.PROD,
     baseUrl: import.meta.env.BASE_URL || '/',
+    e2eAuth: import.meta.env.VITE_E2E_AUTH === '1',
     ...(import.meta.env.VITE_SUPABASE_URL
       ? { supabaseUrl: import.meta.env.VITE_SUPABASE_URL }
       : {}),
@@ -79,6 +86,7 @@ export const env: EnvConfig = {
   isDev: import.meta.env.DEV,
   isProd: import.meta.env.PROD,
   baseUrl: import.meta.env.BASE_URL || '/',
+  e2eAuth: import.meta.env.VITE_E2E_AUTH === '1',
   ...(import.meta.env.VITE_SUPABASE_URL ? { supabaseUrl: import.meta.env.VITE_SUPABASE_URL } : {}),
   ...(import.meta.env.VITE_SUPABASE_ANON_KEY
     ? { supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY }
