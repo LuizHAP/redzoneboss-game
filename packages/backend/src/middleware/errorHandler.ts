@@ -24,6 +24,8 @@ export const UnauthorizedError = (message: string = 'Unauthorized') => new ApiEr
 
 export const ForbiddenError = (message: string = 'Forbidden') => new ApiError(message, 403);
 
+export const ConflictError = (message: string = 'Conflict') => new ApiError(message, 409);
+
 export const InternalServerError = (message: string = 'Internal server error') =>
   new ApiError(message, 500);
 

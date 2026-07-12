@@ -43,14 +43,16 @@ Playwright boots the backend + a test-auth frontend automatically.
 
 ## E2E specs (browser)
 
-| Spec file                      | Covers                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `tests/auth.spec.ts`           | Login form, signup page, login authenticates, logout clears session                          |
-| `tests/navigation.spec.ts`     | Dashboard, roster, schedule, standings, profile, about, help render for an authed user       |
-| `tests/franchise-flow.spec.ts` | Selecting a franchise in the UI persists and unlocks the dashboard                           |
-| `tests/live-game.spec.ts`      | Live-game page renders the broadcast; unified engine driven over HTTP stays within the rules |
-| `tests/home.spec.ts`           | Landing page: title, description, feature cards, nav, auth CTA                               |
-| `tests/health.spec.ts`         | `/api/health`, `/ready`, `/live` contracts                                                   |
+| Spec file                          | Covers                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tests/auth.spec.ts`               | Login form, signup page, login authenticates, logout clears session                          |
+| `tests/navigation.spec.ts`         | Dashboard, roster, schedule, standings, profile, about, help render for an authed user       |
+| `tests/franchise-flow.spec.ts`     | Selecting a franchise in the UI persists and unlocks the dashboard                           |
+| `tests/live-game.spec.ts`          | Live-game page renders the broadcast; unified engine driven over HTTP stays within the rules |
+| `tests/home.spec.ts`               | Landing page: title, description, feature cards, nav, auth CTA                               |
+| `tests/health.spec.ts`             | `/api/health`, `/ready`, `/live` contracts                                                   |
+| `tests/multi-week-sim.spec.ts`     | Simulate several weeks; standings internally consistent (wins==losses, PF==PA, plausible)    |
+| `tests/week-advance-guard.spec.ts` | [GR-WEEK-1] advancing is blocked (409) while a game is in progress, allowed once not         |
 
 ## Game-rule spec coverage (`[GR-*]`)
 
@@ -98,7 +100,32 @@ backend unit/integration test (authoritative for internals).
 | GR-REAL-2   | Realism guardrail                | `scoringRealism.integration.test.ts`                                                                                     | —                       |
 | GR-REAL-3   | Known gaps (tracked)             | `scoringRealism.integration.test.ts` (thresholds)                                                                        | —                       |
 
+| GR-WEEK-1 | Block week-advance while a game is in progress | `services/backgroundGameSimulation/__tests__/advanceWeekGuard.integration.test.ts` | ✅ (`week-advance-guard.spec.ts`) |
+
 Every `[GR-*]` spec maps to at least one authoritative automated test → **no gaps**.
+
+## Multi-week simulation findings (data integrity)
+
+Driving the real API to simulate multiple weeks (5 repeated runs) surfaced two
+data issues. Standings are **correct** once recalculated; player stats are **not**
+persisted by the bulk-sim path.
+
+1. **Standings lag the simulation.** `POST /api/simulation/week` marks games
+   completed but the season `teamStats` (wins/losses that standings read) are only
+   refreshed by `recalculate-stats` (which `advance-week` calls). So standings show
+   0-0 immediately after a bulk sim until a recalc runs. After recalc they are
+   fully consistent: league wins == losses, pointsFor == pointsAgainst, ≤ 1 game
+   per team per week, plausible records (e.g. NYJ 4-0). Validated in
+   `multi-week-sim.spec.ts`.
+2. **Player stats are zero in the bulk-sim path.** `saveSimulationResult`
+   computes `result.playerStats` but only uses them to bump `gamesPlayed` — the
+   actual passing/rushing/receiving yardage is **discarded** (only _scoring_ plays
+   are persisted). So `GET /api/player-stats/leaders/:seasonId` returns players
+   with `passingYards: 0` after a bulk simulation. (The live/background game path,
+   which saves every play and calls `finalizeGame`, does aggregate real player
+   stats — so this gap is specific to the instant `/simulation/*` endpoints.)
+   **Recommended fix:** call `playerStatsTrackerService.batchUpdateStats(...)` with
+   `result.playerStats` inside `saveSimulationResult`.
 
 ## Findings (minor UI issues surfaced by E2E)
 

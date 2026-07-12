@@ -14,7 +14,7 @@ import {
   teamGameStats,
   playerStats,
 } from '@/db/schema';
-import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { NotFoundError, BadRequestError, ConflictError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
@@ -1204,6 +1204,28 @@ export async function advanceWeek(req: Request, res: Response) {
     throw NotFoundError('Season not found');
   }
   const currentWeek = seasonRow.currentWeek || 1;
+
+  // [GR-WEEK-1] You cannot advance to the next week while any game of the
+  // current week is still being simulated. The user's live game and the
+  // background sims must all FINISH first — if a background game will end a few
+  // seconds later, advancing is blocked (409) rather than force-completing it at
+  // a mid-game score. The client should retry once the games report completed.
+  const inProgressGames = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(
+      and(
+        eq(games.seasonId, targetSeasonId),
+        eq(games.week, currentWeek),
+        eq(games.status, 'in_progress')
+      )
+    );
+
+  if (inProgressGames.length > 0) {
+    throw ConflictError(
+      `Cannot advance to the next week: ${inProgressGames.length} game(s) in week ${currentWeek} are still in progress. Wait for all games to finish.`
+    );
+  }
 
   // Stop background simulation for the current week and complete any in-progress games
   await backgroundGameSimulation.stopWeekSimulation(currentWeek);
