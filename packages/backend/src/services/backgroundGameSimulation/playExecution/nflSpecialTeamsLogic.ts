@@ -7,6 +7,8 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
+import { resolvePunt } from '@/simulation/punt';
+
 /**
  * Execute NFL field goal
  */
@@ -55,7 +57,12 @@ export function executeNFLFieldGoal(
 }
 
 /**
- * Execute NFL punt
+ * Execute NFL punt.
+ *
+ * [GR-ENGINE-0] Field position is resolved through the shared `resolvePunt`
+ * (own-relative, seeded by `worker.rng`) so the receiving team's starting spot
+ * is computed the same way everywhere. The receiving spot is carried out on
+ * `nextYardLine`; the state machine applies it when possession changes.
  */
 export function executeNFLPunt(
   worker: BackgroundGameWorker & {
@@ -63,11 +70,7 @@ export function executeNFLPunt(
     awayTeamAbbreviation?: string;
   }
 ): PlayResult {
-  const puntDistance = Math.floor(Math.random() * 15) + 35;
-  const returnYards = Math.floor(Math.random() * 20) + 5;
-  const netYards = puntDistance - returnYards;
-  const newYardLine = worker.yardLine + netYards;
-  const yards = -(Math.max(1, Math.min(99, newYardLine)) - worker.yardLine);
+  const punt = resolvePunt(worker.rng, worker.yardLine);
 
   const teamAbbr =
     worker.possession === 'home'
@@ -78,15 +81,20 @@ export function executeNFLPunt(
       ? worker.awayTeamAbbreviation || 'Away'
       : worker.homeTeamAbbreviation || 'Home';
 
-  const description = `${teamAbbr} punts ${puntDistance} yards, ${defenseAbbr} returns for ${returnYards} yards.`;
-  const timeToAdvance = Math.floor(Math.random() * 20) + 15;
+  const description = punt.isTouchback
+    ? `${teamAbbr} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
+    : `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
+  const timeToAdvance = worker.rng.nextInt(15, 34);
 
   return {
-    yards,
+    // Field position the kicking team surrendered (negative net); kept for the
+    // box score. The actual handoff spot travels on `nextYardLine`.
+    yards: -punt.netYards,
     result: 'punt',
     points: 0,
     description,
     timeElapsed: timeToAdvance,
+    nextYardLine: punt.receivingYardLine,
   };
 }
 

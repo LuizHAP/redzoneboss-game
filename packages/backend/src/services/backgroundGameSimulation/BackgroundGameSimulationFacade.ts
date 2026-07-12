@@ -21,6 +21,7 @@ import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema';
 import { finalizeGame } from '@/services/gameFinalization';
 import { ovrModifierService } from '@/services/ovrModifiers';
+import { resolveKickoff } from '@/simulation/kickoff';
 import {
   createOvertimeState,
   switchPossession,
@@ -535,7 +536,75 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Execute opening kickoff for a new game
+   * [GR-ENGINE-0] Single source of truth for kickoff field position in the
+   * live/background worker.
+   *
+   * Resolves the kick through the shared `resolveKickoff` (own-relative, seeded
+   * by `worker.rng`) so the receiving team's starting line of scrimmage is
+   * IDENTICAL to MatchEngine, records the play, and hands the ball to the
+   * receiving team. Every kickoff path (opening, after a score, quarter
+   * transition, overtime, safety free-kick) funnels through here so field
+   * position can never drift between them.
+   */
+  private async applyKickoff(
+    db: NonNullable<ReturnType<typeof getDatabase>>,
+    worker: import('./types').BackgroundGameWorker,
+    kickingTeam: 'home' | 'away',
+    receivingTeam: 'home' | 'away',
+    opts: { time: string; description?: string }
+  ): Promise<void> {
+    const kickoff = resolveKickoff(worker.rng);
+
+    const kickingAbbr =
+      kickingTeam === 'home'
+        ? (worker.homeTeamAbbreviation ?? 'Home')
+        : (worker.awayTeamAbbreviation ?? 'Away');
+    const receivingAbbr =
+      receivingTeam === 'home'
+        ? (worker.homeTeamAbbreviation ?? 'Home')
+        : (worker.awayTeamAbbreviation ?? 'Away');
+
+    const description =
+      opts.description ??
+      (kickoff.isTouchback
+        ? `${kickingAbbr} kicks it deep for a touchback. ${receivingAbbr} start at their ${kickoff.startingYardLine}.`
+        : `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards to their ${kickoff.startingYardLine}.`);
+
+    await db.insert(plays).values({
+      id: uuidv4(),
+      gameId: worker.gameId,
+      quarter: worker.quarter,
+      time: opts.time,
+      down: 1,
+      distance: 10,
+      yardLine: kickoff.startingYardLine,
+      playType: 'kickoff',
+      result: kickoff.isTouchback ? 'touchback' : 'kickoff',
+      yardsGained: kickoff.returnYards,
+      playerId: null,
+      secondaryPlayerId: null,
+      description,
+      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
+      isScoring: false,
+    });
+
+    // Hand the ball to the receiving team at their own-relative starting spot.
+    worker.possession = receivingTeam;
+    worker.down = 1;
+    worker.distance = 10;
+    worker.yardLine = kickoff.startingYardLine;
+
+    // Kickoffs burn a little clock (seeded for deterministic replay).
+    const timeElapsed = worker.rng.nextInt(15, 34);
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - timeElapsed);
+
+    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
+    recordPossession(worker, receivingTeamId);
+  }
+
+  /**
+   * Execute opening kickoff for a new game.
+   * The team currently marked with possession receives; the other team kicks.
    */
   private async executeOpeningKickoff(
     db: ReturnType<typeof getDatabase>,
@@ -543,76 +612,12 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
 
-    // Determine who kicks off (coin toss loser usually kicks)
-    // For simplicity, if home has "possession", away kicks, and vice versa
-    const kickingTeam = worker.possession === 'home' ? 'away' : 'home';
-    const receivingTeam = worker.possession; // Team with possession receives
+    const receivingTeam = worker.possession;
+    const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
 
-    // Set possession to KICKING team (executeNFLKickoff expects this)
-    worker.possession = kickingTeam;
-    worker.down = 1;
-    worker.distance = 10;
-
-    // Kicking from their own 35 yard line
-    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
-
-    // Execute kickoff
-    const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
-
-    // Track the kickoff play
-    await db!.insert(plays).values({
-      id: uuidv4(),
-      gameId: worker.gameId,
-      quarter: worker.quarter,
+    await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
       time: this.formatTime(worker.timeRemaining),
-      down: 1,
-      distance: 10,
-      yardLine: worker.yardLine,
-      playType: 'kickoff',
-      result: kickoffResult.result,
-      yardsGained: kickoffResult.yards,
-      playerId: kickoffResult.playerId ?? null,
-      secondaryPlayerId: kickoffResult.receiverId ?? null,
-      description: kickoffResult.description,
-      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
-      isScoring: false,
     });
-
-    // Update yard line based on kickoff result
-    // Calculate where ball landed from kicking team's perspective
-    const ballLandedFromKickingPerspective = Math.min(
-      100,
-      Math.max(0, worker.yardLine + kickoffResult.yards)
-    );
-
-    // Invert perspective based on WHO is kicking, not who is receiving
-    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
-    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
-    const receivingTeamYardLine =
-      kickingTeam === 'home'
-        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
-        : ballLandedFromKickingPerspective;
-
-    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
-    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
-      worker.yardLine = 25; // Away's 25 yard line
-    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
-      worker.yardLine = 75; // Home's 25 yard line
-    } else {
-      worker.yardLine = receivingTeamYardLine;
-    }
-
-    // Decrement time for kickoff, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
-
-    // Set possession to RECEIVING team (they now have the ball)
-    worker.possession = receivingTeam;
-    worker.down = 1;
-    worker.distance = 10;
-
-    // Record possession for the RECEIVING team (they now have the ball)
-    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
-    recordPossession(worker, receivingTeamId);
   }
 
   /**
@@ -764,7 +769,12 @@ export class BackgroundGameSimulationFacade {
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
-      // yardLine stays where it landed after punt (set in executePlay)
+      // [GR-ENGINE-0] Hand the ball over at the receiving team's own-relative
+      // spot computed by the shared resolvePunt (carried on nextYardLine), not
+      // the kicking team's old field position.
+      if (playResult.nextYardLine !== undefined) {
+        worker.yardLine = playResult.nextYardLine;
+      }
     } else if (playResult.yards >= worker.distance) {
       // First down
       worker.down = 1;
@@ -794,25 +804,27 @@ export class BackgroundGameSimulationFacade {
       }
     }
 
-    // Handle safety (points for other team)
+    // Handle safety (points for the defending team)
     if (playResult.result === 'safety') {
-      if (worker.possession === 'home') {
-        worker.awayScore += SCORING.SAFETY;
-      } else {
+      // The team in possession was tackled in its own end zone: 2 points to the
+      // defense, then a free kick from the conceding team to the scoring team.
+      const concedingTeam = worker.possession;
+      const scoringDefense: 'home' | 'away' = concedingTeam === 'home' ? 'away' : 'home';
+
+      if (scoringDefense === 'home') {
         worker.homeScore += SCORING.SAFETY;
+      } else {
+        worker.awayScore += SCORING.SAFETY;
       }
-      worker.lastScoringTeam = worker.possession === 'home' ? 'away' : 'home';
+      worker.lastScoringTeam = scoringDefense;
 
-      // After safety, kick the ball to the other team (free kick)
-      // Record possession for the team that will receive the free kick
-      const newPossessionTeamId =
-        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
-      recordPossession(worker, newPossessionTeamId);
-
-      worker.possession = worker.possession === 'home' ? 'away' : 'home';
-      worker.down = 1;
-      worker.distance = 10;
-      worker.yardLine = worker.possession === 'home' ? 35 : 65;
+      // [GR-ENGINE-0] Free kick uses the same shared kickoff resolver, so the
+      // receiving team's field position is own-relative like everywhere else.
+      if (db) {
+        await this.applyKickoff(db, worker, concedingTeam, scoringDefense, {
+          time: this.formatTime(worker.timeRemaining),
+        });
+      }
     }
 
     // Check for turnover on downs
@@ -899,7 +911,8 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Execute kickoff after a score (touchdown or field goal)
+   * Execute kickoff after a score (touchdown or field goal).
+   * The scoring team kicks off; the other team receives.
    */
   private async executeKickoffAfterScore(
     db: ReturnType<typeof getDatabase>,
@@ -908,75 +921,12 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
 
-    // The scoring team KICKS from their own 35
     const kickingTeam = scoringTeam;
     const receivingTeam = scoringTeam === 'home' ? 'away' : 'home';
 
-    // Set possession to KICKING team (executeNFLKickoff expects this)
-    worker.possession = kickingTeam;
-    worker.down = 1;
-    worker.distance = 10;
-
-    // Kicking from their own 35 yard line
-    // If home is kicking: yardLine = 65 (kicking from home's 35 = their own territory)
-    // If away is kicking: yardLine = 35 (kicking from away's 35 = their own territory)
-    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
-
-    // Execute kickoff
-    const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
-
-    // Track the kickoff play
-    await db!.insert(plays).values({
-      id: uuidv4(),
-      gameId: worker.gameId,
-      quarter: worker.quarter,
+    await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
       time: this.formatTime(worker.timeRemaining),
-      down: 1,
-      distance: 10,
-      yardLine: worker.yardLine,
-      playType: 'kickoff',
-      result: kickoffResult.result,
-      yardsGained: kickoffResult.yards,
-      playerId: kickoffResult.playerId ?? null,
-      secondaryPlayerId: kickoffResult.receiverId ?? null,
-      description: kickoffResult.description,
-      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId, // Kicking team recorded
-      isScoring: false,
     });
-
-    // Update yard line based on kickoff result
-    // Calculate where ball landed from kicking team's perspective
-    const ballLandedFromKickingPerspective = Math.min(
-      100,
-      Math.max(0, worker.yardLine + kickoffResult.yards)
-    );
-
-    // Invert perspective based on WHO is kicking, not who is receiving
-    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
-    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
-    const receivingTeamYardLine =
-      kickingTeam === 'home'
-        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
-        : ballLandedFromKickingPerspective;
-
-    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
-    // Touchback happens when ball goes into receiving team's endzone
-    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
-      worker.yardLine = 25; // Away's 25 yard line (their own territory)
-    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
-      worker.yardLine = 75; // Home's 25 yard line (their own territory)
-    } else {
-      worker.yardLine = receivingTeamYardLine;
-    }
-
-    // Decrement time for kickoff, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
-
-    // Set possession to RECEIVING team (they now have the ball)
-    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
-    recordPossession(worker, receivingTeamId);
-
-    worker.possession = receivingTeam;
   }
 
   /**
@@ -1005,77 +955,19 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Execute kickoff after quarter transition (1st and 3rd quarters)
+   * Execute kickoff after quarter transition (1st and 3rd quarters).
+   * The team that had possession at the end of the previous quarter kicks off.
    */
   private async executeQuarterTransitionKickoff(
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
-    // Determine who kicks and who receives
-    // The team that had possession at the end of previous quarter KICKS
-    const kickingTeam = worker.possession; // Team that had ball kicks off
+    if (!db) throw new Error('Database not available');
+
+    const kickingTeam = worker.possession;
     const receivingTeam = worker.possession === 'home' ? 'away' : 'home';
 
-    // Set possession to KICKING team (executeNFLKickoff expects this)
-    worker.possession = kickingTeam;
-    worker.down = 1;
-    worker.distance = 10;
-
-    // Kicking from their own 35 yard line
-    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
-
-    // Execute kickoff
-    const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
-
-    // Track the kickoff play
-    await db!.insert(plays).values({
-      id: uuidv4(),
-      gameId: worker.gameId,
-      quarter: worker.quarter,
-      time: '15:00',
-      down: 1,
-      distance: 10,
-      yardLine: worker.yardLine,
-      playType: 'kickoff',
-      result: kickoffResult.result,
-      yardsGained: kickoffResult.yards,
-      playerId: kickoffResult.playerId ?? null,
-      secondaryPlayerId: kickoffResult.receiverId ?? null,
-      description: kickoffResult.description,
-      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
-      isScoring: false,
-    });
-
-    // Update yard line based on kickoff result
-    // Calculate where ball landed from kicking team's perspective
-    const ballLandedFromKickingPerspective = Math.min(
-      100,
-      Math.max(0, worker.yardLine + kickoffResult.yards)
-    );
-
-    // Invert perspective based on WHO is kicking, not who is receiving
-    // If HOME kicked: ball landed at X from home's view, so for away it's 100-X
-    // If AWAY kicked: ball landed at X from away's view, so for home it's 100-X
-    const receivingTeamYardLine =
-      kickingTeam === 'home'
-        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
-        : ballLandedFromKickingPerspective;
-
-    // Handle touchback: if ball landed in or beyond endzone, place at 25 yard line
-    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
-      worker.yardLine = 25; // Away's 25 yard line
-    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
-      worker.yardLine = 75; // Home's 25 yard line
-    } else {
-      worker.yardLine = receivingTeamYardLine;
-    }
-
-    // Set possession to RECEIVING team (they now have the ball)
-    // Record possession for the receiving team
-    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
-    recordPossession(worker, receivingTeamId);
-
-    worker.possession = receivingTeam;
+    await this.applyKickoff(db, worker, kickingTeam, receivingTeam, { time: '15:00' });
   }
 
   /**
@@ -1249,66 +1141,20 @@ export class BackgroundGameSimulationFacade {
     worker.homeTeamHasPossessedInOT = false;
     worker.awayTeamHasPossessedInOT = false;
 
-    // Set possession to KICKING team for the kickoff execution
-    worker.possession = kickingTeam;
-    worker.down = 1;
-    worker.distance = 10;
+    // Overtime kickoff — same shared resolver as every other kickoff, with a
+    // more descriptive coin-toss line.
+    const otDescription = `OVERTIME: ${winnerName} won the coin toss and ${
+      coinTossResult.choice === 'receive' ? 'will receive' : 'deferred'
+    }. Kickoff to ${
+      receivingTeam === 'home'
+        ? worker.homeTeamAbbreviation || 'Home'
+        : worker.awayTeamAbbreviation || 'Away'
+    }.`;
 
-    // Kicking from their own 35 yard line
-    worker.yardLine = kickingTeam === 'home' ? 65 : 35;
-
-    // Execute overtime kickoff
-    const kickoffResult = this.playExecutionService.executePlay(worker, 'kickoff');
-
-    // Track the kickoff play with more descriptive text
-    await dbNonNull.insert(plays).values({
-      id: uuidv4(),
-      gameId: worker.gameId,
-      quarter: worker.quarter,
+    await this.applyKickoff(dbNonNull, worker, kickingTeam, receivingTeam, {
       time: '15:00',
-      down: 1,
-      distance: 10,
-      yardLine: worker.yardLine,
-      playType: 'kickoff',
-      result: kickoffResult.result,
-      yardsGained: kickoffResult.yards,
-      playerId: kickoffResult.playerId ?? null,
-      secondaryPlayerId: kickoffResult.receiverId ?? null,
-      description: `OVERTIME: ${winnerName} won the coin toss and ${coinTossResult.choice === 'receive' ? 'will receive' : 'deferred'}. Kickoff to ${receivingTeam === 'home' ? worker.homeTeamAbbreviation || 'Home' : worker.awayTeamAbbreviation || 'Away'}.`,
-      teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
-      isScoring: false,
+      description: otDescription,
     });
-
-    // Update yard line based on kickoff result
-    const ballLandedFromKickingPerspective = Math.min(
-      100,
-      Math.max(0, worker.yardLine + kickoffResult.yards)
-    );
-
-    // Invert perspective based on WHO is kicking
-    const receivingTeamYardLine =
-      kickingTeam === 'home'
-        ? Math.max(0, 100 - ballLandedFromKickingPerspective)
-        : ballLandedFromKickingPerspective;
-
-    // Handle touchback
-    if (kickingTeam === 'home' && ballLandedFromKickingPerspective >= 100) {
-      worker.yardLine = 25; // Away's 25 yard line
-    } else if (kickingTeam === 'away' && ballLandedFromKickingPerspective <= 0) {
-      worker.yardLine = 75; // Home's 25 yard line
-    } else {
-      worker.yardLine = receivingTeamYardLine;
-    }
-
-    // Decrement time for kickoff, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoffResult.timeElapsed);
-
-    // Set possession to RECEIVING team (they now have the ball)
-    // Record possession for the receiving team
-    const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
-    recordPossession(worker, receivingTeamId);
-
-    worker.possession = receivingTeam;
   }
 
   /**

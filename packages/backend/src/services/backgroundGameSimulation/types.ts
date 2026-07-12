@@ -9,6 +9,14 @@ export interface PlayResult {
   receiverId?: string;
   description: string;
   timeElapsed: number;
+  /**
+   * Own-relative line of scrimmage (0 = own goal, 100 = opponent goal) at which
+   * the *receiving* team should start after a change of possession that
+   * repositions the ball on the field (currently punts). When set, the state
+   * machine hands the ball over at this spot instead of leaving it where the
+   * kicking team stood. [GR-ENGINE-0]
+   */
+  nextYardLine?: number;
 }
 
 export interface BackgroundGameWorker {
