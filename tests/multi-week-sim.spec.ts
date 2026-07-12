@@ -57,8 +57,16 @@ test('simulate several weeks and validate standings consistency', async ({ reque
   }
   expect(simulated).toBeGreaterThan(0);
 
-  // Standings reflect results only after a recalc (the real system does this on
-  // advance-week). Trigger it, then validate.
+  // Standings update IMMEDIATELY after simulation (no recalc needed).
+  const immediate = flattenStandings(
+    (await json(await request.get(`${API_BASE}/standings?seasonId=${seasonId}`)))?.data?.standings
+  );
+  const immediateWins = immediate.reduce((a, t) => a + (t.wins ?? 0), 0);
+  const immediateLosses = immediate.reduce((a, t) => a + (t.losses ?? 0), 0);
+  expect(immediateWins, 'standings update right after sim').toBeGreaterThan(0);
+  expect(immediateWins, 'immediate wins == losses').toBe(immediateLosses);
+
+  // A recalc must be idempotent (reset + recompute yields the same totals).
   const recalc = await request.post(`${API_BASE}/simulation/recalculate-stats`, {
     data: { seasonId },
   });
@@ -66,6 +74,10 @@ test('simulate several weeks and validate standings consistency', async ({ reque
 
   const standingsRes = await request.get(`${API_BASE}/standings?seasonId=${seasonId}`);
   const rows = flattenStandings((await json(standingsRes))?.data?.standings);
+  expect(
+    rows.reduce((a, t) => a + (t.wins ?? 0), 0),
+    'recalc is idempotent'
+  ).toBe(immediateWins);
   expect(rows.length, 'all 32 teams present').toBe(32);
 
   let wins = 0;

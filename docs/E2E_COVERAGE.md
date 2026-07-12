@@ -110,13 +110,14 @@ Driving the real API to simulate multiple weeks (5 repeated runs) surfaced two
 data issues. Standings are **correct** once recalculated; player stats are **not**
 persisted by the bulk-sim path.
 
-1. **Standings lag the simulation.** `POST /api/simulation/week` marks games
-   completed but the season `teamStats` (wins/losses that standings read) are only
-   refreshed by `recalculate-stats` (which `advance-week` calls). So standings show
-   0-0 immediately after a bulk sim until a recalc runs. After recalc they are
-   fully consistent: league wins == losses, pointsFor == pointsAgainst, ≤ 1 game
-   per team per week, plausible records (e.g. NYJ 4-0). Validated in
-   `multi-week-sim.spec.ts`.
+1. **Standings lagged the simulation — FIXED.** The route's (class)
+   `saveSimulationResult` never incremented the season `teamStats` (wins/losses
+   that standings read), so standings stayed 0-0 after a bulk sim until a
+   `recalculate-stats`. A shared `persistTeamSeasonRecord` now increments the team
+   record in BOTH sim paths, so standings update immediately. `multi-week-sim.spec.ts`
+   asserts wins > 0 right after simulating (no recalc), league wins == losses,
+   pointsFor == pointsAgainst, plausible records (e.g. NYJ 4-0), and that a
+   subsequent `recalculate-stats` is idempotent.
 2. **Player stats were zero in the bulk-sim path — FIXED.**
    `saveSimulationResult` used to compute `result.playerStats` but only bump
    `gamesPlayed`, discarding the real yardage. Now a shared
