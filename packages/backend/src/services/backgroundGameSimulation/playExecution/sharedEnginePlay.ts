@@ -77,7 +77,11 @@ export function resolveSkillPlayViaSharedEngine(
     modifiers
   );
 
-  return mapOutcomeToPlayResult(outcome);
+  const result = mapOutcomeToPlayResult(outcome);
+  // [GR-ENGINE-0] Carry the raw outcome so the worker's state machine can apply
+  // it through the shared GameState instead of its own ad-hoc rules.
+  result.sharedOutcome = outcome;
+  return result;
 }
 
 /** Turns the user's coarse play choice into a concrete shared-engine play call. */

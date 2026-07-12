@@ -17,6 +17,14 @@ export interface PlayResult {
    * kicking team stood. [GR-ENGINE-0]
    */
   nextYardLine?: number;
+  /**
+   * The raw shared-engine outcome for a skill play (run/pass and variants).
+   * Present only when the play was resolved through the shared `playGenerator`.
+   * [GR-ENGINE-0] The live/background state machine consumes this so down,
+   * distance, turnovers, touchdowns and field position all transition through
+   * the SAME shared `GameState` functions MatchEngine uses. Never persisted.
+   */
+  sharedOutcome?: import('@endzone/shared/types/simulation').PlayOutcome;
 }
 
 export interface BackgroundGameWorker {

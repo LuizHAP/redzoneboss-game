@@ -12,6 +12,7 @@ import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { LiveGameService } from './LiveGameService';
+import { applySkillOutcome } from './playExecution/liveStateMachine';
 import { PlayExecutionService, type PlayCall } from './PlayExecutionService';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
@@ -709,6 +710,16 @@ export class BackgroundGameSimulationFacade {
     playResult: import('./types').PlayResult,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
+    // [GR-ENGINE-0] Skill plays (run/pass and variants) transition through the
+    // shared GameState so live/background games obey the exact same rules as
+    // MatchEngine. Special teams and the legacy fallback keep the dedicated
+    // paths below.
+    const sharedOutcome = playResult.sharedOutcome;
+    if (sharedOutcome !== undefined) {
+      await this.applySkillPlayTransition(db, worker, sharedOutcome, scoringTeam);
+      return;
+    }
+
     const isTurnover =
       playResult.result === 'turnover' ||
       playResult.result === 'interception' ||
@@ -841,6 +852,70 @@ export class BackgroundGameSimulationFacade {
       worker.down = 1;
       worker.distance = 10;
       worker.yardLine = 20;
+    }
+  }
+
+  /**
+   * [GR-ENGINE-0] Applies a shared-engine skill-play outcome to the worker via
+   * the shared `GameState` (down/distance/turnovers/touchdowns/field position),
+   * then runs the worker-owned follow-ups the shared state does not: the extra
+   * point + kickoff after a touchdown, the free kick after a safety, and
+   * possession bookkeeping after a change of possession.
+   */
+  private async applySkillPlayTransition(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker,
+    outcome: import('@endzone/shared/types/simulation').PlayOutcome,
+    scoringTeam: 'home' | 'away'
+  ): Promise<void> {
+    const transition = applySkillOutcome(worker, outcome);
+
+    switch (transition.kind) {
+      case 'touchdown': {
+        worker.lastScoringTeam = scoringTeam;
+        // The shared engine already credited the 6 points; the extra point and
+        // kickoff are modeled here.
+        if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
+          await this.completeGame(worker.gameId, {
+            home: worker.homeScore,
+            away: worker.awayScore,
+          });
+          return;
+        }
+        await this.executeExtraPoint(worker, scoringTeam);
+        await this.executeKickoffAfterScore(db, worker, scoringTeam);
+        return;
+      }
+      case 'safety': {
+        // Adapter left the worker untouched: the offense (still in possession)
+        // conceded 2 points and free-kicks to the defense.
+        const concedingTeam = worker.possession;
+        const scoringDefense: 'home' | 'away' = concedingTeam === 'home' ? 'away' : 'home';
+        if (scoringDefense === 'home') {
+          worker.homeScore += SCORING.SAFETY;
+        } else {
+          worker.awayScore += SCORING.SAFETY;
+        }
+        worker.lastScoringTeam = scoringDefense;
+        if (db) {
+          await this.applyKickoff(db, worker, concedingTeam, scoringDefense, {
+            time: this.formatTime(worker.timeRemaining),
+          });
+        }
+        return;
+      }
+      case 'turnover': {
+        // Possession + field position already flipped by the shared engine;
+        // record the new drive and advance overtime tracking.
+        const newPossessionTeamId =
+          worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId;
+        recordPossession(worker, newPossessionTeamId);
+        this.updateOvertimePossession(worker);
+        return;
+      }
+      default:
+        // first_down / next_down — down & distance already applied.
+        return;
     }
   }
 
