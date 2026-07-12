@@ -1,6 +1,10 @@
 import { Router } from 'express';
 
-import { getHealth, getReadiness, getLiveness } from '@/controllers/healthController';
+import {
+  getHealth,
+  getReadiness,
+  getLiveness,
+} from '@/controllers/healthController/healthController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const healthRouter = Router();

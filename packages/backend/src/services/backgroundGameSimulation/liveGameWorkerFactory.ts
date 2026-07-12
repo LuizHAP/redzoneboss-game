@@ -6,8 +6,8 @@
 
 import type { BackgroundGameWorker } from './types';
 
-import { games } from '@/db/schema';
-import { RandomGenerator } from '@/simulation/RandomGenerator';
+import { games } from '@/db/schema/schema';
+import { RandomGenerator } from '@/simulation/randomGenerator';
 
 function seedFromGameId(id: string): number {
   let hash = 2166136261;

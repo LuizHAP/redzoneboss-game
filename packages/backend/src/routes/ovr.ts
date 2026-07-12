@@ -9,7 +9,7 @@ import {
   processSeasonDevelopment,
   predictDevelopment,
   calculatePotential,
-} from '@/controllers/ovrController';
+} from '@/controllers/ovrController/ovrController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const ovrRouter = Router();

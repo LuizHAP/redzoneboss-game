@@ -10,10 +10,10 @@
 import { eq, and } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { playerStatsTrackerService } from './index';
+import { playerStatsTrackerService } from './playerStatsTracker';
 
 import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { playerStats } from '@/db/schema';
+import { playerStats } from '@/db/schema/schema';
 
 function createSchema(): void {
   executeRaw(`

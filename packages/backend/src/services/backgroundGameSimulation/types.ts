@@ -1,5 +1,5 @@
-import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime';
-import type { RandomGenerator } from '@/simulation/RandomGenerator';
+import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime/overtime';
+import type { RandomGenerator } from '@/simulation/randomGenerator';
 
 export interface PlayResult {
   yards: number;
@@ -64,7 +64,7 @@ export interface BackgroundGameWorker {
   // the live/background worker resolves plays identically to MatchEngine.
   sharedHomeRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
   sharedAwayRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
-  sharedPlayGen?: import('@/simulation/playGenerator').PlayGeneratorInstance;
+  sharedPlayGen?: import('@/simulation/playGenerator/playGenerator').PlayGeneratorInstance;
   sharedModifiers?: import('@endzone/shared/types/simulation').GameModifiers;
   playersWithStats: Set<string>;
   homeStats: TeamGameStats;

@@ -5,7 +5,7 @@ import {
   getFranchiseById,
   getFranchiseStadium,
   getFranchiseRoster,
-} from '@/controllers/franchiseController';
+} from '@/controllers/franchiseController/franchiseController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const franchisesRouter = Router();

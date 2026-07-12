@@ -2,8 +2,8 @@ import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
 import { getDatabase } from '@/db/connection';
-import { teams, games, seasons, players } from '@/db/schema';
-import { app } from '@/index';
+import { teams, games, seasons, players } from '@/db/schema/schema';
+import { app } from '@/server';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 /**

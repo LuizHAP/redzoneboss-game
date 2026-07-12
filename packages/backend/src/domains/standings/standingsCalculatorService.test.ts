@@ -8,9 +8,9 @@ import { games } from '@/db/schema/games';
 import { seasons, teamStats } from '@/db/schema/seasons';
 import { stadiums } from '@/db/schema/stadiums';
 import { teams } from '@/db/schema/teams';
-import { DrizzleGameRepository } from '@/repositories/game/DrizzleGameRepository';
-import { DrizzleSeasonRepository } from '@/repositories/season/DrizzleSeasonRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/DrizzleTeamRepository';
+import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
+import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
+import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
 
 /**
  * Helper function to create in-memory test database

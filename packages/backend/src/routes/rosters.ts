@@ -10,7 +10,7 @@ import {
   signPlayer,
   releasePlayer,
   tradePlayer,
-} from '@/controllers/rosterController';
+} from '@/controllers/rosterController/rosterController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const rostersRouter = Router();

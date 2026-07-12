@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createGameCompletionStore, createSeasonRecordStore } from './drizzleSeasonStores';
 
 import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { games, teamStats } from '@/db/schema';
+import { games, teamStats } from '@/db/schema/schema';
 
 function createSchema(): void {
   executeRaw(`

@@ -7,8 +7,8 @@
 import { Router, Request, Response } from 'express';
 
 import { asyncHandler } from '@/middleware/asyncHandler';
-import { backgroundGameSimulation } from '@/services/backgroundGameSimulation';
-import { simulationService, recalculateSeasonStats } from '@/simulation/SimulationService';
+import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
+import { simulationService, recalculateSeasonStats } from '@/simulation/simulationService';
 
 const router = Router();
 

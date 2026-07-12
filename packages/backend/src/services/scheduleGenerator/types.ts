@@ -2,7 +2,7 @@
  * Types and error classes for ScheduleGeneratorService
  */
 
-import type { Conference, Division } from '@/repositories/team/ITeamRepository';
+import type { Conference, Division } from '@/repositories/team/iTeamRepository';
 
 /**
  * Options for schedule generation
@@ -51,5 +51,14 @@ export class InvalidTeamsError extends Error {
  */
 export type TeamsByDivision = Record<
   Conference,
-  Record<Division, Array<{ id: string; abbreviation: string; conference: Conference; division: Division; stadiumId: string }>>
+  Record<
+    Division,
+    Array<{
+      id: string;
+      abbreviation: string;
+      conference: Conference;
+      division: Division;
+      stadiumId: string;
+    }>
+  >
 >;

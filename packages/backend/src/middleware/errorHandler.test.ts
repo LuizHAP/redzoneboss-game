@@ -17,7 +17,7 @@ import {
   notFoundHandler,
 } from './errorHandler';
 
-import { createMockContext } from '@/tests/helpers';
+import { createMockContext } from '@/tests/helpers/helpers';
 
 describe('Error Handler Middleware', () => {
   const originalNodeEnv = process.env.NODE_ENV;

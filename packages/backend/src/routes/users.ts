@@ -4,13 +4,13 @@ import {
   getOnboardingStatus,
   updateOnboardingProgress,
   completeOnboarding,
-} from '@/controllers/onboardingController';
+} from '@/controllers/onboardingController/onboardingController';
 import {
   getProfile,
   updateProfile,
   getSettings,
   updateSettings,
-} from '@/controllers/userProfileController';
+} from '@/controllers/userProfileController/userProfileController';
 import {
   getUserTeam,
   setUserTeam,
@@ -18,7 +18,7 @@ import {
   removeUserTeam,
   createUser,
   getUserById,
-} from '@/controllers/userTeamController';
+} from '@/controllers/userTeamController/userTeamController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 import { syncUserFromSupabase, ensureUserSettings } from '@/services/userSyncService';
 

@@ -11,10 +11,10 @@ import {
   generateAllPlayers,
   seasonsData,
   generateTeamStats,
-} from './data';
+} from './data/data';
 
 import { initDatabase, getDatabase, getSqlite } from '@/db/connection';
-import { stadiums, teams, players, seasons, teamStats } from '@/db/schema';
+import { stadiums, teams, players, seasons, teamStats } from '@/db/schema/schema';
 
 export interface SeederOptions {
   /** Path to the database file (optional, uses default if not provided) */
@@ -269,4 +269,4 @@ export {
   generateAllPlayers,
   seasonsData,
   generateTeamStats,
-} from './data';
+} from './data/data';

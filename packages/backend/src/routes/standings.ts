@@ -11,7 +11,7 @@ import {
   getPlayerStats,
   getGameRecords,
   compareTeams,
-} from '@/controllers/standingsController';
+} from '@/controllers/standingsController/standingsController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const standingsRouter = Router();

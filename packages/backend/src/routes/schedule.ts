@@ -23,7 +23,7 @@ import {
   resumeBackgroundSimulation,
   getWeekGamesLiveStatusEnhanced,
   resetGame,
-} from '@/controllers/scheduleController';
+} from '@/controllers/scheduleController/scheduleController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 const router = Router();

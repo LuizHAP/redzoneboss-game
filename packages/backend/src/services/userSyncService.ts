@@ -11,7 +11,7 @@ import crypto from 'crypto';
 import { eq } from 'drizzle-orm';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, userSettings } from '@/db/schema';
+import { users, userSettings } from '@/db/schema/schema';
 import { isSupabaseConfigured, getSupabaseAdminClient } from '@/lib/supabase';
 
 export interface SupabaseUserData {

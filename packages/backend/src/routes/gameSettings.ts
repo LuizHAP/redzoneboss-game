@@ -7,7 +7,7 @@ import {
   clearFranchise,
   migrateFromLocalStorage,
   getMigrationStatus,
-} from '@/controllers/gameSettingsController';
+} from '@/controllers/gameSettingsController/gameSettingsController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 export const gameSettingsRouter = Router();

@@ -1,4 +1,4 @@
-import type { Play, NewPlayerStats, Player } from '@/db/schema';
+import type { Play, NewPlayerStats, Player } from '@/db/schema/schema';
 
 /**
  * Helper functions for live game stats calculations

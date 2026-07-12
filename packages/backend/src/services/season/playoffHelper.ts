@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 
 import type { NewGame } from '@/db/schema/games';
-import type { TeamWithStats } from '@/repositories/season/ISeasonRepository';
+import type { TeamWithStats } from '@/repositories/season/iSeasonRepository';
 
 /**
  * Playoff seeding result for a single conference

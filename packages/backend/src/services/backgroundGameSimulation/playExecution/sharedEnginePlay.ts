@@ -20,10 +20,10 @@ import type {
   SimulationTeamRoster,
 } from '@endzone/shared/types/simulation';
 
-import type { PlayCall } from '../PlayExecutionService';
+import type { PlayCall } from '../playExecutionService';
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
-import type { PlayGeneratorInstance } from '@/simulation/playGenerator';
+import type { PlayGeneratorInstance } from '@/simulation/playGenerator/playGenerator';
 
 const SKILL_PLAYS = new Set<PlayCall>(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
 

@@ -6,9 +6,9 @@ import {
 } from './tiebreakerHelper';
 import type { ConferenceStanding, DivisionStanding, PlayoffSeed } from './types';
 
-import type { IGameRepository } from '@/repositories/game/IGameRepository';
-import type { ISeasonRepository } from '@/repositories/season/ISeasonRepository';
-import type { ITeamRepository, Conference, Division } from '@/repositories/team/ITeamRepository';
+import type { IGameRepository } from '@/repositories/game/iGameRepository';
+import type { ISeasonRepository } from '@/repositories/season/iSeasonRepository';
+import type { ITeamRepository, Conference, Division } from '@/repositories/team/iTeamRepository';
 
 export class StandingsCalculatorService {
   constructor(

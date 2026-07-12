@@ -1,5 +1,5 @@
 import type { Season } from '@/db/schema/seasons';
-import type { TeamWithStats } from '@/repositories/season/ISeasonRepository';
+import type { TeamWithStats } from '@/repositories/season/iSeasonRepository';
 
 /**
  * Test fixtures for PlayoffService tests

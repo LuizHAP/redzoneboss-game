@@ -1,6 +1,6 @@
 import { teamIds } from './players';
 
-import type { NewSeason, NewTeamStats } from '@/db/schema';
+import type { NewSeason, NewTeamStats } from '@/db/schema/schema';
 
 /**
  * Generate historical seasons data
@@ -28,7 +28,7 @@ export function generateSeasons(): NewSeason[] {
       status,
       startDate: `${year}-09-07`,
       endDate: `${year + 1}-02-09`,
-      currentWeek: status === 'completed' ? 18 : (status === 'regular' ? 1 : 0),
+      currentWeek: status === 'completed' ? 18 : status === 'regular' ? 1 : 0,
       totalWeeks: 18,
     });
   }

@@ -4,7 +4,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
-import * as schema from './schema';
+import * as schema from './schema/schema';
 
 const DEFAULT_DB_PATH = path.join(process.cwd(), 'data', 'endzone.db');
 
@@ -19,7 +19,7 @@ export interface DatabaseConfig {
 
 function getElectronUserDataPath(): string | null {
   try {
-    const electronApp = require('electron').app;  
+    const electronApp = require('electron').app;
     if (electronApp && process.env.ELECTRON_ENV === 'production') {
       return electronApp.getPath('userData');
     }
@@ -62,9 +62,7 @@ export function initDatabase(config: DatabaseConfig = {}): ReturnType<typeof dri
     }
   }
 
-  sqlite = config.inMemory
-    ? new Database(':memory:')
-    : new Database(dbPath);
+  sqlite = config.inMemory ? new Database(':memory:') : new Database(dbPath);
 
   sqlite.pragma('foreign_keys = ON');
 

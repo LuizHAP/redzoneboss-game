@@ -18,7 +18,7 @@ import type { SimulationGameState, PlayOutcome } from '@endzone/shared/types/sim
 
 import type { BackgroundGameWorker } from '../types';
 
-import { createGameStateFromJSON } from '@/simulation/GameState';
+import { createGameStateFromJSON } from '@/simulation/gameState';
 
 /**
  * What the shared engine did with the play, so the Facade knows which

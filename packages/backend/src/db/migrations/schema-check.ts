@@ -10,7 +10,7 @@
  */
 
 import { initDatabase, getSqlite, closeDatabase } from '@/db/connection';
-import * as schema from '@/db/schema';
+import * as schema from '@/db/schema/schema';
 
 interface TableInfo {
   cid: number;

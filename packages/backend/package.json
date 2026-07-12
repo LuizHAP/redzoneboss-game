@@ -4,17 +4,17 @@
   "description": "Express backend API for Redzone Boss",
   "private": true,
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/server.js",
   "exports": {
-    ".": "./dist/index.js",
+    ".": "./dist/server.js",
     "./db/electron-db-init": "./dist/db/electron-db-init.js"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "_dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/server.ts",
+    "_dev": "tsx watch src/server.ts",
     "build": "tsc --project tsconfig.build.json && npm run postbuild",
     "postbuild": "node scripts/copy-dist.js",
-    "start": "node dist/index.js",
+    "start": "node dist/server.js",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist node_modules",

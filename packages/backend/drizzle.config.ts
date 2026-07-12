@@ -19,7 +19,7 @@ import type { Config } from 'drizzle-kit';
  */
 export default {
   // Schema definition files
-  schema: './src/db/schema/index.ts',
+  schema: './src/db/schema/schema.ts',
 
   // Output directory for generated migrations
   out: './src/db/migrations',

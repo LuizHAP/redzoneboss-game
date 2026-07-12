@@ -1,6 +1,10 @@
 import { Router } from 'express';
 
-import { getGameById, getGameDetails, getGamePlays } from '@/controllers/gamesController';
+import {
+  getGameById,
+  getGameDetails,
+  getGamePlays,
+} from '@/controllers/gamesController/gamesController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 const router = Router();

@@ -12,7 +12,7 @@ import {
 } from '../playExecution/nflPlayLogic';
 import type { BackgroundGameWorker } from '../types';
 
-import { RandomGenerator } from '@/simulation/RandomGenerator';
+import { RandomGenerator } from '@/simulation/randomGenerator';
 
 describe('nflPlayLogic', () => {
   describe('selectPlayerByOVR', () => {

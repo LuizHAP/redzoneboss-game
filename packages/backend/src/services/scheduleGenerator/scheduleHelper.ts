@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { TeamsByDivision } from './types';
 
 import type { NewGame } from '@/db/schema/games';
-import type { Conference, Division } from '@/repositories/team/ITeamRepository';
+import type { Conference, Division } from '@/repositories/team/iTeamRepository';
 
 /**
  * Group teams by conference and division

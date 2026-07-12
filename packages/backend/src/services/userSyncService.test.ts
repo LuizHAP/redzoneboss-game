@@ -26,7 +26,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 // Mock the schema
-vi.mock('@/db/schema', () => ({
+vi.mock('@/db/schema/schema', () => ({
   users: { id: 'id', username: 'username' },
   userSettings: { userId: 'userId' },
 }));

@@ -6,8 +6,14 @@ import { APP_VERSION } from '@endzone/shared/constants/app';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
-import { stadiums, teams, players, seasons, teamStats } from './schema';
-import { stadiumsData, teamsData, generateAllPlayers, seasonsData, generateTeamStats } from './seeds/data';
+import { stadiums, teams, players, seasons, teamStats } from './schema/schema';
+import {
+  stadiumsData,
+  teamsData,
+  generateAllPlayers,
+  seasonsData,
+  generateTeamStats,
+} from './seeds/data/data';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +26,9 @@ export interface ElectronDbConfig {
 let electronDb: ReturnType<typeof drizzle> | null = null;
 let electronSqlite: Database.Database | null = null;
 
-export async function initElectronDatabase(config: ElectronDbConfig): Promise<ReturnType<typeof drizzle>> {
+export async function initElectronDatabase(
+  config: ElectronDbConfig
+): Promise<ReturnType<typeof drizzle>> {
   const dbDir = path.join(config.userDataPath, 'database');
   const dbPath = path.join(dbDir, 'endzone.db');
 
@@ -32,7 +40,9 @@ export async function initElectronDatabase(config: ElectronDbConfig): Promise<Re
   electronSqlite.pragma('foreign_keys = ON');
   electronSqlite.pragma('journal_mode = WAL');
 
-  electronDb = drizzle(electronSqlite, { schema: { stadiums, teams, players, seasons, teamStats } });
+  electronDb = drizzle(electronSqlite, {
+    schema: { stadiums, teams, players, seasons, teamStats },
+  });
 
   if (config.verbose) {
     console.log('[ElectronDB] Database initialized at:', dbPath);
@@ -66,7 +76,9 @@ export async function initElectronDatabase(config: ElectronDbConfig): Promise<Re
 async function checkMigrationsNeeded(): Promise<boolean> {
   if (!electronSqlite) return true;
   try {
-    const result = electronSqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'").get();
+    const result = electronSqlite
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'")
+      .get();
     return !result;
   } catch {
     return true;
@@ -88,10 +100,14 @@ async function runMigrations(): Promise<void> {
   `);
 
   const appliedMigrations = new Set(
-    sqlite.prepare('SELECT name FROM _migrations').all().map((row: unknown) => (row as { name: string }).name)
+    sqlite
+      .prepare('SELECT name FROM _migrations')
+      .all()
+      .map((row: unknown) => (row as { name: string }).name)
   );
 
-  const migrationFiles = fs.readdirSync(migrationsDir)
+  const migrationFiles = fs
+    .readdirSync(migrationsDir)
     .filter((file) => file.endsWith('.sql'))
     .sort();
 
@@ -115,7 +131,9 @@ async function runMigrations(): Promise<void> {
 async function checkSeedNeeded(): Promise<boolean> {
   if (!electronSqlite) return true;
   try {
-    const result = electronSqlite.prepare('SELECT COUNT(*) as count FROM teams').get() as { count: number };
+    const result = electronSqlite.prepare('SELECT COUNT(*) as count FROM teams').get() as {
+      count: number;
+    };
     return result.count === 0;
   } catch {
     return true;
@@ -168,13 +186,19 @@ async function registerMetaData(): Promise<void> {
     );
   `);
 
-  const existingMeta = electronSqlite.prepare('SELECT * FROM __migration_meta ORDER BY id DESC LIMIT 1').get() as unknown;
+  const existingMeta = electronSqlite
+    .prepare('SELECT * FROM __migration_meta ORDER BY id DESC LIMIT 1')
+    .get() as unknown;
 
   if (!existingMeta) {
-    electronSqlite.prepare(`
+    electronSqlite
+      .prepare(
+        `
       INSERT INTO __migration_meta (seed_version, seed_applied_at, app_version, migration_version)
       VALUES (?, ?, ?, ?)
-    `).run('1.0.0', new Date().toISOString(), APP_VERSION, latestMigration.replace('.sql', ''));
+    `
+      )
+      .run('1.0.0', new Date().toISOString(), APP_VERSION, latestMigration.replace('.sql', ''));
 
     console.log('[Meta] Registered initial migration metadata');
   }

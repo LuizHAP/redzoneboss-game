@@ -6,7 +6,7 @@ import {
   updatePlayerStat,
   batchUpdateStats,
   recalculateSeasonStats,
-} from '@/controllers/playerStatsController';
+} from '@/controllers/playerStatsController/playerStatsController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
 const router = Router();

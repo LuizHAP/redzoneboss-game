@@ -8,11 +8,11 @@
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { backgroundGameSimulation } from './backgroundGameSimulation/index';
+import { backgroundGameSimulation } from './backgroundGameSimulation/backgroundGameSimulation';
 
 import { getDatabase, initDatabase, closeDatabase } from '@/db/connection';
 import { runMigrations } from '@/db/migrations/migrate';
-import { games, teams, seasons, stadiums } from '@/db/schema';
+import { games, teams, seasons, stadiums } from '@/db/schema/schema';
 
 async function setupTestDatabase() {
   closeDatabase();

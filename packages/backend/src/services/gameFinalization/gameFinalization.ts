@@ -1,0 +1,90 @@
+import { eq } from 'drizzle-orm';
+
+import type { FinalScore, FinalizeGameResult } from './types';
+
+import { getDatabase } from '@/db/connection';
+import { games, players, plays } from '@/db/schema/schema';
+import {
+  createGameCompletionStore,
+  createPlayerSeasonStatsStore,
+  createSeasonRecordStore,
+} from '@/domains/season/recordGameResult/drizzleSeasonStores';
+import { recordGameResult } from '@/domains/season/recordGameResult/recordGameResult';
+import { DrizzlePlayerStatsRepository } from '@/repositories/stats/drizzlePlayerStatsRepository';
+import { DrizzleTeamStatsRepository } from '@/repositories/stats/drizzleTeamStatsRepository';
+import { LiveGameStatsService } from '@/services/stats/liveGameStatsService';
+
+/**
+ * Finalizes a game played play-by-play (user live game or background worker).
+ *
+ * Single, idempotent completion path so every game — no matter how it was
+ * simulated — ends up with the same bookkeeping:
+ *  1. game row marked completed with the final score
+ *  2. both teams' season records updated (standings stay fresh mid-week)
+ *  3. player season stats aggregated from the game's plays (incremental,
+ *     so totals accumulate week over week)
+ *
+ * Steps 1–2 delegate to the season domain's `recordGameResult` — the single
+ * writer the instant/MatchEngine path also uses, so score → standings math is
+ * identical across every engine. Player stats here are sourced from the saved
+ * plays (the live path's own source), so they stay with `LiveGameStatsService`.
+ *
+ * Games already completed are skipped, which makes retries safe and prevents
+ * double counting. The instant-sim path (MatchEngine) reaches the same
+ * `recordGameResult` writer directly from `SimulationService`.
+ */
+export async function finalizeGame(
+  gameId: string,
+  finalScore?: FinalScore
+): Promise<FinalizeGameResult> {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+
+  const gameRows = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+  const game = gameRows[0];
+  if (!game) return { finalized: false, reason: 'not_found' };
+  if (game.status === 'completed') return { finalized: false, reason: 'already_completed' };
+
+  const homeScore = finalScore?.home ?? game.homeScore;
+  const awayScore = finalScore?.away ?? game.awayScore;
+
+  await recordGameResult(
+    {
+      gameStore: createGameCompletionStore(db),
+      recordStore: createSeasonRecordStore(db),
+      playerStatsStore: createPlayerSeasonStatsStore(),
+    },
+    {
+      gameId,
+      seasonId: game.seasonId,
+      homeTeamId: game.homeTeamId,
+      awayTeamId: game.awayTeamId,
+      finalScore: { home: homeScore, away: awayScore },
+    }
+  );
+
+  const gamePlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
+  if (gamePlays.length > 0) {
+    const [homePlayers, awayPlayers] = await Promise.all([
+      db.select().from(players).where(eq(players.teamId, game.homeTeamId)),
+      db.select().from(players).where(eq(players.teamId, game.awayTeamId)),
+    ]);
+
+    const statsService = new LiveGameStatsService(
+      new DrizzlePlayerStatsRepository(db),
+      new DrizzleTeamStatsRepository(db)
+    );
+
+    await statsService.calculatePlayerStatsFromPlays(
+      gameId,
+      gamePlays,
+      homePlayers,
+      awayPlayers,
+      game.homeTeamId,
+      game.awayTeamId,
+      game.seasonId
+    );
+  }
+
+  return { finalized: true };
+}

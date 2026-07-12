@@ -18,10 +18,10 @@
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-import { backgroundGameSimulation } from '../index';
+import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { getDatabase } from '@/db/connection';
-import { games, seasons, teams } from '@/db/schema';
+import { games, seasons, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const GAME_ID = 'live-integration-game';

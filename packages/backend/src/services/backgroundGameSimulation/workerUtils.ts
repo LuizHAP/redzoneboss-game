@@ -4,7 +4,7 @@
 
 import type { BackgroundGameWorker, SimulationSpeed, TeamGameStats } from './types';
 
-import { RandomGenerator } from '@/simulation/RandomGenerator';
+import { RandomGenerator } from '@/simulation/randomGenerator';
 
 function seedFromGameId(id: string): number {
   let hash = 2166136261;

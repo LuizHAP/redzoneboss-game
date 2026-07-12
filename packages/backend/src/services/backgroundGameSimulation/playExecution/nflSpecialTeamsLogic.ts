@@ -7,7 +7,7 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
-import { resolvePunt } from '@/simulation/punt';
+import { resolvePunt } from '@/simulation/punt/punt';
 
 /**
  * Execute NFL field goal
