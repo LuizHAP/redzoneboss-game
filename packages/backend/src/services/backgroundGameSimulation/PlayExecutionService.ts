@@ -4,6 +4,7 @@
  */
 
 import { executeNFLPlay } from './playExecution/nflPlayLogic';
+import { isSkillPlay, resolveSkillPlayViaSharedEngine } from './playExecution/sharedEnginePlay';
 import type { PlayResult, BackgroundGameWorker } from './types';
 
 import type { IPlayerRepository } from '@/repositories/player/IPlayerRepository';
@@ -39,7 +40,13 @@ export class PlayExecutionService {
     },
     playCall: PlayCall
   ): PlayResult {
-    // Use NFL-realistic play execution logic
+    // [GR-ENGINE-0] Resolve skill plays through the shared engine so live and
+    // background games match MatchEngine. Falls back to the legacy path for
+    // special teams, or when the worker has no shared rosters wired yet.
+    if (isSkillPlay(playCall)) {
+      const shared = resolveSkillPlayViaSharedEngine(state, playCall);
+      if (shared) return shared;
+    }
     return executeNFLPlay(state, playCall, state.playerOVRs);
   }
 

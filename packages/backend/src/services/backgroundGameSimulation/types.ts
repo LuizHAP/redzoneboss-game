@@ -39,6 +39,12 @@ export interface BackgroundGameWorker {
   awayRBs?: string[];
   homeWRs?: string[];
   awayWRs?: string[];
+  // Shared simulation engine ([GR-ENGINE-0]): full rosters + play generator so
+  // the live/background worker resolves plays identically to MatchEngine.
+  sharedHomeRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
+  sharedAwayRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
+  sharedPlayGen?: import('@/simulation/playGenerator').PlayGeneratorInstance;
+  sharedModifiers?: import('@endzone/shared/types/simulation').GameModifiers;
   playersWithStats: Set<string>;
   homeStats: TeamGameStats;
   awayStats: TeamGameStats;

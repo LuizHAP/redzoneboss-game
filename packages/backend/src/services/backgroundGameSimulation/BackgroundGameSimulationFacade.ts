@@ -20,12 +20,14 @@ import { WorkerOrchestrationService } from './WorkerOrchestrationService';
 import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema';
 import { finalizeGame } from '@/services/gameFinalization';
+import { ovrModifierService } from '@/services/ovrModifiers';
 import {
   createOvertimeState,
   switchPossession,
   simulateOvertimeCoinToss,
 } from '@/simulation/overtime';
-import { simulateGameQuick } from '@/simulation/SimulationService';
+import { createPlayGenerator } from '@/simulation/playGenerator';
+import { simulateGameQuick, prepareTeamRoster } from '@/simulation/SimulationService';
 
 export class BackgroundGameSimulationFacade {
   constructor(
@@ -770,6 +772,19 @@ export class BackgroundGameSimulationFacade {
       if (playResult.result !== 'touchdown') {
         worker.yardLine = Math.min(100, worker.yardLine + playResult.yards);
       }
+    } else if (worker.down >= 4) {
+      // Turnover on downs — a 4th-down play that didn't convert and did not
+      // otherwise change possession (failed go-for-it, missed field goal).
+      // Hand the ball to the opponent at the spot, from their perspective.
+      const spot = Math.min(100, Math.max(0, worker.yardLine + playResult.yards));
+      const newPossessionTeamId =
+        worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
+      recordPossession(worker, newPossessionTeamId);
+      this.updateOvertimePossession(worker);
+      worker.possession = worker.possession === 'home' ? 'away' : 'home';
+      worker.down = 1;
+      worker.distance = 10;
+      worker.yardLine = Math.min(99, Math.max(1, 100 - spot));
     } else {
       // Didn't get first down
       worker.down++;
@@ -1454,6 +1469,18 @@ export class BackgroundGameSimulationFacade {
       worker.awayRBs = topAwayRBs;
       worker.homeWRs = topHomeWRs;
       worker.awayWRs = topAwayWRs;
+
+      // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
+      // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
+      worker.sharedHomeRoster = await prepareTeamRoster(worker.homeTeamId);
+      worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
+      worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
+      worker.sharedModifiers = {
+        weather: { type: 'dome' },
+        homeFieldAdvantage: 3,
+        teamMorale: { home: 80, away: 80 },
+        crowdNoise: 75,
+      };
     } catch (error) {
       console.error(`[loadPlayersForWorker] Error loading players for ${worker.gameId}:`, error);
     }
