@@ -5,18 +5,14 @@
  * and proper game state management.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { backgroundGameSimulation } from './backgroundGameSimulation/index';
 
-import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
+import { getDatabase, initDatabase, closeDatabase } from '@/db/connection';
+import { runMigrations } from '@/db/migrations/migrate';
 import { games, teams, seasons, stadiums } from '@/db/schema';
-
-const __dirname = import.meta.dirname;
 
 async function setupTestDatabase() {
   closeDatabase();
@@ -25,18 +21,8 @@ async function setupTestDatabase() {
   const db = getDatabase();
   if (!db) throw new Error('Database not initialized');
 
-  const migrationsDir = join(__dirname, '../db/migrations');
-  const migrationFiles = [
-    '0001_initial_schema.sql',
-    '0002_add_player_roster_fields.sql',
-    '0003_add_game_settings.sql',
-    '0004_add_current_season_to_game_settings.sql',
-  ];
-
-  for (const file of migrationFiles) {
-    const sql = readFileSync(join(migrationsDir, file), 'utf-8');
-    executeRaw(sql);
-  }
+  // Apply the real migrations (resilient to migration file renames/additions).
+  await runMigrations();
 
   await db.insert(stadiums).values({
     id: `test-stadium-${timestamp}`,
@@ -123,11 +109,15 @@ async function setupTestDatabase() {
 
 describe('BackgroundGameSimulation', () => {
   beforeEach(() => {
-    void backgroundGameSimulation.stopAll();
+    // Most cases here never start a worker (and some have no DB), so ignore the
+    // "Database not initialized" rejection instead of leaking it as unhandled.
+    void backgroundGameSimulation.stopAll().catch(() => {});
   });
 
   afterEach(() => {
-    void backgroundGameSimulation.stopAll();
+    // Most cases here never start a worker (and some have no DB), so ignore the
+    // "Database not initialized" rejection instead of leaking it as unhandled.
+    void backgroundGameSimulation.stopAll().catch(() => {});
   });
 
   describe('Realistic Scoring', () => {

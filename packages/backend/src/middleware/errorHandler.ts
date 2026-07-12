@@ -16,17 +16,13 @@ export class ApiError extends Error {
 }
 
 // Common HTTP errors
-export const NotFoundError = (message: string = 'Resource not found') =>
-  new ApiError(message, 404);
+export const NotFoundError = (message: string = 'Resource not found') => new ApiError(message, 404);
 
-export const BadRequestError = (message: string = 'Bad request') =>
-  new ApiError(message, 400);
+export const BadRequestError = (message: string = 'Bad request') => new ApiError(message, 400);
 
-export const UnauthorizedError = (message: string = 'Unauthorized') =>
-  new ApiError(message, 401);
+export const UnauthorizedError = (message: string = 'Unauthorized') => new ApiError(message, 401);
 
-export const ForbiddenError = (message: string = 'Forbidden') =>
-  new ApiError(message, 403);
+export const ForbiddenError = (message: string = 'Forbidden') => new ApiError(message, 403);
 
 export const InternalServerError = (message: string = 'Internal server error') =>
   new ApiError(message, 500);
@@ -42,10 +38,15 @@ interface ErrorResponse {
 }
 
 // Global error handler middleware
+// NOTE: Express only treats a middleware as an error handler when it declares
+// four parameters (err, req, res, next). The `_next` argument must stay in the
+// signature even though it is unused — dropping it makes Express skip this
+// handler on errors and fall back to its default HTML error page.
 export const errorHandler = (
   err: Error | ApiError,
   _req: Request,
-  res: Response
+  res: Response,
+  _next: NextFunction
 ): void => {
   // Default values
   let statusCode = 500;
@@ -83,11 +84,7 @@ export const errorHandler = (
 };
 
 // 404 handler for unknown routes
-export const notFoundHandler = (
-  req: Request,
-  _res: Response,
-  next: NextFunction
-): void => {
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
   next(new ApiError(`Route ${req.method} ${req.path} not found`, 404));
 };
 

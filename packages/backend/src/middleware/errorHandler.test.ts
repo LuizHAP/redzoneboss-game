@@ -24,7 +24,7 @@ describe('Error Handler Middleware', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(console, 'error').mockImplementation(() => { });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -105,10 +105,13 @@ describe('Error Handler Middleware', () => {
       const { req, res } = createMockContext();
       const error = new ApiError('Test API error', 400);
 
-      errorHandler(error, req, res);
+      errorHandler(error, req, res, vi.fn());
 
       expect(res._status).toBe(400);
-      const response = res._json as { success: boolean; error: { message: string; statusCode: number; stack?: string } };
+      const response = res._json as {
+        success: boolean;
+        error: { message: string; statusCode: number; stack?: string };
+      };
       expect(response.success).toBe(false);
       expect(response.error.message).toBe('Test API error');
       expect(response.error.statusCode).toBe(400);
@@ -118,10 +121,13 @@ describe('Error Handler Middleware', () => {
       const { req, res } = createMockContext();
       const error = new Error('Generic error');
 
-      errorHandler(error, req, res);
+      errorHandler(error, req, res, vi.fn());
 
       expect(res._status).toBe(500);
-      const response = res._json as { success: boolean; error: { message: string; statusCode: number; stack?: string } };
+      const response = res._json as {
+        success: boolean;
+        error: { message: string; statusCode: number; stack?: string };
+      };
       expect(response.success).toBe(false);
       expect(response.error.message).toBe('Generic error');
       expect(response.error.statusCode).toBe(500);
@@ -132,7 +138,7 @@ describe('Error Handler Middleware', () => {
       const { req, res } = createMockContext();
       const error = new ApiError('Dev error', 400);
 
-      errorHandler(error, req, res);
+      errorHandler(error, req, res, vi.fn());
 
       const response = res._json as {
         error: { stack?: string };
@@ -145,7 +151,7 @@ describe('Error Handler Middleware', () => {
       const { req, res } = createMockContext();
       const error = new ApiError('Prod error', 400);
 
-      errorHandler(error, req, res);
+      errorHandler(error, req, res, vi.fn());
 
       const response = res._json as {
         error: { stack?: string };
@@ -157,7 +163,7 @@ describe('Error Handler Middleware', () => {
       const { req, res } = createMockContext();
       const error = new ApiError('Logged error', 500);
 
-      errorHandler(error, req, res);
+      errorHandler(error, req, res, vi.fn());
 
       expect(console.error).toHaveBeenCalled();
     });

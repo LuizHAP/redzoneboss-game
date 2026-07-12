@@ -1,10 +1,10 @@
 import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
-import { initDatabase, getDatabase } from '@/db/connection';
+import { getDatabase } from '@/db/connection';
 import { teams, games, seasons, players } from '@/db/schema';
-import { seedDatabase } from '@/db/seed';
 import { app } from '@/index';
+import { initTestDatabase } from '@/tests/testDatabase';
 
 /**
  * API Compatibility Tests
@@ -16,13 +16,31 @@ describe('API Compatibility Tests', () => {
   let db: ReturnType<typeof getDatabase>;
 
   beforeAll(async () => {
-    // Initialize test database
-    initDatabase();
-    db = getDatabase();
-    if (!db) throw new Error('Database not initialized');
+    // Hermetic in-memory DB: real migrations + seed data.
+    db = await initTestDatabase();
 
-    // Seed with test data
-    await seedDatabase();
+    // The seed populates stadiums/teams/players/seasons but not games, so
+    // insert one game the Games endpoints can read back.
+    const season = (await db.select().from(seasons).limit(1))[0];
+    const teamRows = await db.select().from(teams).limit(2);
+    if (season && teamRows.length === 2) {
+      await db.insert(games).values({
+        id: 'test-game-1',
+        homeTeamId: teamRows[0]!.id,
+        awayTeamId: teamRows[1]!.id,
+        stadiumId: teamRows[0]!.stadiumId!,
+        seasonId: season.id,
+        scheduledDate: new Date().toISOString(),
+        week: 1,
+        status: 'scheduled',
+        homeScore: 0,
+        awayScore: 0,
+        quarter: 0,
+        timeRemaining: '15:00',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
   });
 
   // Helper function to ensure db is non-null in tests
