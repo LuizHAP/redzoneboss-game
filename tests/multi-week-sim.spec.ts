@@ -3,11 +3,9 @@
  * several weeks on a fresh season and verifies standings are internally
  * consistent and every game produces a possible football score.
  *
- * Findings (see the session report / docs): standings only reflect results after
- * `recalculate-stats` (or advance-week); the bulk `/simulation/week` path does
- * NOT persist per-player statistics, so player leaders read 0 there. This spec
- * therefore validates standings rigorously and only checks the SHAPE of the
- * player-leaders payload (documented gap), so it stays green.
+ * Standings only reflect results after `recalculate-stats` (or advance-week), so
+ * this triggers a recalc before asserting. Player stats ARE persisted by the sim
+ * path (fixed), so the leaders must show real yardage.
  *
  * Run repeatedly to hunt edge cases:
  *   npx playwright test multi-week-sim --repeat-each=5
@@ -99,9 +97,28 @@ test('simulate several weeks and validate standings consistency', async ({ reque
   expect(totalResults).toBeLessThanOrEqual(2 * 16 * WEEKS);
   expect(pointsFor, 'real points were scored').toBeGreaterThan(0);
 
-  // Player-leaders payload shape (values are a documented gap in the bulk path).
+  // [GR-STATS-1] Player leaders must be REAL: a top passer with actual identity,
+  // games played and yardage after several simulated weeks.
   const leaders =
     (await json(await request.get(`${API_BASE}/player-stats/leaders/${seasonId}`)))?.data ?? {};
-  expect(Array.isArray(leaders.passingYards)).toBeTruthy();
-  expect(Array.isArray(leaders.rushingYards)).toBeTruthy();
+  const passing = leaders.passingYards ?? [];
+  const rushing = leaders.rushingYards ?? [];
+  expect(passing.length, 'has passing leaders').toBeGreaterThan(0);
+  expect(rushing.length, 'has rushing leaders').toBeGreaterThan(0);
+
+  const topPasser = passing[0];
+  expect(topPasser.playerId ?? topPasser.id, 'leader has a player id').toBeTruthy();
+  expect(topPasser.gamesPlayed ?? 0, 'leader has games played').toBeGreaterThan(0);
+  expect(
+    topPasser.passingYards ?? topPasser.value ?? 0,
+    'leader has passing yards'
+  ).toBeGreaterThan(0);
+
+  const topRusher = rushing[0];
+  expect(topRusher.rushingYards ?? topRusher.value ?? 0, 'top rusher has yards').toBeGreaterThan(0);
+
+  // Leaders are sorted descending by the stat.
+  const passYds = passing.map((p: any) => p.passingYards ?? p.value ?? 0);
+  const sorted = [...passYds].sort((a, b) => b - a);
+  expect(passYds).toEqual(sorted);
 });

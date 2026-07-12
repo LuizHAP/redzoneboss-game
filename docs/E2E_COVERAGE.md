@@ -117,15 +117,14 @@ persisted by the bulk-sim path.
    fully consistent: league wins == losses, pointsFor == pointsAgainst, ≤ 1 game
    per team per week, plausible records (e.g. NYJ 4-0). Validated in
    `multi-week-sim.spec.ts`.
-2. **Player stats are zero in the bulk-sim path.** `saveSimulationResult`
-   computes `result.playerStats` but only uses them to bump `gamesPlayed` — the
-   actual passing/rushing/receiving yardage is **discarded** (only _scoring_ plays
-   are persisted). So `GET /api/player-stats/leaders/:seasonId` returns players
-   with `passingYards: 0` after a bulk simulation. (The live/background game path,
-   which saves every play and calls `finalizeGame`, does aggregate real player
-   stats — so this gap is specific to the instant `/simulation/*` endpoints.)
-   **Recommended fix:** call `playerStatsTrackerService.batchUpdateStats(...)` with
-   `result.playerStats` inside `saveSimulationResult`.
+2. **Player stats were zero in the bulk-sim path — FIXED.**
+   `saveSimulationResult` used to compute `result.playerStats` but only bump
+   `gamesPlayed`, discarding the real yardage. Now a shared
+   `persistPlayerSeasonStats` upserts every player's passing/rushing/receiving/
+   defensive/kicking totals via `playerStatsTrackerService.batchUpdateStats`
+   (applied to both the exported and class sim paths). `multi-week-sim.spec.ts`
+   asserts the top passer has real `gamesPlayed` + `passingYards > 0` and that
+   leaders are sorted — green across repeated runs.
 
 ## Findings (minor UI issues surfaced by E2E)
 
