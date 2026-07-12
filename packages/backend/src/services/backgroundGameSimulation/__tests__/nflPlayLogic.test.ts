@@ -216,18 +216,6 @@ describe('nflPlayLogic', () => {
       expect(result.result).toBe('punt');
     });
 
-    it('should return valid PlayResult for kickoff play', () => {
-      const worker = createMockWorker();
-      const result = executeNFLPlay(worker, 'kickoff');
-
-      expect(result).toHaveProperty('yards');
-      expect(result).toHaveProperty('result');
-      expect(result).toHaveProperty('points');
-      expect(result).toHaveProperty('description');
-      expect(result).toHaveProperty('timeElapsed');
-      expect(result.result).toMatch(/kickoff|touchback/);
-    });
-
     it('should handle red zone context for run plays', () => {
       const worker = createMockWorker();
       worker.yardLine = 85; // Red zone

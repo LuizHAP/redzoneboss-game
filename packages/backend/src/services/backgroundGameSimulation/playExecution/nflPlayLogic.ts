@@ -12,7 +12,7 @@ import {
   executeNFLPlayAction,
   executeNFLQBSneak,
 } from './nflScreenDrawLogic';
-import { executeNFLFieldGoal, executeNFLPunt, executeNFLKickoff } from './nflSpecialTeamsLogic';
+import { executeNFLFieldGoal, executeNFLPunt } from './nflSpecialTeamsLogic';
 
 interface PlayerWithOVR {
   id: string;
@@ -65,7 +65,8 @@ export function calculateINTChance(qbOVR: number, isInRedZone: boolean): number 
 
 /**
  * Execute NFL-realistic play
- * Handles run, pass, field goal, punt, and kickoff plays
+ * Handles run, pass, field goal, and punt plays.
+ * (Kickoffs are resolved by the shared `resolveKickoff` via the Facade, never here.)
  */
 export function executeNFLPlay(
   worker: BackgroundGameWorker & {
@@ -89,8 +90,6 @@ export function executeNFLPlay(
       return executeNFLFieldGoal(worker);
     case 'punt':
       return executeNFLPunt(worker);
-    case 'kickoff':
-      return executeNFLKickoff(worker);
     case 'screen':
       return executeNFLScreenPass(worker, playerOVRs);
     case 'draw':

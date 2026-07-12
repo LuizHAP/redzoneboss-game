@@ -99,11 +99,12 @@ describe('PlayExecutionService', () => {
     });
 
     it('should handle different play types', () => {
+      // Kickoffs are NOT routed through executePlay — they go through the shared
+      // resolveKickoff via the Facade — so they are intentionally not covered here.
       const runResult = service.executePlay(mockWorker, 'run');
       const passResult = service.executePlay(mockWorker, 'pass');
       const puntResult = service.executePlay(mockWorker, 'punt');
       const fgResult = service.executePlay(mockWorker, 'field_goal');
-      const kickoffResult = service.executePlay(mockWorker, 'kickoff');
 
       expect(['run', 'fumble', 'touchdown']).toContain(runResult.result);
       expect(['complete', 'incomplete', 'interception', 'sack', 'touchdown']).toContain(
@@ -111,7 +112,6 @@ describe('PlayExecutionService', () => {
       );
       expect(puntResult.result).toBe('punt');
       expect(['field_goal', 'missed']).toContain(fgResult.result);
-      expect(['kickoff', 'touchback']).toContain(kickoffResult.result);
     });
 
     it('should produce touchdown with points', () => {
