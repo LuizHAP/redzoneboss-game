@@ -313,7 +313,7 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 **Wave 1:**
 
-- [ ] 04-01-PLAN.md — Profiler baseline of the current monolithic context (manual gate)
+- [x] 04-01-PLAN.md — Profiler baseline of the current monolithic context (manual gate)
 
 **Wave 2 (parallel):**
 
