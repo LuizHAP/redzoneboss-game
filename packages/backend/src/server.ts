@@ -235,9 +235,15 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((error) => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
-});
+// Tests import `app` from this module (e.g. with supertest) without wanting a
+// real listener — Vitest sets NODE_ENV=test automatically, and the dev backend
+// is always already running on this port outside of tests, so starting a
+// second listener here would collide with it.
+if (process.env.NODE_ENV !== 'test') {
+  startServer().catch((error) => {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  });
+}
 
 export { app, SERVER_PORT };
