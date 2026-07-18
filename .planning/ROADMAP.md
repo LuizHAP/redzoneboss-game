@@ -315,15 +315,15 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 - [ ] 04-01-PLAN.md — Profiler baseline of the current monolithic context (manual gate)
 
-**Wave 2:**
+**Wave 2 (parallel):**
 
 - [ ] 04-02-PLAN.md — `lib/gamePlay/types.ts`: shared types + 5 update-frequency slice interfaces + actions interface
+- [ ] 04-06-PLAN.md — Decompose `liveGameBroadcast.tsx` under 200 lines (hooks + sub-components, still on old context)
 
 **Wave 3 (parallel):**
 
 - [ ] 04-03-PLAN.md — Five thin context modules + hooks (static, live-state, plays, ui-state, actions)
 - [ ] 04-04-PLAN.md — `useGameEngine.ts`: behavior-preserving move of the provider runtime + async helper modules
-- [ ] 04-06-PLAN.md — Decompose `liveGameBroadcast.tsx` under 200 lines (hooks + sub-components, still on old context)
 
 **Wave 4:**
 

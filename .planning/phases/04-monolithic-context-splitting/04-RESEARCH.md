@@ -789,27 +789,31 @@ describe('LiveGameBroadcast - V2 Context', () => {
 - Compare V1 vs V2 behavior
 - Screenshot testing for UI consistency
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **How to handle cross-context state updates?**
    - What we know: ActionsContext needs access to all state setters
    - What's unclear: Should actions be in one context or split by domain?
    - Recommendation: Keep all actions in ActionsContext for simplicity, use useCallback for stable references
+   - **Resolved (Phase 4 plans):** Actions are unified in a single `GameActionsContext` (Plan 04-03), memoized once in the engine and passed through as a stable reference by the composing provider (Plan 04-05). Not split by domain.
 
 2. **Should we use use-context-selector library?**
    - What we know: Library provides fine-grained re-render control
    - What's unclear: Is it worth the additional dependency?
    - Recommendation: Start without it, add only if profiling shows need for more optimization
+   - **Resolved (Phase 4 plans):** No `use-context-selector` dependency is added. Fine-grained re-render control is achieved via 5 separate contexts + per-slice `useMemo` in the composing provider (Plan 04-05); no new package (D-03 / T-04-SC: no installs).
 
 3. **How to handle async operations in split contexts?**
    - What we know: initializeGame and simulateInstantly are async
    - What's unclear: Where should loading/error state live?
    - Recommendation: UIStateContext for loading/error, actions don't need to know about UI
+   - **Resolved (Phase 4 plans):** `isLoading` and `error` live in `GameUiState` (Plan 04-02 slice bucketing); actions remain UI-agnostic in `GameActionsValue`.
 
 4. **Best way to measure baseline performance?**
    - What we know: React DevTools Profiler shows render counts and times
    - What's unclear: What metrics to track?
    - Recommendation: Track render counts for ScoreDisplay, PlayByPlayCommentary, PlayerStatsPanel before/after
+   - **Resolved (Phase 4 plans):** Baseline slice update-frequency metrics are captured in Plan 04-01 (04-BASELINE.md). Per D-03, render-count validation is a manual React DevTools Profiler check only — no automated render-count tests; automated tests assert slice reference-equality instead (Plan 04-05).
 
 ## Sources
 
