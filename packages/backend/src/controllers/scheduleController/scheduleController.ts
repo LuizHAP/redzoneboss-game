@@ -25,6 +25,7 @@ import {
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/scheduleGeneratorService';
 import { PlayoffService } from '@/services/season/playoffService';
+import { resolveCurrentSeasonId } from '@/services/season/resolveCurrentSeasonId';
 import { SeasonManagementService } from '@/services/season/seasonManagementService';
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/simulationService';
 
@@ -63,38 +64,8 @@ function getSeasonManagementService(): SeasonManagementService {
   return new SeasonManagementService(gameRepo, teamRepo, seasonRepo);
 }
 
-/**
- * Resolve which season an action should operate on.
- *
- * Mirrors getCurrentSeason: an explicit id wins, otherwise prefer the season
- * pinned in game_settings, and only fall back to the most recent season by
- * year. This keeps reset/advance-week aligned with the season the app is
- * actually showing, instead of blindly targeting the newest season.
- */
-async function resolveTargetSeasonId(explicitSeasonId?: string): Promise<string | null> {
-  if (explicitSeasonId) {
-    return explicitSeasonId;
-  }
-
-  const db = getDatabase();
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
-  const settings = await db
-    .select()
-    .from(gameSettings)
-    .where(eq(gameSettings.id, 'default'))
-    .limit(1);
-
-  const pinnedSeasonId = settings[0]?.currentSeasonId;
-  if (pinnedSeasonId) {
-    return pinnedSeasonId;
-  }
-
-  const latestSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-  return latestSeason[0]?.id ?? null;
-}
+// Local alias: every call site in this file already uses this name.
+const resolveTargetSeasonId = resolveCurrentSeasonId;
 
 /**
  * Schedule Controller
@@ -238,16 +209,17 @@ export async function getWeekSchedule(req: Request, res: Response) {
   // Build conditions
   const conditions = [eq(games.week, weekNumber)];
 
-  if (seasonId && typeof seasonId === 'string') {
-    conditions.push(eq(games.seasonId, seasonId));
-  } else {
-    // Get current season
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    const currentRow = currentSeason[0];
-    if (currentRow) {
-      conditions.push(eq(games.seasonId, currentRow.id));
-    }
+  // Resolve the same way getCurrentSeason/advance-week/reset do: explicit id wins,
+  // otherwise the season pinned in game_settings, only falling back to "most recent
+  // by year" as a last resort. Previously this fell straight to "most recent by
+  // year", which picks essentially a random leftover test/validation season (year
+  // is a random-looking test id, not a real ordering signal) instead of the season
+  // the app is actually showing — see docs/BACKLOG.md.
+  const targetSeasonId = await resolveTargetSeasonId(
+    typeof seasonId === 'string' ? seasonId : undefined
+  );
+  if (targetSeasonId) {
+    conditions.push(eq(games.seasonId, targetSeasonId));
   }
 
   // Get games for the week
@@ -361,15 +333,11 @@ export async function getTeamSchedule(req: Request, res: Response) {
 
   // Build season condition
   let seasonCondition: ReturnType<typeof eq> | undefined;
-  if (seasonId && typeof seasonId === 'string') {
-    seasonCondition = eq(games.seasonId, seasonId);
-  } else {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-    const currentRow = currentSeason[0];
-    if (currentRow) {
-      seasonCondition = eq(games.seasonId, currentRow.id);
-    }
+  const resolvedTeamScheduleSeasonId = await resolveTargetSeasonId(
+    typeof seasonId === 'string' ? seasonId : undefined
+  );
+  if (resolvedTeamScheduleSeasonId) {
+    seasonCondition = eq(games.seasonId, resolvedTeamScheduleSeasonId);
   }
 
   // Get all games for the team
@@ -477,13 +445,7 @@ export async function getPlayoffSeeding(req: Request, res: Response) {
   const { seasonId } = req.query;
 
   // Get current or specified season
-  let targetSeasonId = seasonId as string | undefined;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveTargetSeasonId(seasonId as string | undefined);
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
@@ -556,13 +518,7 @@ export async function getPlayoffBracket(req: Request, res: Response) {
 
   const { seasonId } = req.query;
 
-  let targetSeasonId = seasonId as string | undefined;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveTargetSeasonId(seasonId as string | undefined);
 
   if (!targetSeasonId) {
     throw NotFoundError('No season found');
@@ -915,57 +871,6 @@ export async function setCurrentSeason(req: Request, res: Response) {
 }
 
 /**
- * Helper function to format seconds to MM:SS format
- */
-function formatSeconds(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-/**
- * Helper function to save team game stats from frontend
- */
-async function saveTeamGameStatsFromFrontend(
-  db: ReturnType<typeof getDatabase>,
-  stats: Record<string, unknown>,
-  gameId: string,
-  _teamId: string
-) {
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
-  const timeOfPossessionSeconds =
-    typeof stats.timeOfPossessionSeconds === 'number' ? stats.timeOfPossessionSeconds : 0;
-  const timeOfPossession = formatSeconds(timeOfPossessionSeconds);
-
-  await db
-    .insert(teamGameStats)
-    .values({
-      id: uuidv4(),
-      gameId,
-      teamId: _teamId,
-      totalYards: typeof stats.totalYards === 'number' ? stats.totalYards : 0,
-      passingYards: typeof stats.passingYards === 'number' ? stats.passingYards : 0,
-      rushingYards: typeof stats.rushingYards === 'number' ? stats.rushingYards : 0,
-      passingTouchdowns: typeof stats.passingTouchdowns === 'number' ? stats.passingTouchdowns : 0,
-      rushingTouchdowns: typeof stats.rushingTouchdowns === 'number' ? stats.rushingTouchdowns : 0,
-      receivingTouchdowns:
-        typeof stats.receivingTouchdowns === 'number' ? stats.receivingTouchdowns : 0,
-      turnovers: typeof stats.turnovers === 'number' ? stats.turnovers : 0,
-      timeOfPossession,
-      firstDowns: typeof stats.firstDowns === 'number' ? stats.firstDowns : 0,
-      thirdDownConversions:
-        typeof stats.thirdDownConversions === 'number' ? stats.thirdDownConversions : 0,
-      thirdDownAttempts: typeof stats.thirdDownAttempts === 'number' ? stats.thirdDownAttempts : 0,
-      penalties: typeof stats.penalties === 'number' ? stats.penalties : 0,
-      penaltyYards: typeof stats.penaltyYards === 'number' ? stats.penaltyYards : 0,
-    })
-    .onConflictDoNothing();
-}
-
-/**
  * Helper function to save plays from frontend
  */
 async function savePlaysFromFrontend(
@@ -1042,7 +947,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
   if (!gameId) {
     throw BadRequestError('Game ID is required');
   }
-  const { homeScore, awayScore, homeTeamStats, awayTeamStats, plays: playsFromFrontend } = req.body;
+  const { homeScore, awayScore, plays: playsFromFrontend } = req.body;
 
   console.log(
     `[ScheduleController] 💾 Saving live game result for ${gameId}: ${homeScore}-${awayScore}`
@@ -1090,9 +995,32 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     })
     .where(eq(games.id, gameId));
 
+  // Diagnostic: plays already persisted for this game before this batch (real-time
+  // backend inserts from executeLivePlay). Compared against what the frontend is
+  // about to submit, this is the signature to look for if a live game's play-by-play
+  // log has a gap (see sim-data-integrity-findings memory).
+  const existingPlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
+  const minQuarterFromFrontend =
+    Array.isArray(playsFromFrontend) && playsFromFrontend.length > 0
+      ? Math.min(
+          ...playsFromFrontend.map((e: Record<string, unknown>) =>
+            typeof e.quarter === 'number' ? e.quarter : 1
+          )
+        )
+      : null;
+  if (existingPlays.length === 0 && minQuarterFromFrontend !== null && minQuarterFromFrontend > 1) {
+    console.warn(
+      `[ScheduleController] ⚠️ Game ${gameId}: no plays were ever saved in real time (0 rows ` +
+        `before this request), and the frontend's own play log starts at quarter ` +
+        `${minQuarterFromFrontend} instead of 1. Everything before that quarter is unaccounted ` +
+        `for — likely a reset/reload of the frontend's local play history mid-game.`
+    );
+  }
+
   // Save plays if provided
   console.log(
-    `[ScheduleController] Received ${playsFromFrontend?.length || 0} plays for game ${gameId}`
+    `[ScheduleController] Received ${playsFromFrontend?.length || 0} plays for game ${gameId} ` +
+      `(${existingPlays.length} already in DB from real-time saves)`
   );
   if (playsFromFrontend && playsFromFrontend.length > 0) {
     console.log(
@@ -1111,21 +1039,13 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     console.warn(`[ScheduleController] ⚠️ No plays received for game ${gameId}`);
   }
 
-  // Save team stats if provided
-  if (homeTeamStats) {
-    await saveTeamGameStatsFromFrontend(db, homeTeamStats, gameId, gameRow.homeTeamId);
-    console.log(`[ScheduleController] Saved home team stats for ${gameId}`);
-  }
-  if (awayTeamStats) {
-    await saveTeamGameStatsFromFrontend(db, awayTeamStats, gameId, gameRow.awayTeamId);
-    console.log(`[ScheduleController] Saved away team stats for ${gameId}`);
-  }
-
   // Finalize: marks the game completed with the final score, updates both
-  // teams' season records and aggregates player stats from the saved plays.
-  // Idempotent — finalizeGame skips games already completed.
+  // teams' season records, and aggregates player + team box-score stats from
+  // the saved plays (server-computed, so it can't drift from or depend on
+  // whatever the frontend still had in memory). Idempotent — finalizeGame
+  // skips games already completed.
   await finalizeGame(gameId, { home: homeScore, away: awayScore });
-  console.log(`[ScheduleController] ✅ Finalized game ${gameId} (records + player stats)`);
+  console.log(`[ScheduleController] ✅ Finalized game ${gameId} (records + player + team stats)`);
 
   res.json({
     success: true,
@@ -1428,13 +1348,10 @@ export async function simulateWeekBackgroundGames(req: Request, res: Response) {
   }
 
   // Get current season
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  const currentSeasonRow = currentSeason[0];
-  if (!currentSeasonRow) {
+  const seasonId = await resolveTargetSeasonId();
+  if (!seasonId) {
     throw NotFoundError('No season found');
   }
-  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week
   const weekGamesQuery = db
@@ -1541,12 +1458,10 @@ export async function getWeekGamesLiveStatus(req: Request, res: Response) {
     throw BadRequestError('Invalid week number');
   }
 
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-  const currentSeasonRow = currentSeason[0];
-  if (!currentSeasonRow) {
+  const seasonId = await resolveTargetSeasonId();
+  if (!seasonId) {
     throw NotFoundError('No season found');
   }
-  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week with team info
   const weekGames = await db
@@ -1592,12 +1507,10 @@ export async function startBackgroundSimulation(req: Request, res: Response) {
     throw BadRequestError('Invalid week number');
   }
 
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-  const currentSeasonRow = currentSeason[0];
-  if (!currentSeasonRow) {
+  const seasonId = await resolveTargetSeasonId();
+  if (!seasonId) {
     throw NotFoundError('No season found');
   }
-  const seasonId = currentSeasonRow.id;
 
   // Start background simulation
   await backgroundGameSimulation.startWeekSimulation(
@@ -1751,12 +1664,10 @@ export async function getWeekGamesLiveStatusEnhanced(req: Request, res: Response
 
   const simulationStatus = await backgroundGameSimulation.getSimulationStatus(weekNumber);
 
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-  const currentSeasonRow = currentSeason[0];
-  if (!currentSeasonRow) {
+  const seasonId = await resolveTargetSeasonId();
+  if (!seasonId) {
     throw NotFoundError('No season found');
   }
-  const seasonId = currentSeasonRow.id;
 
   // Get all games for this week from database
   const weekGames = await db

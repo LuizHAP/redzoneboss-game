@@ -13,6 +13,7 @@ import { DrizzleTeamStatsRepository } from '@/repositories/stats/drizzleTeamStat
 import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
 import { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
+import { resolveCurrentSeasonId } from '@/services/season/resolveCurrentSeasonId';
 import { TeamStatsService } from '@/services/stats/teamStatsService';
 
 /**
@@ -72,13 +73,7 @@ export async function getStandings(req: Request, res: Response): Promise<void> {
   const { seasonId } = req.query;
 
   // Get current or specified season
-  let targetSeasonId = seasonId as string | undefined;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveCurrentSeasonId(seasonId as string | undefined);
 
   if (!targetSeasonId) {
     throw BadRequestError('No season found');
@@ -152,9 +147,7 @@ export async function getLeagueRankings(req: Request, res: Response): Promise<vo
   const maxTeams = limit ? Number.parseInt(limit as string, 10) : 32;
 
   // Get current season
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-
-  const seasonId = currentSeason[0]?.id;
+  const seasonId = await resolveCurrentSeasonId();
   if (!seasonId) {
     throw BadRequestError('No season found');
   }
@@ -265,9 +258,7 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   let targetSeasonId = seasonId as string | undefined;
 
   if (!targetSeasonId && all !== 'true') {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
+    targetSeasonId = (await resolveCurrentSeasonId()) ?? undefined;
   }
 
   // Use repository for team stats access
@@ -488,13 +479,7 @@ export async function getTeamRecord(req: Request, res: Response): Promise<void> 
   }
   const { seasonId } = req.query;
 
-  let targetSeasonId = seasonId as string | undefined;
-
-  if (!targetSeasonId) {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    const row = currentSeason[0];
-    if (row) targetSeasonId = row.id;
-  }
+  const targetSeasonId = await resolveCurrentSeasonId(seasonId as string | undefined);
 
   // Use repository for team stats access
   const teamStatsRepo = getTeamStatsRepository();
@@ -527,13 +512,9 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
   const maxPlayers = limit ? Number.parseInt(limit as string, 10) : 50;
 
   // Get current season or use query parameter
-  let targetSeasonId: string | undefined;
-  if (querySeasonId && typeof querySeasonId === 'string') {
-    targetSeasonId = querySeasonId;
-  } else {
-    const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-    targetSeasonId = currentSeason[0]?.id;
-  }
+  const targetSeasonId = await resolveCurrentSeasonId(
+    typeof querySeasonId === 'string' ? querySeasonId : undefined
+  );
 
   if (!targetSeasonId) {
     throw BadRequestError('No season found');
@@ -774,9 +755,7 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
     throw NotFoundError(`Team with ID '${teamId2}' not found`);
   }
 
-  const currentSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
-  const seasonRow = currentSeason[0];
-  const seasonId = seasonRow?.id;
+  const seasonId = await resolveCurrentSeasonId();
 
   // Use repository for team stats access
   const teamStatsRepo = getTeamStatsRepository();

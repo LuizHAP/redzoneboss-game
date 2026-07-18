@@ -51,6 +51,28 @@ export class LiveGameService {
       throw new Error(`Game ${gameId} not found`);
     }
 
+    // Diagnostic: a brand-new in-memory worker always resets playCount/down/
+    // distance/yardLine to fresh-game defaults (see createWorkerFromGame). If
+    // the DB row already shows progress, this is a state discontinuity —
+    // whatever plays produced that score/quarter before this moment will
+    // never be recovered unless they're already in the `plays` table. This
+    // is the exact signature behind a game whose play-by-play log has a gap
+    // starting mid-game (see sim-data-integrity-findings memory).
+    const hasExistingProgress =
+      game.status === 'in_progress' ||
+      (game.quarter ?? 0) > 1 ||
+      game.homeScore > 0 ||
+      game.awayScore > 0;
+    if (hasExistingProgress) {
+      console.warn(
+        `[LiveGameService] initializeGame(${gameId}): creating a FRESH worker (playCount=0, ` +
+          `down=1, distance=10, yardLine=20) for a game whose DB row already shows progress ` +
+          `(status=${game.status}, quarter=${game.quarter}, timeRemaining=${game.timeRemaining}, ` +
+          `score=${game.homeScore}-${game.awayScore}). If this game's "plays" table doesn't ` +
+          `already have rows accounting for that score, they will be permanently lost from here on.`
+      );
+    }
+
     const worker = createWorkerFromGame(game);
     const liveState: LiveGameState = {
       worker,

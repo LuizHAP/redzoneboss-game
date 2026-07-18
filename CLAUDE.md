@@ -61,6 +61,21 @@ componentName/
         └── subComponent.tsx
 ```
 
+## IMPORTANT: Bug Fix Testing Policy
+
+**Every bug fix must ship with a unit or integration test that proves it — no exceptions.**
+
+1. Write a test that reproduces the actual failure (same error/symptom the bug caused), not
+   just a generic "happy path" test near the fix.
+2. Verify the test is meaningful: temporarily revert the fix and confirm the test fails with
+   the original symptom, then reapply the fix and confirm it passes. A test that passes both
+   before and after the fix proves nothing — don't skip this verification step.
+3. Before committing, run the full test suite for every workspace touched (`npm run test`,
+   not just the new test file) — a local fix can silently break unrelated tests elsewhere.
+4. `.husky/pre-push` runs the full test suite (`npm run test --workspaces --if-present`) and
+   blocks the push if anything fails. Do not bypass it with `--no-verify` unless the user
+   explicitly asks — if it's blocking you, fix the failure, don't skip the gate.
+
 ## Project Overview
 
 Endzone Simulator is an NFL football manager simulation game built as an Electron desktop app. Players can manage a franchise, call plays in real-time games, and compete through seasons.

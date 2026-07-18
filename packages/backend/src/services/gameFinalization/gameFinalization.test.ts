@@ -15,7 +15,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { finalizeGame } from './gameFinalization';
 
 import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { games, plays, playerStats, teamStats } from '@/db/schema/schema';
+import { games, plays, playerStats, teamStats, teamGameStats } from '@/db/schema/schema';
 
 function createSchema(): void {
   executeRaw(`
@@ -116,6 +116,29 @@ function createSchema(): void {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (team_id, season_id)
+    );
+    CREATE TABLE team_game_stats (
+      id TEXT PRIMARY KEY,
+      game_id TEXT NOT NULL,
+      team_id TEXT NOT NULL,
+      total_yards INTEGER NOT NULL DEFAULT 0,
+      passing_yards INTEGER NOT NULL DEFAULT 0,
+      rushing_yards INTEGER NOT NULL DEFAULT 0,
+      passing_touchdowns INTEGER NOT NULL DEFAULT 0,
+      rushing_touchdowns INTEGER NOT NULL DEFAULT 0,
+      receiving_touchdowns INTEGER NOT NULL DEFAULT 0,
+      field_goals_made INTEGER NOT NULL DEFAULT 0,
+      field_goals_attempted INTEGER NOT NULL DEFAULT 0,
+      turnovers INTEGER NOT NULL DEFAULT 0,
+      time_of_possession TEXT DEFAULT '00:00',
+      first_downs INTEGER NOT NULL DEFAULT 0,
+      third_down_conversions INTEGER NOT NULL DEFAULT 0,
+      third_down_attempts INTEGER NOT NULL DEFAULT 0,
+      penalties INTEGER NOT NULL DEFAULT 0,
+      penalty_yards INTEGER NOT NULL DEFAULT 0,
+      possessions INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
 }
@@ -321,6 +344,37 @@ describe('finalizeGame', () => {
     // Kicker auto-assigned; worker result 'field_goal' counts as MADE
     expect(kicker.fieldGoalsAttempted).toBe(1);
     expect(kicker.fieldGoalsMade).toBe(1);
+  });
+
+  it('aggregates a team box score from the same plays as the player stats', async () => {
+    await seedGame('game-1', 24, 17);
+    await finalizeGame('game-1');
+
+    const db = getDatabase()!;
+    const home = (
+      await db
+        .select()
+        .from(teamGameStats)
+        .where(and(eq(teamGameStats.gameId, 'game-1'), eq(teamGameStats.teamId, HOME)))
+    )[0]!;
+    const away = (
+      await db
+        .select()
+        .from(teamGameStats)
+        .where(and(eq(teamGameStats.gameId, 'game-1'), eq(teamGameStats.teamId, AWAY)))
+    )[0]!;
+
+    // Home: 20yd pass + 50yd rush TD + 12yd screen = 32 passing, 50 rushing
+    expect(home.passingYards).toBe(32);
+    expect(home.rushingYards).toBe(50);
+    expect(home.totalYards).toBe(82);
+    expect(home.rushingTouchdowns).toBe(1);
+    expect(home.passingTouchdowns).toBe(0);
+
+    // Away: 1 made field goal, no yardage plays
+    expect(away.fieldGoalsAttempted).toBe(1);
+    expect(away.fieldGoalsMade).toBe(1);
+    expect(away.totalYards).toBe(0);
   });
 
   it('is idempotent: a second call must not double count records or stats', async () => {

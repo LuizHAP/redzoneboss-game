@@ -25,6 +25,8 @@ interface ScoreDisplayProps {
   awayTimeouts: number;
   /** Whether home team has possession */
   isHomePossession: boolean;
+  /** Whether the game loop is currently paused (manual pause or awaiting a decision) */
+  isPaused?: boolean;
   /** Optional className */
   className?: string;
 }
@@ -37,6 +39,7 @@ export function ScoreDisplay({
   homeTimeouts,
   awayTimeouts,
   isHomePossession,
+  isPaused = false,
   className,
 }: ScoreDisplayProps) {
   const formatTime = (seconds: number): string => {
@@ -94,11 +97,11 @@ export function ScoreDisplay({
             <div
               className={cn(
                 'w-2 h-2 rounded-full',
-                clock?.isRunning ? 'bg-green-500 animate-pulse' : 'bg-red-500'
+                clock?.isRunning && !isPaused ? 'bg-green-500 animate-pulse' : 'bg-red-500'
               )}
             />
             <span className="text-[10px] text-muted-foreground">
-              {clock?.isRunning ? 'RUNNING' : 'STOPPED'}
+              {clock?.isRunning && !isPaused ? 'RUNNING' : 'STOPPED'}
             </span>
           </div>
         </div>

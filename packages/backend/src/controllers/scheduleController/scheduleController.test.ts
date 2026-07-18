@@ -583,6 +583,14 @@ describe('ScheduleController', () => {
       mockDb.where.mockReset();
 
       // Create query builders for different queries
+      // resolveCurrentSeasonId checks game_settings for a pinned season first
+      const gameSettingsQueryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([]), // no pinned season -> falls back to seasons
+      };
+
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
@@ -602,12 +610,16 @@ describe('ScheduleController', () => {
       let selectCallCount = 0;
       mockDb.select.mockImplementation(() => {
         selectCallCount++;
-        // First call: seasons (select() without args)
+        // First call: game_settings (resolveCurrentSeasonId's pinned-season check)
         if (selectCallCount === 1) {
+          return gameSettingsQueryBuilder;
+        }
+        // Second call: seasons fallback (select() without args)
+        if (selectCallCount === 2) {
           return seasonsQueryBuilder;
         }
-        // Second call: games (select() without args)
-        if (selectCallCount === 2) {
+        // Third call: games (select() without args)
+        if (selectCallCount === 3) {
           return gamesQueryBuilder;
         }
         // Default: return mockDb for chaining
@@ -743,6 +755,14 @@ describe('ScheduleController', () => {
       mockDb.where.mockReset();
 
       // Create query builders for different queries
+      // resolveCurrentSeasonId checks game_settings for a pinned season first
+      const gameSettingsQueryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([]), // no pinned season -> falls back to seasons
+      };
+
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
@@ -762,12 +782,16 @@ describe('ScheduleController', () => {
       let selectCallCount = 0;
       mockDb.select.mockImplementation(() => {
         selectCallCount++;
-        // First call: seasons (select() without args)
+        // First call: game_settings (resolveCurrentSeasonId's pinned-season check)
         if (selectCallCount === 1) {
+          return gameSettingsQueryBuilder;
+        }
+        // Second call: seasons fallback (select() without args)
+        if (selectCallCount === 2) {
           return seasonsQueryBuilder;
         }
-        // Second call: games (select() without args)
-        if (selectCallCount === 2) {
+        // Third call: games (select() without args)
+        if (selectCallCount === 3) {
           return gamesQueryBuilder;
         }
         // Default: return mockDb for chaining
@@ -796,6 +820,14 @@ describe('ScheduleController', () => {
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
 
+      // resolveCurrentSeasonId checks game_settings for a pinned season first
+      const gameSettingsQueryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([]), // no pinned season -> falls back to seasons
+      };
+
       // Create query builder for seasons query
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -804,8 +836,10 @@ describe('ScheduleController', () => {
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
 
-      // Configure select to return seasons query builder
-      mockDb.select.mockReturnValueOnce(seasonsQueryBuilder);
+      // Configure select to return the query builders in call order
+      mockDb.select
+        .mockReturnValueOnce(gameSettingsQueryBuilder)
+        .mockReturnValueOnce(seasonsQueryBuilder);
 
       vi.mocked(backgroundGameSimulation.startWeekSimulation).mockResolvedValue(undefined);
 
@@ -837,6 +871,14 @@ describe('ScheduleController', () => {
       mockDb.orderBy.mockReset();
       mockDb.select.mockReset();
 
+      // resolveCurrentSeasonId checks game_settings for a pinned season first
+      const gameSettingsQueryBuilder = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([]), // no pinned season -> falls back to seasons
+      };
+
       // Create query builder for seasons query
       const seasonsQueryBuilder = {
         select: vi.fn().mockReturnThis(),
@@ -845,8 +887,10 @@ describe('ScheduleController', () => {
         limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
       };
 
-      // Configure select to return seasons query builder
-      mockDb.select.mockReturnValueOnce(seasonsQueryBuilder);
+      // Configure select to return the query builders in call order
+      mockDb.select
+        .mockReturnValueOnce(gameSettingsQueryBuilder)
+        .mockReturnValueOnce(seasonsQueryBuilder);
 
       const mockError = new Error('Failed to start simulation');
       vi.mocked(backgroundGameSimulation.startWeekSimulation).mockRejectedValue(mockError);

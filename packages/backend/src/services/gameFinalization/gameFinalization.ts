@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm';
+import { v4 as uuidv4 } from 'uuid';
 
 import type { FinalScore, FinalizeGameResult } from './types';
 
 import { getDatabase } from '@/db/connection';
-import { games, players, plays } from '@/db/schema/schema';
+import { games, players, plays, teamGameStats } from '@/db/schema/schema';
 import {
   createGameCompletionStore,
   createPlayerSeasonStatsStore,
@@ -13,6 +14,7 @@ import { recordGameResult } from '@/domains/season/recordGameResult/recordGameRe
 import { DrizzlePlayerStatsRepository } from '@/repositories/stats/drizzlePlayerStatsRepository';
 import { DrizzleTeamStatsRepository } from '@/repositories/stats/drizzleTeamStatsRepository';
 import { LiveGameStatsService } from '@/services/stats/liveGameStatsService';
+import { computeTeamGameStatsFromPlays } from '@/services/stats/teamGameStatsCalculator';
 
 /**
  * Finalizes a game played play-by-play (user live game or background worker).
@@ -23,11 +25,14 @@ import { LiveGameStatsService } from '@/services/stats/liveGameStatsService';
  *  2. both teams' season records updated (standings stay fresh mid-week)
  *  3. player season stats aggregated from the game's plays (incremental,
  *     so totals accumulate week over week)
+ *  4. per-game team box score (yards, TDs, turnovers, field goals) derived
+ *     from that same play log, so it can never drift from the player stats
  *
  * Steps 1–2 delegate to the season domain's `recordGameResult` — the single
  * writer the instant/MatchEngine path also uses, so score → standings math is
- * identical across every engine. Player stats here are sourced from the saved
- * plays (the live path's own source), so they stay with `LiveGameStatsService`.
+ * identical across every engine. Player and team stats here are both sourced
+ * from the saved plays (the live path's own source of truth), not from
+ * whatever the frontend happens to still have in memory.
  *
  * Games already completed are skipped, which makes retries safe and prevents
  * double counting. The instant-sim path (MatchEngine) reaches the same
@@ -84,6 +89,12 @@ export async function finalizeGame(
       game.awayTeamId,
       game.seasonId
     );
+
+    const teamTotals = computeTeamGameStatsFromPlays(gamePlays, game.homeTeamId, game.awayTeamId);
+    await db.insert(teamGameStats).values([
+      { id: uuidv4(), gameId, teamId: game.homeTeamId, ...teamTotals.home },
+      { id: uuidv4(), gameId, teamId: game.awayTeamId, ...teamTotals.away },
+    ]);
   }
 
   return { finalized: true };

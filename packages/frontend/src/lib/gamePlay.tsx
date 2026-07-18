@@ -26,6 +26,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { makeAiTacticalDecision } from './makeAiTacticalDecision';
+
 /**
  * Simulation speed settings
  */
@@ -985,6 +987,28 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     state.ceremonyPhase,
     state.isLoading,
   ]);
+
+  // Diagnostic: this component's local `plays` array starts empty on every
+  // mount (initialState). If it's still empty by the time the game shows
+  // real progress (quarter > 1 or a non-zero score), the local play log for
+  // whatever happened before this mount is gone — the exact signature behind
+  // a game whose saved play-by-play has a gap (see sim-data-integrity-findings
+  // memory). This almost always means the page was reloaded/remounted
+  // mid-game rather than the game genuinely starting from this point.
+  useEffect(() => {
+    if (!state.gameState || state.plays.length > 0) return;
+    const quarter = state.gameState.clock.quarter;
+    const { score } = state.gameState;
+    if (quarter > 1 || score.home > 0 || score.away > 0) {
+      console.warn(
+        '[GamePlay] ⚠️ Local play log is empty but the game already shows progress ' +
+          `(quarter=${quarter}, score=${score.home}-${score.away}). This component likely ` +
+          'just (re)mounted mid-game — any plays from before this point were never in this ' +
+          "session's local state and, if the backend did not persist them in real time, " +
+          'will be missing from the saved game.'
+      );
+    }
+  }, [state.gameState, state.plays.length]);
 
   // Debug: Log ceremonyPhase specifically
   useEffect(() => {
@@ -2009,30 +2033,55 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       } else if (shouldAutoPunt) {
         tacticalDecision = 'punt';
       } else {
-        // User's team, in "go for it" situation - show prompt
-        setState((prev) => ({
-          ...prev,
-          isPaused: true,
-          isAwaitingDecision: true,
-          tacticalPrompt: {
-            type: 'fourth_down',
-            message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
-            options: [
-              { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
-              { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-              ...(isInFieldGoalRange
-                ? [
-                    {
-                      id: 'field_goal',
-                      label: 'Field Goal',
-                      description: `Attempt a ${yardsToEndzone + 17}-yard field goal`,
-                    },
-                  ]
-                : []),
-            ],
-          },
-        }));
-        return; // Stop execution, waiting for user decision
+        // User's team, in "go for it" situation.
+        const promptOptions = [
+          { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
+          { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
+          ...(isInFieldGoalRange
+            ? [
+                {
+                  id: 'field_goal',
+                  label: 'Field Goal',
+                  description: `Attempt a ${yardsToEndzone + 17}-yard field goal`,
+                },
+              ]
+            : []),
+        ];
+
+        if (currentState.aiDecisionMaker) {
+          // AI mode is already on: resolve inline, never pause the loop. This is a
+          // safety net — the look-ahead in executePlayAsync's setState below should
+          // already have set pendingTacticalDecision for this exact play.
+          const myScore = isPossessionHome
+            ? currentState.gameState.score.home
+            : currentState.gameState.score.away;
+          const oppScore = isPossessionHome
+            ? currentState.gameState.score.away
+            : currentState.gameState.score.home;
+          tacticalDecision = makeAiTacticalDecision(
+            isPossessionHome,
+            yardLine,
+            distance,
+            myScore,
+            oppScore,
+            currentState.gameState.clock.quarter,
+            currentState.gameState.clock.timeRemaining,
+            promptOptions
+          ) as 'punt' | 'field_goal' | 'go_for_it';
+        } else {
+          // Show prompt and wait for the user's explicit decision.
+          setState((prev) => ({
+            ...prev,
+            isPaused: true,
+            isAwaitingDecision: true,
+            tacticalPrompt: {
+              type: 'fourth_down',
+              message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
+              options: promptOptions,
+            },
+          }));
+          return; // Stop execution, waiting for user decision
+        }
       }
     }
 
@@ -2238,6 +2287,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
 
     let shouldShowPrompt = false;
     let tacticalPrompt: TacticalPrompt | null = null;
+    let aiResolvedDecision: 'punt' | 'field_goal' | 'go_for_it' | undefined;
 
     if (
       isNextFourthDown &&
@@ -2245,27 +2295,49 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       !willAutoPunt &&
       !currentState.isSimulatingInstantly
     ) {
-      shouldShowPrompt = true;
-
       const fieldGoalDistance = nextYardsToEndzone + 17;
+      const promptOptions = [
+        { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
+        { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
+        ...(isInFieldGoalRange
+          ? [
+              {
+                id: 'field_goal',
+                label: 'Field Goal',
+                description: `Attempt a ${fieldGoalDistance}-yard field goal`,
+              },
+            ]
+          : []),
+      ];
 
-      tacticalPrompt = {
-        type: 'fourth_down',
-        message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
-        options: [
-          { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
-          { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-          ...(isInFieldGoalRange
-            ? [
-                {
-                  id: 'field_goal',
-                  label: 'Field Goal',
-                  description: `Attempt a ${fieldGoalDistance}-yard field goal`,
-                },
-              ]
-            : []),
-        ],
-      };
+      if (currentState.aiDecisionMaker) {
+        // AI mode is already on: resolve the decision right now instead of pausing
+        // and waiting for a separate effect to catch up. isPaused must only ever be
+        // set by a deliberate user action (see docs/BACKLOG.md).
+        const myScore = nextIsPossessionHome
+          ? updatedNewState.score.home
+          : updatedNewState.score.away;
+        const oppScore = nextIsPossessionHome
+          ? updatedNewState.score.away
+          : updatedNewState.score.home;
+        aiResolvedDecision = makeAiTacticalDecision(
+          nextIsPossessionHome,
+          nextYardLine,
+          nextDistance,
+          myScore,
+          oppScore,
+          updatedNewState.clock.quarter,
+          updatedNewState.clock.timeRemaining,
+          promptOptions
+        ) as 'punt' | 'field_goal' | 'go_for_it';
+      } else {
+        shouldShowPrompt = true;
+        tacticalPrompt = {
+          type: 'fourth_down',
+          message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
+          options: promptOptions,
+        };
+      }
     }
 
     playCountRef.current += 1;
@@ -2280,6 +2352,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       isAwaitingDecision: shouldShowPrompt,
       tacticalPrompt,
       isPaused: shouldShowPrompt ? true : prev.isPaused,
+      ...(aiResolvedDecision ? { pendingTacticalDecision: aiResolvedDecision } : {}),
     }));
   }, [executeBackendPlay]);
 
@@ -2662,8 +2735,10 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
       console.log('[GamePlay] Decision submitted:', optionId);
 
       // Handle auto-decision: AI chooses the best option
-      let finalOptionId = optionId;
+      const finalOptionId = optionId;
       if (optionId === 'auto') {
+        let computedOptionId: string | null = null;
+
         setState((prev) => {
           if (!prev.gameState || !prev.tacticalPrompt) return prev;
 
@@ -2675,7 +2750,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           const oppScore = isPossessionHome ? gameState.score.away : gameState.score.home;
 
           // Use smart AI decision logic
-          finalOptionId = makeAiDecision(
+          computedOptionId = makeAiTacticalDecision(
             isPossessionHome,
             yardLine,
             distance,
@@ -2689,8 +2764,13 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
           return prev;
         });
 
-        // Re-call submitDecision with the chosen option
-        setTimeout(() => submitDecision(finalOptionId), 100);
+        // Only re-call if there was actually a pending decision to resolve — otherwise
+        // this would re-enter with optionId still 'auto' and loop forever.
+        if (computedOptionId) {
+          setTimeout(() => submitDecision(computedOptionId as string), 100);
+        } else {
+          console.warn('[GamePlay] submitDecision("auto") called with no pending decision');
+        }
         return;
       }
 
@@ -2813,67 +2893,6 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
   }, [executePlay]);
 
   /**
-   * Smart AI decision logic for 4th down tactical decisions
-   * Returns the best option based on game situation
-   */
-  const makeAiDecision = useCallback(
-    (
-      isPossessionHome: boolean,
-      yardLine: number,
-      distance: number,
-      myScore: number,
-      oppScore: number,
-      quarter: number,
-      timeRemaining: number,
-      availableOptions: Array<{ id: string }>
-    ): string => {
-      const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
-      const isInFieldGoalRange = yardsToEndzone <= 38; // Within ~55 yard FG range
-      const isShortYardage = distance <= 2;
-      const isBehind = myScore < oppScore;
-      const isLateInGame = quarter >= 4 && timeRemaining < 300; // Under 5 mins in Q4
-
-      // Decision tree
-      let chosenOption = 'punt'; // Default
-      if (isInFieldGoalRange && availableOptions.some((o) => o.id === 'field_goal')) {
-        // In FG range: kick unless very short yardage and behind
-        if (isShortYardage && isBehind && isLateInGame) {
-          chosenOption = 'go_for_it';
-        } else {
-          chosenOption = 'field_goal';
-        }
-      } else if (isShortYardage && (isBehind || yardsToEndzone < 30)) {
-        // Short yardage and either behind or close to goal: go for it
-        chosenOption = 'go_for_it';
-      } else {
-        // Default: punt
-        chosenOption = 'punt';
-      }
-
-      // Fallback to random if chosen option not available
-      if (!availableOptions.some((o) => o.id === chosenOption)) {
-        const randomOption = availableOptions[Math.floor(Math.random() * availableOptions.length)];
-        if (randomOption) chosenOption = randomOption.id;
-      }
-
-      console.log('[GamePlay] AI decision:', chosenOption, {
-        yardLine,
-        distance,
-        yardsToEndzone,
-        isInFieldGoalRange,
-        isShortYardage,
-        isBehind,
-        isLateInGame,
-        myScore,
-        oppScore,
-      });
-
-      return chosenOption;
-    },
-    []
-  );
-
-  /**
    * Toggle AI decision maker on/off
    */
   const toggleAiDecisionMaker = useCallback(() => {
@@ -2892,7 +2911,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         const myScore = isPossessionHome ? prev.gameState.score.home : prev.gameState.score.away;
         const oppScore = isPossessionHome ? prev.gameState.score.away : prev.gameState.score.home;
 
-        const chosenOption = makeAiDecision(
+        const chosenOption = makeAiTacticalDecision(
           isPossessionHome,
           yardLine,
           distance,
@@ -2907,6 +2926,31 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         setTimeout(() => {
           submitDecision(chosenOption);
         }, 500);
+
+        return { ...prev, aiDecisionMaker: newValue };
+      }
+
+      // If turning on AI while the game is paused for any other reason (manual pause,
+      // pause modal dismissed, etc.), resume the play loop so AI mode actually starts
+      // advancing the game instead of sitting idle behind a stale "Resume" button.
+      if (newValue && prev.isPaused && prev.isPlaying) {
+        console.log('[GamePlay] AI Decision Maker: Resuming paused game loop');
+
+        if (prev.currentWeek) {
+          const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/resume-background-simulation`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ simulationSpeed: 'normal' }),
+          }).catch((error) => {
+            console.error('[GamePlay] Error resuming background simulations:', error);
+          });
+        }
+
+        const newState = { ...prev, aiDecisionMaker: newValue, isPaused: false };
+        stateRef.current = newState;
+        setTimeout(() => scheduleNextPlay(), 0);
+        return newState;
       }
 
       return {
@@ -2914,7 +2958,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
         aiDecisionMaker: newValue,
       };
     });
-  }, [submitDecision, makeAiDecision]);
+  }, [submitDecision, scheduleNextPlay]);
 
   /**
    * Auto-decide tactical prompts when AI decision maker is active
@@ -2936,27 +2980,34 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     ) {
       console.log('[GamePlay] AI Decision Maker: Auto-deciding prompt');
 
-      // Use smart AI decision logic instead of random selection
-      const isPossessionHome = state.gameState.possession?.isHome ?? true;
-      const yardLine = state.gameState.downAndDistance?.lineOfScrimmage ?? 25;
-      const distance = state.gameState.downAndDistance?.distance ?? 10;
-      const myScore = isPossessionHome ? state.gameState.score.home : state.gameState.score.away;
-      const oppScore = isPossessionHome ? state.gameState.score.away : state.gameState.score.home;
+      let chosenOption: string;
+      try {
+        // Use smart AI decision logic instead of random selection
+        const isPossessionHome = state.gameState.possession?.isHome ?? true;
+        const yardLine = state.gameState.downAndDistance?.lineOfScrimmage ?? 25;
+        const distance = state.gameState.downAndDistance?.distance ?? 10;
+        const myScore = isPossessionHome ? state.gameState.score.home : state.gameState.score.away;
+        const oppScore = isPossessionHome ? state.gameState.score.away : state.gameState.score.home;
 
-      const chosenOption = makeAiDecision(
-        isPossessionHome,
-        yardLine,
-        distance,
-        myScore,
-        oppScore,
-        state.gameState.clock.quarter,
-        state.gameState.clock.timeRemaining,
-        state.tacticalPrompt.options
-      );
+        chosenOption = makeAiTacticalDecision(
+          isPossessionHome,
+          yardLine,
+          distance,
+          myScore,
+          oppScore,
+          state.gameState.clock.quarter,
+          state.gameState.clock.timeRemaining,
+          state.tacticalPrompt.options
+        );
+      } catch (error) {
+        // Never let a broken AI decision permanently strand the game paused.
+        console.error('[GamePlay] AI Decision Maker failed, falling back to first option:', error);
+        chosenOption = state.tacticalPrompt.options[0]?.id ?? '';
+      }
 
       // Small delay to make it feel natural
       const timer = setTimeout(() => {
-        submitDecision(chosenOption);
+        if (chosenOption) submitDecision(chosenOption);
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -2967,7 +3018,6 @@ export function GamePlayProvider({ children }: GamePlayProviderProps) {
     state.tacticalPrompt,
     state.gameState,
     submitDecision,
-    makeAiDecision,
   ]);
 
   // Pause/resume background games when waiting for decision

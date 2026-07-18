@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Full-suite safety net before code leaves the machine. pre-commit only runs
+# tests related to staged files (see .husky/scripts/run-related-tests.js);
+# a fix in one file can break tests elsewhere, so push is the last gate that
+# runs everything.
+echo "Running full test suite before push..."
+npm run test --workspaces --if-present
+TEST_EXIT=$?
+
+if [ $TEST_EXIT -ne 0 ]; then
+  echo ""
+  echo "❌ Tests failed. Fix failing tests before pushing."
+  echo "Use 'git push --no-verify' to bypass (human use only)."
+  exit 1
+fi
+
+echo ""
+echo "✅ Full test suite passed. Proceeding with push."

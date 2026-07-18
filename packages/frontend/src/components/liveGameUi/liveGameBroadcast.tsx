@@ -19,6 +19,7 @@ import { WeekScoreboard } from './weekScoreboard/weekScoreboard';
 
 import { Button } from '@/components/ui/button/button';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
+import { parseWeekGamesResponse } from '@/lib/parseWeekGamesResponse';
 import { cn } from '@/lib/utils';
 
 interface LiveGameBroadcastProps {
@@ -175,17 +176,13 @@ function LiveGameBroadcastInner({
       const weekGamesData = await weekGamesResponse.json();
       console.log('[LiveGame] Week games data:', weekGamesData);
 
-      // Handle both formats
-      const weekGames = weekGamesData.success ? weekGamesData.data : weekGamesData;
+      const weekGames = parseWeekGamesResponse(weekGamesData);
       console.log('[LiveGame] Week games:', weekGames);
 
       // 4. Simulate all games that are not completed (excluding the current game)
-      const gamesToSimulate = Array.isArray(weekGames)
-        ? weekGames.filter(
-            (game: { id: string; status: string }) =>
-              game.status !== 'completed' && game.id !== gameId
-          )
-        : [];
+      const gamesToSimulate = weekGames.filter(
+        (game) => game.status !== 'completed' && game.id !== gameId
+      );
 
       console.log(
         `[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`
@@ -196,6 +193,7 @@ function LiveGameBroadcastInner({
       } else {
         for (let i = 0; i < gamesToSimulate.length; i++) {
           const game = gamesToSimulate[i];
+          if (!game) continue;
           setAdvanceMessage(`Simulating remaining games (${i + 1}/${gamesToSimulate.length})...`);
           console.log(`[LiveGame] Simulating game ${game.id}...`);
           try {
@@ -478,6 +476,7 @@ function LiveGameBroadcastInner({
           homeTimeouts={gameState?.homeTimeouts ?? 3}
           awayTimeouts={gameState?.awayTimeouts ?? 3}
           isHomePossession={isHomePossession}
+          isPaused={isPaused}
         />
 
         {/* Stadium Display */}
