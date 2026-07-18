@@ -301,7 +301,7 @@ Apply SOLID principles to simulation engine. Extract position-specific logic fro
 **Requirements:** REQ-007, REQ-009
 **Complexity:** HIGH
 **Value:** Improves frontend performance and maintainability
-**Status:** 🟡 PLANNED (2026-02-06)
+**Status:** 🟡 PLANNED (replanned 2026-07-18 against current codebase — 8 plans, 6 waves)
 
 ### Goal
 
@@ -309,27 +309,33 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 ### Plans
 
-**Wave 1 (parallel execution - performance baseline & context factory):**
+**8 plans across 6 waves** (replanned 2026-07-18 against current camelCase codebase; prior 04-01…04-10 deleted as stale/pre-refactor per 04-CONTEXT.md). Atomic cutover (D-01): build the split in parallel, then flip the single consumer + delete the monolith in one coordinated change.
 
-- [ ] 04-01-PLAN.md — Performance baseline measurement
-- [ ] 04-02-PLAN.md — Context factory implementation
+**Wave 1:**
 
-**Wave 2 (parallel execution - context splitting):**
+- [ ] 04-01-PLAN.md — Profiler baseline of the current monolithic context (manual gate)
 
-- [ ] 04-03-PLAN.md — StaticGameContext extraction
-- [ ] 04-04-PLAN.md — GameStateContext extraction
-- [ ] 04-05-PLAN.md — PlayByPlayContext extraction
-- [ ] 04-06-PLAN.md — UIStateContext extraction
-- [ ] 04-07-PLAN.md — ActionsContext implementation
+**Wave 2:**
 
-**Wave 3 (component decomposition):**
+- [ ] 04-02-PLAN.md — `lib/gamePlay/types.ts`: shared types + 5 update-frequency slice interfaces + actions interface
 
-- [ ] 04-08-PLAN.md — LiveGameBroadcast component decomposition
+**Wave 3 (parallel):**
 
-**Wave 4 (integration & validation):**
+- [ ] 04-03-PLAN.md — Five thin context modules + hooks (static, live-state, plays, ui-state, actions)
+- [ ] 04-04-PLAN.md — `useGameEngine.ts`: behavior-preserving move of the provider runtime + async helper modules
+- [ ] 04-06-PLAN.md — Decompose `liveGameBroadcast.tsx` under 200 lines (hooks + sub-components, still on old context)
 
-- [ ] 04-09-PLAN.md — GamePlayProvider integration & testing
-- [ ] 04-10-PLAN.md — Performance validation
+**Wave 4:**
+
+- [ ] 04-05-PLAN.md — Composing `gamePlayProvider.tsx` with per-slice memoization + context integration tests
+
+**Wave 5:**
+
+- [ ] 04-07-PLAN.md — Atomic cutover: flip consumer to 5 hooks, repoint 7 type-import files, delete `gamePlay.tsx`
+
+**Wave 6:**
+
+- [ ] 04-08-PLAN.md — Final performance validation (manual profiler comparison + gameplay sign-off, D-03)
 
 - [ ] **Performance baseline established**
   - React DevTools Profiler run on current monolithic context
