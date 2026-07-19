@@ -331,7 +331,7 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 **Wave 5:**
 
-- [ ] 04-07-PLAN.md — Atomic cutover: flip consumer to 5 hooks, repoint 7 type-import files, delete `gamePlay.tsx`
+- [x] 04-07-PLAN.md — Atomic cutover: flip consumer to 5 hooks, repoint 7 type-import files, delete `gamePlay.tsx`
 
 **Wave 6:**
 
