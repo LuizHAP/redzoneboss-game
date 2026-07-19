@@ -327,7 +327,7 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 **Wave 4:**
 
-- [ ] 04-05-PLAN.md — Composing `gamePlayProvider.tsx` with per-slice memoization + context integration tests
+- [x] 04-05-PLAN.md — Composing `gamePlayProvider.tsx` with per-slice memoization + context integration tests
 
 **Wave 5:**
 
