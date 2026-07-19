@@ -317,7 +317,7 @@ Split monolithic GamePlay context (3,081 lines) into focused contexts by update 
 
 **Wave 2 (parallel):**
 
-- [ ] 04-02-PLAN.md — `lib/gamePlay/types.ts`: shared types + 5 update-frequency slice interfaces + actions interface
+- [x] 04-02-PLAN.md — `lib/gamePlay/types.ts`: shared types + 5 update-frequency slice interfaces + actions interface
 - [ ] 04-06-PLAN.md — Decompose `liveGameBroadcast.tsx` under 200 lines (hooks + sub-components, still on old context)
 
 **Wave 3 (parallel):**
