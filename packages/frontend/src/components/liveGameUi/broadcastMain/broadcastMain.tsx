@@ -14,7 +14,7 @@ import { ScoreDisplay } from '../scoreDisplay';
 import { GameControls } from '../tacticalPrompts';
 import { WeekScoreboard } from '../weekScoreboard/weekScoreboard';
 
-import type { TeamInfo, BackgroundGame, SimulationSpeed } from '@/lib/gamePlay';
+import type { TeamInfo, BackgroundGame, SimulationSpeed } from '@/lib/gamePlay/types';
 
 export interface BroadcastMainProps {
   gameId: string;

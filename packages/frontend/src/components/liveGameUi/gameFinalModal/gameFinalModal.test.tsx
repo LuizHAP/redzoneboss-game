@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { GameFinalModal } from './gameFinalModal';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 const homeTeam: TeamInfo = {
   id: 'team1',

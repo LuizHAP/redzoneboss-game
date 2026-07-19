@@ -6,7 +6,7 @@
 import type { CeremonyPhase } from '@endzone/shared/types/ceremony';
 import * as React from 'react';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export interface UseGameLifecycleParams {
   gameId: string;

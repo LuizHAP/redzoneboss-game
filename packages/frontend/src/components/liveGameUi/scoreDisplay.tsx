@@ -7,7 +7,7 @@
 
 import type { GameClock, GameScore } from '@endzone/shared/types/simulation';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
 interface ScoreDisplayProps {

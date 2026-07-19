@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 
 import { GameFieldSection } from './gameFieldSection';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 const homeTeam: TeamInfo = {
   id: 'team1',

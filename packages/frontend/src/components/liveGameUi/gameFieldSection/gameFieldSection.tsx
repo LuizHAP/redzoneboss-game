@@ -11,7 +11,7 @@ import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
 import { FieldVisualization } from '../fieldVisualization';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export interface GameFieldSectionProps {
   ceremonyPhase: CeremonyPhase;

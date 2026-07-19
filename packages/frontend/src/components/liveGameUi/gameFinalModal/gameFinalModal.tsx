@@ -9,7 +9,7 @@ import type { SimulationGameState, TeamSimulationStats } from '@endzone/shared/t
 import { BarChart3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button/button';
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export interface GameFinalModalProps {
   gameState: SimulationGameState;

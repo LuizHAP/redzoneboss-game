@@ -19,7 +19,7 @@ import { GameFinalModal } from '../gameFinalModal/gameFinalModal';
 import { PauseModal } from '../pauseModal/pauseModal';
 import { TacticalDecisionToasts } from '../tacticalDecisionToasts/tacticalDecisionToasts';
 
-import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay';
+import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay/types';
 
 export interface BroadcastOverlaysProps {
   homeTeam: TeamInfo;

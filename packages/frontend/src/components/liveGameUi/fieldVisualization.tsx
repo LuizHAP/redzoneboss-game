@@ -7,7 +7,7 @@
 
 import * as React from 'react';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
 interface FieldVisualizationProps {

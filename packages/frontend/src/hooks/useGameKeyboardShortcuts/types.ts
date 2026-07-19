@@ -1,6 +1,6 @@
 import type * as React from 'react';
 
-import type { TacticalPrompt } from '@/lib/gamePlay';
+import type { TacticalPrompt } from '@/lib/gamePlay/types';
 
 export interface UseGameKeyboardShortcutsParams {
   isPlaying: boolean;

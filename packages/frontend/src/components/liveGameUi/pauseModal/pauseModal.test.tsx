@@ -13,7 +13,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { PauseModal } from './pauseModal';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 describe('PauseModal', () => {
   const mockHomeTeam: TeamInfo = {

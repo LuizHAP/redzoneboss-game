@@ -11,7 +11,7 @@ import * as React from 'react';
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs/tabs';
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
 interface PlayerStatsPanelProps {

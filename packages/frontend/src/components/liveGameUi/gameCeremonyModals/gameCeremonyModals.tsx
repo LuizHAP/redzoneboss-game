@@ -10,7 +10,7 @@ import type { CeremonyPhase, CoinTossResult, KickoffResult } from '@endzone/shar
 import { CoinTossModal } from '../coinTossModal/coinTossModal';
 import { KickoffModal } from '../kickoffModal/kickoffModal';
 
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export interface GameCeremonyModalsProps {
   ceremonyPhase: CeremonyPhase;

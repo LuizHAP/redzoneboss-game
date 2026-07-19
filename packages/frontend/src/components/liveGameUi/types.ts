@@ -1,4 +1,4 @@
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export interface LiveGameBroadcastProps {
   /** Game ID */

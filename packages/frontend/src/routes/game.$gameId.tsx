@@ -12,7 +12,7 @@ import { LiveGameBroadcast } from '@/components/liveGameUi/liveGameBroadcast';
 import { Button } from '@/components/ui/button/button';
 import { env } from '@/lib/env';
 import { useFranchise } from '@/lib/franchise';
-import type { TeamInfo } from '@/lib/gamePlay';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 // Note: Route types will be properly generated when dev server runs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

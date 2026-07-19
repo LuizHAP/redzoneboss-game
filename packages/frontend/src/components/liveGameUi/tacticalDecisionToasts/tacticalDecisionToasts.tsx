@@ -6,7 +6,7 @@
  * "AI is choosing" indicator when the AI decision maker is on.
  */
 
-import type { TacticalPrompt } from '@/lib/gamePlay';
+import type { TacticalPrompt } from '@/lib/gamePlay/types';
 
 export interface TacticalDecisionToastsProps {
   isAwaitingDecision: boolean;

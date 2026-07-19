@@ -19,7 +19,7 @@ import { PlayerStatsPanel } from '../playerStatsPanel';
 import { TacticalPrompts } from '../tacticalPrompts';
 
 import { Button } from '@/components/ui/button/button';
-import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay';
+import type { TeamInfo, TacticalPrompt } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
 interface PauseModalProps {

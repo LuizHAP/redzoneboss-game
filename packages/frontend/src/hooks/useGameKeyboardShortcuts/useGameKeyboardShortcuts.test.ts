@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { useGameKeyboardShortcuts } from './useGameKeyboardShortcuts';
 
-import type { TacticalPrompt } from '@/lib/gamePlay';
+import type { TacticalPrompt } from '@/lib/gamePlay/types';
 
 function press(key: string) {
   act(() => {
