@@ -58,3 +58,46 @@ Observed working during the session, end to end:
 **PASS.** No component regressed versus 04-BASELINE.md; single-slice consumers re-render dramatically less (static: ~8× fewer than any monolith consumer; actions: zero); the full game flow works on the split contexts with the monolith deleted.
 
 **User sign-off:** Approved 2026-07-19 — user confirmed the no-regression comparison, the single-slice consumer results, and correct gameplay on the split contexts at the 04-08 checkpoint.
+
+---
+
+## Nyquist Validation Coverage (audit 2026-07-19)
+
+### Test Infrastructure
+
+| Item        | Value                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| Framework   | Vitest                                                                                             |
+| Config      | `packages/frontend/vitest.config.ts`                                                               |
+| Run command | `npm run test --workspace=@endzone/frontend` (or `npx vitest run <path>` from `packages/frontend`) |
+| Convention  | Co-located `<name>.test.ts(x)` next to the module; context tests in `lib/__tests__/`               |
+
+### Per-Task Verification Map
+
+| Plan/Task   | Requirement claim                                                              | Verification                                                                                                                                           | Status  |
+| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| 04-02 T1    | 25-field slice partition, 5 slice interfaces (REQ-009)                         | `npm run typecheck` + exhaustive field enumeration (04-02-SUMMARY)                                                                                     | COVERED |
+| 04-03 T1/T2 | 5 contexts with guarded hooks                                                  | `createContextFactory.test.tsx`, `gameStaticContext.test.tsx`, guard assertions in `lib/__tests__/gamePlayContexts.test.tsx`                           | COVERED |
+| 04-04 T2    | Play resolution unchanged after extraction                                     | `lib/gamePlay/executePlayAsync.test.ts` (deterministic play-delta)                                                                                     | COVERED |
+| 04-04 T2    | initializeGame loads teams/background games, sets `ceremonyPhase: 'coin_toss'` | `lib/gamePlay/engineActions.test.ts` + `lib/gamePlay/useGameEngine.test.ts` (added 2026-07-19 audit)                                                   | COVERED |
+| 04-04 T2    | AI-decision-maker orchestration resolves prompts identically                   | `lib/gamePlay/aiDecisionMaker.test.ts` (added 2026-07-19 audit)                                                                                        | COVERED |
+| 04-05 T1/T2 | Stable static/actions references across live-state churn                       | `lib/__tests__/gamePlayContexts.test.tsx` (`toBe` reference-equality)                                                                                  | COVERED |
+| 04-06 T1/T2 | Decomposed hooks/components each tested (REQ-007)                              | `useAdvanceToNextWeek.test.ts`, `useGameKeyboardShortcuts.test.ts`, `broadcastHeader.test.tsx`, `gameFinalModal.test.tsx`, `gameFieldSection.test.tsx` | COVERED |
+| 04-07 T1–T3 | Atomic cutover; orchestrator on 5 hooks; monolith deleted                      | `liveGameBroadcast.test.tsx` + grep gates (zero bare `@/lib/gamePlay` imports; `gamePlay.tsx` absent)                                                  | COVERED |
+
+### Manual-Only (by explicit decision D-03)
+
+| Plan/Task | Claim                                                  | Rationale                                                                                                 |
+| --------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 04-01 T1  | Pre-split render baseline                              | Live profiler session recorded in 04-BASELINE.md; automated render-count tests explicitly declined (D-03) |
+| 04-08 T1  | No-regression render comparison + gameplay correctness | Live profiler session + user sign-off above; automated render-count tests explicitly declined (D-03)      |
+
+## Validation Audit 2026-07-19
+
+| Metric     | Count |
+| ---------- | ----- |
+| Gaps found | 2     |
+| Resolved   | 2     |
+| Escalated  | 0     |
+
+Test totals after audit: 13 phase-4 test files, 104 tests, all green (90 pre-existing + 14 added).
