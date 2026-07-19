@@ -1,0 +1,301 @@
+/**
+ * Deterministic play-delta tests for the extracted `executePlayAsync`.
+ *
+ * These are CHARACTERIZATION tests for the Phase 04 context split: they pin
+ * the exact state delta a single play produces so that moving the loop out of
+ * the monolithic `GamePlayProvider` (and, later, deleting the monolith in Plan
+ * 04-07) cannot silently change play resolution.
+ *
+ * Determinism comes from two seams:
+ *  - `executeBackendPlay` is injected, so the backend response is fixed.
+ *  - `Math.random` is stubbed, so play-type selection is fixed.
+ */
+
+import type {
+  SimulationGameState,
+  SimulationEvent,
+  PlayOutcome,
+  TeamSimulationStats,
+} from '@endzone/shared/types/simulation';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { buildInitialTeamStats } from './engineActions';
+import { initialState, type GameEngineState } from './engineState';
+import { executePlayAsync, type EnginePlayContext } from './executePlayAsync';
+import type { TeamInfo } from './types';
+
+const HOME: TeamInfo = {
+  id: 'home-1',
+  name: 'Buccaneers',
+  city: 'Tampa Bay',
+  abbreviation: 'TB',
+  primaryColor: '#D50A0A',
+  secondaryColor: '#34302B',
+};
+
+const AWAY: TeamInfo = {
+  id: 'away-1',
+  name: 'Falcons',
+  city: 'Atlanta',
+  abbreviation: 'ATL',
+  primaryColor: '#A71930',
+  secondaryColor: '#000000',
+};
+
+/** 1st & 10 at the home 25, Q1 15:00, 0-0, home has the ball. */
+function makeGameState(overrides: Partial<SimulationGameState> = {}): SimulationGameState {
+  return {
+    gameId: 'game-1',
+    homeTeamId: HOME.id,
+    awayTeamId: AWAY.id,
+    receivingTeamId: HOME.id,
+    phase: 'normal_play',
+    score: { home: 0, away: 0, homeByQuarter: [0, 0, 0, 0, 0], awayByQuarter: [0, 0, 0, 0, 0] },
+    possession: {
+      teamId: HOME.id,
+      isHome: true,
+      driveNumber: 1,
+      drivePlays: 0,
+      driveYards: 0,
+      driveStartTime: 900,
+      driveStartYardLine: 25,
+    },
+    downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 25, firstDownMarker: 35 },
+    clock: { quarter: 1, timeRemaining: 900, playClockRemaining: 40, isRunning: true },
+    homeTimeouts: 3,
+    awayTimeouts: 3,
+    homeChallenges: 2,
+    awayChallenges: 2,
+    isKickoff: false,
+    ...overrides,
+  };
+}
+
+function makeEngineState(overrides: Partial<GameEngineState> = {}): GameEngineState {
+  return {
+    ...initialState,
+    gameId: 'game-1',
+    gameState: makeGameState(),
+    homeTeam: HOME,
+    awayTeam: AWAY,
+    userTeamId: HOME.id,
+    homeTeamStats: buildInitialTeamStats(HOME.id, 'game-1'),
+    awayTeamStats: buildInitialTeamStats(AWAY.id, 'game-1'),
+    currentWeek: 1,
+    isPlaying: true,
+    ceremonyPhase: 'none',
+    ...overrides,
+  };
+}
+
+/**
+ * Minimal engine harness: applies `setState` updaters to a live object and
+ * keeps `stateRef` in sync, exactly as the hook does.
+ */
+function makeHarness(state: GameEngineState) {
+  const stateRef = { current: state };
+  const ctx: EnginePlayContext = {
+    setState: (updater) => {
+      stateRef.current =
+        typeof updater === 'function'
+          ? (updater as (p: GameEngineState) => GameEngineState)(stateRef.current)
+          : updater;
+    },
+    stateRef,
+    playIntervalRef: { current: null },
+    playCountRef: { current: 0 },
+    liveStatusIntervalRef: { current: null },
+    backgroundGamesResumedRef: { current: true }, // already resumed: skip the resume fetch
+  };
+  return { ctx, stateRef };
+}
+
+/** A fixed 12-yard completion that moves home from the 25 to the 37. */
+function makeBackendResult(): {
+  event: SimulationEvent;
+  outcome: PlayOutcome;
+  newState: SimulationGameState;
+} {
+  const outcome: PlayOutcome = {
+    playType: 'pass',
+    result: 'complete',
+    yardsGained: 12,
+    isFirstDown: true,
+    isTurnover: false,
+    isScoring: false,
+    description: 'complete for 12 yards',
+    timeElapsed: 0,
+    offenseTeamId: HOME.id,
+  };
+  const event: SimulationEvent = {
+    timestamp: 1,
+    gameId: 'game-1',
+    quarter: 1,
+    time: 'Q1 14:40 TB',
+    eventType: 'play',
+    description: 'complete for 12 yards',
+    details: {
+      playType: 'pass',
+      result: 'complete',
+      yardsGained: 12,
+      points: 0,
+      isScoring: false,
+      down: 1,
+      distance: 10,
+      yardLine: 25,
+      offenseTeamId: HOME.id,
+      outcome,
+    },
+  };
+  const newState = makeGameState({
+    downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 37, firstDownMarker: 47 },
+    clock: { quarter: 1, timeRemaining: 880, playClockRemaining: 40, isRunning: true },
+  });
+  return { event, outcome, newState };
+}
+
+describe('executePlayAsync', () => {
+  beforeEach(() => {
+    // 0.1 < 0.53 -> "pass" on a normal down. Pins play-type selection.
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('applies the exact state delta for a completed pass', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    const next = stateRef.current;
+
+    // Clock / down / distance / possession advanced to the backend's new state
+    expect(next.gameState?.clock.timeRemaining).toBe(880);
+    expect(next.gameState?.clock.quarter).toBe(1);
+    expect(next.gameState?.downAndDistance?.down).toBe(1);
+    expect(next.gameState?.downAndDistance?.distance).toBe(10);
+    expect(next.gameState?.downAndDistance?.lineOfScrimmage).toBe(37);
+    expect(next.gameState?.possession?.teamId).toBe(HOME.id);
+
+    // Score unchanged on a non-scoring play
+    expect(next.gameState?.score.home).toBe(0);
+    expect(next.gameState?.score.away).toBe(0);
+
+    // Play appended exactly once, and surfaced as the last outcome
+    expect(next.plays).toHaveLength(1);
+    expect(next.plays[0]?.description).toBe('complete for 12 yards');
+    expect(next.lastPlayOutcome?.yardsGained).toBe(12);
+
+    // Offense stats accumulated on the home team only
+    const home = next.homeTeamStats as TeamSimulationStats;
+    const away = next.awayTeamStats as TeamSimulationStats;
+    expect(home.totalPlays).toBe(1);
+    expect(home.totalYards).toBe(12);
+    expect(home.passingAttempts).toBe(1);
+    expect(home.passingCompletions).toBe(1);
+    expect(home.passingYards).toBe(12);
+    expect(home.firstDowns).toBe(1);
+    expect(away.totalPlays).toBe(0);
+
+    // No 4th-down prompt on a fresh 1st & 10
+    expect(next.isAwaitingDecision).toBe(false);
+    expect(next.tacticalPrompt).toBeNull();
+    expect(next.isPaused).toBe(false);
+
+    // The play counter advanced
+    expect(ctx.playCountRef.current).toBe(1);
+
+    // Play type was selected deterministically from the stubbed RNG
+    expect(backend).toHaveBeenCalledTimes(1);
+    expect(backend.mock.calls[0]?.[1]).toBe('pass');
+  });
+
+  it('credits a possession to the team gaining the ball on a turnover', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const result = makeBackendResult();
+    result.newState.possession = {
+      teamId: AWAY.id,
+      isHome: false,
+      driveNumber: 2,
+      drivePlays: 0,
+      driveYards: 0,
+      driveStartTime: 880,
+      driveStartYardLine: 25,
+    };
+    const backend = vi.fn().mockResolvedValue(result);
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(stateRef.current.awayTeamStats?.possessions).toBe(1);
+    expect(stateRef.current.homeTeamStats?.possessions).toBe(0);
+  });
+
+  it('pauses for a user 4th-down decision instead of calling the backend', async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        // 4th & 2 at the opponent 45 -> user territory, short yardage: prompt
+        downAndDistance: { down: 4, distance: 2, lineOfScrimmage: 65, firstDownMarker: 67 },
+      }),
+    });
+    const { ctx, stateRef } = makeHarness(state);
+    const backend = vi.fn();
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend).not.toHaveBeenCalled();
+    expect(stateRef.current.isPaused).toBe(true);
+    expect(stateRef.current.isAwaitingDecision).toBe(true);
+    expect(stateRef.current.tacticalPrompt?.type).toBe('fourth_down');
+    expect(stateRef.current.plays).toHaveLength(0);
+  });
+
+  it('consumes a pending tactical decision and forwards it to the backend', async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        downAndDistance: { down: 4, distance: 2, lineOfScrimmage: 65, firstDownMarker: 67 },
+      }),
+      pendingTacticalDecision: 'field_goal',
+    });
+    const { ctx, stateRef } = makeHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(1);
+    expect(backend.mock.calls[0]?.[1]).toBe('field_goal');
+    expect(backend.mock.calls[0]?.[2]).toBe('field_goal');
+    expect(stateRef.current.pendingTacticalDecision).toBeUndefined();
+  });
+
+  it('does not advance the game while paused or awaiting a decision', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState({ isPaused: true }));
+    const backend = vi.fn();
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend).not.toHaveBeenCalled();
+    expect(stateRef.current.plays).toHaveLength(0);
+    expect(ctx.playCountRef.current).toBe(0);
+  });
+
+  it('ends the game when the Q4 clock has expired', async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        clock: { quarter: 4, timeRemaining: 0, playClockRemaining: 40, isRunning: true },
+      }),
+    });
+    const { ctx, stateRef } = makeHarness(state);
+    const backend = vi.fn();
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend).not.toHaveBeenCalled();
+    expect(stateRef.current.gameState?.phase).toBe('game_over');
+    expect(stateRef.current.isPlaying).toBe(false);
+  });
+});
