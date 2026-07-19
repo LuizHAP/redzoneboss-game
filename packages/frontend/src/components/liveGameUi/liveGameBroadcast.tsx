@@ -18,8 +18,9 @@ import { GameControls } from './tacticalPrompts';
 import { WeekScoreboard } from './weekScoreboard/weekScoreboard';
 
 import { Button } from '@/components/ui/button/button';
+import { useAdvanceToNextWeek } from '@/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek';
+import { useGameKeyboardShortcuts } from '@/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
 import { useGamePlay, GamePlayProvider, type TeamInfo } from '@/lib/gamePlay';
-import { parseWeekGamesResponse } from '@/lib/parseWeekGamesResponse';
 import { cn } from '@/lib/utils';
 
 interface LiveGameBroadcastProps {
@@ -87,8 +88,6 @@ function LiveGameBroadcastInner({
   const [isMuted, setIsMuted] = React.useState(false);
   const [showGameStatus, setShowGameStatus] = React.useState(false);
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
-  const [isAdvancing, setIsAdvancing] = React.useState(false);
-  const [advanceMessage, setAdvanceMessage] = React.useState('');
   const [showPauseModal, setShowPauseModal] = React.useState(false);
   const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
   const [showField, setShowField] = React.useState(false);
@@ -120,144 +119,24 @@ function LiveGameBroadcastInner({
   }, [gameState?.phase, showGameStatus, hasViewedStatus]);
 
   // Auto-advance to next week after viewing status
+  const goToDashboard = React.useCallback(() => {
+    navigate({ to: '/dashboard' });
+  }, [navigate]);
+
+  const { advance, isAdvancing, advanceMessage } = useAdvanceToNextWeek({
+    gameId,
+    homeScore: gameState?.score.home || 0,
+    awayScore: gameState?.score.away || 0,
+    homeTeamStats,
+    awayTeamStats,
+    plays,
+    goToDashboard,
+  });
+
   const handleViewStatusComplete = React.useCallback(async () => {
-    setIsAdvancing(true);
     setHasViewedStatus(true);
-
-    try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-
-      // 1. Save the current game result to backend using simulate endpoint
-      setAdvanceMessage('Saving game result...');
-      console.log('[LiveGame] Saving game result...');
-      try {
-        // ✅ FIXED: Use the new save-live-result endpoint that properly saves live game data
-        console.log('[LiveGame] 💾 Saving live game result using proper endpoint...');
-        await fetch(`${apiUrl}/schedule/game/${gameId}/save-live-result`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            homeScore: gameState?.score.home || 0,
-            awayScore: gameState?.score.away || 0,
-            homeTeamStats: homeTeamStats || undefined,
-            awayTeamStats: awayTeamStats || undefined,
-            plays: plays || [],
-          }),
-        });
-        console.log('[LiveGame] Game result saved');
-      } catch (saveErr) {
-        console.error('[LiveGame] Failed to save game:', saveErr);
-      }
-
-      // 2. Get current season to know current week
-      setAdvanceMessage('Getting season info...');
-      const seasonResponse = await fetch(`${apiUrl}/schedule/season/current`);
-      if (!seasonResponse.ok) {
-        console.error('[LiveGame] Failed to get current season');
-        navigate({ to: '/dashboard' });
-        return;
-      }
-      const seasonData = await seasonResponse.json();
-      console.log('[LiveGame] Season data:', seasonData);
-
-      // Handle both formats: direct object or wrapped in success/data
-      const season = seasonData.success ? seasonData.data.season : seasonData;
-      const currentWeek = season.currentWeek;
-      console.log('[LiveGame] Current week:', currentWeek);
-
-      // 3. Get all games for current week
-      setAdvanceMessage('Getting week games...');
-      const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
-      if (!weekGamesResponse.ok) {
-        console.error('[LiveGame] Failed to get week games');
-        navigate({ to: '/dashboard' });
-        return;
-      }
-      const weekGamesData = await weekGamesResponse.json();
-      console.log('[LiveGame] Week games data:', weekGamesData);
-
-      const weekGames = parseWeekGamesResponse(weekGamesData);
-      console.log('[LiveGame] Week games:', weekGames);
-
-      // 4. Simulate all games that are not completed (excluding the current game)
-      const gamesToSimulate = weekGames.filter(
-        (game) => game.status !== 'completed' && game.id !== gameId
-      );
-
-      console.log(
-        `[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`
-      );
-
-      if (gamesToSimulate.length === 0) {
-        console.log('[LiveGame] No games to simulate');
-      } else {
-        for (let i = 0; i < gamesToSimulate.length; i++) {
-          const game = gamesToSimulate[i];
-          if (!game) continue;
-          setAdvanceMessage(`Simulating remaining games (${i + 1}/${gamesToSimulate.length})...`);
-          console.log(`[LiveGame] Simulating game ${game.id}...`);
-          try {
-            const simResponse = await fetch(`${apiUrl}/schedule/game/${game.id}/simulate`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-            });
-            if (!simResponse.ok) {
-              console.error(`[LiveGame] Failed to simulate game ${game.id}: ${simResponse.status}`);
-            } else {
-              console.log(`[LiveGame] Simulated game ${game.id} successfully`);
-            }
-          } catch (err) {
-            console.error(`[LiveGame] Failed to simulate game ${game.id}:`, err);
-          }
-        }
-      }
-
-      // 5. Advance to next week
-      setAdvanceMessage('Advancing to next week...');
-      console.log('[LiveGame] Calling advance-week endpoint...');
-      const advanceResponse = await fetch(`${apiUrl}/schedule/advance-week`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      console.log('[LiveGame] Advance-week response status:', advanceResponse.status);
-
-      if (advanceResponse.ok) {
-        const advanceData = await advanceResponse.json();
-        console.log('[LiveGame] Advance-week response data:', advanceData);
-
-        if (advanceData.success) {
-          const newWeek = advanceData.data?.currentWeek || advanceData.data?.season?.currentWeek;
-          console.log('[LiveGame] Successfully advanced to week:', newWeek);
-          setAdvanceMessage(`Advanced to Week ${newWeek}!`);
-        } else {
-          console.error('[LiveGame] Advance-week returned error:', advanceData.message);
-          setAdvanceMessage('Failed to advance week');
-        }
-
-        // Navigate back to dashboard after a short delay
-        setTimeout(() => {
-          navigate({ to: '/dashboard' });
-        }, 1000);
-      } else {
-        const errorText = await advanceResponse.text();
-        console.error(
-          '[LiveGame] Failed to advance week. Status:',
-          advanceResponse.status,
-          'Error:',
-          errorText
-        );
-        setAdvanceMessage('Error advancing week');
-        // Still navigate back even if advance fails
-        setTimeout(() => {
-          navigate({ to: '/dashboard' });
-        }, 1000);
-      }
-    } catch (error) {
-      console.error('[LiveGame] Error in post-game flow:', error);
-      navigate({ to: '/dashboard' });
-    }
-  }, [navigate, gameId, gameState?.score]);
+    await advance();
+  }, [advance]);
 
   // Handle fullscreen
   const toggleFullscreen = React.useCallback(() => {
@@ -268,119 +147,25 @@ function LiveGameBroadcastInner({
     }
   }, []);
 
-  // Wait for current play to finish before showing pause modal
-  React.useEffect(() => {
-    if (pendingPauseModal && isPaused && !isLoading) {
-      // Safe to show modal now - game is paused and no play executing
-      setShowPauseModal(true);
-      setPendingPauseModal(false);
-    }
-  }, [pendingPauseModal, isPaused, isLoading]);
-
-  // Auto-open pause modal when tactical decision is needed
-  React.useEffect(() => {
-    // Don't auto-open if AI decision maker is active
-    if (isAwaitingDecision && !showPauseModal && !pendingPauseModal && !aiDecisionMaker) {
-      // Tactical decision needed - request to open pause modal
-      setPendingPauseModal(true);
-
-      // Game should already be paused when awaiting decision
-      // But ensure it's paused
-      if (isPlaying && !isPaused) {
-        pauseGame();
-      }
-    }
-  }, [
-    isAwaitingDecision,
-    showPauseModal,
-    pendingPauseModal,
+  useGameKeyboardShortcuts({
     isPlaying,
     isPaused,
-    pauseGame,
-    aiDecisionMaker,
-  ]);
-
-  // Keyboard shortcuts
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // ESC key - Toggle pause modal
-      if (e.key === 'Escape') {
-        e.preventDefault();
-
-        if (showPauseModal) {
-          // Close modal and resume game automatically
-          console.log('[LiveGame] ESC pressed - closing modal and resuming game');
-          setShowPauseModal(false);
-          setPendingPauseModal(false);
-          if (isPaused) resumeGame();
-        } else if (isPaused) {
-          // Game is paused but modal is not open - show modal
-          setPendingPauseModal(true);
-        } else if (isPlaying) {
-          // Game is playing - pause and show modal
-          pauseGame();
-          setPendingPauseModal(true);
-        }
-
-        return;
-      }
-
-      // Don't handle other keys if modal is open (unless it's for tactical decisions)
-      if (showPauseModal && !isAwaitingDecision) return;
-
-      // Quick select for tactical prompts
-      if (isAwaitingDecision && tacticalPrompt) {
-        const num = Number.parseInt(e.key);
-        const option =
-          num >= 1 && num <= tacticalPrompt.options.length
-            ? tacticalPrompt.options[num - 1]
-            : undefined;
-        if (option !== undefined) {
-          submitDecision(option.id);
-          return;
-        }
-      }
-
-      switch (e.key.toLowerCase()) {
-        case ' ':
-          e.preventDefault();
-          if (!isPlaying) {
-            startGame();
-          } else if (isPaused) {
-            resumeGame();
-          } else {
-            pauseGame();
-          }
-          break;
-        case 'n':
-          if (isPaused || !isPlaying) {
-            playNextPlay();
-          }
-          break;
-        case 'f':
-          toggleFullscreen();
-          break;
-        case 'm':
-          setIsMuted((prev) => !prev);
-          break;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    isPlaying,
-    isPaused,
+    isLoading,
     isAwaitingDecision,
     tacticalPrompt,
+    aiDecisionMaker,
     showPauseModal,
+    pendingPauseModal,
+    setShowPauseModal,
+    setPendingPauseModal,
+    setIsMuted,
     startGame,
     pauseGame,
     resumeGame,
     playNextPlay,
     submitDecision,
     toggleFullscreen,
-  ]);
+  });
 
   // Handle pause button click - pauses game and opens modal
   const handlePauseButtonClick = React.useCallback(() => {

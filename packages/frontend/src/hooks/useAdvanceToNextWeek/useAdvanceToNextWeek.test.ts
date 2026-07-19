@@ -1,0 +1,172 @@
+/**
+ * useAdvanceToNextWeek Tests
+ */
+
+import type { SimulationEvent, TeamSimulationStats } from '@endzone/shared/types/simulation';
+import { renderHook, act, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { useAdvanceToNextWeek } from './useAdvanceToNextWeek';
+
+const API = 'http://localhost:3001/api';
+
+function jsonResponse(body: unknown, ok = true): Response {
+  return {
+    ok,
+    status: ok ? 200 : 500,
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}
+
+describe('useAdvanceToNextWeek', () => {
+  const goToDashboard = vi.fn();
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  const baseParams = {
+    gameId: 'game-1',
+    homeScore: 24,
+    awayScore: 17,
+    homeTeamStats: null as TeamSimulationStats | null,
+    awayTeamStats: null as TeamSimulationStats | null,
+    plays: [] as SimulationEvent[],
+    goToDashboard,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** Happy path: save → season → week games → simulate others → advance-week. */
+  function mockHappyPath() {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ success: true })) // save-live-result
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { season: { currentWeek: 5 } } }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            games: [
+              { id: 'game-1', status: 'in_progress' }, // current game, excluded
+              { id: 'game-2', status: 'scheduled' }, // simulated
+              { id: 'game-3', status: 'completed' }, // already done, excluded
+            ],
+          },
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ success: true })) // simulate game-2
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { currentWeek: 6 } })); // advance
+  }
+
+  it('hits save-live-result, season, week games, simulate, and advance-week in order', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).toEqual([
+      `${API}/schedule/game/game-1/save-live-result`,
+      `${API}/schedule/season/current`,
+      `${API}/schedule/week/5`,
+      `${API}/schedule/game/game-2/simulate`,
+      `${API}/schedule/advance-week`,
+    ]);
+  });
+
+  it('posts the final score in the save-live-result payload', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    const saveInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(saveInit.method).toBe('POST');
+    expect(JSON.parse(saveInit.body as string)).toMatchObject({ homeScore: 24, awayScore: 17 });
+  });
+
+  it('flips isAdvancing and surfaces progress messages', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    expect(result.current.isAdvancing).toBe(false);
+    expect(result.current.advanceMessage).toBe('');
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    expect(result.current.isAdvancing).toBe(true);
+    expect(result.current.advanceMessage).toBe('Advanced to Week 6!');
+  });
+
+  it('navigates to the dashboard after advancing', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    expect(goToDashboard).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(goToDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('bails out to the dashboard when the season lookup fails', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ success: true })) // save-live-result
+      .mockResolvedValueOnce(jsonResponse({}, false)); // season/current fails
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    await waitFor(() => expect(goToDashboard).toHaveBeenCalledTimes(1));
+    // Should not have attempted to advance the week
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).not.toContain(`${API}/schedule/advance-week`);
+  });
+
+  it('still advances when saving the game result throws', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error('network down')) // save-live-result throws
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { season: { currentWeek: 2 } } }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { games: [] } }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { currentWeek: 3 } }));
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).toContain(`${API}/schedule/advance-week`);
+  });
+});
