@@ -9,11 +9,11 @@ import * as React from 'react';
 
 import { useBroadcastUiState } from './useBroadcastUiState';
 import { useGameLifecycle } from './useGameLifecycle';
+import { useGameSlices } from './useGameSlices';
 import { usePostGameAdvance } from './usePostGameAdvance';
 
 import type { LiveGameBroadcastProps } from '@/components/liveGameUi/types';
 import { useGameKeyboardShortcuts } from '@/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
-import { useGamePlay } from '@/lib/gamePlay';
 
 export function useLiveGameBroadcast({
   gameId,
@@ -22,7 +22,7 @@ export function useLiveGameBroadcast({
   userTeamId,
 }: LiveGameBroadcastProps) {
   const navigate = useNavigate();
-  const game = useGamePlay();
+  const game = useGameSlices();
   const { gameState, isPlaying, isPaused, isLoading, isAwaitingDecision, ceremonyPhase } = game;
   const { pauseGame, resumeGame, submitDecision } = game;
 

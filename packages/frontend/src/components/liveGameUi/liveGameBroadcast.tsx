@@ -13,7 +13,7 @@ import { BroadcastOverlays } from './broadcastOverlays/broadcastOverlays';
 import type { LiveGameBroadcastProps } from './types';
 
 import { useLiveGameBroadcast } from '@/hooks/useLiveGameBroadcast/useLiveGameBroadcast';
-import { GamePlayProvider } from '@/lib/gamePlay';
+import { GamePlayProvider } from '@/lib/gamePlay/gamePlayProvider';
 import { cn } from '@/lib/utils';
 
 /**
