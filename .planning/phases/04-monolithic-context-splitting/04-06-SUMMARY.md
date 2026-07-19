@@ -68,7 +68,7 @@ completed: 2026-07-18
 ## Task Commits
 
 1. **Task 1: Extract post-game flow and keyboard shortcuts into hooks** — `575742c` (refactor)
-2. **Task 2: Extract header/final-modal/field-section, slim orchestrator** — `35bf24d` (refactor)
+2. **Task 2: Extract header/final-modal/field-section, slim orchestrator** — `3158937` (refactor)
 
 ## Files Created/Modified
 
@@ -101,7 +101,7 @@ completed: 2026-07-18
 - **Issue:** Orchestrator was 284 lines; the plan requires < 200
 - **Fix:** Extracted `broadcastHelpFooter`, `tacticalDecisionToasts`, `gameCeremonyModals`, `broadcastErrorState`, the `broadcastMain`/`broadcastOverlays` section groupings, and moved all wiring into `useLiveGameBroadcast` (+ 3 sub-hooks)
 - **Verification:** 123 lines; typecheck clean; 580/580 frontend tests pass
-- **Committed in:** `35bf24d`
+- **Committed in:** `3158937`
 
 ### 2. [Plan-internal inconsistency] Endpoint-grep verify target moved from the hook file to its directory
 
