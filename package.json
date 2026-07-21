@@ -46,6 +46,7 @@
     "start:backend": "npm run start --workspace=@endzone/backend",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:arch": "depcruise --config .dependency-cruiser.cjs packages/backend/src packages/frontend/src packages/shared/src",
     "test": "npm run test --workspaces --if-present",
     "test:backend": "npm run test --workspace=@endzone/backend",
     "test:frontend": "npm run test --workspace=@endzone/frontend",

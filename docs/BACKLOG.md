@@ -1,5 +1,49 @@
 # Backlog
 
+## Circular dependency: simulation/gameState/classWrapper.ts ↔ gameState.ts — not fixed
+
+### Problem
+
+`npm run lint:arch` (dependency-cruiser, added 2026-07-19 during Nyquist validation of
+Phase 1) reports exactly one `no-circular` violation:
+
+- `packages/backend/src/simulation/gameState/gameState.ts:69` — `export { GameState } from './classWrapper';`
+- `packages/backend/src/simulation/gameState/classWrapper.ts:21` — `import { createGameState, createGameStateFromJSON } from './gameState';`
+
+The two files import each other. It works at runtime today (no TDZ crash because only
+functions/classes cross the boundary), but it violates the Phase 1 "no circular
+dependencies" guarantee and keeps `lint:arch` permanently red, which is why the script is
+intentionally NOT wired into husky hooks or CI yet.
+
+### Suggested fix direction (not implemented)
+
+Extract the shared factory functions (`createGameState`, `createGameStateFromJSON`) into a
+third module both files import, or stop re-exporting `GameState` from `gameState.ts` and
+update consumers to import the class from `classWrapper.ts` directly. After the cycle is
+broken, wire `lint:arch` into `.husky/pre-push` so regressions are caught automatically.
+
+---
+
+## Architectural limits not enforced by tooling (controllers/services size, no db in controllers) — deferred to cleanup phase
+
+### Problem
+
+Phase 2's structural goals are not enforced by any automated check, and current code
+violates them: `scheduleController.ts` is 1,760 lines with 19 raw `db.*` calls
+(STYLE_GUIDE.md caps controllers at 200 lines and forbids business logic in controllers);
+`backgroundGameSimulationFacade.ts` is 1,473 lines (services cap: 150). Seven controllers
+outside Phase 2's scope (franchise, gameSettings, games, onboarding, playerStats,
+userProfile, userTeam) also bypass repositories with direct `db.*` calls.
+`.dependency-cruiser.cjs` has no rule that would catch a controllers→db import.
+
+Behavior is fully covered by the (green) backend test suite — this is enforcement debt,
+not a functional bug. Decision recorded 2026-07-19 during Nyquist validation of Phase 2:
+adding the rules now would be permanently red, so enforcement is deferred until the
+violating files are split (Phase 5 / a dedicated cleanup phase). When that happens: add a
+depcruise `forbidden` rule (`controllers → db/schema`) and consider a max-lines lint rule.
+
+---
+
 Known issues that are understood but deliberately deferred — not urgent enough to fix
 immediately, but documented so they aren't lost. Add new entries at the top.
 
