@@ -27,7 +27,7 @@ jobs:
     needs: lint
     strategy:
       matrix:
-        workspace: [".", "packages/shared", "packages/backend", "packages/frontend"]
+        workspace: ['.', 'packages/shared', 'packages/backend', 'packages/frontend']
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
