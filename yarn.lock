@@ -618,7 +618,7 @@
     minimatch "^3.0.4"
     plist "^3.0.4"
 
-"@endzone/backend@file:/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator/packages/backend":
+"@endzone/backend@file:/Users/luizpansarini/Documents/Projetos/Pessoal/touchdown-foot/endzone-simulator/packages/backend":
   version "1.0.0"
   resolved "file:packages/backend"
   dependencies:
@@ -633,7 +633,7 @@
     morgan "^1.10.0"
     uuid "13.0.0"
 
-"@endzone/frontend@file:/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator/packages/frontend":
+"@endzone/frontend@file:/Users/luizpansarini/Documents/Projetos/Pessoal/touchdown-foot/endzone-simulator/packages/frontend":
   version "1.0.0"
   resolved "file:packages/frontend"
   dependencies:
@@ -654,7 +654,7 @@
     react-dom "^18.3.1"
     tailwind-merge "^2.2.0"
 
-"@endzone/shared@*", "@endzone/shared@file:/Users/luizpansarini/Documents/Projetos/touchdown-foot/endzone-simulator/packages/shared":
+"@endzone/shared@*", "@endzone/shared@file:/Users/luizpansarini/Documents/Projetos/Pessoal/touchdown-foot/endzone-simulator/packages/shared":
   version "1.0.0"
   resolved "file:packages/shared"
   dependencies:
