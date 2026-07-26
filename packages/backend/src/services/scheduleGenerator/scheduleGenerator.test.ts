@@ -113,8 +113,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
 
   // Insert 32 stadiums (one per team)
   for (let i = 1; i <= 32; i++) {
-    await db
-      .insert(stadiums)
+    db.insert(stadiums)
       .values({
         id: `stadium-${i}`,
         name: `Stadium ${i}`,
@@ -135,8 +134,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   for (const conference of conferences) {
     for (const division of divisions) {
       for (let i = 0; i < 4; i++) {
-        await db
-          .insert(teams)
+        db.insert(teams)
           .values({
             id: `team-${teamIndex}`,
             name: `Team ${teamIndex}`,
@@ -155,8 +153,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   }
 
   // Insert season
-  await db
-    .insert(seasons)
+  db.insert(seasons)
     .values({
       id: seasonId,
       year: 2024,
@@ -337,7 +334,7 @@ describe('ScheduleGeneratorService', () => {
 
       // Seed 31 teams
       for (let i = 1; i <= 31; i++) {
-        await db2
+        db2
           .insert(stadiums)
           .values({
             id: `stadium-${i}`,
@@ -359,7 +356,7 @@ describe('ScheduleGeneratorService', () => {
         for (const division of divisions) {
           for (let i = 0; i < 4; i++) {
             if (teamIndex > 31) break;
-            await db2
+            db2
               .insert(teams)
               .values({
                 id: `team-${teamIndex}`,
@@ -379,7 +376,7 @@ describe('ScheduleGeneratorService', () => {
       }
 
       // Insert season
-      await db2
+      db2
         .insert(seasons)
         .values({
           id: 'season-2024',

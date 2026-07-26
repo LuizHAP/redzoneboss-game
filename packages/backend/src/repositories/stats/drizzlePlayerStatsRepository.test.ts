@@ -151,8 +151,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   const seasonId = 'season-2024';
 
   // Insert stadium
-  await db
-    .insert(stadiums)
+  db.insert(stadiums)
     .values({
       id: stadiumId,
       name: 'Test Stadium',
@@ -165,8 +164,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert team
-  await db
-    .insert(teams)
+  db.insert(teams)
     .values({
       id: teamId,
       name: 'Test Team',
@@ -181,8 +179,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert season
-  await db
-    .insert(seasons)
+  db.insert(seasons)
     .values({
       id: seasonId,
       year: 2024,
@@ -209,7 +206,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     contractYears: 1,
   };
 
-  await db.insert(players).values(playerData).run();
+  db.insert(players).values(playerData).run();
 
   return { teamId, playerId, seasonId };
 }
@@ -251,7 +248,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         attempts: 600,
       };
 
-      await db.insert(playerStats).values(statsData).run();
+      db.insert(playerStats).values(statsData).run();
 
       const result = await repository.findById(playerId, seasonId);
 
@@ -281,7 +278,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         carries: 250,
       };
 
-      await db.insert(playerStats).values(statsData).run();
+      db.insert(playerStats).values(statsData).run();
 
       const result = await repository.findByPlayerAndSeason(playerId, seasonId);
 
@@ -303,8 +300,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert multiple players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -342,8 +338,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         .run();
 
       // Insert stats for all players
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           { playerId: 'player-1', seasonId, gamesPlayed: 16, receivingYards: 1000 },
           { playerId: 'player-2', seasonId, gamesPlayed: 16, receivingYards: 1200 },
@@ -369,8 +364,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -391,8 +385,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         ])
         .run();
 
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           { playerId: 'player-1', seasonId, gamesPlayed: 16, passingYards: 5000 },
           { playerId: 'player-2', seasonId, gamesPlayed: 16, rushingYards: 1200 },
@@ -416,8 +409,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -455,8 +447,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         .run();
 
       // Insert stats
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           {
             playerId: 'player-1',
@@ -494,8 +485,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -532,8 +522,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         ])
         .run();
 
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           {
             playerId: 'player-1',
@@ -571,8 +560,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -609,8 +597,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         ])
         .run();
 
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           {
             playerId: 'player-1',
@@ -647,8 +634,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -685,8 +671,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         ])
         .run();
 
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           {
             playerId: 'player-1',
@@ -751,7 +736,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         passingTouchdowns: 20,
       };
 
-      await db.insert(playerStats).values(initialStats).run();
+      db.insert(playerStats).values(initialStats).run();
 
       // Upsert with updated values
       const updatedStats: NewPlayerStats[] = [
@@ -844,8 +829,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -905,8 +889,7 @@ describe('DrizzlePlayerStatsRepository', () => {
       const { teamId, seasonId } = await seedTestData(db);
 
       // Insert additional players
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-2',
@@ -927,8 +910,7 @@ describe('DrizzlePlayerStatsRepository', () => {
         ])
         .run();
 
-      await db
-        .insert(playerStats)
+      db.insert(playerStats)
         .values([
           { playerId: 'player-1', seasonId, gamesPlayed: 16 },
           { playerId: 'player-2', seasonId, gamesPlayed: 16 },

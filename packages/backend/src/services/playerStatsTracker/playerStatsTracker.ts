@@ -75,8 +75,7 @@ export class PlayerStatsTrackerService {
       gamesPlayed: 0,
     };
 
-    await db
-      .insert(playerStats)
+    db.insert(playerStats)
       .values(insertValues)
       .onConflictDoUpdate({
         target: [playerStats.playerId, playerStats.seasonId],
@@ -117,8 +116,7 @@ export class PlayerStatsTrackerService {
     // Insert counting this game, or increment if the row already exists.
     // The inserted value must be 1 (not 0): a brand-new row takes the insert
     // path, where the conflict increment does not run.
-    await db
-      .insert(playerStats)
+    db.insert(playerStats)
       .values({
         playerId,
         seasonId,

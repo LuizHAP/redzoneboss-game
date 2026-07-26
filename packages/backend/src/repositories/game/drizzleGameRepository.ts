@@ -40,7 +40,7 @@ export class DrizzleGameRepository implements IGameRepository {
     // better-sqlite3 doesn't support async transactions
     // Insert games one by one (could be optimized with batch insert in future)
     for (const game of gamesData) {
-      await this.db.insert(games).values(game).run();
+      this.db.insert(games).values(game).run();
     }
   }
 
@@ -74,7 +74,7 @@ export class DrizzleGameRepository implements IGameRepository {
     // Use Drizzle's transaction API
     // better-sqlite3 requires the callback to be synchronous
     // but we can still return the promise result
-    return this.db.transaction((tx) => callback(tx as any));
+    return this.db.transaction((tx) => callback(tx));
   }
 
   async findHeadToHeadGames(teamId1: string, teamId2: string, seasonId: string): Promise<Game[]> {
