@@ -118,24 +118,24 @@ export const migrationMeta = sqliteTable('__migration_meta', {
 2. **Gerar Migration**
 
    ```bash
-   npm run db:generate
+   yarn db:generate
    ```
 
 3. **Testar Localmente**
 
    ```bash
    # Testar com banco em memória
-   npm run dev:memory-db
+   yarn dev:memory-db
 
    # Ou testar com banco isolado
-   npm run db:reset
+   yarn db:reset
    ```
 
 4. **Verificar**
 
    ```bash
-   npm run test:backend
-   npm run db:seed:verify
+   yarn test:backend
+   yarn db:seed:verify
    ```
 
 5. **Commit**
@@ -149,16 +149,16 @@ export const migrationMeta = sqliteTable('__migration_meta', {
 
 ```bash
 # Iniciar com banco de desenvolvimento isolado
-npm run dev:shared-db
+yarn dev:shared-db
 
 # Resetar completamente
-npm run db:reset
+yarn db:reset
 
 # Criar backup antes de mudanças grandes
-npm run db:backup
+yarn db:backup
 
 # Testar com diferentes configurações
-DATABASE_PATH=./test.db npm run dev:backend
+DATABASE_PATH=./test.db yarn dev:backend
 ```
 
 ## User Experience
@@ -224,17 +224,17 @@ ls -la ~/.endzone-simulator/database/
 
 # Resetar se necessário
 rm -rf ~/.endzone-simulator/database/*
-npm run dev:electron
+yarn dev:electron
 ```
 
 #### 2. Migration Errors
 
 ```bash
 # Verificar status
-npm run db:migrate:status
+yarn db:migrate:status
 
 # Rollback manual (desenvolvimento)
-npm run db:reset
+yarn db:reset
 
 # Restore from backup (produção)
 # Via código ou manualmente
@@ -253,10 +253,10 @@ ls -la %APPDATA%/Endzone\ Simulator/                      # Windows
 
 ```bash
 # Abrir banco com Drizzle Studio
-npm run db:studio
+yarn db:studio
 
 # Verificar schema
-npm run db:check
+yarn db:check
 
 # Inspecionar migrations
 ls -la packages/backend/src/db/migrations/
@@ -287,23 +287,23 @@ export DATABASE_AUTO_INIT=false
 
 ```bash
 # Desenvolvimento
-npm run dev                 # Development normal
-npm run dev:shared-db       # DB compartilhado
-npm run dev:memory-db       # DB em memória
+yarn dev                 # Development normal
+yarn dev:shared-db       # DB compartilhado
+yarn dev:memory-db       # DB em memória
 
 # Database management
-npm run db:migrate          # Aplicar migrations
-npm run db:seed             # Aplicar seeds
-npm run db:reset           # Reset completo
+yarn db:migrate          # Aplicar migrations
+yarn db:seed             # Aplicar seeds
+yarn db:reset           # Reset completo
 
 # Electron
-npm run dev:desktop         # App Electron
-npm run electron:build      # Build para distribuição
+yarn dev:desktop         # App Electron
+yarn electron:build      # Build para distribuição
 
 # Backup/Recovery
-npm run db:backup          # Criar backup
-npm run db:restore         # Restaurar backup
-npm run db:clean           # Limpar backups antigos
+yarn db:backup          # Criar backup
+yarn db:restore         # Restaurar backup
+yarn db:clean           # Limpar backups antigos
 ```
 
 ### File Locations

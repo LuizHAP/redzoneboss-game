@@ -3,7 +3,7 @@
 # Install git hooks for Endzone Simulator
 #
 # Usage: ./scripts/hooks/install-hooks.sh
-# Or:    npm run hooks:install
+# Or:    yarn hooks:install
 
 set -e
 

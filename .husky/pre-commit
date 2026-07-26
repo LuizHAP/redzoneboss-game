@@ -3,12 +3,12 @@
 
 # Run lint-staged first (auto-format with Prettier + ESLint)
 echo "Running lint-staged..."
-npx lint-staged
+yarn lint-staged
 
 # Run type checking
 echo ""
 echo "Running TypeScript check..."
-npm run typecheck --workspaces --if-present
+yarn typecheck
 TYPECHECK_EXIT=$?
 
 if [ $TYPECHECK_EXIT -ne 0 ]; then
@@ -20,7 +20,7 @@ fi
 # Run full lint (all workspaces)
 echo ""
 echo "Running lint..."
-npm run lint
+yarn lint
 LINT_EXIT=$?
 
 if [ $LINT_EXIT -ne 0 ]; then

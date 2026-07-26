@@ -266,7 +266,7 @@ TOTAL:                      111 testes ✅
 
 ```bash
 # Todos os testes do sistema OVR
-npm run test --workspace=@endzone/backend -- \
+yarn workspace @endzone/backend run test \
   src/services/playerOverallRating \
   src/services/ovrModifiers \
   src/services/playerMatchup \
@@ -399,13 +399,13 @@ packages/frontend/src/
 
 ```bash
 # 1. Reseed o banco com novos dados OVR
-npm run db:seed:fresh --workspace=@endzone/backend
+yarn workspace @endzone/backend run db:seed:fresh
 
 # 2. Inicie o backend
-npm run dev:backend
+yarn dev:backend
 
 # 3. Inicie o frontend
-npm run dev:frontend
+yarn dev:frontend
 
 # 4. Acesse http://localhost:5173
 ```

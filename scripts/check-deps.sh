@@ -17,7 +17,7 @@ if ! command -v dot &> /dev/null; then
 fi
 
 echo "Checking for circular dependencies..."
-npx depcruise packages/*/src \
+yarn depcruise packages/*/src \
   --config .dependency-cruiser.cjs \
   --output-type err-long
 
@@ -31,13 +31,13 @@ echo "✅ No circular dependencies"
 echo ""
 echo "Generating dependency graph for backend..."
 if command -v dot &> /dev/null; then
-  npx madge --image .planning/deps-backend.png \
+  yarn madge --image .planning/deps-backend.png \
     --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/backend/src
   echo "✅ Graph saved to .planning/deps-backend.png"
 else
-  npx madge --extensions ts,tsx \
+  yarn madge --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/backend/src | head -50
   echo "✅ Dependency tree shown above (Graphviz not installed for PNG)"
@@ -46,13 +46,13 @@ fi
 echo ""
 echo "Generating dependency graph for frontend..."
 if command -v dot &> /dev/null; then
-  npx madge --image .planning/deps-frontend.png \
+  yarn madge --image .planning/deps-frontend.png \
     --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/frontend/src
   echo "✅ Graph saved to .planning/deps-frontend.png"
 else
-  npx madge --extensions ts,tsx \
+  yarn madge --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/frontend/src | head -50
   echo "✅ Dependency tree shown above (Graphviz not installed for PNG)"

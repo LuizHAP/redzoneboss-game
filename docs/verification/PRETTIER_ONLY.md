@@ -8,7 +8,7 @@ teste novo foi escrito: a equivalência mecânica é uma garantia mais forte que
 
 ```bash
 for f in $(cat docs/verification/prettier-only.txt); do
-  git show "HEAD:$f" | npx prettier --stdin-filepath "$f" | diff -q - "$f" \
+  git show "HEAD:$f" | yarn prettier --stdin-filepath "$f" | diff -q - "$f" \
     && echo "IDÊNTICO  $f" || echo "DIVERGE   $f"
 done
 ```

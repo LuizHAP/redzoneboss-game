@@ -7,8 +7,8 @@ This directory contains scripts that run automatically during Git operations to 
 The pre-commit hook runs automatically before each commit and performs the following checks:
 
 1. **Lint-staged** - Auto-formats staged files with ESLint and Prettier
-2. **TypeScript Check** - Ensures no TypeScript errors in the codebase (`npm run typecheck`)
-3. **Lint** - Full lint across all workspaces (`npm run lint`)
+2. **TypeScript Check** - Ensures no TypeScript errors in the codebase (`yarn typecheck`)
+3. **Lint** - Full lint across all workspaces (`yarn lint`)
 4. **Relative Imports Check** - Warns about parent folder relative imports (should use `@` alias)
 5. **Related Tests** - Runs tests for any changed files
 
@@ -71,10 +71,10 @@ git commit --no-verify -m "your message"
 
 ## Installation
 
-Hooks are automatically installed when you run `npm install`. If you need to reinstall them manually:
+Hooks are automatically installed when you run `yarn install`. If you need to reinstall them manually:
 
 ```bash
-npm run prepare
+yarn prepare
 ```
 
 ## Scripts

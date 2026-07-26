@@ -203,24 +203,22 @@ describe('resolveHeadToHeadTiebreaker', () => {
   });
 
   it('falls back to win percentage when the head-to-head split is even', async () => {
-    const find = vi
-      .fn()
-      .mockResolvedValue([
-        game({
-          id: 'g1',
-          homeTeamId: 'team-1',
-          awayTeamId: 'team-2',
-          homeScore: 21,
-          awayScore: 14,
-        }),
-        game({
-          id: 'g2',
-          homeTeamId: 'team-2',
-          awayTeamId: 'team-1',
-          homeScore: 28,
-          awayScore: 20,
-        }),
-      ]);
+    const find = vi.fn().mockResolvedValue([
+      game({
+        id: 'g1',
+        homeTeamId: 'team-1',
+        awayTeamId: 'team-2',
+        homeScore: 21,
+        awayScore: 14,
+      }),
+      game({
+        id: 'g2',
+        homeTeamId: 'team-2',
+        awayTeamId: 'team-1',
+        homeScore: 28,
+        awayScore: 20,
+      }),
+    ]);
 
     const result = await resolveHeadToHeadTiebreaker(team1, team2, 'season-1', find);
 

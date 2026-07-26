@@ -2,7 +2,7 @@
 
 ## Important: Never run the project manually
 
-The Endzone Simulator project is configured to run continuously in a production or persistent development environment. Never run commands like `npm run dev`, `npm run dev:frontend`, `npm run dev:backend` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
+The Endzone Simulator project is configured to run continuously in a production or persistent development environment. Never run commands like `yarn dev`, `yarn dev:frontend`, `yarn dev:backend` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
 
 ## Database Verification
 
@@ -29,8 +29,8 @@ SELECT * FROM teams LIMIT 10;  -- Query data
 If there are specific scripts for migrations or seeds, run them directly:
 
 ```bash
-npm run db:migrate
-npm run db:seed
+yarn db:migrate
+yarn db:seed
 ```
 
 Avoid running the backend just to access the database. Always use direct access via SQLite for inspections and modifications.

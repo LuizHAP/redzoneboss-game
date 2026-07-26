@@ -29,8 +29,9 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 
 ## Prerequisites
 
-- Node.js >= 20.11
-- npm >= 9 (or Yarn >= 1.22)
+- Node.js 24.18.0 — the exact version is pinned in `.nvmrc` (`nvm use`)
+- Yarn 4 — do not install it; run `corepack enable` and the version pinned by
+  `packageManager` in `package.json` is resolved automatically
 - Docker (for local Postgres database)
 
 ## Installation
@@ -41,20 +42,20 @@ git clone https://github.com/endzone-manager/endzone-simulator.git
 cd endzone-simulator
 
 # Install dependencies
-npm install
+yarn install
 ```
 
 ## Development
 
 ```bash
 # Run frontend, backend, and shared workspace concurrently
-npm run dev
+yarn dev
 
 # Or run individual workspaces:
-npm run dev:shared    # Shared package only
-npm run dev:backend   # Backend only
-npm run dev:frontend  # Frontend only
-npm run dev:desktop   # Electron desktop app
+yarn dev:shared    # Shared package only
+yarn dev:backend   # Backend only
+yarn dev:frontend  # Frontend only
+yarn dev:desktop   # Electron desktop app
 ```
 
 - Frontend: http://localhost:5173
@@ -64,12 +65,12 @@ npm run dev:desktop   # Electron desktop app
 
 ```bash
 # Run all unit and integration tests
-npm run test
+yarn test
 
 # Run workspace-specific tests
-npm run test:backend
-npm run test:frontend
-npm run test:e2e
+yarn test:backend
+yarn test:frontend
+yarn test:e2e
 ```
 
 ## Documentation

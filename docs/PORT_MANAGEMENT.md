@@ -69,10 +69,10 @@ Access the application via web browser at `http://localhost:5173` (or the discov
 
 ```bash
 # Using launcher (recommended)
-npm run launch:web
+yarn launch:web
 
 # Or manually
-npm run dev:web
+yarn dev:web
 ```
 
 ### 2. Desktop (Electron) Mode
@@ -83,10 +83,10 @@ Launch as a native desktop application with embedded backend server.
 
 ```bash
 # Using launcher (recommended)
-npm run launch:electron
+yarn launch:electron
 
 # Or manually
-npm run dev:desktop
+yarn dev:desktop
 ```
 
 ### 3. Interactive Launcher
@@ -145,7 +145,7 @@ console.log(portInfo.apiUrl); // e.g., "http://localhost:3001/api"
 
 ```bash
 # Start everything with automatic port management
-npm run dev
+yarn dev
 
 # Or use the interactive launcher
 ./start-endzone.sh
@@ -164,11 +164,11 @@ The system automatically handles busy ports:
 
 ```bash
 # Using launcher with production flag
-npm run launch:prod
+yarn launch:prod
 
 # Or manually
-npm run build
-npm run electron:dist
+yarn build
+yarn electron:dist
 ```
 
 ## Cross-Platform Support
@@ -261,7 +261,7 @@ If the `.endzone-port` file contains an invalid port:
 rm .endzone-port
 
 # Restart the application
-npm run dev
+yarn dev
 ```
 
 ### CORS Errors

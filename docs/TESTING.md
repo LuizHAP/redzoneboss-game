@@ -59,32 +59,32 @@ endzone-simulator/
 
 ```bash
 # Run all unit tests
-npm test
+yarn test
 
 # Run backend tests only
-npm run test:backend
+yarn test:backend
 
 # Run frontend tests only
-npm run test:frontend
+yarn test:frontend
 
 # Run shared package tests
-npm run test:shared
+yarn test:shared
 
 # Run tests in watch mode
-npm run test:watch
+yarn test:watch
 
 # Run tests with coverage
-npm run test:coverage
+yarn test:coverage
 ```
 
 ### E2E Tests
 
 ```bash
 # Run all E2E tests
-npm run test:e2e
+yarn test:e2e
 
 # Run E2E tests with UI
-npm run test:e2e:ui
+yarn test:e2e:ui
 ```
 
 ## Writing Tests

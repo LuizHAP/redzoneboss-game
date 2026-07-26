@@ -133,7 +133,7 @@ async function startBackendServer(): Promise<number> {
   return new Promise((resolve, reject) => {
     const backendPath = path.join(__dirname, '..', '..', '..', 'backend');
 
-    backendServerProcess = spawn('npm', ['run', 'dev'], {
+    backendServerProcess = spawn('yarn', ['dev'], {
       cwd: backendPath,
       shell: true,
       env: {
@@ -438,7 +438,7 @@ async function startViteDevServer(): Promise<void> {
     const frontendPath = path.join(__dirname, '..');
     let resolved = false;
 
-    viteServerProcess = spawn('npm', ['run', 'dev'], {
+    viteServerProcess = spawn('yarn', ['dev'], {
       cwd: frontendPath,
       shell: true,
       env: {
@@ -507,7 +507,7 @@ async function loadAppUrl(window: BrowserWindow): Promise<void> {
     if (fs.existsSync(indexPath)) {
       await window.loadFile(indexPath);
     } else {
-      throw new Error('No production build found. Run "npm run build" first.');
+      throw new Error('No production build found. Run "yarn build" first.');
     }
   }
 }

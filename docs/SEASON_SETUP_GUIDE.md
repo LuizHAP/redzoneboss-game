@@ -158,7 +158,7 @@ POST /api/schedule/game/{gameId}/simulate
 Execute:
 
 ```bash
-npm rebuild better-sqlite3
+yarn rebuild better-sqlite3
 ```
 
 ---

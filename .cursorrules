@@ -6,7 +6,7 @@ You are an expert TypeScript, React, and Node.js developer working specifically 
 
 ## Project Architecture
 
-- **Type**: Monorepo (npm workspaces)
+- **Type**: Monorepo (Yarn workspaces)
 - **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
 - **Backend**: Express.js + TypeScript + Drizzle ORM + SQLite
 - **Shared Package**: Types, schemas, constants, and utilities
@@ -177,7 +177,7 @@ endzone-simulator/
 
 ## Git Commits (AI / Agent)
 
-- **Never use `git commit --no-verify` or `-n`.** Always let the pre-commit hook run (`npm run typecheck`, `npm run lint`, related tests). If checks fail, fix the issues; do not bypass with `--no-verify`. The user may manually use `--no-verify` when they choose.
+- **Never use `git commit --no-verify` or `-n`.** Always let the pre-commit hook run (`yarn typecheck`, `yarn lint`, related tests). If checks fail, fix the issues; do not bypass with `--no-verify`. The user may manually use `--no-verify` when they choose.
 
 ## Success Criteria
 
@@ -213,8 +213,8 @@ For detailed guidelines, refer to:
 
 ### Database Operations
 - Use Drizzle ORM for all database operations
-- Run migrations with `npm run db:migrate`
-- Generate migrations with `npm run db:generate`
+- Run migrations with `yarn db:migrate`
+- Generate migrations with `yarn db:generate`
 - Follow migration patterns in `docs/DATABASE_MIGRATIONS.md`
 
 ### Authentication & Authorization

@@ -15,7 +15,9 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ### Prerequisites
 
-- Node.js >= 20.11 and npm >= 9 (or Yarn >= 1.22)
+- Node.js 24.18.0 — pinned in `.nvmrc`, so `nvm use` picks it up
+- Yarn 4 via Corepack — run `corepack enable`; the exact version comes from the
+  `packageManager` field, so never `npm i -g yarn`
 - Docker (for running Postgres in development)
 
 ### Setup
@@ -26,13 +28,13 @@ git clone https://github.com/endzone-manager/endzone-simulator.git
 cd endzone-simulator
 
 # 2. Install dependencies
-npm ci
+yarn install --immutable
 
 # 3. Start local database for backend
 docker compose up -d postgres
 
 # 4. Run development servers
-npm run dev
+yarn dev
 ```
 
 - Frontend UI: http://localhost:5173
@@ -46,11 +48,11 @@ npm run dev
 
 ## Testing & Quality
 
-- **Run all tests:** `npm run test`
-- **Workspace tests:** `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`
-- **Lint code:** `npm run lint`
-- **Format code:** `npx prettier --write .`
-- **Build:** `npm run build`
+- **Run all tests:** `yarn test`
+- **Workspace tests:** `yarn test:backend`, `yarn test:frontend`, `yarn test:e2e`
+- **Lint code:** `yarn lint`
+- **Format code:** `yarn prettier --write .`
+- **Build:** `yarn build`
 
 Ensure tests fail when your change is reverted and pass when it is applied.
 
@@ -59,12 +61,12 @@ Ensure tests fail when your change is reverted and pass when it is applied.
 We use Husky and lint-staged to enforce formatting and lint rules before commits.
 
 ```bash
-npm run hooks:install
+yarn hooks:install
 ```
 
 ## Submitting a Pull Request
 
-1. Ensure your branch is up-to-date with `main` and passes `npm run build`, `npm run lint`, and `npm run test`.
+1. Ensure your branch is up-to-date with `main` and passes `yarn build`, `yarn lint`, and `yarn test`.
 2. Push your branch to your fork.
 3. Open a Pull Request against `main`.
 4. Choose the appropriate template and fill out all required fields.

@@ -4,7 +4,7 @@
 
 ### Problem
 
-`npm run lint:arch` (dependency-cruiser, added 2026-07-19 during Nyquist validation of
+`yarn lint:arch` (dependency-cruiser, added 2026-07-19 during Nyquist validation of
 Phase 1) reports exactly one `no-circular` violation:
 
 - `packages/backend/src/simulation/gameState/gameState.ts:69` — `export { GameState } from './classWrapper';`

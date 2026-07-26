@@ -72,10 +72,10 @@ const result = playerDevelopmentService.processSeasonDevelopment(player);
 
 ```bash
 # Test all OVR services
-npm run test --workspace=@endzone/backend -- src/services/playerOverallRating src/services/ovrModifiers src/services/playerMatchup src/services/depthChart src/services/playerDevelopment
+yarn workspace @endzone/backend run test src/services/playerOverallRating src/services/ovrModifiers src/services/playerMatchup src/services/depthChart src/services/playerDevelopment
 
 # Test individual service
-npm run test --workspace=@endzone/backend -- src/services/playerOverallRating
+yarn workspace @endzone/backend run test src/services/playerOverallRating
 ```
 
 ## Service Structure

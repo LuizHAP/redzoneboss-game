@@ -2,25 +2,16 @@
 
 Coisas reais descobertas no caminho, **fora do escopo** desta leva de commits.
 
-## 1. `better-sqlite3` não compila no Node 26
+## 1. ~~`better-sqlite3` não compila no Node 26~~ — RESOLVIDO
 
-O binário nativo em `node_modules` foi compilado para ABI 127 (Node 22). O Node do
-sistema é o 26 (ABI 147), e `npm rebuild better-sqlite3` **falha ao compilar**
-(better-sqlite3 11.10.0 não suporta Node 26).
+O binário era ABI 127 (Node 22) e o `better-sqlite3` 11.10.0 não compilava no Node 26.
+As versões de Node também divergiam entre si (`.nvmrc` 18, engines >=20.11, CI 20,
+sistema 26) e **o Node 20 do CI já estava fim de vida** desde abril/2026.
 
-Sintoma quando o binário está errado: 14 arquivos de teste do backend falham com
-`NODE_MODULE_VERSION 127 ... requires 147` — parece bug de código, mas é ambiente.
-
-Além disso as versões de Node divergem entre si:
-
-| Fonte                      | Versão      |
-| -------------------------- | ----------- |
-| `.nvmrc`                   | `18`        |
-| `package.json` engines     | `>=20.11.0` |
-| `.github/workflows/ci.yml` | `20`        |
-| Node do sistema            | `26.3.0`    |
-
-**Sugestão:** alinhar `.nvmrc` com o CI (`20`) e documentar no README.
+Resolvido: `better-sqlite3` → 12.11.1 (prebuild para Node 22/24/25/26), Node fixado
+em **24.18.0** (Active LTS) no `.nvmrc`, CI lendo `node-version-file: .nvmrc`, e
+engines iguais nos quatro `package.json`. Ver
+[NODE_YARN_ALIGNMENT.md](NODE_YARN_ALIGNMENT.md).
 
 ## 2. `await` síncrono remanescente em `playerStatsTracker.ts:37`
 

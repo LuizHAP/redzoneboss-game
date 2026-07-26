@@ -23,18 +23,19 @@ Dois desfechos são aceitos:
 
 Harness: `verify.sh <pacote> <arquivo-fonte> <arquivo-de-teste>`
 
-## ⚠️ Pré-requisito de ambiente
+## Pré-requisito de ambiente — RESOLVIDO
 
-`better-sqlite3` só funciona no **Node 22** neste repo. Em Node 26 o binário nativo
-não carrega (ABI 147 vs 127) e **14 arquivos de teste do backend falham por motivo de
-ambiente, não de código**. `npm rebuild better-sqlite3` no Node 26 também falha:
-better-sqlite3 11.10.0 não compila lá. O binário foi recompilado com Node 22.
+Durante este trabalho o `better-sqlite3` 11.10.0 só carregava no Node 22 (o binário
+era ABI 127) e **14 arquivos de teste do backend falhavam por ambiente, não por
+código**. Isso foi corrigido depois, num trabalho separado:
 
-```bash
-export PATH="$HOME/.nvm/versions/node/v22.19.0/bin:$PATH"
-```
+- `better-sqlite3` subiu para 12.11.1, que tem prebuild para Node 22/24/25/26
+- o projeto passou a fixar **Node 24.18.0** no `.nvmrc`
+- o gerenciador passou a ser **Yarn 4** via Corepack
 
-Detalhes e o descompasso de versões de Node em [PENDENCIAS.md](PENDENCIAS.md).
+Hoje basta `nvm use && corepack enable && yarn install`. Os números de teste
+registrados nos documentos abaixo foram medidos no Node 22 com npm; a suíte segue
+verde no Node 24 com Yarn.
 
 ## Baselines (Node 22, tudo verde dos dois lados)
 
