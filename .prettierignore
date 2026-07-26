@@ -15,6 +15,16 @@ out
 *.generated.js
 routeTree.gen.ts
 
+# Compiled output committed inside packages/shared/src (tsc emit)
+packages/shared/src/**/*.js
+packages/shared/src/**/*.d.ts
+
+# Drizzle-generated migration metadata
+packages/backend/src/db/migrations
+
+# Agent planning artifacts (also ignored by ESLint)
+.planning
+
 # Database
 *.db
 *.db-shm

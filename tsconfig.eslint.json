@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Type information for files that no package tsconfig includes: root-level tool
+  // configs, the Electron shell, and the Playwright/e2e suite. Referenced only by
+  // eslint.config.mjs.
+  //
+  // `include` MUST stay narrow and MUST NOT overlap packages/*/src. A tsconfig that
+  // matches a file already owned by a package tsconfig can win the lookup and supply
+  // the wrong compilerOptions, which silently degrades every type to `any` and makes
+  // the type-aware ESLint rules inert.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@endzone/shared": ["./packages/shared/src"],
+      "@endzone/shared/*": ["./packages/shared/src/*"]
+    }
+  },
+  "include": [
+    "playwright.config.ts",
+    "tests/**/*.ts",
+    "packages/*/vitest.config.ts",
+    "packages/backend/drizzle.config.ts",
+    "packages/frontend/tailwind.config.ts",
+    "packages/frontend/electron/**/*.ts"
+  ]
+}

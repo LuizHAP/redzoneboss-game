@@ -44,8 +44,8 @@
     "build:shared": "npm run build --workspace=@endzone/shared",
     "preview": "npm run preview --workspace=@endzone/frontend",
     "start:backend": "npm run start --workspace=@endzone/backend",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
     "lint:arch": "depcruise --config .dependency-cruiser.cjs packages/backend/src packages/frontend/src packages/shared/src",
     "test": "npm run test --workspaces --if-present",
     "test:backend": "npm run test --workspace=@endzone/backend",
@@ -93,7 +93,7 @@
     "typescript": "^5.3.3"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=20.11.0",
     "npm": ">=9.0.0"
   },
   "repository": {
