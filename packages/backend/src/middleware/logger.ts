@@ -13,7 +13,8 @@ morgan.token('body', (req: Request) => {
 const devFormat = ':method :url :status :response-time ms - :res[content-length]';
 
 // Production format - combined with additional info
-const prodFormat = ':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent"';
+const prodFormat =
+  ':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent"';
 
 // Create morgan middleware based on environment
 export const requestLogger = morgan(

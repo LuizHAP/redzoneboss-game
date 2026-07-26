@@ -9,12 +9,15 @@ The Endzone Simulator project is configured to run continuously in a production 
 To verify, query, or manipulate data in the SQLite database, use command-line tools directly, without needing to run the project:
 
 ### Using SQLite CLI
+
 ```bash
 sqlite3 packages/backend/db/database.db
 ```
 
 ### SQL Command Examples
+
 After connecting to the database:
+
 ```sql
 .schema  -- View table structure
 SELECT * FROM teams LIMIT 10;  -- Query data
@@ -22,7 +25,9 @@ SELECT * FROM teams LIMIT 10;  -- Query data
 ```
 
 ### Using project scripts
+
 If there are specific scripts for migrations or seeds, run them directly:
+
 ```bash
 npm run db:migrate
 npm run db:seed

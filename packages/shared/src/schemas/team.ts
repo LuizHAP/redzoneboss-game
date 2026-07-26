@@ -21,12 +21,23 @@ export type RoofType = (typeof roofTypes)[number];
  */
 export const stadiumSchema = z.object({
   id: z.string().min(1, 'Stadium ID is required'),
-  name: z.string().min(1, 'Stadium name is required').max(100, 'Stadium name must be 100 characters or less'),
+  name: z
+    .string()
+    .min(1, 'Stadium name is required')
+    .max(100, 'Stadium name must be 100 characters or less'),
   city: z.string().min(1, 'City is required').max(50, 'City must be 50 characters or less'),
   state: z.string().min(2, 'State is required').max(50, 'State must be 50 characters or less'),
-  capacity: z.number().int().min(1000, 'Capacity must be at least 1,000').max(150000, 'Capacity must be 150,000 or less'),
-  surfaceType: z.enum(surfaceTypes, { errorMap: () => ({ message: 'Surface type must be grass or turf' }) }),
-  roofType: z.enum(roofTypes, { errorMap: () => ({ message: 'Roof type must be open, dome, or retractable' }) }),
+  capacity: z
+    .number()
+    .int()
+    .min(1000, 'Capacity must be at least 1,000')
+    .max(150000, 'Capacity must be 150,000 or less'),
+  surfaceType: z.enum(surfaceTypes, {
+    errorMap: () => ({ message: 'Surface type must be grass or turf' }),
+  }),
+  roofType: z.enum(roofTypes, {
+    errorMap: () => ({ message: 'Roof type must be open, dome, or retractable' }),
+  }),
 });
 
 /**
@@ -44,14 +55,25 @@ export const updateStadiumSchema = stadiumSchema.partial().omit({ id: true });
  */
 export const teamSchema = z.object({
   id: z.string().min(1, 'Team ID is required'),
-  name: z.string().min(1, 'Team name is required').max(50, 'Team name must be 50 characters or less'),
+  name: z
+    .string()
+    .min(1, 'Team name is required')
+    .max(50, 'Team name must be 50 characters or less'),
   city: z.string().min(1, 'City is required').max(50, 'City must be 50 characters or less'),
   abbreviation: z.string().length(3, 'Abbreviation must be exactly 3 characters').toUpperCase(),
-  conference: z.enum(conferences, { errorMap: () => ({ message: 'Conference must be AFC or NFC' }) }),
-  division: z.enum(divisions, { errorMap: () => ({ message: 'Division must be North, South, East, or West' }) }),
+  conference: z.enum(conferences, {
+    errorMap: () => ({ message: 'Conference must be AFC or NFC' }),
+  }),
+  division: z.enum(divisions, {
+    errorMap: () => ({ message: 'Division must be North, South, East, or West' }),
+  }),
   logoUrl: z.string().url('Logo URL must be a valid URL').optional().nullable(),
-  primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Primary color must be a valid hex color (e.g., #FF0000)'),
-  secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Secondary color must be a valid hex color (e.g., #0000FF)'),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Primary color must be a valid hex color (e.g., #FF0000)'),
+  secondaryColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Secondary color must be a valid hex color (e.g., #0000FF)'),
   stadiumId: z.string().min(1, 'Stadium ID is required'),
 });
 
@@ -96,7 +118,9 @@ export const createTeamStatsSchema = teamStatsSchema;
 /**
  * Team stats update schema (all fields optional except keys)
  */
-export const updateTeamStatsSchema = teamStatsBaseSchema.partial().required({ teamId: true, seasonId: true });
+export const updateTeamStatsSchema = teamStatsBaseSchema
+  .partial()
+  .required({ teamId: true, seasonId: true });
 
 // Type exports inferred from schemas
 export type StadiumInput = z.infer<typeof stadiumSchema>;

@@ -5,6 +5,7 @@ This document describes the testing strategy and setup for the Endzone Simulator
 ## Overview
 
 The project uses a comprehensive testing approach with:
+
 - **Unit Tests**: Vitest for both backend and frontend
 - **Component Tests**: React Testing Library for frontend components
 - **E2E Tests**: Playwright for end-to-end testing
@@ -181,6 +182,7 @@ E2E mock handlers are in `tests/mocks/handlers.ts` and provide realistic data fo
 ## Coverage Requirements
 
 The project requires a minimum of 80% code coverage for:
+
 - Statements
 - Branches
 - Functions
@@ -191,10 +193,12 @@ Coverage reports are generated in each package's `coverage/` directory.
 ## CI/CD Integration
 
 Tests are automatically run in GitHub Actions on:
+
 - Push to `main` or `develop` branches
 - Pull requests to `main` or `develop` branches
 
 The CI pipeline runs:
+
 1. Unit tests for all packages
 2. E2E tests with Playwright
 3. Lint and type checking

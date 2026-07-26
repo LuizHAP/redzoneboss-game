@@ -5,6 +5,7 @@ This document describes the play-by-play system in Endzone Simulator, covering h
 ## Overview
 
 The play-by-play system provides detailed commentary of football games, including:
+
 - Player-specific play descriptions (QB throws to WR, RB runs, etc.)
 - Real-time field position with actual team names
 - Play outcomes with yards gained/lost
@@ -26,13 +27,13 @@ MatchEngine
 
 ### Key Components
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| `MatchEngine` | `packages/backend/src/simulation/MatchEngine.ts` | Main simulation engine that orchestrates game flow |
-| `PlayGenerator` | `packages/backend/src/simulation/PlayGenerator.ts` | Generates and resolves individual plays |
-| `PlayOutcome` | `packages/shared/src/types/simulation.ts` | Data structure for play results |
-| `SimulationEvent` | `packages/shared/src/types/simulation.ts` | Logged event structure |
-| `PlayByPlayCommentary` | `packages/frontend/src/components/live-game-ui/PlayByPlayCommentary.tsx` | UI component for displaying plays |
+| Component              | Location                                                                 | Purpose                                            |
+| ---------------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| `MatchEngine`          | `packages/backend/src/simulation/MatchEngine.ts`                         | Main simulation engine that orchestrates game flow |
+| `PlayGenerator`        | `packages/backend/src/simulation/PlayGenerator.ts`                       | Generates and resolves individual plays            |
+| `PlayOutcome`          | `packages/shared/src/types/simulation.ts`                                | Data structure for play results                    |
+| `SimulationEvent`      | `packages/shared/src/types/simulation.ts`                                | Logged event structure                             |
+| `PlayByPlayCommentary` | `packages/frontend/src/components/live-game-ui/PlayByPlayCommentary.tsx` | UI component for displaying plays                  |
 
 ## Play Descriptions
 
@@ -45,6 +46,7 @@ Play descriptions follow this pattern:
 ```
 
 Examples:
+
 - "1st & 10 at Packers 25: Drew completes short pass to Lock for 17 yards"
 - "2nd & 5 at Vikings 42: Henry runs up the middle for 8 yards"
 - "3rd & 7 at Opponent 35: Smith's pass intended for Davis INTERCEPTED!"
@@ -53,28 +55,28 @@ Examples:
 
 The system automatically includes player names in play descriptions:
 
-| Play Type | Description Format |
-|-----------|-------------------|
-| Pass Complete | `[QB LastName] completes [depth] pass to [Receiver LastName] for [yards] yards` |
-| Pass Incomplete | `[QB LastName]'s pass to [Receiver LastName] incomplete` |
-| Interception | `[QB LastName]'s pass intended for [Receiver LastName] INTERCEPTED!` |
-| Sack | `[QB LastName] sacked for a loss of [yards] yards` |
-| Run | `[RB LastName] runs [direction] for [yards] yards` |
-| Touchdown Run | `[RB LastName] runs [direction] for [yards] yards, TOUCHDOWN!` |
-| Touchdown Pass | `[QB LastName] completes [depth] pass to [Receiver LastName] for [yards] yards TOUCHDOWN!` |
-| Field Goal | `[Distance]-yard field goal attempt by [Kicker LastName] is GOOD!` |
-| Punt | `[Punter LastName] punts [distance] yards` |
+| Play Type       | Description Format                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| Pass Complete   | `[QB LastName] completes [depth] pass to [Receiver LastName] for [yards] yards`            |
+| Pass Incomplete | `[QB LastName]'s pass to [Receiver LastName] incomplete`                                   |
+| Interception    | `[QB LastName]'s pass intended for [Receiver LastName] INTERCEPTED!`                       |
+| Sack            | `[QB LastName] sacked for a loss of [yards] yards`                                         |
+| Run             | `[RB LastName] runs [direction] for [yards] yards`                                         |
+| Touchdown Run   | `[RB LastName] runs [direction] for [yards] yards, TOUCHDOWN!`                             |
+| Touchdown Pass  | `[QB LastName] completes [depth] pass to [Receiver LastName] for [yards] yards TOUCHDOWN!` |
+| Field Goal      | `[Distance]-yard field goal attempt by [Kicker LastName] is GOOD!`                         |
+| Punt            | `[Punter LastName] punts [distance] yards`                                                 |
 
 ### Field Position Display
 
 The system displays field position using actual team names instead of generic terms:
 
-| Old Format | New Format |
-|------------|------------|
-| `own 25` | `Packers 25` |
-| `opp 42` | `Vikings 42` |
+| Old Format    | New Format   |
+| ------------- | ------------ |
+| `own 25`      | `Packers 25` |
+| `opp 42`      | `Vikings 42` |
 | `team-min 25` | `Vikings 25` |
-| `team-gb 42` | `Packers 42` |
+| `team-gb 42`  | `Packers 42` |
 
 ## Data Structures
 
@@ -91,8 +93,8 @@ export interface PlayOutcome {
   scoringType?: 'touchdown' | 'field_goal' | 'safety' | 'extra_point' | 'two_point';
   scoringTeamId?: string;
   pointsScored?: number;
-  primaryPlayerId?: string;      // QB for passes, RB for runs, Kicker for FGs
-  secondaryPlayerId?: string;    // Receiver for passes
+  primaryPlayerId?: string; // QB for passes, RB for runs, Kicker for FGs
+  secondaryPlayerId?: string; // Receiver for passes
   description: string;
   timeElapsed: number;
   // Team visual information for UI
@@ -126,9 +128,9 @@ export type SimulationEventType =
   | 'quarter_start'
   | 'quarter_end'
   | 'halftime'
-  | 'play'           // Regular play
-  | 'scoring'        // Touchdown, FG, etc.
-  | 'turnover'       // Interception, fumble
+  | 'play' // Regular play
+  | 'scoring' // Touchdown, FG, etc.
+  | 'turnover' // Interception, fumble
   | 'penalty'
   | 'timeout'
   | 'two_minute_warning'
@@ -144,12 +146,12 @@ Player statistics from plays are automatically tracked and contribute to league 
 
 ### Tracked Statistics
 
-| Stat Category | Fields Tracked |
-|--------------|----------------|
-| Passing | attempts, completions, passingYards, passingTouchdowns, interceptions |
-| Rushing | carries, rushingYards, rushingTouchdowns |
-| Receiving | targets, receptions, receivingYards, receivingTouchdowns |
-| Kicking | fieldGoalsAttempted, fieldGoalsMade, extraPointsAttempted, extraPointsMade |
+| Stat Category | Fields Tracked                                                             |
+| ------------- | -------------------------------------------------------------------------- |
+| Passing       | attempts, completions, passingYards, passingTouchdowns, interceptions      |
+| Rushing       | carries, rushingYards, rushingTouchdowns                                   |
+| Receiving     | targets, receptions, receivingYards, receivingTouchdowns                   |
+| Kicking       | fieldGoalsAttempted, fieldGoalsMade, extraPointsAttempted, extraPointsMade |
 
 ### API Endpoints
 
@@ -160,6 +162,7 @@ Player statistics from plays are automatically tracked and contribute to league 
 ### Player Stats Service
 
 The `playerStatsTrackerService` (`packages/backend/src/services/playerStatsTracker/index.ts`) handles:
+
 - Batch updating player stats after each play
 - Incrementing games played for active players
 - Calculating career totals from game-by-game data
@@ -233,6 +236,7 @@ For backward compatibility with existing game data, the frontend includes a `rep
 ### Visual Styling
 
 Plays are color-coded by type:
+
 - **Scoring** (TD, FG): Green background/border
 - **Turnover**: Red background/border
 - **Penalty**: Yellow background/border

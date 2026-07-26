@@ -3,6 +3,7 @@
 ## Overview
 
 The Player Stats System is a comprehensive statistics tracking and progression system that:
+
 - **Tracks** detailed player performance across seasons
 - **Impacts** player development and OVR progression
 - **Calculates** performance ratings and market value
@@ -63,44 +64,54 @@ Location: `packages/backend/src/services/playerStatsTracker/`
 #### Key Methods
 
 **`updateStat(playerId, seasonId, statType, value)`**
+
 - Updates a single stat for a player
 - Creates new record if doesn't exist
 
 **`batchUpdateStats(playerId, seasonId, updates)`**
+
 - Efficiently updates multiple stats at once
 - Preferred method for game simulation
 
 **`incrementGamesPlayed(playerId, seasonId)`**
+
 - Increments games played counter
 
 **`getTopStatLeaders(seasonId, limit)`**
+
 - Returns top stat leaders across all categories
 - Used for standings leaderboards
 
 **`calculateStatImpact(stats, position)`**
+
 - Calculates performance rating (0-100)
 - Determines development bonus (-2 to +3 OVR)
 - Estimates contract market value
 
 **`getPlayerSeasonStats(playerId, seasonId)`**
+
 - Gets complete stats for a player's season
 
 ### 2. API Endpoints
 
 **GET `/api/player-stats/leaders/:seasonId`**
+
 - Returns top stat leaders
 - Query param: `limit` (default: 10)
 - Response includes 9 stat categories
 
 **GET `/api/player-stats/:playerId/:seasonId`**
+
 - Returns player stats + performance impact
 - Includes development bonus and market value
 
 **POST `/api/player-stats/update`**
+
 - Update single stat (admin/testing)
 - Body: `{ playerId, seasonId, statType, value }`
 
 **POST `/api/player-stats/batch-update`**
+
 - Batch update stats (admin/testing)
 - Body: `{ playerId, seasonId, updates: {...} }`
 
@@ -110,13 +121,14 @@ Location: `packages/backend/src/services/playerStatsTracker/`
 
 ```typescript
 performanceRating =
-  (yardsPerGame / 3) +          // 300 YPG = 100 pts
-  (tdRate * 1000) +              // 5% TD rate = 50 pts
-  ((1 - intRate) * 40) +         // Low INT rate = 40 pts
-  (completionPct * 30)           // 70% comp = 21 pts
+  yardsPerGame / 3 + // 300 YPG = 100 pts
+  tdRate * 1000 + // 5% TD rate = 50 pts
+  (1 - intRate) * 40 + // Low INT rate = 40 pts
+  completionPct * 30; // 70% comp = 21 pts
 ```
 
 **Development Bonus:**
+
 - 85+ rating: +3 OVR
 - 75-84: +2 OVR
 - 65-74: +1 OVR
@@ -127,31 +139,32 @@ performanceRating =
 
 ```typescript
 performanceRating =
-  (yardsPerGame / 1.5) +         // 150 YPG = 100 pts
-  (yardsPerCarry * 15) +         // 6 YPC = 90 pts
-  (tdRate * 20)                  // 1 TD/game = 20 pts
+  yardsPerGame / 1.5 + // 150 YPG = 100 pts
+  yardsPerCarry * 15 + // 6 YPC = 90 pts
+  tdRate * 20; // 1 TD/game = 20 pts
 ```
 
 ### Wide Receiver / Tight End (WR/TE)
 
 ```typescript
 performanceRating =
-  (yardsPerGame / 1.2) +         // 120 YPG = 100 pts
-  (yardsPerReception * 5) +      // 15 YPR = 75 pts
-  (catchRate * 40) +             // 75% = 30 pts
-  (tdRate * 15)                  // 1 TD/game = 15 pts
+  yardsPerGame / 1.2 + // 120 YPG = 100 pts
+  yardsPerReception * 5 + // 15 YPR = 75 pts
+  catchRate * 40 + // 75% = 30 pts
+  tdRate * 15; // 1 TD/game = 15 pts
 ```
 
 ### Defensive Players
 
 ```typescript
 performanceRating =
-  (tacklesPerGame * 8) +         // 10 tackles/game = 80 pts
-  (sacksPerGame * 40) +          // 1 sack/game = 40 pts
-  (turnovers * 3)                // Each turnover = 3 pts
+  tacklesPerGame * 8 + // 10 tackles/game = 80 pts
+  sacksPerGame * 40 + // 1 sack/game = 40 pts
+  turnovers * 3; // Each turnover = 3 pts
 ```
 
 **Development Bonus:**
+
 - 80+ rating: +3 OVR
 - 70-79: +2 OVR
 - 60-69: +1 OVR
@@ -169,14 +182,14 @@ await playerStatsTrackerService.batchUpdateStats(qbId, seasonId, {
   passingYards: yardsGained,
   passingTouchdowns: isTouchdown ? 1 : 0,
   attempts: 1,
-  completions: 1
+  completions: 1,
 });
 
 await playerStatsTrackerService.batchUpdateStats(wrId, seasonId, {
   receivingYards: yardsGained,
   receivingTouchdowns: isTouchdown ? 1 : 0,
   receptions: 1,
-  targets: 1
+  targets: 1,
 });
 ```
 
@@ -246,14 +259,14 @@ await playerStatsTrackerService.batchUpdateStats(qbId, seasonId, {
   passingYards: 25,
   passingTouchdowns: 1,
   completions: 1,
-  attempts: 1
+  attempts: 1,
 });
 
 await playerStatsTrackerService.batchUpdateStats(wrId, seasonId, {
   receivingYards: 25,
   receivingTouchdowns: 1,
   receptions: 1,
-  targets: 1
+  targets: 1,
 });
 ```
 
@@ -275,7 +288,9 @@ if (stats) {
   const impact = playerStatsTrackerService.calculateStatImpact(stats, stats.position);
 
   console.log(`Performance: ${impact.performanceRating}/100`);
-  console.log(`Development: ${impact.developmentBonus > 0 ? '+' : ''}${impact.developmentBonus} OVR`);
+  console.log(
+    `Development: ${impact.developmentBonus > 0 ? '+' : ''}${impact.developmentBonus} OVR`
+  );
   console.log(`Market Value: $${impact.contractValue}M`);
 }
 ```

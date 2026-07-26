@@ -12,7 +12,9 @@ export const teams = sqliteTable('teams', {
   logoUrl: text('logo_url'),
   primaryColor: text('primary_color').notNull(),
   secondaryColor: text('secondary_color').notNull(),
-  stadiumId: text('stadium_id').notNull().references(() => stadiums.id),
+  stadiumId: text('stadium_id')
+    .notNull()
+    .references(() => stadiums.id),
   createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
   updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
 });

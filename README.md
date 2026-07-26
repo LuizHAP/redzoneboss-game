@@ -29,7 +29,7 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 
 ## Prerequisites
 
-- Node.js >= 18
+- Node.js >= 20.11
 - npm >= 9 (or Yarn >= 1.22)
 - Docker (for local Postgres database)
 

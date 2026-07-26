@@ -14,6 +14,7 @@ Este projeto utiliza o **[shadcn/ui](https://ui.shadcn.com/)** como Design Syste
 ## Configuração Atual
 
 ### Estilo
+
 - **Variante**: `new-york` (estilo mais refinado e elegante)
 - **Base Color**: `neutral`
 - **CSS Variables**: Habilitado (permite fácil customização de temas)
@@ -53,6 +54,7 @@ Os seguintes componentes UI estão instalados e disponíveis em `components/ui/`
 ### 1. Instalação Inicial
 
 #### Pré-requisitos
+
 - Next.js 13+ (App Router)
 - React 18+
 - TypeScript
@@ -269,6 +271,7 @@ npx shadcn@latest init
 ```
 
 O CLI irá:
+
 - Criar o arquivo `components.json`
 - Configurar o Tailwind CSS
 - Adicionar as CSS variables

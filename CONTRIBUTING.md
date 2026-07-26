@@ -15,7 +15,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ### Prerequisites
 
-- Node.js >= 18 and npm >= 9 (or Yarn >= 1.22)
+- Node.js >= 20.11 and npm >= 9 (or Yarn >= 1.22)
 - Docker (for running Postgres in development)
 
 ### Setup

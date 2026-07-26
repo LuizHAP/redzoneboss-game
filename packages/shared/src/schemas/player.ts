@@ -2,11 +2,28 @@ import { z } from 'zod';
 
 // NFL positions constant array - using different name to avoid conflict with types/player.ts
 export const positionValues = [
-  'QB', 'RB', 'FB', 'WR', 'TE',           // Offense - Skill positions
-  'LT', 'LG', 'C', 'RG', 'RT',             // Offense - Offensive line
-  'DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB',   // Defense - Front seven
-  'CB', 'FS', 'SS',                         // Defense - Secondary
-  'K', 'P', 'LS'                            // Special teams
+  'QB',
+  'RB',
+  'FB',
+  'WR',
+  'TE', // Offense - Skill positions
+  'LT',
+  'LG',
+  'C',
+  'RG',
+  'RT', // Offense - Offensive line
+  'DE',
+  'DT',
+  'NT',
+  'OLB',
+  'ILB',
+  'MLB', // Defense - Front seven
+  'CB',
+  'FS',
+  'SS', // Defense - Secondary
+  'K',
+  'P',
+  'LS', // Special teams
 ] as const;
 
 export type PositionValue = (typeof positionValues)[number];
@@ -23,19 +40,56 @@ export const positionGroups = {
  */
 export const playerSchema = z.object({
   id: z.string().min(1, 'Player ID is required'),
-  firstName: z.string().min(1, 'First name is required').max(50, 'First name must be 50 characters or less'),
-  lastName: z.string().min(1, 'Last name is required').max(50, 'Last name must be 50 characters or less'),
+  firstName: z
+    .string()
+    .min(1, 'First name is required')
+    .max(50, 'First name must be 50 characters or less'),
+  lastName: z
+    .string()
+    .min(1, 'Last name is required')
+    .max(50, 'Last name must be 50 characters or less'),
   position: z.enum(positionValues, { errorMap: () => ({ message: 'Invalid position' }) }),
   teamId: z.string().min(1).optional().nullable(),
-  number: z.number().int().min(0, 'Jersey number must be 0 or greater').max(99, 'Jersey number must be 99 or less'),
-  age: z.number().int().min(18, 'Player must be at least 18 years old').max(50, 'Player age cannot exceed 50'),
-  height: z.number().int().min(60, 'Height must be at least 60 inches (5 feet)').max(90, 'Height cannot exceed 90 inches (7.5 feet)'),
-  weight: z.number().int().min(150, 'Weight must be at least 150 lbs').max(400, 'Weight cannot exceed 400 lbs'),
-  college: z.string().min(1, 'College is required').max(100, 'College name must be 100 characters or less'),
-  experience: z.number().int().min(0, 'Experience cannot be negative').max(25, 'Experience cannot exceed 25 years'),
-  overallRating: z.number().int().min(40, 'Overall rating must be at least 40').max(99, 'Overall rating cannot exceed 99'),
+  number: z
+    .number()
+    .int()
+    .min(0, 'Jersey number must be 0 or greater')
+    .max(99, 'Jersey number must be 99 or less'),
+  age: z
+    .number()
+    .int()
+    .min(18, 'Player must be at least 18 years old')
+    .max(50, 'Player age cannot exceed 50'),
+  height: z
+    .number()
+    .int()
+    .min(60, 'Height must be at least 60 inches (5 feet)')
+    .max(90, 'Height cannot exceed 90 inches (7.5 feet)'),
+  weight: z
+    .number()
+    .int()
+    .min(150, 'Weight must be at least 150 lbs')
+    .max(400, 'Weight cannot exceed 400 lbs'),
+  college: z
+    .string()
+    .min(1, 'College is required')
+    .max(100, 'College name must be 100 characters or less'),
+  experience: z
+    .number()
+    .int()
+    .min(0, 'Experience cannot be negative')
+    .max(25, 'Experience cannot exceed 25 years'),
+  overallRating: z
+    .number()
+    .int()
+    .min(40, 'Overall rating must be at least 40')
+    .max(99, 'Overall rating cannot exceed 99'),
   salary: z.number().min(0, 'Salary cannot be negative'),
-  contractYears: z.number().int().min(0, 'Contract years cannot be negative').max(10, 'Contract cannot exceed 10 years'),
+  contractYears: z
+    .number()
+    .int()
+    .min(0, 'Contract years cannot be negative')
+    .max(10, 'Contract cannot exceed 10 years'),
 });
 
 /**
@@ -54,7 +108,11 @@ export const updatePlayerSchema = playerSchema.partial().omit({ id: true });
 const playerStatsBaseSchema = z.object({
   playerId: z.string().min(1, 'Player ID is required'),
   seasonId: z.string().min(1, 'Season ID is required'),
-  gamesPlayed: z.number().int().min(0, 'Games played cannot be negative').max(17, 'Games played cannot exceed 17'),
+  gamesPlayed: z
+    .number()
+    .int()
+    .min(0, 'Games played cannot be negative')
+    .max(17, 'Games played cannot exceed 17'),
 
   // Passing stats
   passingYards: z.number().int().min(0).optional().default(0),
@@ -91,22 +149,18 @@ const playerStatsBaseSchema = z.object({
  * Player stats validation schema with business logic refinements
  */
 export const playerStatsSchema = playerStatsBaseSchema
-  .refine(
-    (data) => (data.completions ?? 0) <= (data.attempts ?? 0),
-    { message: 'Completions cannot exceed attempts' }
-  )
-  .refine(
-    (data) => (data.receptions ?? 0) <= (data.targets ?? 0),
-    { message: 'Receptions cannot exceed targets' }
-  )
-  .refine(
-    (data) => (data.fieldGoalsMade ?? 0) <= (data.fieldGoalsAttempted ?? 0),
-    { message: 'Field goals made cannot exceed field goals attempted' }
-  )
-  .refine(
-    (data) => (data.extraPointsMade ?? 0) <= (data.extraPointsAttempted ?? 0),
-    { message: 'Extra points made cannot exceed extra points attempted' }
-  );
+  .refine((data) => (data.completions ?? 0) <= (data.attempts ?? 0), {
+    message: 'Completions cannot exceed attempts',
+  })
+  .refine((data) => (data.receptions ?? 0) <= (data.targets ?? 0), {
+    message: 'Receptions cannot exceed targets',
+  })
+  .refine((data) => (data.fieldGoalsMade ?? 0) <= (data.fieldGoalsAttempted ?? 0), {
+    message: 'Field goals made cannot exceed field goals attempted',
+  })
+  .refine((data) => (data.extraPointsMade ?? 0) <= (data.extraPointsAttempted ?? 0), {
+    message: 'Extra points made cannot exceed extra points attempted',
+  });
 
 /**
  * Player stats creation schema
@@ -116,7 +170,9 @@ export const createPlayerStatsSchema = playerStatsSchema;
 /**
  * Player stats update schema (all fields optional except keys)
  */
-export const updatePlayerStatsSchema = playerStatsBaseSchema.partial().required({ playerId: true, seasonId: true });
+export const updatePlayerStatsSchema = playerStatsBaseSchema
+  .partial()
+  .required({ playerId: true, seasonId: true });
 
 /**
  * Player rating attributes schema (for detailed player ratings)

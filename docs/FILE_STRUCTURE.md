@@ -12,6 +12,7 @@ The codebase currently uses the following organization:
 - **Shared Package**: Types, schemas, constants, and utils with barrel exports
 
 **Available Barrel Imports:**
+
 ```typescript
 // Import from barrel exports
 import { Button, Card, Input } from '@/components/ui';
@@ -81,27 +82,27 @@ endzone-simulator/
 
 ### Folders
 
-| Type | Convention | Example |
-|------|------------|---------|
-| Component folders | camelCase | `button/`, `playerCard/` |
-| Feature folders | camelCase | `dashboard/`, `franchise/` |
-| Utility folders | camelCase | `formatters/`, `validators/` |
-| Service folders | camelCase | `userSync/`, `gameSimulation/` |
-| Test folders | `__tests__` | `__tests__/` |
+| Type              | Convention  | Example                        |
+| ----------------- | ----------- | ------------------------------ |
+| Component folders | camelCase   | `button/`, `playerCard/`       |
+| Feature folders   | camelCase   | `dashboard/`, `franchise/`     |
+| Utility folders   | camelCase   | `formatters/`, `validators/`   |
+| Service folders   | camelCase   | `userSync/`, `gameSimulation/` |
+| Test folders      | `__tests__` | `__tests__/`                   |
 
 ### Files
 
-| Type | Convention | Example |
-|------|------------|---------|
-| React Components | PascalCase.tsx | `Button.tsx`, `PlayerCard.tsx` |
-| Index files (React) | index.tsx | `index.tsx` |
-| Index files (TS) | index.ts | `index.ts` |
-| Style files | index.styles.ts | `index.styles.ts` |
-| Test files | index.test.ts(x) | `index.test.tsx` |
-| Type definitions | index.types.ts | `index.types.ts` |
-| Utilities | camelCase.ts | `formatters.ts`, `validators.ts` |
-| Services | camelCase.ts | `userSyncService.ts` |
-| Constants | camelCase.ts | `app.ts`, `gameConfig.ts` |
+| Type                | Convention       | Example                          |
+| ------------------- | ---------------- | -------------------------------- |
+| React Components    | PascalCase.tsx   | `Button.tsx`, `PlayerCard.tsx`   |
+| Index files (React) | index.tsx        | `index.tsx`                      |
+| Index files (TS)    | index.ts         | `index.ts`                       |
+| Style files         | index.styles.ts  | `index.styles.ts`                |
+| Test files          | index.test.ts(x) | `index.test.tsx`                 |
+| Type definitions    | index.types.ts   | `index.types.ts`                 |
+| Utilities           | camelCase.ts     | `formatters.ts`, `validators.ts` |
+| Services            | camelCase.ts     | `userSyncService.ts`             |
+| Constants           | camelCase.ts     | `app.ts`, `gameConfig.ts`        |
 
 ---
 
@@ -121,6 +122,7 @@ componentName/
 ```
 
 **Example - Button Component:**
+
 ```
 button/
 ├── index.tsx           # export { Button, buttonVariants } from './Button';
@@ -142,6 +144,7 @@ utilityName/
 ```
 
 **Example - Formatters Utility:**
+
 ```
 formatters/
 ├── index.ts            # export { formatCurrency, formatDate } from './formatters';
@@ -162,6 +165,7 @@ serviceName/
 ```
 
 **Example - User Sync Service:**
+
 ```
 userSync/
 ├── index.ts            # export { syncUserFromSupabase, UserSyncService };
@@ -370,11 +374,13 @@ export { Button, type ButtonProps } from './Button';
 ### Adding a New Component
 
 1. **Create the folder** using camelCase:
+
    ```
    mkdir -p packages/frontend/src/components/ui/tooltip
    ```
 
 2. **Create the component file** using PascalCase:
+
    ```typescript
    // packages/frontend/src/components/ui/tooltip/Tooltip.tsx
    import * as React from 'react';
@@ -395,12 +401,14 @@ export { Button, type ButtonProps } from './Button';
    ```
 
 3. **Create the index file**:
+
    ```typescript
    // packages/frontend/src/components/ui/tooltip/index.tsx
    export { Tooltip, type TooltipProps } from './Tooltip';
    ```
 
 4. **Add to parent barrel export**:
+
    ```typescript
    // packages/frontend/src/components/ui/index.ts
    // ... existing exports
@@ -408,6 +416,7 @@ export { Button, type ButtonProps } from './Button';
    ```
 
 5. **Create tests**:
+
    ```typescript
    // packages/frontend/src/components/ui/tooltip/index.test.tsx
    import { render, screen } from '@testing-library/react';
@@ -424,11 +433,13 @@ export { Button, type ButtonProps } from './Button';
 ### Adding a New Utility
 
 1. **Create the folder**:
+
    ```
    mkdir -p packages/shared/src/utils/dateHelpers
    ```
 
 2. **Create the utility file**:
+
    ```typescript
    // packages/shared/src/utils/dateHelpers/dateHelpers.ts
    export function formatGameDate(date: Date): string {
@@ -441,6 +452,7 @@ export { Button, type ButtonProps } from './Button';
    ```
 
 3. **Create the index file**:
+
    ```typescript
    // packages/shared/src/utils/dateHelpers/index.ts
    export { formatGameDate } from './dateHelpers';
@@ -457,11 +469,13 @@ export { Button, type ButtonProps } from './Button';
 ### Adding a New Service
 
 1. **Create the folder**:
+
    ```
    mkdir -p packages/backend/src/services/teamStats
    ```
 
 2. **Create service files**:
+
    ```typescript
    // packages/backend/src/services/teamStats/index.types.ts
    export interface TeamStatsResult {
@@ -497,6 +511,7 @@ export { Button, type ButtonProps } from './Button';
 ### Before and After: Component Organization
 
 **Before (Flat Structure):**
+
 ```
 components/
 ├── Button.tsx
@@ -509,6 +524,7 @@ components/
 ```
 
 **After (Modular Structure):**
+
 ```
 components/
 ├── ui/
@@ -536,6 +552,7 @@ components/
 ### Before and After: Import Statements
 
 **Before:**
+
 ```typescript
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -543,6 +560,7 @@ import { PlayerCard } from '../components/PlayerCard';
 ```
 
 **After:**
+
 ```typescript
 import { Button, Card } from '@/components/ui';
 import { PlayerCard } from '@/components/roster';
@@ -554,14 +572,14 @@ import { PlayerCard } from '@/components/roster';
 
 Each module folder can contain multiple related files:
 
-| File | Purpose |
-|------|---------|
-| `index.tsx` / `index.ts` | Main export file (public API) |
-| `ComponentName.tsx` | Main component implementation |
-| `index.styles.ts` | Styled components or CSS-in-JS styles |
-| `index.types.ts` | TypeScript interfaces and types |
-| `index.test.tsx` / `index.test.ts` | Unit tests |
-| `index.stories.tsx` | Storybook stories (if using Storybook) |
+| File                               | Purpose                                |
+| ---------------------------------- | -------------------------------------- |
+| `index.tsx` / `index.ts`           | Main export file (public API)          |
+| `ComponentName.tsx`                | Main component implementation          |
+| `index.styles.ts`                  | Styled components or CSS-in-JS styles  |
+| `index.types.ts`                   | TypeScript interfaces and types        |
+| `index.test.tsx` / `index.test.ts` | Unit tests                             |
+| `index.stories.tsx`                | Storybook stories (if using Storybook) |
 
 ---
 
@@ -582,6 +600,7 @@ While the codebase uses barrel exports (`index.ts`) for convenient imports, the 
 #### Current Pattern vs. SOLID Pattern
 
 **Current Pattern (Barrel Export with Mixed Concerns - AVOID):**
+
 ```typescript
 // ❌ BAD: lib/auth.tsx (contains types + context + provider + hooks + auth methods)
 export interface AuthState { ... }
@@ -595,6 +614,7 @@ export async function signOut() { ... }
 ```
 
 **SOLID Pattern (Single Responsibility - RECOMMENDED):**
+
 ```
 lib/auth/
 ├── index.ts                # Barrel export (public API only)
@@ -653,16 +673,16 @@ export type { AuthState, AuthContextValue } from './authTypes';
 
 Each component folder should contain separate files for:
 
-| File | Purpose | Single Responsibility |
-|------|---------|----------------------|
-| `ComponentName.tsx` | Component JSX/rendering | UI rendering only |
-| `ComponentName.types.ts` | TypeScript interfaces | Type definitions only |
-| `ComponentName.styles.ts` | Styled-components/CSS-in-JS | Styling only |
-| `ComponentName.utils.ts` | Helper functions | Data transformations only |
-| `ComponentName.constants.ts` | Constants/config | Configuration values only |
-| `useComponentName.ts` | Custom hook | State management/logic only |
-| `ComponentName.test.tsx` | Tests | Testing only |
-| `index.tsx` | Barrel export | Re-exports only |
+| File                         | Purpose                     | Single Responsibility       |
+| ---------------------------- | --------------------------- | --------------------------- |
+| `ComponentName.tsx`          | Component JSX/rendering     | UI rendering only           |
+| `ComponentName.types.ts`     | TypeScript interfaces       | Type definitions only       |
+| `ComponentName.styles.ts`    | Styled-components/CSS-in-JS | Styling only                |
+| `ComponentName.utils.ts`     | Helper functions            | Data transformations only   |
+| `ComponentName.constants.ts` | Constants/config            | Configuration values only   |
+| `useComponentName.ts`        | Custom hook                 | State management/logic only |
+| `ComponentName.test.tsx`     | Tests                       | Testing only                |
+| `index.tsx`                  | Barrel export               | Re-exports only             |
 
 **Example - Splitting a Large Component:**
 
@@ -764,18 +784,18 @@ To maintain consistency, consider these guidelines:
 
 ## Quick Reference
 
-| What you're adding | Where to put it | File naming |
-|-------------------|-----------------|-------------|
-| Reusable UI component | `frontend/src/components/ui/componentName/` | `ComponentName.tsx` |
-| Feature component | `frontend/src/components/feature/componentName/` | `ComponentName.tsx` |
-| Custom hook | `frontend/src/hooks/hookName/` | `useHookName.ts` |
-| Frontend utility | `frontend/src/lib/utilityName/` | `utilityName.ts` |
-| Shared type | `shared/src/types/` | `domain.ts` |
-| Shared schema | `shared/src/schemas/` | `domain.ts` |
-| Shared utility | `shared/src/utils/utilityName/` | `utilityName.ts` |
-| Backend service | `backend/src/services/serviceName/` | `serviceNameService.ts` |
-| Backend controller | `backend/src/controllers/` | `domainController.ts` |
-| API route | `backend/src/routes/` | `domain.ts` |
+| What you're adding    | Where to put it                                  | File naming             |
+| --------------------- | ------------------------------------------------ | ----------------------- |
+| Reusable UI component | `frontend/src/components/ui/componentName/`      | `ComponentName.tsx`     |
+| Feature component     | `frontend/src/components/feature/componentName/` | `ComponentName.tsx`     |
+| Custom hook           | `frontend/src/hooks/hookName/`                   | `useHookName.ts`        |
+| Frontend utility      | `frontend/src/lib/utilityName/`                  | `utilityName.ts`        |
+| Shared type           | `shared/src/types/`                              | `domain.ts`             |
+| Shared schema         | `shared/src/schemas/`                            | `domain.ts`             |
+| Shared utility        | `shared/src/utils/utilityName/`                  | `utilityName.ts`        |
+| Backend service       | `backend/src/services/serviceName/`              | `serviceNameService.ts` |
+| Backend controller    | `backend/src/controllers/`                       | `domainController.ts`   |
+| API route             | `backend/src/routes/`                            | `domain.ts`             |
 
 ---
 
@@ -785,24 +805,24 @@ The following files in `packages/frontend` currently violate the Single Responsi
 
 ### High Priority (>400 lines)
 
-| File | Lines | Issues | Recommended Split |
-|------|-------|--------|-------------------|
-| `lib/gamePlay.tsx` | 500+ | Context + logic + hooks + state | 6+ files (types, context, provider, hook, reducer, actions) |
-| `components/schedule/PlayoffBracket.tsx` | 469 | Fetch + state + render | 3-4 files (fetcher, seeding display, visualization, hook) |
-| `components/standings/PlayerPerformance.tsx` | 437 | Filter + sort + render + constants | 4 files (table, utils, constants, hook) |
-| `components/roster/PlayerDetailsModal.tsx` | 437 | Container + fetch + form + display | 3 files (modal, content, hook) |
-| `components/standings/TeamComparison.tsx` | 436 | Fetch + filter + compare + display | 4 files (selector, comparison, hook, types) |
-| `lib/auth.tsx` | 340 | Context + auth logic + types | 5 files (types, context, provider, hook, service) |
-| `lib/franchise.tsx` | 300+ | Context + API + storage + types | 5 files (types, context, provider, hook, service) |
+| File                                         | Lines | Issues                             | Recommended Split                                           |
+| -------------------------------------------- | ----- | ---------------------------------- | ----------------------------------------------------------- |
+| `lib/gamePlay.tsx`                           | 500+  | Context + logic + hooks + state    | 6+ files (types, context, provider, hook, reducer, actions) |
+| `components/schedule/PlayoffBracket.tsx`     | 469   | Fetch + state + render             | 3-4 files (fetcher, seeding display, visualization, hook)   |
+| `components/standings/PlayerPerformance.tsx` | 437   | Filter + sort + render + constants | 4 files (table, utils, constants, hook)                     |
+| `components/roster/PlayerDetailsModal.tsx`   | 437   | Container + fetch + form + display | 3 files (modal, content, hook)                              |
+| `components/standings/TeamComparison.tsx`    | 436   | Fetch + filter + compare + display | 4 files (selector, comparison, hook, types)                 |
+| `lib/auth.tsx`                               | 340   | Context + auth logic + types       | 5 files (types, context, provider, hook, service)           |
+| `lib/franchise.tsx`                          | 300+  | Context + API + storage + types    | 5 files (types, context, provider, hook, service)           |
 
 ### Medium Priority (300-400 lines)
 
-| File | Lines | Issues | Recommended Split |
-|------|-------|--------|-------------------|
-| `components/schedule/ScheduleView.tsx` | 391 | Fetch + filter + sort + render | 3 files (table, filters, hook) |
-| `components/live-game-ui/TacticalPrompts.tsx` | 358 | Render + config (hard-coded) | 3 files (prompt, config, controls) |
-| `components/live-game-ui/PlayerStatsPanel.tsx` | 357 | Multiple stat displays + tabs | 4 files (tab, home stats, away stats, hook) |
-| `components/standings/GameRecords.tsx` | 347 | Fetch + filter + table + calculations | 3 files (table, utils, hook) |
+| File                                           | Lines | Issues                                | Recommended Split                           |
+| ---------------------------------------------- | ----- | ------------------------------------- | ------------------------------------------- |
+| `components/schedule/ScheduleView.tsx`         | 391   | Fetch + filter + sort + render        | 3 files (table, filters, hook)              |
+| `components/live-game-ui/TacticalPrompts.tsx`  | 358   | Render + config (hard-coded)          | 3 files (prompt, config, controls)          |
+| `components/live-game-ui/PlayerStatsPanel.tsx` | 357   | Multiple stat displays + tabs         | 4 files (tab, home stats, away stats, hook) |
+| `components/standings/GameRecords.tsx`         | 347   | Fetch + filter + table + calculations | 3 files (table, utils, hook)                |
 
 ### Refactoring Priority Order
 

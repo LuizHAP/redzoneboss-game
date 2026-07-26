@@ -7,18 +7,22 @@ This document establishes strict guidelines for avoiding `any` types and ensurin
 ## Core Principles
 
 ### 1. Never Use `any`
+
 - **FORBIDDEN**: `any` type in all production code
 - **Exception**: Only in test files for mock objects when absolutely necessary, and only with clear documentation
 - **Enforcement**: TypeScript strict mode + ESLint rules (future)
 
 ### 2. Leverage Shared Schemas
+
 Always use Zod schemas from `@endzone/shared` for:
+
 - API request/response types
 - Database record types
 - Form data validation
 - External data sources
 
 ### 3. Database Operations
+
 ```typescript
 // ✅ GOOD - Use proper Database type
 import type { Database } from '../db/connection';
@@ -29,6 +33,7 @@ const db = getDatabase() as any;
 ```
 
 ### 4. API Controllers
+
 ```typescript
 // ✅ GOOD - Use Zod inferred types
 import { GameInput } from '@endzone/shared/schemas';
@@ -40,6 +45,7 @@ export async function createGame(req: Request, res: Response) {
 ```
 
 ### 5. Component Props
+
 ```typescript
 // ✅ GOOD - Explicit interface
 interface PlayerCardProps {
@@ -57,12 +63,14 @@ interface PlayerCardProps {
 ## When to Create New Types
 
 ### Use Zod Schemas When:
+
 - Data comes from external sources (API, database, user input)
 - Runtime validation is required
 - Type needs to be shared across packages
 - Data structure may change
 
 ### Use TypeScript Interfaces When:
+
 - Internal component props
 - Pure business logic types
 - No validation needed
@@ -71,6 +79,7 @@ interface PlayerCardProps {
 ## Common Patterns
 
 ### Database Records
+
 ```typescript
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/connection';
@@ -78,12 +87,13 @@ import type { Database } from '../db/connection';
 // ✅ Proper typing
 export async function getGameById(db: Database, id: string) {
   return db.query.games.findFirst({
-    where: eq(games.id, id)
+    where: eq(games.id, id),
   });
 }
 ```
 
 ### API Responses
+
 ```typescript
 import { GameSummaryInput } from '@endzone/shared/schemas';
 
@@ -94,6 +104,7 @@ export async function getGameSummary(gameId: string): Promise<GameSummaryInput> 
 ```
 
 ### Player Stats Records
+
 ```typescript
 import { PlayerStatsInput } from '@endzone/shared/schemas';
 
@@ -120,6 +131,7 @@ function processStats(stats: Record<string, any>): Record<string, any> {
 ## Migration Examples
 
 ### Database Connection
+
 ```typescript
 // BEFORE
 const db = getDatabase() as any;
@@ -130,6 +142,7 @@ const db: Database = getDatabase();
 ```
 
 ### Field Mappings
+
 ```typescript
 // BEFORE
 fieldGoalsMade: worker.homeStats.fieldGoalsMade as any,
@@ -139,6 +152,7 @@ fieldGoalsMade: worker.homeStats.fieldGoalsMade, // Remove 'as any'
 ```
 
 ### Migration Schema
+
 ```typescript
 // BEFORE
 const columns = new Map<string, any>();
@@ -156,7 +170,9 @@ const columns = new Map<string, ColumnDefinition>();
 ## Enforcement
 
 ### TypeScript Configuration
+
 The following settings are required in `tsconfig.base.json`:
+
 ```json
 {
   "compilerOptions": {
@@ -170,6 +186,7 @@ The following settings are required in `tsconfig.base.json`:
 ```
 
 ### ESLint Rules (Future Implementation)
+
 ```json
 {
   "@typescript-eslint/no-explicit-any": "error",

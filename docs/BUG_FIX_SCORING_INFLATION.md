@@ -24,6 +24,7 @@ Background games were producing unrealistic scores (e.g., 73-49, 66-45, 63-62) i
 ### Example
 
 **Bug behavior:**
+
 ```
 Play: RB gains 5 yards from the 20-yard line
 Expected: Ball at 25-yard line
@@ -31,6 +32,7 @@ Actual: Ball at 30-yard line (advanced twice!)
 ```
 
 **Impact on scoring:**
+
 ```
 Expected: 6-7 possessions in Q1-Q3 → 21-28 points
 Actual: 12-14 effective possessions → 60-73 points
@@ -47,6 +49,7 @@ Actual: 12-14 effective possessions → 60-73 points
 2. **Improved Touchdown Detection**: Changed condition from `yardLine >= 75/80` to `yardLine + yards >= 100` for exact endzone detection.
 
 **Before (Buggy):**
+
 ```typescript
 case 'run': {
   // ... all run results including failures
@@ -58,6 +61,7 @@ case 'run': {
 ```
 
 **After (Fixed):**
+
 ```typescript
 case 'run': {
   // ... failure cases
@@ -74,6 +78,7 @@ case 'run': {
 ```
 
 **After:**
+
 ```typescript
 // Advance time
 const timeToAdvance = Math.floor(Math.random() * 20) + 15;
@@ -126,6 +131,7 @@ All validation tests passed ✓
 ## Expected Results After Fix
 
 ### Before Fix (Bugs)
+
 ```
 Q3 Scores (4:40 remaining):
 CLE 73 @ BAL 49  (122 total - double advancement + failed play TDs)
@@ -135,6 +141,7 @@ SEA 73 @ LAR 56  (129 total)
 ```
 
 ### After Fix (Realistic)
+
 ```
 Q3 Scores (4:40 remaining):
 CLE 24 @ BAL 21  (45 total - normal NFL range)
@@ -146,16 +153,16 @@ SEA 21 @ LAR 14  (35 total)
 ## Files Changed
 
 1. `packages/backend/src/services/backgroundGameSimulation.ts`
-    - Moved touchdown logic to only successful play branches
-    - Improved touchdown detection to check `yardLine + yards >= 100`
+   - Moved touchdown logic to only successful play branches
+   - Improved touchdown detection to check `yardLine + yards >= 100`
 
 2. `packages/backend/src/services/backgroundGameSimulation.test.ts` (UPDATED)
-    - Tests updated to reflect new touchdown logic
-    - 8 comprehensive tests (5 unit tests, 3 integration tests)
-    - Validates realistic scoring, yardLine logic, and game progression
+   - Tests updated to reflect new touchdown logic
+   - 8 comprehensive tests (5 unit tests, 3 integration tests)
+   - Validates realistic scoring, yardLine logic, and game progression
 
 3. `docs/BUG_FIX_SCORING_INFLATION.md` (UPDATED)
-    - Documentation updated to include the failed play touchdown bug fix
+   - Documentation updated to include the failed play touchdown bug fix
 
 ## Testing Recommendations
 
@@ -182,18 +189,21 @@ To prevent similar bugs in the future:
 ## NFL Scoring Reference
 
 **Realistic Score Ranges:**
+
 - Q1: 0-14 points per team
 - Q2: 7-21 points per team (halftime total: 7-28)
 - Q3: 14-28 points per team
 - Q4 (final): 17-35 points per team
 
 **Typical Final Scores:**
+
 - Low-scoring: 13-10, 17-14, 20-17
 - Average: 24-21, 27-24, 28-21
 - High-scoring: 31-28, 35-31, 38-35
 - Very rare: 42-38, 45-42
 
 **Red Flags for Bugs:**
+
 - Any team > 50 points in Q3
 - Any team > 60 points at end of game (very rare)
 - Total points > 80 (almost never happens)

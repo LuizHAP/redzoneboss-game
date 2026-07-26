@@ -24,11 +24,11 @@ Este guia documenta a migração completa do banco de dados SQLite do controle d
 
 ### Localizações do Banco de Dados
 
-| Ambiente | Localização | Uso |
-|-----------|-------------|-----|
-| Desenvolvimento | `./data/endzone.db` | Desenvolvimento local |
-| Produção Electron | `app.getPath('userData')/database/endzone.db` | Aplicativo instalado |
-| Testes | `:memory:` | Testes automatizados |
+| Ambiente          | Localização                                   | Uso                   |
+| ----------------- | --------------------------------------------- | --------------------- |
+| Desenvolvimento   | `./data/endzone.db`                           | Desenvolvimento local |
+| Produção Electron | `app.getPath('userData')/database/endzone.db` | Aplicativo instalado  |
+| Testes            | `:memory:`                                    | Testes automatizados  |
 
 ### Fluxo de Inicialização
 
@@ -72,6 +72,7 @@ Este guia documenta a migração completa do banco de dados SQLite do controle d
 ### Fase 1: Preparação e Infraestrutura
 
 #### 1.1 Atualizar .gitignore
+
 ```gitignore
 # Database files (adicionar se não existir)
 *.db
@@ -88,6 +89,7 @@ packages/backend/data/
 ```
 
 #### 1.2 Criar Schema de Metadados
+
 ```typescript
 // packages/backend/src/db/migrations/meta-schema.ts
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
@@ -107,26 +109,30 @@ export const migrationMeta = sqliteTable('__migration_meta', {
 ### Adicionando Novas Colunas
 
 1. **Modificar Schema**
+
    ```bash
    # Editar arquivo em packages/backend/src/db/schema/
    vim packages/backend/src/db/schema/players.ts
    ```
 
 2. **Gerar Migration**
+
    ```bash
    npm run db:generate
    ```
 
 3. **Testar Localmente**
+
    ```bash
    # Testar com banco em memória
    npm run dev:memory-db
-   
+
    # Ou testar com banco isolado
    npm run db:reset
    ```
 
 4. **Verificar**
+
    ```bash
    npm run test:backend
    npm run db:seed:verify
@@ -178,17 +184,20 @@ DATABASE_PATH=./test.db npm run dev:backend
 ### Removendo Banco Atual do Git
 
 1. **Fazer backup**
+
    ```bash
    cp packages/backend/data/endzone.db ./backup-current.db
    ```
 
 2. **Remover do versionamento**
+
    ```bash
    git rm --cached packages/backend/data/endzone.db*
    git rm --cached data/endzone.db*
    ```
 
 3. **Adicionar ao .gitignore** (se não existir)
+
    ```gitignore
    *.db
    *.db-wal
@@ -208,6 +217,7 @@ DATABASE_PATH=./test.db npm run dev:backend
 ### Problemas Comuns
 
 #### 1. "Database already exists" Error
+
 ```bash
 # Verificar se banco existe
 ls -la ~/.endzone-simulator/database/
@@ -218,6 +228,7 @@ npm run dev:electron
 ```
 
 #### 2. Migration Errors
+
 ```bash
 # Verificar status
 npm run db:migrate:status
@@ -230,6 +241,7 @@ npm run db:reset
 ```
 
 #### 3. Permission Errors
+
 ```bash
 # Verificar permissões do diretório userData
 ls -la ~/Library/Application\ Support/Endzone\ Simulator/  # macOS
@@ -272,6 +284,7 @@ export DATABASE_AUTO_INIT=false
 ## Quick Reference
 
 ### Commands Essenciais
+
 ```bash
 # Desenvolvimento
 npm run dev                 # Development normal
@@ -294,6 +307,7 @@ npm run db:clean           # Limpar backups antigos
 ```
 
 ### File Locations
+
 ```bash
 # Development
 ./packages/backend/data/endzone.db
@@ -308,6 +322,7 @@ Windows: %APPDATA%/Endzone Simulator/database/endzone.db
 ```
 
 ### Database Version Check
+
 ```bash
 # Ver versão atual do banco
 sqlite3 ~/.endzone-simulator/database/endzone.db \
@@ -316,5 +331,5 @@ sqlite3 ~/.endzone-simulator/database/endzone.db \
 
 ---
 
-*Last updated: 2025-01-15*
-*Version: 1.0.0*
+_Last updated: 2025-01-15_
+_Version: 1.0.0_

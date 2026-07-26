@@ -1,9 +1,26 @@
 export type Position =
-  | 'QB' | 'RB' | 'FB' | 'WR' | 'TE'
-  | 'LT' | 'LG' | 'C' | 'RG' | 'RT'
-  | 'DE' | 'DT' | 'NT' | 'OLB' | 'ILB' | 'MLB'
-  | 'CB' | 'FS' | 'SS'
-  | 'K' | 'P' | 'LS';
+  | 'QB'
+  | 'RB'
+  | 'FB'
+  | 'WR'
+  | 'TE'
+  | 'LT'
+  | 'LG'
+  | 'C'
+  | 'RG'
+  | 'RT'
+  | 'DE'
+  | 'DT'
+  | 'NT'
+  | 'OLB'
+  | 'ILB'
+  | 'MLB'
+  | 'CB'
+  | 'FS'
+  | 'SS'
+  | 'K'
+  | 'P'
+  | 'LS';
 
 export interface Player {
   id: string;
@@ -20,7 +37,13 @@ export interface Player {
   overallRating: number;
   salary: number;
   contractYears: number;
-  status?: 'active' | 'inactive' | 'injured_reserve' | 'practice_squad' | 'free_agent' | 'suspended';
+  status?:
+    | 'active'
+    | 'inactive'
+    | 'injured_reserve'
+    | 'practice_squad'
+    | 'free_agent'
+    | 'suspended';
 }
 
 export interface PlayerStats {

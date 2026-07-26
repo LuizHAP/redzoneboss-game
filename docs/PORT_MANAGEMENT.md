@@ -5,6 +5,7 @@ This document describes the automatic port management system implemented in Endz
 ## Overview
 
 Endzone Simulator uses an intelligent port management system that:
+
 1. Automatically detects if required ports are available
 2. Finds the next available port if default ports are in use
 3. Persists the chosen port for subsequent runs
@@ -14,10 +15,10 @@ Endzone Simulator uses an intelligent port management system that:
 
 ### Default Ports
 
-| Service | Default Port | Range |
-|---------|-------------|-------|
-| Frontend (Vite) | 5173 | 5173-5199 |
-| Backend (API) | 3001 | 3001-3200 |
+| Service         | Default Port | Range     |
+| --------------- | ------------ | --------- |
+| Frontend (Vite) | 5173         | 5173-5199 |
+| Backend (API)   | 3001         | 3001-3200 |
 
 ### How Ports Are Selected
 
@@ -31,6 +32,7 @@ Endzone Simulator uses an intelligent port management system that:
 ### Port File (`.endzone-port`)
 
 When the backend starts, it saves the chosen port to a file called `.endzone-port` in the project root. This file:
+
 - Contains the currently used backend port number
 - Is automatically created/updated on each server start
 - Is cleaned up when the server shuts down gracefully
@@ -45,6 +47,7 @@ GET /api/port
 ```
 
 Response:
+
 ```json
 {
   "success": true,
@@ -63,6 +66,7 @@ Response:
 Access the application via web browser at `http://localhost:5173` (or the discovered port).
 
 **Commands:**
+
 ```bash
 # Using launcher (recommended)
 npm run launch:web
@@ -76,6 +80,7 @@ npm run dev:web
 Launch as a native desktop application with embedded backend server.
 
 **Commands:**
+
 ```bash
 # Using launcher (recommended)
 npm run launch:electron
@@ -93,6 +98,7 @@ The `start-endzone.sh` script provides an interactive TUI for selecting launch m
 ```
 
 Features:
+
 - Automatic port checking and selection
 - Detects running Electron instances
 - Keyboard navigation (Up/Down arrows, Enter)
@@ -107,7 +113,11 @@ Located in `packages/shared/src/utils/port-discovery.ts`:
 
 ```typescript
 // Read port from file (Node.js environment)
-import { readPortFromFile, getBackendPort, getBackendUrl } from '@endzone/shared/utils/port-discovery';
+import {
+  readPortFromFile,
+  getBackendPort,
+  getBackendUrl,
+} from '@endzone/shared/utils/port-discovery';
 
 // Browser environment (fetches from API)
 import { discoverBackendPort } from '@endzone/shared/utils/port-discovery-browser';
@@ -122,12 +132,12 @@ console.log(portInfo.apiUrl); // e.g., "http://localhost:3001/api"
 
 ### Environment Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PORT` | Backend server port | Auto-detected |
-| `VITE_API_URL` | Frontend API URL override | Auto-detected |
-| `VITE_HOSTNAME` | Hostname for URLs | `localhost` |
-| `CORS_ORIGIN` | CORS allowed origins | Dynamic |
+| Variable        | Description               | Default       |
+| --------------- | ------------------------- | ------------- |
+| `PORT`          | Backend server port       | Auto-detected |
+| `VITE_API_URL`  | Frontend API URL override | Auto-detected |
+| `VITE_HOSTNAME` | Hostname for URLs         | `localhost`   |
+| `CORS_ORIGIN`   | CORS allowed origins      | Dynamic       |
 
 ## Development Workflow
 
@@ -177,6 +187,7 @@ npm run electron:dist
 ### Shell Compatibility
 
 The launcher works on:
+
 - Bash 3.2+ (macOS default)
 - Bash 4+ (Linux)
 - Zsh
@@ -256,6 +267,7 @@ npm run dev
 ### CORS Errors
 
 The backend automatically allows:
+
 - `localhost` and `127.0.0.1` on any port
 - All private network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
 

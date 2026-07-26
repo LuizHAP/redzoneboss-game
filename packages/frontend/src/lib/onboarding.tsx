@@ -78,13 +78,13 @@ const defaultOnboardingContext: OnboardingContextValue = {
   isLoading: true,
   error: null,
   isAuthenticated: false,
-  startTutorial: () => { },
-  stopTutorial: () => { },
-  goToStep: () => { },
-  completeStep: async () => { },
-  completeTutorial: async () => { },
-  resetTutorial: async () => { },
-  refreshOnboarding: async () => { },
+  startTutorial: () => {},
+  stopTutorial: () => {},
+  goToStep: () => {},
+  completeStep: async () => {},
+  completeTutorial: async () => {},
+  resetTutorial: async () => {},
+  refreshOnboarding: async () => {},
 };
 
 /**

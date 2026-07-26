@@ -129,6 +129,7 @@ Implementação completa de um sistema de Overall Rating (OVR) que impacta todo 
 ## 📊 Fórmulas de OVR por Posição
 
 ### Quarterback (QB)
+
 ```
 Accuracy: 30%
 Vision: 20%
@@ -139,6 +140,7 @@ Scrambling: 10%
 ```
 
 ### Running Back (RB)
+
 ```
 Speed: 20%
 Power: 20%
@@ -149,6 +151,7 @@ Pass Blocking: 10%
 ```
 
 ### Wide Receiver (WR)
+
 ```
 Speed: 25%
 Route Running: 25%
@@ -159,6 +162,7 @@ Jump Ball: 5%
 ```
 
 ### Tight End (TE)
+
 ```
 Catching: 25%
 Blocking: 25%
@@ -168,6 +172,7 @@ YAC: 15%
 ```
 
 ### Offensive Line (LT, LG, C, RG, RT)
+
 ```
 Pass Blocking: 30-40% (varia por posição)
 Run Blocking: 20-30%
@@ -176,6 +181,7 @@ Awareness: 15-30%
 ```
 
 ### Defensive Line (DE, DT, NT)
+
 ```
 Pass Rush: 15-35%
 Run Stop: 25-40%
@@ -184,6 +190,7 @@ Speed: 10-20%
 ```
 
 ### Linebackers (OLB, ILB, MLB)
+
 ```
 Tackling: 25-30%
 Run Stop: 20-30%
@@ -193,6 +200,7 @@ Awareness: 10-15%
 ```
 
 ### Defensive Backs (CB, FS, SS)
+
 ```
 Coverage: 25-35%
 Ball Hawk: 20-25%
@@ -202,6 +210,7 @@ Press: 10%
 ```
 
 ### Special Teams (K, P, LS)
+
 ```
 Accuracy: 40-60%
 Kick Power: 35-40%
@@ -213,22 +222,26 @@ Clutch/Hang Time: 15-20%
 ## 🎮 Impacto no Jogo
 
 ### 1. Geração de Jogadores
+
 - OVR calculado automaticamente com base em atributos
 - Diferenciação entre rookies, veteranos e estrelas
 - ~1700 jogadores gerados com distribuição realista
 
 ### 2. Simulações
+
 - **Success Chance:** ±25% baseado em vantagem de OVR
 - **Yardage:** ±25% modificado por matchup
 - **Turnovers:** ±20% afetado por OVR
 - **Big Plays:** ±25% chance aumentada/diminuída
 
 ### 3. Gestão de Equipe
+
 - Auto-seleção de titulares por OVR
 - Análise de profundidade por posição
 - Identificação de pontos fracos
 
 ### 4. Desenvolvimento
+
 - Progressão baseada em idade e performance
 - 5 estágios: rookie → developing → prime → veteran → declining
 - Previsão de até 10 anos no futuro
@@ -238,6 +251,7 @@ Clutch/Hang Time: 15-20%
 ## 🧪 Testes
 
 ### Cobertura de Testes
+
 ```
 PlayerOverallRatingService:  16 testes ✅
 OVRModifierService:          26 testes ✅
@@ -249,6 +263,7 @@ TOTAL:                      111 testes ✅
 ```
 
 ### Executar Testes
+
 ```bash
 # Todos os testes do sistema OVR
 npm run test --workspace=@endzone/backend -- \
@@ -283,9 +298,9 @@ const ovr = playerOVRService.calculateOVR('QB', {
 import { ovrModifierService } from '@/services/ovrModifiers';
 
 const modifiedChance = ovrModifierService.modifySuccessChance(
-  0.5,  // 50% base
-  90,   // OVR ofensivo
-  75    // OVR defensivo
+  0.5, // 50% base
+  90, // OVR ofensivo
+  75 // OVR defensivo
 );
 // Retorna: ~0.548 (54.8%)
 
@@ -375,6 +390,7 @@ packages/frontend/src/
 ## 📖 Documentação
 
 ### Documentos Criados
+
 1. `OVR_SYSTEM.md` - Documentação técnica completa
 2. `services/README.md` - Guia dos serviços
 3. `OVR_SYSTEM_IMPLEMENTATION.md` - Este documento
@@ -410,6 +426,7 @@ npm run dev:frontend
 ## ✅ Status Final
 
 **Backend:** ✅ 100% Completo
+
 - Serviços: 6/6 ✅
 - Testes: 111/111 ✅
 - API: 8/8 endpoints ✅
@@ -417,6 +434,7 @@ npm run dev:frontend
 - Banco: Schema + Seeder ✅
 
 **Frontend:** ✅ 95% Completo
+
 - Serviço de API: ✅
 - Componentes: 4/4 ✅
 - (Pequenos ajustes de UI pendentes)
