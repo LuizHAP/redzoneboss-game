@@ -56,7 +56,11 @@ function readPortFromFile(): number | null {
   return null;
 }
 
-async function waitForServer(url: string, maxAttempts: number = 60, interval: number = 1000): Promise<void> {
+async function waitForServer(
+  url: string,
+  maxAttempts: number = 60,
+  interval: number = 1000
+): Promise<void> {
   const http = await import('http');
   const { URL } = await import('url');
   const parsedUrl = new URL(url);
@@ -232,7 +236,7 @@ function createMainWindow(): BrowserWindow {
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    void shell.openExternal(url);
     return { action: 'deny' };
   });
 
@@ -242,7 +246,7 @@ function createMainWindow(): BrowserWindow {
 
     if (!allowedHosts.includes(parsedUrl.hostname)) {
       event.preventDefault();
-      shell.openExternal(url);
+      void shell.openExternal(url);
     }
   });
 
@@ -258,17 +262,19 @@ function loadWindowState(): WindowState {
       const state = JSON.parse(fs.readFileSync(stateFile, 'utf-8')) as WindowState;
 
       const displays = screen.getAllDisplays();
-      const isValidBounds = displays.some((display: { bounds: { x: number; y: number; width: number; height: number } }) => {
-        const bounds = display.bounds;
-        return (
-          state.x !== undefined &&
-          state.y !== undefined &&
-          state.x >= bounds.x - 100 &&
-          state.x <= bounds.x + bounds.width &&
-          state.y >= bounds.y - 100 &&
-          state.y <= bounds.y + bounds.height
-        );
-      });
+      const isValidBounds = displays.some(
+        (display: { bounds: { x: number; y: number; width: number; height: number } }) => {
+          const bounds = display.bounds;
+          return (
+            state.x !== undefined &&
+            state.y !== undefined &&
+            state.x >= bounds.x - 100 &&
+            state.x <= bounds.x + bounds.width &&
+            state.y >= bounds.y - 100 &&
+            state.y <= bounds.y + bounds.height
+          );
+        }
+      );
 
       if (isValidBounds) {
         return state;
@@ -368,7 +374,11 @@ function createMenu(): void {
               { role: 'delete' as const },
               { role: 'selectAll' as const },
             ]
-          : [{ role: 'delete' as const }, { type: 'separator' as const }, { role: 'selectAll' as const }]),
+          : [
+              { role: 'delete' as const },
+              { type: 'separator' as const },
+              { role: 'selectAll' as const },
+            ]),
       ],
     },
     {
@@ -391,7 +401,12 @@ function createMenu(): void {
         { role: 'minimize' },
         { role: 'zoom' },
         ...(isMac
-          ? [{ type: 'separator' as const }, { role: 'front' as const }, { type: 'separator' as const }, { role: 'window' as const }]
+          ? [
+              { type: 'separator' as const },
+              { role: 'front' as const },
+              { type: 'separator' as const },
+              { role: 'window' as const },
+            ]
           : [{ role: 'close' as const }]),
       ],
     },
@@ -400,14 +415,14 @@ function createMenu(): void {
       submenu: [
         {
           label: 'Learn More',
-          click: async () => {
-            await shell.openExternal('https://github.com/redzone-boss/redzone-boss');
+          click: () => {
+            void shell.openExternal('https://github.com/redzone-boss/redzone-boss');
           },
         },
         {
           label: 'Report Issue',
-          click: async () => {
-            await shell.openExternal('https://github.com/redzone-boss/redzone-boss/issues');
+          click: () => {
+            void shell.openExternal('https://github.com/redzone-boss/redzone-boss/issues');
           },
         },
       ],
@@ -436,7 +451,12 @@ async function startViteDevServer(): Promise<void> {
       const output = data.toString();
       console.log('[Vite]', output);
 
-      if (!resolved && (output.includes('ready in') || output.includes('Local:') || output.includes('localhost:5173'))) {
+      if (
+        !resolved &&
+        (output.includes('ready in') ||
+          output.includes('Local:') ||
+          output.includes('localhost:5173'))
+      ) {
         resolved = true;
         setTimeout(() => resolve(), 500);
       }
@@ -492,7 +512,11 @@ async function loadAppUrl(window: BrowserWindow): Promise<void> {
   }
 }
 
-async function waitForDevServer(url: string, maxAttempts: number = 60, interval: number = 1000): Promise<void> {
+async function waitForDevServer(
+  url: string,
+  maxAttempts: number = 60,
+  interval: number = 1000
+): Promise<void> {
   const http = await import('http');
   const { URL } = await import('url');
   const parsedUrl = new URL(url);
@@ -628,10 +652,13 @@ async function initializeApp(): Promise<void> {
   }
 }
 
-app.whenReady().then(initializeApp).catch((error) => {
-  console.error('Failed to initialize app:', error);
-  app.quit();
-});
+app
+  .whenReady()
+  .then(initializeApp)
+  .catch((error) => {
+    console.error('Failed to initialize app:', error);
+    app.quit();
+  });
 
 app.on('window-all-closed', () => {
   stopViteDevServer().catch((err) => console.error('stopViteDevServer:', err));

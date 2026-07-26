@@ -3,7 +3,7 @@ import path from 'path';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import type { Logger } from 'vite';
+import type { Logger, PluginOption } from 'vite';
 
 // Custom logger to reduce HMR noise while keeping important info
 function createQuietLogger(): Logger {
@@ -59,7 +59,7 @@ export default defineConfig({
     TanStackRouterVite({
       routeFileIgnorePattern: 'src/routes/(api|__root).tsx',
       generatedRouteTree: 'src/routeTree.gen.ts',
-    }) as any,
+    }) as PluginOption,
     react(),
   ],
   resolve: {
