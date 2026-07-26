@@ -20,7 +20,7 @@ function SchedulePage() {
   // Redirect to franchise selection if no franchise selected
   React.useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
-      navigate({ to: '/franchise', search: {} });
+      void navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
@@ -95,7 +95,13 @@ function SchedulePage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/dashboard' })}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                void navigate({ to: '/dashboard' });
+              }}
+            >
               <Home className="h-4 w-4 mr-1" />
               Dashboard
             </Button>

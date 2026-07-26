@@ -289,7 +289,7 @@ function StandingsPage() {
           const data = await seasonRes.json();
           if (data.success && data.data.currentWeek) {
             setCurrentWeek(data.data.currentWeek);
-            setGameWeekFilter(data.data.currentWeek);
+            void setGameWeekFilter(data.data.currentWeek);
           }
         }
       } catch (error) {
@@ -305,7 +305,7 @@ function StandingsPage() {
   // Sync activeTab to team-stats when teamId is set
   useEffect(() => {
     if (selectedTeamId && selectedTeamId !== '' && activeTab !== 'team-stats') {
-      setActiveTab('team-stats');
+      void setActiveTab('team-stats');
     }
   }, [selectedTeamId, activeTab]);
 
@@ -425,8 +425,8 @@ function StandingsPage() {
   }, [selectedTeam1, selectedTeam2, activeTab]);
 
   const handleTeamClick = (teamId: string) => {
-    setSelectedTeamId(teamId);
-    setActiveTab('team-stats');
+    void setSelectedTeamId(teamId);
+    void setActiveTab('team-stats');
   };
 
   const handleGamePageChange = (offset: number) => {
@@ -459,14 +459,25 @@ function StandingsPage() {
               View league standings, player stats, and game records
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/dashboard' })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void navigate({ to: '/dashboard' });
+            }}
+          >
             Dashboard
           </Button>
         </div>
       </header>
 
       <main className="page-content">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            void setActiveTab(value);
+          }}
+        >
           <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 mb-6">
             <TabsTrigger value="standings" className="flex items-center gap-1">
               <Trophy className="h-4 w-4" />
@@ -500,7 +511,9 @@ function StandingsPage() {
             <LeagueRankings
               rankings={rankings}
               conferenceFilter={conferenceFilter}
-              onConferenceFilterChange={setConferenceFilter}
+              onConferenceFilterChange={(conference) => {
+                void setConferenceFilter(conference);
+              }}
               onTeamClick={handleTeamClick}
             />
           </TabsContent>
@@ -517,8 +530,12 @@ function StandingsPage() {
               isLoading={isLoadingGames}
               statusFilter={gameStatusFilter}
               weekFilter={gameWeekFilter}
-              onStatusFilter={setGameStatusFilter}
-              onWeekFilter={setGameWeekFilter}
+              onStatusFilter={(status) => {
+                void setGameStatusFilter(status);
+              }}
+              onWeekFilter={(week) => {
+                void setGameWeekFilter(week);
+              }}
               pagination={gamePagination}
               onPageChange={handleGamePageChange}
             />
@@ -574,8 +591,8 @@ function StandingsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setActiveTab('standings');
-                  setSelectedTeamId('');
+                  void setActiveTab('standings');
+                  void setSelectedTeamId('');
                 }}
               >
                 ← Back to Standings

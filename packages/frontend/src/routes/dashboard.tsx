@@ -88,7 +88,7 @@ function DashboardPage() {
   // Redirect to franchise selection if no franchise selected
   useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
-      navigate({ to: '/franchise', search: {} });
+      void navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
@@ -215,28 +215,28 @@ function DashboardPage() {
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
-    navigate({ to: '/franchise', search: { change: true } });
+    void navigate({ to: '/franchise', search: { change: true } });
   };
 
   const handleManageRoster = () => {
-    navigate({ to: '/roster' });
+    void navigate({ to: '/roster' });
   };
 
   const handleViewSchedule = () => {
-    navigate({ to: '/schedule' });
+    void navigate({ to: '/schedule' });
   };
 
   const handlePlayGame = () => {
     if (nextGame) {
-      navigate({ to: '/game/$gameId', params: { gameId: nextGame.id } });
+      void navigate({ to: '/game/$gameId', params: { gameId: nextGame.id } });
     } else {
       // If no next game, go to schedule
-      navigate({ to: '/schedule' });
+      void navigate({ to: '/schedule' });
     }
   };
 
   const handleViewStandings = () => {
-    navigate({ to: '/standings' });
+    void navigate({ to: '/standings' });
   };
 
   const handleStartSeason = async () => {
@@ -410,7 +410,9 @@ function DashboardPage() {
                   onViewSchedule={handleViewSchedule}
                   onViewStandings={handleViewStandings}
                   onManageRoster={handleManageRoster}
-                  onResetSeason={handleResetSeason}
+                  onResetSeason={() => {
+                    void handleResetSeason();
+                  }}
                   nextGame={nextGame}
                   opponent={opponent}
                   isHome={isHome}
@@ -439,7 +441,9 @@ function DashboardPage() {
                   teamStats={teamStats}
                   teamPrimaryColor={selectedFranchise.primaryColor}
                   teamSecondaryColor={selectedFranchise.secondaryColor}
-                  onStartSeason={handleStartSeason}
+                  onStartSeason={() => {
+                    void handleStartSeason();
+                  }}
                 />
               </div>
             </ContextualTooltip>
@@ -490,7 +494,9 @@ function DashboardPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleChangeFranchise}
+                onClick={() => {
+                  void handleChangeFranchise();
+                }}
                 className="border-yellow-500/30 hover:border-yellow-500/50"
               >
                 <LogOut className="h-4 w-4 mr-1" />
@@ -499,7 +505,9 @@ function DashboardPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleResetSeason}
+                onClick={() => {
+                  void handleResetSeason();
+                }}
                 className="border-red-500/30 hover:border-red-500/50 text-red-500 hover:text-red-400"
               >
                 Reset Season

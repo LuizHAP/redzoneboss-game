@@ -617,7 +617,9 @@ function ProfilePage() {
                   Cancel
                 </Button>
                 <Button
-                  onClick={handleSaveProfile}
+                  onClick={() => {
+                    void handleSaveProfile();
+                  }}
                   disabled={isSaving}
                   data-testid="save-profile-button"
                 >
@@ -866,7 +868,9 @@ function ProfilePage() {
                     </div>
                     <Button
                       variant="outline"
-                      onClick={handleReplayTutorial}
+                      onClick={() => {
+                        void handleReplayTutorial();
+                      }}
                       disabled={isSaving}
                       data-testid="replay-tutorial-button"
                     >
@@ -897,7 +901,9 @@ function ProfilePage() {
                   Cancel
                 </Button>
                 <Button
-                  onClick={handleSaveSettings}
+                  onClick={() => {
+                    void handleSaveSettings();
+                  }}
                   disabled={isSaving}
                   data-testid="save-settings-button"
                 >
