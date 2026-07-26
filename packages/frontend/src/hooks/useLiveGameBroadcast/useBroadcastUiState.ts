@@ -43,9 +43,9 @@ export function useBroadcastUiState({
   // Handle fullscreen
   const toggleFullscreen = React.useCallback(() => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
+      void document.documentElement.requestFullscreen();
     } else {
-      document.exitFullscreen();
+      void document.exitFullscreen();
     }
   }, []);
 

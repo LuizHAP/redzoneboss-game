@@ -38,7 +38,7 @@ function SignupPage() {
 
   // Redirect if already authenticated
   if (user) {
-    navigate({ to: '/' });
+    void navigate({ to: '/' });
     return null;
   }
 

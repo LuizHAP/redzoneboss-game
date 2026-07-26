@@ -625,7 +625,9 @@ export function PlayerDetailsModal({
                   key={action.action}
                   variant={action.variant}
                   size="sm"
-                  onClick={() => handleAction(action.action)}
+                  onClick={() => {
+                    void handleAction(action.action);
+                  }}
                   disabled={isLoading}
                   className="flex items-center gap-2"
                   title={action.description}

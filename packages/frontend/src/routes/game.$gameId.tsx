@@ -192,7 +192,12 @@ function GamePage() {
             <h2 className="text-lg font-bold mb-2">Error Loading Game</h2>
             <p>{error || 'Failed to load team data'}</p>
           </div>
-          <Button variant="outline" onClick={() => navigate({ to: '/schedule' })}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void navigate({ to: '/schedule' });
+            }}
+          >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Schedule
           </Button>

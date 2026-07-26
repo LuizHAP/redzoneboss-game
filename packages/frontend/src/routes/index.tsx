@@ -66,7 +66,7 @@ function HomePage() {
               // If season exists and is active (not upcoming), redirect to dashboard
               if (season.status !== 'upcoming') {
                 console.log('[HomePage] Active season found, redirecting to dashboard');
-                navigate({ to: '/dashboard' });
+                void navigate({ to: '/dashboard' });
               }
             }
           }
@@ -109,7 +109,9 @@ function HomePage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleSignOut}
+              onClick={() => {
+                void handleSignOut();
+              }}
               disabled={isLoading}
               data-testid="logout-button"
               className="text-xs sm:text-sm"

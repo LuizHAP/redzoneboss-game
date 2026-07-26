@@ -53,7 +53,7 @@ function LoginPage() {
 
   // Redirect if already authenticated
   if (user) {
-    navigate({ to: getRedirectUrl() });
+    void navigate({ to: getRedirectUrl() });
     return null;
   }
 
@@ -76,7 +76,7 @@ function LoginPage() {
       const { error: signInError } = await signIn(email, password);
 
       if (!signInError) {
-        navigate({ to: getRedirectUrl() });
+        void navigate({ to: getRedirectUrl() });
       }
     },
     [email, password, signIn, navigate, clearError, getRedirectUrl]

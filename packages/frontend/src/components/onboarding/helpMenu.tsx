@@ -111,7 +111,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
    */
   const handleViewGuide = React.useCallback(() => {
     closeMenu();
-    navigate({ to: '/help' });
+    void navigate({ to: '/help' });
   }, [navigate, closeMenu]);
 
   /**
@@ -123,7 +123,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
       await resetTutorial();
       closeMenu();
       // Navigate to dashboard and start tutorial
-      navigate({ to: '/dashboard' });
+      void navigate({ to: '/dashboard' });
       // Small delay to let page load
       setTimeout(() => {
         startTutorial('franchise-selection');

@@ -70,7 +70,9 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         onResume={game.resumeGame}
         onNextPlay={game.playNextPlay}
         onSpeedChange={game.setSimulationSpeed}
-        onSimulateInstantly={game.simulateInstantly}
+        onSimulateInstantly={() => {
+          void game.simulateInstantly();
+        }}
       />
 
       <BroadcastOverlays
@@ -94,7 +96,9 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         showGameStatus={ui.showGameStatus}
         isAdvancing={isAdvancing}
         advanceMessage={advanceMessage}
-        onContinueToNextWeek={handleViewStatusComplete}
+        onContinueToNextWeek={() => {
+          void handleViewStatusComplete();
+        }}
         ceremonyPhase={game.ceremonyPhase}
         userTeamId={userTeamId}
         coinTossResult={game.coinTossResult}
