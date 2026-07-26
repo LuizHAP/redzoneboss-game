@@ -222,7 +222,9 @@ export function PlayerPerformance({ onPlayerClick }: PlayerPerformanceProps) {
           <button
             type="button"
             key={category.key}
-            onClick={() => setActiveCategoryString(category.key)}
+            onClick={() => {
+              void setActiveCategoryString(category.key);
+            }}
             className={`p-2 rounded-lg border text-xs font-medium transition-colors flex flex-col items-center gap-1 ${
               activeCategory === category.key
                 ? 'bg-primary text-primary-foreground border-primary'

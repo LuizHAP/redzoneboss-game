@@ -125,8 +125,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{ seasonId:
 
   // Insert stadiums
   for (let i = 1; i <= 32; i++) {
-    await db
-      .insert(stadiums)
+    db.insert(stadiums)
       .values({
         id: `stadium-${i}`,
         name: `Stadium ${i}`,
@@ -148,8 +147,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{ seasonId:
   ];
 
   for (const team of afcNorthTeams) {
-    await db
-      .insert(teams)
+    db.insert(teams)
       .values({
         id: team.id,
         name: team.name,
@@ -165,8 +163,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{ seasonId:
   }
 
   // Insert season
-  await db
-    .insert(seasons)
+  db.insert(seasons)
     .values({
       id: seasonId,
       year: 2024,
@@ -211,8 +208,7 @@ describe('StandingsCalculatorService', () => {
 
     it('should rank division teams by win percentage', async () => {
       // Create stats with different records
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: 'team-1',
@@ -273,8 +269,7 @@ describe('StandingsCalculatorService', () => {
 
     it('should apply head-to-head tiebreaker', async () => {
       // Two teams with same record
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: 'team-1',
@@ -316,8 +311,7 @@ describe('StandingsCalculatorService', () => {
         .run();
 
       // Create a game where team-1 beat team-2
-      await db
-        .insert(games)
+      db.insert(games)
         .values({
           id: 'game-1',
           homeTeamId: 'team-1',
@@ -346,8 +340,7 @@ describe('StandingsCalculatorService', () => {
     });
 
     it('should rank all teams in conference by win percentage', async () => {
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: 'team-1',
@@ -404,8 +397,7 @@ describe('StandingsCalculatorService', () => {
     });
 
     it('should assign division winners top playoff seeds', async () => {
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: 'team-1',

@@ -1,4 +1,5 @@
 import { eq, and, desc, sql } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { playerStats, players, type PlayerStats, type NewPlayerStats } from '@/db/schema/schema';
 import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
@@ -43,7 +44,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
 
   async findLeaders(seasonId: string, statType: string, limit: number): Promise<PlayerStats[]> {
     // Map stat type to actual column
-    const statColumnMap: Record<string, any> = {
+    const statColumnMap: Record<string, SQLiteColumn> = {
       passingYards: playerStats.passingYards,
       rushingYards: playerStats.rushingYards,
       receivingYards: playerStats.receivingYards,

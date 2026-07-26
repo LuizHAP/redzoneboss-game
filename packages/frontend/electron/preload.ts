@@ -6,17 +6,9 @@ import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
  */
 
 // Valid channels for IPC communication
-const validSendChannels = [
-  'menu:new-game',
-  'menu:save-game',
-  'menu:load-game',
-] as const;
+const validSendChannels = ['menu:new-game', 'menu:save-game', 'menu:load-game'] as const;
 
-const validReceiveChannels = [
-  'menu:new-game',
-  'menu:save-game',
-  'menu:load-game',
-] as const;
+const validReceiveChannels = ['menu:new-game', 'menu:save-game', 'menu:load-game'] as const;
 
 const validInvokeChannels = [
   'app:version',

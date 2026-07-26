@@ -94,8 +94,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   const teamId = 'team-1';
 
   // Insert stadium first (required by teams foreign key)
-  await db
-    .insert(stadiums)
+  db.insert(stadiums)
     .values({
       id: stadiumId,
       name: 'Test Stadium',
@@ -108,8 +107,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert team
-  await db
-    .insert(teams)
+  db.insert(teams)
     .values({
       id: teamId,
       name: 'Test Team',
@@ -167,7 +165,7 @@ describe('DrizzlePlayerRepository', () => {
         contractYears: 1,
       };
 
-      await db.insert(players).values(playerData).run();
+      db.insert(players).values(playerData).run();
 
       const result = await repository.findById('player-1');
 
@@ -187,8 +185,7 @@ describe('DrizzlePlayerRepository', () => {
     it('should return players for a team', async () => {
       const { teamId } = await seedTestData(db);
 
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-1',
@@ -242,8 +239,7 @@ describe('DrizzlePlayerRepository', () => {
     it('should return all players', async () => {
       const { teamId } = await seedTestData(db);
 
-      await db
-        .insert(players)
+      db.insert(players)
         .values([
           {
             id: 'player-1',
@@ -295,8 +291,7 @@ describe('DrizzlePlayerRepository', () => {
     it('should update player overall rating', async () => {
       const { teamId } = await seedTestData(db);
 
-      await db
-        .insert(players)
+      db.insert(players)
         .values({
           id: 'player-1',
           firstName: 'Tom',
@@ -324,8 +319,7 @@ describe('DrizzlePlayerRepository', () => {
     it('should update updatedAt timestamp', async () => {
       const { teamId } = await seedTestData(db);
 
-      await db
-        .insert(players)
+      db.insert(players)
         .values({
           id: 'player-1',
           firstName: 'Tom',

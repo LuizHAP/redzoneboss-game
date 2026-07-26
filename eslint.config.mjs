@@ -1,6 +1,10 @@
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsparser from '@typescript-eslint/parser';
 import importPlugin from 'eslint-plugin-import';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
+
+import legacyDebt from './eslint-legacy-debt.json' with { type: 'json' };
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
@@ -24,7 +28,11 @@ export default [
       parserOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
-        project: ['./tsconfig.base.json', './packages/*/tsconfig.json'],
+        // Do NOT add tsconfig.base.json here. It has no `include`, so it matches every
+        // file in the repo and wins the project lookup, supplying type info with no
+        // paths/jsx/DOM/moduleResolution. That silently degrades every type to `any`,
+        // which makes the type-aware rules below inert. See tsconfig.eslint.json.
+        project: ['./packages/*/tsconfig.json', './tsconfig.eslint.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -34,7 +42,7 @@ export default [
     },
     rules: {
       // TypeScript-specific rules
-      '@typescript-eslint/no-explicit-any': 'warn', // Phase 1: warn, Phase 5: error
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
@@ -42,7 +50,7 @@ export default [
           varsIgnorePattern: '^_',
         },
       ],
-      '@typescript-eslint/strict-boolean-expressions': 'warn',
+      '@typescript-eslint/strict-boolean-expressions': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
@@ -80,4 +88,27 @@ export default [
       '@typescript-eslint/no-unused-vars': 'off', // Test utilities may not all be used
     },
   },
+
+  // Frontend-only: React hooks + a11y. Previously lived in
+  // packages/frontend/eslint.config.js, which meant the root `npm run lint` that CI
+  // runs never applied them.
+  {
+    files: ['packages/frontend/**/*.{ts,tsx}'],
+    plugins: {
+      'react-hooks': reactHooks,
+      'jsx-a11y': jsxA11y,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      ...jsxA11y.configs.recommended.rules,
+    },
+  },
+
+  // Legacy debt: one override per rule, exempting only the files that already violated
+  // it when the rule was turned on. The lists live in eslint-legacy-debt.json and only
+  // ever shrink — a new or renamed file is not in them, so it is held to the rule.
+  ...Object.entries(legacyDebt.rules).map(([rule, files]) => ({
+    files,
+    rules: { [rule]: 'off' },
+  })),
 ];

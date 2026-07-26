@@ -196,7 +196,7 @@ const rosterManagementSteps: TutorialStep[] = [
     id: 'roster-complete',
     title: 'Roster Management Mastered!',
     description:
-      "You now know how to manage your roster effectively. Remember: balance talent with cap space, and keep your best players active!",
+      'You now know how to manage your roster effectively. Remember: balance talent with cap space, and keep your best players active!',
     placement: 'center',
     showProgress: true,
   },
@@ -323,7 +323,7 @@ const seasonProgressionSteps: TutorialStep[] = [
     id: 'season-current-week',
     title: 'Current Week',
     description:
-      'This shows which week you\'re in and your current record (Wins-Losses-Ties). Keep track of your progress throughout the season.',
+      "This shows which week you're in and your current record (Wins-Losses-Ties). Keep track of your progress throughout the season.",
     targetSelector: '[data-tutorial-target="current-week"]',
     placement: 'bottom',
     showProgress: true,
@@ -386,7 +386,7 @@ const seasonProgressionSteps: TutorialStep[] = [
     id: 'season-championship',
     title: 'Road to the Super Bowl',
     description:
-      'Win three playoff games (or two if you\'re the #1 seed) to reach the Super Bowl. Win the championship to cement your legacy!',
+      "Win three playoff games (or two if you're the #1 seed) to reach the Super Bowl. Win the championship to cement your legacy!",
     placement: 'center',
     showProgress: true,
   },

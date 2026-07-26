@@ -108,9 +108,7 @@
       "url": "{{ baseUrl }}/player-development/player-123",
       "method": "GET",
       "description": "Get player development history",
-      "params": [
-        {"name": "playerId", "value": "player-123", "description": "Player ID"}
-      ]
+      "params": [{ "name": "playerId", "value": "player-123", "description": "Player ID" }]
     },
     {
       "_id": "req_player_dev_process",
@@ -120,9 +118,7 @@
       "url": "{{ baseUrl }}/player-development/process/season-2027",
       "method": "POST",
       "description": "Process end-of-season development for all players",
-      "params": [
-        {"name": "seasonId", "value": "season-2027", "description": "Season ID"}
-      ]
+      "params": [{ "name": "seasonId", "value": "season-2027", "description": "Season ID" }]
     },
     {
       "_id": "req_player_dev_aging",
@@ -132,9 +128,7 @@
       "url": "{{ baseUrl }}/player-development/aging/season-2027",
       "method": "POST",
       "description": "Apply aging effects to all players",
-      "params": [
-        {"name": "seasonId", "value": "season-2027", "description": "Season ID"}
-      ]
+      "params": [{ "name": "seasonId", "value": "season-2027", "description": "Season ID" }]
     },
     {
       "_id": "req_health_check",
@@ -171,9 +165,7 @@
       "url": "{{ baseUrl }}/franchises/:id",
       "method": "GET",
       "description": "Get a single franchise by ID with stadium details",
-      "params": [
-        {"name": "id", "value": "1", "description": "Franchise ID"}
-      ]
+      "params": [{ "name": "id", "value": "1", "description": "Franchise ID" }]
     },
     {
       "_id": "req_franchise_stadium",
@@ -183,9 +175,7 @@
       "url": "{{ baseUrl }}/franchises/:id/stadium",
       "method": "GET",
       "description": "Get stadium information for a franchise",
-      "params": [
-        {"name": "id", "value": "1", "description": "Franchise ID"}
-      ]
+      "params": [{ "name": "id", "value": "1", "description": "Franchise ID" }]
     },
     {
       "_id": "req_franchise_roster",
@@ -195,9 +185,7 @@
       "url": "{{ baseUrl }}/franchises/:id/roster",
       "method": "GET",
       "description": "Get player roster for a franchise",
-      "params": [
-        {"name": "id", "value": "1", "description": "Franchise ID"}
-      ]
+      "params": [{ "name": "id", "value": "1", "description": "Franchise ID" }]
     },
     {
       "_id": "req_stadiums_all",
@@ -244,9 +232,7 @@
       "url": "{{ baseUrl }}/users/1",
       "method": "GET",
       "description": "Get user by ID",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_user_profile",
@@ -256,9 +242,7 @@
       "url": "{{ baseUrl }}/users/:userId/profile",
       "method": "GET",
       "description": "Get user profile with settings and favorite team",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_user_profile_update",
@@ -268,9 +252,7 @@
       "url": "{{ baseUrl }}/users/:userId/profile",
       "method": "PUT",
       "description": "Update user profile (username, email, displayName, avatarUrl)",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ],
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }],
       "body": {
         "mode": "json",
         "json": {
@@ -287,9 +269,7 @@
       "url": "{{ baseUrl }}/users/:userId/settings",
       "method": "GET",
       "description": "Get user settings (theme, sound, notifications, etc.)",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_user_settings_update",
@@ -299,9 +279,7 @@
       "url": "{{ baseUrl }}/users/:userId/settings",
       "method": "PUT",
       "description": "Update user settings",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ],
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }],
       "body": {
         "mode": "json",
         "json": {
@@ -319,9 +297,7 @@
       "url": "{{ baseUrl }}/users/:userId/team",
       "method": "GET",
       "description": "Get user's favorite team",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_user_team_set",
@@ -331,9 +307,7 @@
       "url": "{{ baseUrl }}/users/:userId/team",
       "method": "POST",
       "description": "Set user's favorite team (create association)",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ],
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }],
       "body": {
         "mode": "json",
         "json": {
@@ -349,9 +323,7 @@
       "url": "{{ baseUrl }}/users/:userId/onboarding",
       "method": "GET",
       "description": "Get user onboarding status and tutorial progress",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_user_onboarding_complete",
@@ -361,9 +333,7 @@
       "url": "{{ baseUrl }}/users/:userId/onboarding/complete",
       "method": "POST",
       "description": "Mark tutorial as complete",
-      "params": [
-        {"name": "userId", "value": "1", "description": "User ID"}
-      ]
+      "params": [{ "name": "userId", "value": "1", "description": "User ID" }]
     },
     {
       "_id": "req_rosters_franchise",
@@ -373,9 +343,7 @@
       "url": "{{ baseUrl }}/rosters/1",
       "method": "GET",
       "description": "Get roster for a franchise",
-      "params": [
-        {"name": "franchiseId", "value": "1", "description": "Franchise ID"}
-      ]
+      "params": [{ "name": "franchiseId", "value": "1", "description": "Franchise ID" }]
     },
     {
       "_id": "req_rosters_player",
@@ -385,9 +353,7 @@
       "url": "{{ baseUrl }}/rosters/player/player-123",
       "method": "GET",
       "description": "Get details for a specific player",
-      "params": [
-        {"name": "playerId", "value": "1", "description": "Player ID"}
-      ]
+      "params": [{ "name": "playerId", "value": "1", "description": "Player ID" }]
     },
     {
       "_id": "req_game_settings",
@@ -433,9 +399,7 @@
       "url": "{{ baseUrl }}/standings/team/1/stats",
       "method": "GET",
       "description": "Get team statistics",
-      "params": [
-        {"name": "teamId", "value": "1", "description": "Team ID"}
-      ]
+      "params": [{ "name": "teamId", "value": "1", "description": "Team ID" }]
     },
     {
       "_id": "req_standings_team_record",
@@ -445,9 +409,7 @@
       "url": "{{ baseUrl }}/standings/team/1/record",
       "method": "GET",
       "description": "Get team record (wins, losses, ties)",
-      "params": [
-        {"name": "teamId", "value": "1", "description": "Team ID"}
-      ]
+      "params": [{ "name": "teamId", "value": "1", "description": "Team ID" }]
     },
     {
       "_id": "req_standings_players",
@@ -506,9 +468,7 @@
       "url": "{{ baseUrl }}/schedule/week/1",
       "method": "GET",
       "description": "Get schedule for a specific week",
-      "params": [
-        {"name": "week", "value": "1", "description": "Week number"}
-      ]
+      "params": [{ "name": "week", "value": "1", "description": "Week number" }]
     },
     {
       "_id": "req_schedule_team",
@@ -518,9 +478,7 @@
       "url": "{{ baseUrl }}/schedule/team/1",
       "method": "GET",
       "description": "Get schedule for a specific team",
-      "params": [
-        {"name": "teamId", "value": "1", "description": "Team ID"}
-      ]
+      "params": [{ "name": "teamId", "value": "1", "description": "Team ID" }]
     },
     {
       "_id": "req_schedule_simulate_game",
@@ -530,9 +488,7 @@
       "url": "{{ baseUrl }}/schedule/game/1/simulate",
       "method": "POST",
       "description": "Simulate a single game",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ]
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }]
     },
     {
       "_id": "req_schedule_advance_week",
@@ -569,9 +525,7 @@
       "url": "{{ baseUrl }}/games/1",
       "method": "GET",
       "description": "Get individual game by ID",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ]
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }]
     },
     {
       "_id": "req_games_details",
@@ -581,9 +535,7 @@
       "url": "{{ baseUrl }}/games/1/details",
       "method": "GET",
       "description": "Get game with enhanced details (teams, stadium, etc.)",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ]
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }]
     },
     {
       "_id": "req_games_plays",
@@ -593,9 +545,7 @@
       "url": "{{ baseUrl }}/games/1/plays",
       "method": "GET",
       "description": "Get play-by-play for a game",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ]
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }]
     },
     {
       "_id": "req_simulation_game",
@@ -605,9 +555,7 @@
       "url": "{{ baseUrl }}/simulation/game/1",
       "method": "POST",
       "description": "Simulate a single game",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ],
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }],
       "body": {
         "mode": "json",
         "json": {
@@ -655,9 +603,7 @@
       "url": "{{ baseUrl }}/simulation/preview/1",
       "method": "GET",
       "description": "Get a preview/prediction for a game without simulating",
-      "params": [
-        {"name": "gameId", "value": "1", "description": "Game ID"}
-      ]
+      "params": [{ "name": "gameId", "value": "1", "description": "Game ID" }]
     },
     {
       "_id": "req_simulation_recalculate",
@@ -682,9 +628,7 @@
       "url": "{{ baseUrl }}/ovr/1",
       "method": "GET",
       "description": "Get overall rating for a franchise",
-      "params": [
-        {"name": "franchiseId", "value": "1", "description": "Franchise ID"}
-      ]
+      "params": [{ "name": "franchiseId", "value": "1", "description": "Franchise ID" }]
     },
     {
       "_id": "req_player_stats_leaders",
@@ -695,8 +639,8 @@
       "method": "GET",
       "description": "Get top stat leaders for a season",
       "params": [
-        {"name": "seasonId", "value": "season-2027", "description": "Season ID"},
-        {"name": "limit", "value": "10", "description": "Limit results"}
+        { "name": "seasonId", "value": "season-2027", "description": "Season ID" },
+        { "name": "limit", "value": "10", "description": "Limit results" }
       ]
     },
     {
@@ -708,8 +652,8 @@
       "method": "GET",
       "description": "Get player stats for a specific season",
       "params": [
-        {"name": "playerId", "value": "player-123", "description": "Player ID"},
-        {"name": "seasonId", "value": "season-2027", "description": "Season ID"}
+        { "name": "playerId", "value": "player-123", "description": "Player ID" },
+        { "name": "seasonId", "value": "season-2027", "description": "Season ID" }
       ]
     },
     {

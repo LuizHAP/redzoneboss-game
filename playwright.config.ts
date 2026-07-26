@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run dev:backend',
+      command: 'yarn dev:backend',
       url: 'http://localhost:3001/api/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
@@ -39,7 +39,7 @@ export default defineConfig({
     {
       // Started fresh so VITE_E2E_AUTH always applies (a plain dev server would
       // not have the test-auth flag). Requires :5173 to be free.
-      command: 'npm run dev:frontend',
+      command: 'yarn dev:frontend',
       url: 'http://localhost:5173',
       reuseExistingServer: false,
       timeout: 120 * 1000,

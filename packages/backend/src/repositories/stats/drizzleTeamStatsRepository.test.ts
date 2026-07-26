@@ -106,8 +106,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   const teamIds = ['team-1', 'team-2', 'team-3', 'team-4'];
 
   // Insert stadium
-  await db
-    .insert(stadiums)
+  db.insert(stadiums)
     .values({
       id: stadiumId,
       name: 'Test Stadium',
@@ -120,8 +119,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert teams (AFC East and AFC North)
-  await db
-    .insert(teams)
+  db.insert(teams)
     .values([
       {
         id: 'team-1',
@@ -171,8 +169,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert season
-  await db
-    .insert(seasons)
+  db.insert(seasons)
     .values({
       id: seasonId,
       year: 2024,
@@ -220,7 +217,7 @@ describe('DrizzleTeamStatsRepository', () => {
         pointsAgainst: 300,
       };
 
-      await db.insert(teamStats).values(statsData).run();
+      db.insert(teamStats).values(statsData).run();
 
       const result = await repository.findByTeamAndSeason(teamId, seasonId);
 
@@ -242,8 +239,7 @@ describe('DrizzleTeamStatsRepository', () => {
       const { teamIds, seasonId } = await seedTestData(db);
       const teamId = teamIds[0]!;
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId,
@@ -301,8 +297,7 @@ describe('DrizzleTeamStatsRepository', () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
       // Insert additional season
-      await db
-        .insert(seasons)
+      db.insert(seasons)
         .values({
           id: 'season-2023',
           year: 2023,
@@ -311,8 +306,7 @@ describe('DrizzleTeamStatsRepository', () => {
         })
         .run();
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,
@@ -389,7 +383,7 @@ describe('DrizzleTeamStatsRepository', () => {
         pointsAgainst: 150,
       };
 
-      await db.insert(teamStats).values(initialStats).run();
+      db.insert(teamStats).values(initialStats).run();
 
       // Upsert with updated values
       const updatedStats: NewTeamStats[] = [
@@ -422,8 +416,7 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return teams ordered by wins, then losses, then points for', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,
@@ -484,8 +477,7 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return AFC East standings', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,
@@ -535,8 +527,7 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return AFC North standings', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,
@@ -586,8 +577,7 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return empty array for division with no teams', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,
@@ -637,8 +627,7 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should delete all stats for a season', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(teamStats)
+      db.insert(teamStats)
         .values([
           {
             teamId: teamIds[0]!,

@@ -97,7 +97,9 @@
 
   body {
     @apply bg-background text-foreground min-h-screen;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
   }
 
   #root {
@@ -201,7 +203,12 @@
   }
 
   .gradient-bg {
-    background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+    background: linear-gradient(
+      135deg,
+      hsl(var(--background)) 0%,
+      hsl(var(--secondary)) 50%,
+      hsl(var(--muted)) 100%
+    );
   }
 
   .glass {
@@ -233,7 +240,8 @@
   }
 
   @keyframes tutorial-spotlight-pulse {
-    0%, 100% {
+    0%,
+    100% {
       box-shadow: 0 0 20px 5px hsl(var(--primary) / 0.5);
     }
     50% {
@@ -297,7 +305,8 @@
   }
 
   @keyframes tutorial-contextual-bounce {
-    0%, 100% {
+    0%,
+    100% {
       transform: translateY(0);
     }
     50% {
@@ -359,16 +368,16 @@
 }
 
 @layer base {
-  [role="dialog"] button:focus-visible,
-  [role="tooltip"] button:focus-visible,
-  [role="status"] button:focus-visible {
+  [role='dialog'] button:focus-visible,
+  [role='tooltip'] button:focus-visible,
+  [role='status'] button:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
-  [role="dialog"] a:focus-visible,
-  [role="dialog"] [tabindex]:not([tabindex="-1"]):focus-visible,
-  [role="tooltip"] a:focus-visible,
-  [role="tooltip"] [tabindex]:not([tabindex="-1"]):focus-visible {
+  [role='dialog'] a:focus-visible,
+  [role='dialog'] [tabindex]:not([tabindex='-1']):focus-visible,
+  [role='tooltip'] a:focus-visible,
+  [role='tooltip'] [tabindex]:not([tabindex='-1']):focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 

@@ -15,16 +15,16 @@ export const DEFAULT_OVR_CONFIG: OVRConfig = {
  */
 export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
   // Quarterback: Emphasizes passing abilities
-   QB: {
-     armStrength: 0.14,
-     accuracy: 0.30,
-     vision: 0.20,
-     composure: 0.10,
-     scrambling: 0.09,
-     decisionMaking: 0.09,
-     changeOfDirection: 0.03,
-     injury: 0.05,
-   },
+  QB: {
+    armStrength: 0.14,
+    accuracy: 0.3,
+    vision: 0.2,
+    composure: 0.1,
+    scrambling: 0.09,
+    decisionMaking: 0.09,
+    changeOfDirection: 0.03,
+    injury: 0.05,
+  },
 
   // Running Back: Balanced between rushing and receiving (COD crucial for cuts)
   RB: {
@@ -34,7 +34,7 @@ export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
     elusiveness: 0.17,
     catching: 0.12,
     passBlocking: 0.08,
-    changeOfDirection: 0.10,
+    changeOfDirection: 0.1,
     injury: 0.05,
   },
 
@@ -58,7 +58,7 @@ export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
     release: 0.09,
     yac: 0.09,
     jumpBall: 0.04,
-    changeOfDirection: 0.10,
+    changeOfDirection: 0.1,
     injury: 0.02,
   },
 
@@ -210,12 +210,12 @@ export const POSITION_WEIGHTS: Record<string, PositionWeights> = {
   },
 
   // Special Teams
-   K: {
-     kickPower: 0.30,
-     accuracy: 0.50,
-     clutch: 0.15,
-     injury: 0.05,
-   },
+  K: {
+    kickPower: 0.3,
+    accuracy: 0.5,
+    clutch: 0.15,
+    injury: 0.05,
+  },
 
   P: {
     kickPower: 0.38,
@@ -241,9 +241,7 @@ export function validatePositionWeights(): void {
     const roundedSum = Math.round(sum * 100) / 100;
 
     if (roundedSum !== 1.0) {
-      throw new Error(
-        `Position ${position} weights sum to ${roundedSum}, expected 1.0`
-      );
+      throw new Error(`Position ${position} weights sum to ${roundedSum}, expected 1.0`);
     }
   }
 }

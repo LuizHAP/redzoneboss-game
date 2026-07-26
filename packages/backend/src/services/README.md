@@ -26,9 +26,9 @@ const ovr = playerOVRService.calculateOVR('QB', {
 import { ovrModifierService } from './ovrModifiers';
 
 const modifiedChance = ovrModifierService.modifySuccessChance(
-  0.5,  // base 50% chance
-  90,   // offensive OVR
-  75    // defensive OVR
+  0.5, // base 50% chance
+  90, // offensive OVR
+  75 // defensive OVR
 );
 // Returns: 0.548 (increased by offensive advantage)
 
@@ -58,13 +58,13 @@ const result = playerDevelopmentService.processSeasonDevelopment(player);
 
 ### OVR System Services
 
-| Service | Path | Purpose | Tests |
-|---------|------|---------|-------|
+| Service               | Path                   | Purpose                                       | Tests       |
+| --------------------- | ---------------------- | --------------------------------------------- | ----------- |
 | Player Overall Rating | `playerOverallRating/` | Calculate OVR with position-specific formulas | 16 tests ✅ |
-| OVR Modifiers | `ovrModifiers/` | Apply OVR-based gameplay modifiers | 26 tests ✅ |
-| Player Matchup | `playerMatchup/` | Analyze player-vs-player matchups | 23 tests ✅ |
-| Depth Chart | `depthChart/` | Manage team depth charts by OVR | 21 tests ✅ |
-| Player Development | `playerDevelopment/` | Handle player progression/regression | 25 tests ✅ |
+| OVR Modifiers         | `ovrModifiers/`        | Apply OVR-based gameplay modifiers            | 26 tests ✅ |
+| Player Matchup        | `playerMatchup/`       | Analyze player-vs-player matchups             | 23 tests ✅ |
+| Depth Chart           | `depthChart/`          | Manage team depth charts by OVR               | 21 tests ✅ |
+| Player Development    | `playerDevelopment/`   | Handle player progression/regression          | 25 tests ✅ |
 
 **Total: 111 tests passing**
 
@@ -72,10 +72,10 @@ const result = playerDevelopmentService.processSeasonDevelopment(player);
 
 ```bash
 # Test all OVR services
-npm run test --workspace=@endzone/backend -- src/services/playerOverallRating src/services/ovrModifiers src/services/playerMatchup src/services/depthChart src/services/playerDevelopment
+yarn workspace @endzone/backend run test src/services/playerOverallRating src/services/ovrModifiers src/services/playerMatchup src/services/depthChart src/services/playerDevelopment
 
 # Test individual service
-npm run test --workspace=@endzone/backend -- src/services/playerOverallRating
+yarn workspace @endzone/backend run test src/services/playerOverallRating
 ```
 
 ## Service Structure

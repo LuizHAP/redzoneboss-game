@@ -23,10 +23,7 @@ export interface ValidationError {
  * @param data - The data to validate
  * @returns ValidationResult with either the validated data or structured errors
  */
-export function validate<T>(
-  schema: ZodSchema<T>,
-  data: unknown
-): ValidationResult<T> {
+export function validate<T>(schema: ZodSchema<T>, data: unknown): ValidationResult<T> {
   try {
     const validData = schema.parse(data);
     return { success: true, data: validData, errors: null };
@@ -64,10 +61,7 @@ export function validateOrThrow<T>(schema: ZodSchema<T>, data: unknown): T {
  * @param data - The data to validate
  * @returns The validated data or undefined
  */
-export function validateSafe<T>(
-  schema: ZodSchema<T>,
-  data: unknown
-): T | undefined {
+export function validateSafe<T>(schema: ZodSchema<T>, data: unknown): T | undefined {
   const result = schema.safeParse(data);
   return result.success ? result.data : undefined;
 }

@@ -48,8 +48,12 @@
   },
   "devDependencies": {
     "@types/node": "^20.10.6",
-    "@vitest/coverage-v8": "^2.1.0",
+    "@vitest/coverage-v8": "^3.2.4",
     "typescript": "^5.3.3",
-    "vitest": "^2.1.0"
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=24.18.0",
+    "yarn": ">=4.0.0"
   }
 }

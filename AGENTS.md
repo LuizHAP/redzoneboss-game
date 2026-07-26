@@ -16,40 +16,40 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 ### Development
 
 ```bash
-npm run dev              # Start both frontend (:5173) and backend (:3001)
-npm run dev:frontend     # Frontend only
-npm run dev:backend      # Backend only
-npm run dev:desktop      # Run as Electron app
+yarn dev              # Start both frontend (:5173) and backend (:3001)
+yarn dev:frontend     # Frontend only
+yarn dev:backend      # Backend only
+yarn dev:desktop      # Run as Electron app
 ```
 
 ### Testing
 
 ```bash
-npm run test             # Run all workspace tests
-npm run test:frontend    # Frontend tests only
-npm run test:backend     # Backend tests only
-npm run test --workspace=@endzone/backend -- path/to/specific.test.ts
-npm run test:watch       # Watch mode
-npm run test:coverage    # Coverage report
-npm run test:e2e         # Playwright E2E tests
+yarn test             # Run all workspace tests
+yarn test:frontend    # Frontend tests only
+yarn test:backend     # Backend tests only
+yarn workspace @endzone/backend run test path/to/specific.test.ts
+yarn test:watch       # Watch mode
+yarn test:coverage    # Coverage report
+yarn test:e2e         # Playwright E2E tests
 ```
 
 ### Database (Drizzle + SQLite)
 
 ```bash
-npm run db:migrate       # Apply migrations
-npm run db:generate      # Generate from schema changes
-npm run db:seed          # Seed with initial data
-npm run db:seed:fresh    # Clear and reseed
-npm run db:studio        # Open Drizzle Studio
+yarn db:migrate       # Apply migrations
+yarn db:generate      # Generate from schema changes
+yarn db:seed          # Seed with initial data
+yarn db:seed:fresh    # Clear and reseed
+yarn db:studio        # Open Drizzle Studio
 ```
 
 ### Code Quality
 
 ```bash
-npm run typecheck        # Type check all workspaces
-npm run lint             # Lint all workspaces
-npm run build            # Build all workspaces
+yarn typecheck        # Type check all workspaces
+yarn lint             # Lint all workspaces
+yarn build            # Build all workspaces
 ```
 
 ## Code Style Guidelines
@@ -198,7 +198,7 @@ packages/
 - Direct imports only (no `from '@/components'`)
 - Tests exist for new code
 - TypeScript strict mode compliance
-- `npm run typecheck`, `npm run lint`, and `npm run test` (or related tests) must pass
+- `yarn typecheck`, `yarn lint`, and `yarn test` (or related tests) must pass
 - **Agents:** never bypass hooks with `--no-verify`
 
 ## Simulation Engine

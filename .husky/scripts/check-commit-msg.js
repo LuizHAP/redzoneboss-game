@@ -32,7 +32,7 @@ function getCommitMessage(commitMsgFile) {
 
 function runCommitlint(commitMsgFile) {
   try {
-    execSync(`npx --no-install commitlint --edit ${commitMsgFile}`, {
+    execSync(`yarn commitlint --edit ${commitMsgFile}`, {
       stdio: 'pipe',
       encoding: 'utf-8',
     });

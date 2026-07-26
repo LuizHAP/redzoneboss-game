@@ -28,7 +28,7 @@ export class PlayerDevelopmentService {
     if (!db) throw new Error('Database not initialized');
 
     // Get all players with stats for this season
-    const playersWithStats = await db
+    const playersWithStats = db
       .select({
         playerId: sql<string>`player_stats.player_id`,
         playerName: sql<string>`players.first_name || ' ' || players.last_name`,
@@ -152,8 +152,7 @@ export class PlayerDevelopmentService {
     if (!db) throw new Error('Database not initialized');
 
     // Increment age and experience for all players
-    await db
-      .update(players)
+    db.update(players)
       .set({
         age: sql`age + 1`,
         experience: sql`experience + 1`,
@@ -162,7 +161,7 @@ export class PlayerDevelopmentService {
       .run();
 
     // Apply age-based decline for players 30+
-    const oldPlayers = await db
+    const oldPlayers = db
       .select({
         id: players.id,
         age: players.age,

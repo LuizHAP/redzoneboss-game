@@ -80,7 +80,7 @@ function FranchisePage() {
   // Redirect to dashboard if franchise already selected and not changing
   useEffect(() => {
     if (!isFranchiseLoading && hasSelectedFranchise && !isChangingFranchise && isAuthenticated) {
-      navigate({ to: '/dashboard' });
+      void navigate({ to: '/dashboard' });
     }
   }, [isFranchiseLoading, hasSelectedFranchise, isChangingFranchise, isAuthenticated, navigate]);
 
@@ -260,7 +260,7 @@ function FranchisePage() {
         console.log('[Franchise] Franchise selected successfully, navigating to dashboard');
         // Close modal and navigate to dashboard
         setIsModalOpen(false);
-        navigate({ to: '/dashboard' });
+        void navigate({ to: '/dashboard' });
       } catch (error) {
         console.error('[Franchise] Error selecting franchise:', error);
         // Don't navigate if there was an error
@@ -468,7 +468,9 @@ function FranchisePage() {
                               <TeamCard
                                 {...team}
                                 isSelected={selectedTeamId === team.id}
-                                onClick={() => handleTeamClick(team.id)}
+                                onClick={() => {
+                                  void handleTeamClick(team.id);
+                                }}
                               />
                             </div>
                           ))}
@@ -491,7 +493,9 @@ function FranchisePage() {
                 <TeamCard
                   {...team}
                   isSelected={selectedTeamId === team.id}
-                  onClick={() => handleTeamClick(team.id)}
+                  onClick={() => {
+                    void handleTeamClick(team.id);
+                  }}
                 />
               </div>
             ))}
@@ -506,7 +510,9 @@ function FranchisePage() {
           isOpen={isModalOpen}
           isLoading={isLoadingDetails}
           onClose={handleCloseModal}
-          onSelect={handleSelectFranchise}
+          onSelect={(teamId) => {
+            void handleSelectFranchise(teamId);
+          }}
         />
       </div>
     </div>

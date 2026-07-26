@@ -14,6 +14,7 @@ Este projeto utiliza o **[shadcn/ui](https://ui.shadcn.com/)** como Design Syste
 ## Configuração Atual
 
 ### Estilo
+
 - **Variante**: `new-york` (estilo mais refinado e elegante)
 - **Base Color**: `neutral`
 - **CSS Variables**: Habilitado (permite fácil customização de temas)
@@ -53,6 +54,7 @@ Os seguintes componentes UI estão instalados e disponíveis em `components/ui/`
 ### 1. Instalação Inicial
 
 #### Pré-requisitos
+
 - Next.js 13+ (App Router)
 - React 18+
 - TypeScript
@@ -61,11 +63,11 @@ Os seguintes componentes UI estão instalados e disponíveis em `components/ui/`
 #### Passo 1: Instalar Dependências
 
 ```bash
-npm install class-variance-authority clsx tailwind-merge
-npm install @radix-ui/react-checkbox @radix-ui/react-dropdown-menu @radix-ui/react-label @radix-ui/react-slot
-npm install lucide-react
-npm install next-themes
-npm install -D tailwindcss-animate
+yarn add class-variance-authority clsx tailwind-merge
+yarn add @radix-ui/react-checkbox @radix-ui/react-dropdown-menu @radix-ui/react-label @radix-ui/react-slot
+yarn add lucide-react
+yarn add next-themes
+yarn install -D tailwindcss-animate
 ```
 
 ### 2. Configuração do Tailwind CSS
@@ -262,13 +264,14 @@ A forma mais fácil de instalar componentes é usando o CLI do shadcn/ui:
 
 ```bash
 # Instalar CLI globalmente (opcional)
-npm install -g shadcn-ui@latest
+yarn install -g shadcn-ui@latest
 
-# Ou usar npx diretamente
-npx shadcn@latest init
+# Ou usar yarn diretamente
+yarn shadcn@latest init
 ```
 
 O CLI irá:
+
 - Criar o arquivo `components.json`
 - Configurar o Tailwind CSS
 - Adicionar as CSS variables
@@ -277,9 +280,9 @@ O CLI irá:
 Depois, adicione componentes individualmente:
 
 ```bash
-npx shadcn@latest add button
-npx shadcn@latest add card
-npx shadcn@latest add input
+yarn shadcn@latest add button
+yarn shadcn@latest add card
+yarn shadcn@latest add input
 # etc...
 ```
 
@@ -390,7 +393,7 @@ O projeto suporta dark mode através do `next-themes`. Para habilitar:
 ### 1. Instalar next-themes
 
 ```bash
-npm install next-themes
+yarn add next-themes
 ```
 
 ### 2. Criar ThemeProvider
@@ -470,7 +473,7 @@ O shadcn/ui oferece muitos outros componentes que podem ser adicionados conforme
 Para adicionar novos componentes:
 
 ```bash
-npx shadcn@latest add [component-name]
+yarn shadcn@latest add [component-name]
 ```
 
 ## Notas Importantes

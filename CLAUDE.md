@@ -9,22 +9,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3001
 
-Do not run `npm run dev`, `npm run dev:frontend`, or `npm run dev:backend`. Only test endpoints and UI directly.
+Do not run `yarn dev`, `yarn dev:frontend`, or `yarn dev:backend`. Only test endpoints and UI directly.
 
 ### ⚠️ Hot Reload for Shared Package
 
 **When modifying files in `packages/shared`:**
 
-The `npm run dev` script at the **root level** now automatically watches `@endzone/shared` and rebuilds it when changes are detected. This ensures changes to constants, types, and schemas are immediately available to backend and frontend.
+The `yarn dev` script at the **root level** now automatically watches `@endzone/shared` and rebuilds it when changes are detected. This ensures changes to constants, types, and schemas are immediately available to backend and frontend.
 
 **If you're running services separately**, you need to rebuild the shared package manually:
 
 ```bash
 # From project root
-npm run build:shared
+yarn build:shared
 
 # Or from packages/shared
-npm run build
+yarn build
 ```
 
 **Never manually restart the backend** - the user manages this themselves. The hot reload from `tsc --watch` in the shared package will make changes available automatically.
@@ -70,9 +70,9 @@ componentName/
 2. Verify the test is meaningful: temporarily revert the fix and confirm the test fails with
    the original symptom, then reapply the fix and confirm it passes. A test that passes both
    before and after the fix proves nothing — don't skip this verification step.
-3. Before committing, run the full test suite for every workspace touched (`npm run test`,
+3. Before committing, run the full test suite for every workspace touched (`yarn test`,
    not just the new test file) — a local fix can silently break unrelated tests elsewhere.
-4. `.husky/pre-push` runs the full test suite (`npm run test --workspaces --if-present`) and
+4. `.husky/pre-push` runs the full test suite (`yarn test`) and
    blocks the push if anything fails. Do not bypass it with `--no-verify` unless the user
    explicitly asks — if it's blocking you, fix the failure, don't skip the gate.
 
@@ -92,36 +92,36 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 
 ```bash
 # Development
-npm run dev              # Run frontend + backend concurrently
-npm run dev:frontend     # Frontend only (Vite on :5173)
-npm run dev:backend      # Backend only (Express on :3001)
-npm run dev:desktop      # Run as Electron app
+yarn dev              # Run frontend + backend concurrently
+yarn dev:frontend     # Frontend only (Vite on :5173)
+yarn dev:backend      # Backend only (Express on :3001)
+yarn dev:desktop      # Run as Electron app
 
 # Testing
-npm run test             # Run all workspace tests (Vitest)
-npm run test:backend     # Backend tests only
-npm run test:frontend    # Frontend tests only
-npm run test:e2e         # Playwright E2E tests
+yarn test             # Run all workspace tests (Vitest)
+yarn test:backend     # Backend tests only
+yarn test:frontend    # Frontend tests only
+yarn test:e2e         # Playwright E2E tests
 
 # Run specific test file
-npm run test --workspace=@endzone/backend -- path/to/test.ts
+yarn workspace @endzone/backend run test path/to/test.ts
 
 # Database (Drizzle + SQLite)
-npm run db:migrate       # Apply migrations
-npm run db:generate      # Generate migration from schema changes
-npm run db:seed          # Seed database with initial data
-npm run db:seed:fresh    # Clear and reseed
-npm run db:studio        # Open Drizzle Studio
+yarn db:migrate       # Apply migrations
+yarn db:generate      # Generate migration from schema changes
+yarn db:seed          # Seed database with initial data
+yarn db:seed:fresh    # Clear and reseed
+yarn db:studio        # Open Drizzle Studio
 
 # Build
-npm run build            # Build all workspaces
-npm run typecheck        # Type check all workspaces
-npm run lint             # Lint all workspaces
+yarn build            # Build all workspaces
+yarn typecheck        # Type check all workspaces
+yarn lint             # Lint all workspaces
 ```
 
 ## Architecture
 
-### Monorepo Structure (npm workspaces)
+### Monorepo Structure (Yarn workspaces)
 
 - `packages/frontend` (@endzone/frontend) - React UI and Electron shell
 - `packages/backend` (@endzone/backend) - REST API and simulation engine

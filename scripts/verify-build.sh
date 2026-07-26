@@ -6,7 +6,7 @@ echo ""
 
 # Check TypeScript compilation
 echo "1. TypeScript Compilation Check..."
-npm run typecheck --workspaces --if-present
+yarn typecheck
 if [ $? -ne 0 ]; then
   echo "❌ TypeScript compilation failed"
   exit 1
@@ -16,7 +16,7 @@ echo ""
 
 # Check shared package builds
 echo "2. Shared Package Build..."
-npm run build --workspace=@endzone/shared
+yarn workspace @endzone/shared run build
 if [ $? -ne 0 ]; then
   echo "❌ Shared package build failed"
   exit 1
@@ -26,7 +26,7 @@ echo ""
 
 # Check backend builds
 echo "3. Backend Package Build..."
-npm run build --workspace=@endzone/backend
+yarn workspace @endzone/backend run build
 if [ $? -ne 0 ]; then
   echo "❌ Backend package build failed"
   exit 1
@@ -36,7 +36,7 @@ echo ""
 
 # Check frontend builds
 echo "4. Frontend Package Build..."
-npm run build --workspace=@endzone/frontend
+yarn workspace @endzone/frontend run build
 if [ $? -ne 0 ]; then
   echo "❌ Frontend package build failed"
   exit 1
@@ -56,6 +56,6 @@ echo ""
 echo "✨ Build system verification complete!"
 echo ""
 echo "To start development with hot-reload:"
-echo "  npm run dev"
+echo "  yarn dev"
 echo ""
 echo "Note: User manages servers manually per CLAUDE.md"

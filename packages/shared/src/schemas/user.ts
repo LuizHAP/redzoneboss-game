@@ -17,12 +17,18 @@ export type GameSpeed = (typeof gameSpeeds)[number];
  */
 export const userSchema = z.object({
   id: z.string().min(1, 'User ID is required'),
-  username: z.string()
+  username: z
+    .string()
     .min(3, 'Username must be at least 3 characters')
     .max(30, 'Username must be 30 characters or less')
     .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
   email: z.string().email('Invalid email address').optional().nullable(),
-  displayName: z.string().min(1).max(50, 'Display name must be 50 characters or less').optional().nullable(),
+  displayName: z
+    .string()
+    .min(1)
+    .max(50, 'Display name must be 50 characters or less')
+    .optional()
+    .nullable(),
   avatarUrl: z.string().url('Avatar URL must be a valid URL').optional().nullable(),
   favoriteTeamId: z.string().min(1).optional().nullable(),
   lastLoginAt: z.string().datetime().optional().nullable(),
@@ -48,8 +54,12 @@ export const userSettingsSchema = z.object({
   soundEnabled: z.boolean(),
   notificationsEnabled: z.boolean(),
   autoSaveEnabled: z.boolean(),
-  difficultyLevel: z.enum(difficultyLevels, { errorMap: () => ({ message: 'Invalid difficulty level' }) }),
-  gameSpeed: z.enum(gameSpeeds, { errorMap: () => ({ message: 'Game speed must be slow, normal, or fast' }) }),
+  difficultyLevel: z.enum(difficultyLevels, {
+    errorMap: () => ({ message: 'Invalid difficulty level' }),
+  }),
+  gameSpeed: z.enum(gameSpeeds, {
+    errorMap: () => ({ message: 'Game speed must be slow, normal, or fast' }),
+  }),
 });
 
 /**
@@ -68,8 +78,15 @@ export const updateUserSettingsSchema = userSettingsSchema.partial().required({ 
 export const savedGameSchema = z.object({
   id: z.string().min(1, 'Saved game ID is required'),
   userId: z.string().min(1, 'User ID is required'),
-  name: z.string().min(1, 'Save name is required').max(100, 'Save name must be 100 characters or less'),
-  description: z.string().max(500, 'Description must be 500 characters or less').optional().nullable(),
+  name: z
+    .string()
+    .min(1, 'Save name is required')
+    .max(100, 'Save name must be 100 characters or less'),
+  description: z
+    .string()
+    .max(500, 'Description must be 500 characters or less')
+    .optional()
+    .nullable(),
   gameState: z.string().min(1, 'Game state is required'), // JSON string
   seasonId: z.string().min(1).optional().nullable(),
   currentWeek: z.number().int().min(0).max(22).optional().nullable(),

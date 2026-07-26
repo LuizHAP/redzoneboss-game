@@ -13,80 +13,80 @@ import { PlayType } from './game';
 // ============================================
 
 export interface QBAttributes {
-  armStrength: number;    // 1-100: Throwing power
-  accuracy: number;       // 1-100: Pass completion tendency
-  vision: number;         // 1-100: Reading defenses
-  composure: number;      // 1-100: Performance under pressure
-  scrambling: number;     // 1-100: Ability to escape pressure
+  armStrength: number; // 1-100: Throwing power
+  accuracy: number; // 1-100: Pass completion tendency
+  vision: number; // 1-100: Reading defenses
+  composure: number; // 1-100: Performance under pressure
+  scrambling: number; // 1-100: Ability to escape pressure
   decisionMaking: number; // 1-100: Avoiding bad throws
 }
 
 export interface RBAttributes {
-  speed: number;          // 1-100: Breakaway ability
-  power: number;          // 1-100: Breaking tackles
-  vision: number;         // 1-100: Finding holes
-  elusiveness: number;    // 1-100: Juking/avoiding tackles
-  catching: number;       // 1-100: Pass catching ability
-  passBlocking: number;   // 1-100: Pass protection
+  speed: number; // 1-100: Breakaway ability
+  power: number; // 1-100: Breaking tackles
+  vision: number; // 1-100: Finding holes
+  elusiveness: number; // 1-100: Juking/avoiding tackles
+  catching: number; // 1-100: Pass catching ability
+  passBlocking: number; // 1-100: Pass protection
 }
 
 export interface WRAttributes {
-  speed: number;          // 1-100: Deep threat ability
-  routeRunning: number;   // 1-100: Creating separation
-  catching: number;       // 1-100: Catching in traffic
-  release: number;        // 1-100: Getting off the line
-  yac: number;            // 1-100: Yards after catch
-  jumpBall: number;       // 1-100: Contested catches
+  speed: number; // 1-100: Deep threat ability
+  routeRunning: number; // 1-100: Creating separation
+  catching: number; // 1-100: Catching in traffic
+  release: number; // 1-100: Getting off the line
+  yac: number; // 1-100: Yards after catch
+  jumpBall: number; // 1-100: Contested catches
 }
 
 export interface TEAttributes {
   speed: number;
   routeRunning: number;
   catching: number;
-  blocking: number;       // 1-100: Run blocking ability
+  blocking: number; // 1-100: Run blocking ability
   yac: number;
 }
 
 export interface OLAttributes {
-  runBlocking: number;    // 1-100: Opening holes
-  passBlocking: number;   // 1-100: Pass protection
-  strength: number;       // 1-100: Holding blocks
-  awareness: number;      // 1-100: Picking up blitzes
+  runBlocking: number; // 1-100: Opening holes
+  passBlocking: number; // 1-100: Pass protection
+  strength: number; // 1-100: Holding blocks
+  awareness: number; // 1-100: Picking up blitzes
 }
 
 export interface DLAttributes {
-  passRush: number;       // 1-100: Getting to QB
-  runStop: number;        // 1-100: Stopping the run
-  strength: number;       // 1-100: Winning at line
-  speed: number;          // 1-100: Pursuit
+  passRush: number; // 1-100: Getting to QB
+  runStop: number; // 1-100: Stopping the run
+  strength: number; // 1-100: Winning at line
+  speed: number; // 1-100: Pursuit
 }
 
 export interface LBAttributes {
-  tackling: number;       // 1-100: Making tackles
-  coverage: number;       // 1-100: Coverage ability
-  passRush: number;       // 1-100: Blitz ability
-  runStop: number;        // 1-100: Stopping runs
-  awareness: number;      // 1-100: Reading plays
+  tackling: number; // 1-100: Making tackles
+  coverage: number; // 1-100: Coverage ability
+  passRush: number; // 1-100: Blitz ability
+  runStop: number; // 1-100: Stopping runs
+  awareness: number; // 1-100: Reading plays
 }
 
 export interface DBAttributes {
-  coverage: number;       // 1-100: Man/zone coverage
-  tackling: number;       // 1-100: Making tackles
-  ballHawk: number;       // 1-100: Interception ability
-  speed: number;          // 1-100: Deep coverage
-  press: number;          // 1-100: Press coverage
+  coverage: number; // 1-100: Man/zone coverage
+  tackling: number; // 1-100: Making tackles
+  ballHawk: number; // 1-100: Interception ability
+  speed: number; // 1-100: Deep coverage
+  press: number; // 1-100: Press coverage
 }
 
 export interface KickerAttributes {
-  kickPower: number;      // 1-100: Distance
-  accuracy: number;       // 1-100: Accuracy
-  clutch: number;         // 1-100: Performance under pressure
+  kickPower: number; // 1-100: Distance
+  accuracy: number; // 1-100: Accuracy
+  clutch: number; // 1-100: Performance under pressure
 }
 
 export interface PunterAttributes {
   kickPower: number;
   accuracy: number;
-  hangTime: number;       // 1-100: Ball hang time
+  hangTime: number; // 1-100: Ball hang time
 }
 
 export type PlayerAttributes =
@@ -127,7 +127,7 @@ export type DriveResult =
   | 'end_of_game';
 
 export interface FieldPosition {
-  yardLine: number;       // 1-100, where 1-50 is own territory, 51-100 is opponent
+  yardLine: number; // 1-100, where 1-50 is own territory, 51-100 is opponent
   side: 'own' | 'opponent';
 }
 
@@ -140,7 +140,7 @@ export interface DownAndDistance {
 
 export interface GameClock {
   quarter: 1 | 2 | 3 | 4 | 5; // 5 = overtime
-  timeRemaining: number;      // Seconds remaining in quarter
+  timeRemaining: number; // Seconds remaining in quarter
   playClockRemaining: number; // Play clock (40 or 25 seconds)
   isRunning: boolean;
 }
@@ -313,7 +313,7 @@ export interface SimulationPlayer {
   position: string;
   overallRating: number;
   attributes: PlayerAttributes;
-  fatigue: number;         // 0-100, affects performance
+  fatigue: number; // 0-100, affects performance
   injury?: {
     type: string;
     severity: 'minor' | 'moderate' | 'severe';
@@ -366,8 +366,8 @@ export interface GameModifiers {
   weather: WeatherCondition;
   homeFieldAdvantage: number; // 0-10 modifier
   teamMorale: {
-    home: number;  // 0-100
-    away: number;  // 0-100
+    home: number; // 0-100
+    away: number; // 0-100
   };
   crowdNoise: number; // 0-100, affects away team
 }
@@ -490,13 +490,13 @@ export type SimulationEventType =
 // ============================================
 
 export interface SimulationConfig {
-  quarterLength: number;      // Minutes per quarter (default 15)
-  playClockDuration: number;  // Seconds for play clock (40)
+  quarterLength: number; // Minutes per quarter (default 15)
+  playClockDuration: number; // Seconds for play clock (40)
   enableDetailedLogging: boolean;
   enableInjuries: boolean;
   enableWeatherEffects: boolean;
-  skillWeight: number;        // 0-1: How much skill matters vs randomness (0.9 = 90%)
-  upsetProbability: number;   // 0-1: Chance of upset outcomes (0.1 = 10%)
+  skillWeight: number; // 0-1: How much skill matters vs randomness (0.9 = 90%)
+  upsetProbability: number; // 0-1: Chance of upset outcomes (0.1 = 10%)
   simulationSpeed: 'instant' | 'fast' | 'normal' | 'detailed';
 }
 

@@ -3,11 +3,28 @@ import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 import { teams } from './teams';
 
 export const positions = [
-  'QB', 'RB', 'FB', 'WR', 'TE',
-  'LT', 'LG', 'C', 'RG', 'RT',
-  'DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB',
-  'CB', 'FS', 'SS',
-  'K', 'P', 'LS'
+  'QB',
+  'RB',
+  'FB',
+  'WR',
+  'TE',
+  'LT',
+  'LG',
+  'C',
+  'RG',
+  'RT',
+  'DE',
+  'DT',
+  'NT',
+  'OLB',
+  'ILB',
+  'MLB',
+  'CB',
+  'FS',
+  'SS',
+  'K',
+  'P',
+  'LS',
 ] as const;
 
 export const playerStatuses = [
@@ -16,7 +33,7 @@ export const playerStatuses = [
   'injured_reserve',
   'practice_squad',
   'free_agent',
-  'suspended'
+  'suspended',
 ] as const;
 
 export const players = sqliteTable('players', {

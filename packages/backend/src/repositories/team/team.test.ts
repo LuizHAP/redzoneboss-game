@@ -51,8 +51,7 @@ function createSchema(sqlite: Database.Database): void {
 async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{ stadiumId: string }> {
   const stadiumId = 'stadium-1';
 
-  await db
-    .insert(stadiums)
+  db.insert(stadiums)
     .values({
       id: stadiumId,
       name: 'Test Stadium',
@@ -101,7 +100,7 @@ describe('DrizzleTeamRepository', () => {
         stadiumId,
       };
 
-      await db.insert(teams).values(teamData).run();
+      db.insert(teams).values(teamData).run();
 
       const result = await repository.findById('team-1');
 
@@ -120,8 +119,7 @@ describe('DrizzleTeamRepository', () => {
     it('should return all teams', async () => {
       const { stadiumId } = await seedTestData(db);
 
-      await db
-        .insert(teams)
+      db.insert(teams)
         .values([
           {
             id: 'team-1',
@@ -163,8 +161,7 @@ describe('DrizzleTeamRepository', () => {
     it('should return teams in division', async () => {
       const { stadiumId } = await seedTestData(db);
 
-      await db
-        .insert(teams)
+      db.insert(teams)
         .values([
           {
             id: 'team-1',
@@ -213,8 +210,7 @@ describe('DrizzleTeamRepository', () => {
     it('should return teams in conference', async () => {
       const { stadiumId } = await seedTestData(db);
 
-      await db
-        .insert(teams)
+      db.insert(teams)
         .values([
           {
             id: 'team-1',

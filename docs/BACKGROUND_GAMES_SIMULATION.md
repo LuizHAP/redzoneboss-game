@@ -7,11 +7,13 @@ This document outlines the plan to implement **gradual background game simulatio
 ## 🎯 Problem Statement
 
 ### Current Issues
+
 1. **Instant Simulation**: Background games finish instantly when `/simulate-background` is called, showing final scores before the user's game even starts
 2. **No Progression**: With instant simulation disabled, games remain as "Scheduled" throughout the entire user game
 3. **Lack of Realism**: Real NFL games happen simultaneously, not instantly or not at all
 
 ### Desired Behavior
+
 - All games in the week should progress **play-by-play** alongside the user's game
 - Games should update their scores, quarter, and time remaining in real-time
 - Visual indicators (touchdown football icon) should appear when teams score
@@ -69,27 +71,27 @@ class BackgroundGameSimulationService {
    * Start simulating all games in a week except the user's game
    * Games progress slower than real-time (e.g., 1 play every 2-3 seconds)
    */
-  async startWeekSimulation(week: number, excludeGameId: string): Promise<void>
+  async startWeekSimulation(week: number, excludeGameId: string): Promise<void>;
 
   /**
    * Execute a single play for a background game
    */
-  private async executeBackgroundPlay(gameId: string): Promise<void>
+  private async executeBackgroundPlay(gameId: string): Promise<void>;
 
   /**
    * Stop simulation for a specific game
    */
-  stopGameSimulation(gameId: string): void
+  stopGameSimulation(gameId: string): void;
 
   /**
    * Stop all simulations for a week
    */
-  stopWeekSimulation(week: number): void
+  stopWeekSimulation(week: number): void;
 
   /**
    * Get current status of all simulating games
    */
-  getSimulationStatus(week: number): BackgroundGameStatus[]
+  getSimulationStatus(week: number): BackgroundGameStatus[];
 }
 ```
 
@@ -181,14 +183,14 @@ const startGame = useCallback(() => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           excludeGameId: prev.gameId,
-          simulationSpeed: 'normal' // Adjust based on user's game speed
+          simulationSpeed: 'normal', // Adjust based on user's game speed
         }),
       })
-        .then(res => res.json())
-        .then(data => {
+        .then((res) => res.json())
+        .then((data) => {
           console.log('[GamePlay] Background simulation started:', data);
         })
-        .catch(err => {
+        .catch((err) => {
           console.error('[GamePlay] Failed to start background simulation:', err);
         });
     }
@@ -208,7 +210,7 @@ const handleGameEnd = useCallback(() => {
   if (state.currentWeek > 0) {
     fetch(`${apiUrl}/schedule/week/${state.currentWeek}/stop-background-simulation`, {
       method: 'POST',
-    }).catch(err => {
+    }).catch((err) => {
       console.error('[GamePlay] Failed to stop background simulation:', err);
     });
   }
@@ -224,12 +226,12 @@ const handleGameEnd = useCallback(() => {
 liveStatusIntervalRef.current = setInterval(() => {
   if (prev.currentWeek > 0) {
     fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/live-status`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.success && data.data) {
           setState((current) => ({
             ...current,
-            backgroundGames: current.backgroundGames.map(game => {
+            backgroundGames: current.backgroundGames.map((game) => {
               const updated = data.data.find((g: { id: string }) => g.id === game.id);
               if (updated) {
                 const newHomeScore = updated.homeScore || 0;
@@ -263,7 +265,7 @@ liveStatusIntervalRef.current = setInterval(() => {
           }));
         }
       })
-      .catch(err => {
+      .catch((err) => {
         console.error('[GamePlay] Failed to fetch live status:', err);
       });
   }
@@ -275,6 +277,7 @@ liveStatusIntervalRef.current = setInterval(() => {
 **File**: `packages/frontend/src/components/live-game-ui/WeekScoreboard/index.tsx`
 
 **Improvements**:
+
 1. Show last play description on hover
 2. Animate score changes
 3. Show game progress bar (% complete based on quarter/time)
@@ -458,6 +461,7 @@ function GameRow({ game }: { game: WeekGame }) {
 ## 📅 Implementation Roadmap
 
 ### Phase 1: Core Backend (2-3 days)
+
 - [ ] Create `BackgroundGameSimulationService`
 - [ ] Implement worker management (start/stop)
 - [ ] Implement play execution loop
@@ -465,6 +469,7 @@ function GameRow({ game }: { game: WeekGame }) {
 - [ ] Basic testing and cleanup logic
 
 ### Phase 2: Enhanced Live Status (1 day)
+
 - [ ] Update `/live-status` endpoint to include:
   - `lastPlayDescription`
   - `lastScoringTeam`
@@ -473,6 +478,7 @@ function GameRow({ game }: { game: WeekGame }) {
 - [ ] Test status polling
 
 ### Phase 3: Frontend Integration (2 days)
+
 - [ ] Update `gamePlay.tsx` to call start/stop simulation
 - [ ] Enhanced polling with score change detection
 - [ ] Add score change animations
@@ -480,6 +486,7 @@ function GameRow({ game }: { game: WeekGame }) {
 - [ ] Add game progress indicators
 
 ### Phase 4: Polish & Testing (1-2 days)
+
 - [ ] Add simulation speed options
 - [ ] Improve error handling
 - [ ] Memory leak testing
@@ -487,6 +494,7 @@ function GameRow({ game }: { game: WeekGame }) {
 - [ ] UI polish (animations, transitions)
 
 ### Phase 5: Monitoring & Optimization (ongoing)
+
 - [ ] Add logging for worker lifecycle
 - [ ] Monitor memory/CPU usage
 - [ ] Optimize database writes (batching)
@@ -499,16 +507,19 @@ function GameRow({ game }: { game: WeekGame }) {
 ## 🚀 Future Enhancements
 
 ### Short Term
+
 1. **Pause/Resume Background Simulation**: Allow users to pause all background games
 2. **Simulation Speed Sync**: Match background game speed to user's game speed setting
 3. **Notification on Key Plays**: Alert user when rival teams score
 
 ### Medium Term
+
 1. **Detailed Game Logs**: Store play-by-play for all background games
 2. **Post-Game Highlights**: Show highlights of other games after user's game
 3. **Live Stats Dashboard**: Show league-wide stats updating in real-time
 
 ### Long Term
+
 1. **Migrate to Job Queue**: Use Bull/BeeQueue for better worker management
 2. **Distributed Simulation**: Support multiple backend servers with Redis coordination
 3. **WebSocket Live Updates**: Replace polling with WebSocket push notifications

@@ -39,8 +39,8 @@ The problem was that the code marked teams as "having possessed" as soon as poss
    ```typescript
    export interface OvertimeState {
      // ... existing fields
-     homePossessionComplete: boolean;  // NEW
-     awayPossessionComplete: boolean;  // NEW
+     homePossessionComplete: boolean; // NEW
+     awayPossessionComplete: boolean; // NEW
    }
    ```
 
@@ -60,8 +60,12 @@ The problem was that the code marked teams as "having possessed" as soon as poss
 
    ```typescript
    // If clock expired, score is tied, and BOTH teams have COMPLETED their possessions
-   if (isClockExpired && homePoints === awayPoints &&
-       state.homePossessionComplete && state.awayPossessionComplete) {
+   if (
+     isClockExpired &&
+     homePoints === awayPoints &&
+     state.homePossessionComplete &&
+     state.awayPossessionComplete
+   ) {
      // Regular season: game ends in tie
      if (!config.isPostseason) {
        state.isOver = true;

@@ -26,8 +26,8 @@ MatchEngine, the live game, and background sims ([GR-ENGINE-0]).
 ### Run it
 
 ```bash
-npm run test:e2e            # headless, all specs (requires :5173 free)
-npm run test:e2e:ui         # Playwright UI mode
+yarn test:e2e            # headless, all specs (requires :5173 free)
+yarn test:e2e:ui         # Playwright UI mode
 ```
 
 Playwright boots the backend + a test-auth frontend automatically.

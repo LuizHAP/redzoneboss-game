@@ -245,7 +245,9 @@ export function ScheduleView({
                   : 'Generate the schedule to start the season with games for all teams.'}
               </p>
               <Button
-                onClick={handleCreateSeason}
+                onClick={() => {
+                  void handleCreateSeason();
+                }}
                 disabled={isGenerating}
                 style={{ backgroundColor: teamPrimaryColor }}
               >

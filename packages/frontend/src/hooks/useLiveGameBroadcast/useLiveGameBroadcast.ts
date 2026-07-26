@@ -43,11 +43,14 @@ export function useLiveGameBroadcast({
     isLoading,
     isPlaying,
     ceremonyPhase,
-    initializeGame: game.initializeGame,
+    // useGameLifecycle declares this as void-returning; game.initializeGame is async.
+    initializeGame: (gameId, homeTeam, awayTeam, userTeamId) => {
+      void game.initializeGame(gameId, homeTeam, awayTeam, userTeamId);
+    },
   });
 
   const goToDashboard = React.useCallback(() => {
-    navigate({ to: '/dashboard' });
+    void navigate({ to: '/dashboard' });
   }, [navigate]);
 
   const { isAdvancing, advanceMessage, handleViewStatusComplete } = usePostGameAdvance({

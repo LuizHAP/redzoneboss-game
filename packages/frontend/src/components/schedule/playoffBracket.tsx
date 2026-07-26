@@ -202,7 +202,9 @@ export function PlayoffBracket({
               conference will compete for the championship.
             </p>
             <Button
-              onClick={handleGeneratePlayoffs}
+              onClick={() => {
+                void handleGeneratePlayoffs();
+              }}
               disabled={isGenerating}
               style={{ backgroundColor: teamPrimaryColor }}
             >

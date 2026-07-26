@@ -65,7 +65,7 @@ describe('DrizzleSeasonRepository', () => {
         status: 'regular',
       };
 
-      await db.insert(seasons).values(seasonData).run();
+      db.insert(seasons).values(seasonData).run();
 
       const result = await repository.findById('season-2024');
 
@@ -83,8 +83,7 @@ describe('DrizzleSeasonRepository', () => {
 
   describe('findByYear', () => {
     it('should return season for year', async () => {
-      await db
-        .insert(seasons)
+      db.insert(seasons)
         .values([
           {
             id: 'season-2024',
@@ -134,8 +133,7 @@ describe('DrizzleSeasonRepository', () => {
 
   describe('updateCurrentWeek', () => {
     it('should update current week for season', async () => {
-      await db
-        .insert(seasons)
+      db.insert(seasons)
         .values({
           id: 'season-2024',
           year: 2024,
@@ -152,8 +150,7 @@ describe('DrizzleSeasonRepository', () => {
     });
 
     it('should update updatedAt timestamp', async () => {
-      await db
-        .insert(seasons)
+      db.insert(seasons)
         .values({
           id: 'season-2024',
           year: 2024,

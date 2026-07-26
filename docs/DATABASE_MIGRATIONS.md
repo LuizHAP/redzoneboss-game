@@ -36,13 +36,13 @@ This project uses a **migration-only approach** for all database changes:
 │  packages/backend/src/db/schema/*.ts                            │
 └─────────────────────┬───────────────────────────────────────────┘
                       │
-                      ▼ npm run db:generate
+                      ▼ yarn db:generate
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Migration Files (SQL)                         │
 │  packages/backend/src/db/migrations/*.sql                       │
 └─────────────────────┬───────────────────────────────────────────┘
                       │
-                      ▼ npm run db:migrate
+                      ▼ yarn db:migrate
 ┌─────────────────────────────────────────────────────────────────┐
 │                      Database (SQLite)                           │
 │  packages/backend/data/endzone.db                               │
@@ -73,11 +73,11 @@ Run the migration generator to create a new SQL migration file:
 
 ```bash
 # From project root
-npm run db:generate
+yarn db:generate
 
 # Or from backend package
 cd packages/backend
-npm run db:generate
+yarn db:generate
 ```
 
 This creates a new migration file like `0003_add_injury_status.sql` in the migrations folder.
@@ -91,6 +91,7 @@ cat packages/backend/src/db/migrations/0003_*.sql
 ```
 
 Check for:
+
 - Correct column definitions
 - Appropriate default values
 - Proper constraints
@@ -100,20 +101,20 @@ Check for:
 
 ```bash
 # Apply all pending migrations
-npm run db:migrate
+yarn db:migrate
 
 # Check migration status
-npm run db:migrate:status
+yarn db:migrate:status
 ```
 
 ### Step 5: Verify Changes
 
 ```bash
 # Verify seed data still works
-npm run db:seed:verify
+yarn db:seed:verify
 
 # Run tests to ensure nothing broke
-npm run test:backend
+yarn test:backend
 ```
 
 ---
@@ -122,26 +123,26 @@ npm run test:backend
 
 ### Root Level Commands
 
-| Command | Description |
-|---------|-------------|
-| `npm run db:migrate` | Run all pending migrations |
-| `npm run db:migrate:status` | Check applied and pending migrations |
-| `npm run db:seed` | Seed database with initial data |
-| `npm run db:seed:fresh` | Clear and reseed all data |
-| `npm run db:seed:verify` | Verify seed data counts |
-| `npm run db:generate` | Generate migration from schema changes |
-| `npm run db:push` | Push schema changes directly (dev only) |
-| `npm run db:check` | Verify schema matches database |
+| Command                  | Description                             |
+| ------------------------ | --------------------------------------- |
+| `yarn db:migrate`        | Run all pending migrations              |
+| `yarn db:migrate:status` | Check applied and pending migrations    |
+| `yarn db:seed`           | Seed database with initial data         |
+| `yarn db:seed:fresh`     | Clear and reseed all data               |
+| `yarn db:seed:verify`    | Verify seed data counts                 |
+| `yarn db:generate`       | Generate migration from schema changes  |
+| `yarn db:push`           | Push schema changes directly (dev only) |
+| `yarn db:check`          | Verify schema matches database          |
 
 ### Backend Package Commands
 
-| Command | Description |
-|---------|-------------|
-| `npm run db:migrate` | Run pending migrations |
-| `npm run db:migrate:status` | Show migration status |
-| `npm run db:migrate:rollback` | Rollback last migration (dev only) |
-| `npm run db:generate` | Generate new migration |
-| `npm run db:studio` | Open Drizzle Studio for visual DB exploration |
+| Command                    | Description                                   |
+| -------------------------- | --------------------------------------------- |
+| `yarn db:migrate`          | Run pending migrations                        |
+| `yarn db:migrate:status`   | Show migration status                         |
+| `yarn db:migrate:rollback` | Rollback last migration (dev only)            |
+| `yarn db:generate`         | Generate new migration                        |
+| `yarn db:studio`           | Open Drizzle Studio for visual DB exploration |
 
 ---
 
@@ -151,13 +152,13 @@ npm run test:backend
 
 ```bash
 # 1. Install dependencies
-npm install
+yarn install
 
 # 2. Run migrations to create schema
-npm run db:migrate
+yarn db:migrate
 
 # 3. Seed with initial data
-npm run db:seed
+yarn db:seed
 ```
 
 ### Daily Workflow
@@ -167,10 +168,10 @@ npm run db:seed
 git pull
 
 # 2. Apply any new migrations
-npm run db:migrate
+yarn db:migrate
 
 # 3. Check if seed data needs updating
-npm run db:seed:verify
+yarn db:seed:verify
 ```
 
 ### Database Location
@@ -187,8 +188,8 @@ To completely reset your local database:
 rm -rf packages/backend/data/endzone.db*
 
 # Re-run migrations and seed
-npm run db:migrate
-npm run db:seed
+yarn db:migrate
+yarn db:seed
 ```
 
 ---
@@ -217,13 +218,13 @@ For Supabase (PostgreSQL), migrations need to be adapted:
 
 ### Key Differences: SQLite vs PostgreSQL
 
-| Feature | SQLite | PostgreSQL |
-|---------|--------|------------|
-| Auto-increment | `INTEGER PRIMARY KEY` | `SERIAL` or `GENERATED ALWAYS AS IDENTITY` |
-| Boolean | `INTEGER (0/1)` | `BOOLEAN` |
-| Text | `TEXT` | `TEXT` or `VARCHAR` |
-| Timestamps | `TEXT` with datetime() | `TIMESTAMPTZ` |
-| Enums | `CHECK` constraints | Native `ENUM` types |
+| Feature        | SQLite                 | PostgreSQL                                 |
+| -------------- | ---------------------- | ------------------------------------------ |
+| Auto-increment | `INTEGER PRIMARY KEY`  | `SERIAL` or `GENERATED ALWAYS AS IDENTITY` |
+| Boolean        | `INTEGER (0/1)`        | `BOOLEAN`                                  |
+| Text           | `TEXT`                 | `TEXT` or `VARCHAR`                        |
+| Timestamps     | `TEXT` with datetime() | `TIMESTAMPTZ`                              |
+| Enums          | `CHECK` constraints    | Native `ENUM` types                        |
 
 ---
 
@@ -272,13 +273,13 @@ ALTER TABLE players ADD COLUMN injury_status TEXT NOT NULL;
 
 ```bash
 # Rollback last migration (removes tracking record only)
-npm run db:migrate:rollback
+yarn db:migrate:rollback
 
 # Then manually revert schema changes if needed
 # Or reset database completely:
 rm -rf packages/backend/data/endzone.db*
-npm run db:migrate
-npm run db:seed
+yarn db:migrate
+yarn db:seed
 ```
 
 ### Production Rollback
@@ -322,7 +323,7 @@ If a migration was partially applied or the tracking is out of sync:
 
 ```bash
 # Check current status
-npm run db:migrate:status
+yarn db:migrate:status
 
 # If needed, manually remove from tracking (dev only)
 sqlite3 packages/backend/data/endzone.db "DELETE FROM _migrations WHERE name = '0003_problem_migration.sql'"
@@ -333,10 +334,11 @@ sqlite3 packages/backend/data/endzone.db "DELETE FROM _migrations WHERE name = '
 Check if your database matches the expected schema:
 
 ```bash
-npm run db:check
+yarn db:check
 ```
 
 If drift is detected:
+
 1. Compare actual schema with expected
 2. Create a migration to fix discrepancies
 3. Document what caused the drift
@@ -355,6 +357,7 @@ PRAGMA foreign_keys = ON;
 ### Migration Order Issues
 
 Migrations run in alphabetical order. Use numbered prefixes:
+
 - `0001_initial_schema.sql`
 - `0002_add_player_roster_fields.sql`
 - `0003_add_injury_tracking.sql`
@@ -416,7 +419,7 @@ CREATE TABLE _migrations (
 Query current state:
 
 ```bash
-npm run db:migrate:status
+yarn db:migrate:status
 ```
 
 Or directly:
@@ -432,12 +435,12 @@ sqlite3 packages/backend/data/endzone.db "SELECT * FROM _migrations ORDER BY id"
 ```bash
 # The Holy Trinity of Database Changes
 1. Edit:     packages/backend/src/db/schema/*.ts
-2. Generate: npm run db:generate
-3. Apply:    npm run db:migrate
+2. Generate: yarn db:generate
+3. Apply:    yarn db:migrate
 
 # Verify everything works
-npm run db:seed:verify
-npm run test:backend
+yarn db:seed:verify
+yarn test:backend
 ```
 
 ---
@@ -451,4 +454,4 @@ npm run test:backend
 
 ---
 
-*Last updated: Auto-generated by migration management system*
+_Last updated: Auto-generated by migration management system_

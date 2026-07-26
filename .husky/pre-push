@@ -6,7 +6,7 @@
 # a fix in one file can break tests elsewhere, so push is the last gate that
 # runs everything.
 echo "Running full test suite before push..."
-npm run test --workspaces --if-present
+yarn test
 TEST_EXIT=$?
 
 if [ $TEST_EXIT -ne 0 ]; then

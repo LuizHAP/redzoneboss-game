@@ -53,15 +53,16 @@ function createQuietLogger(): Logger {
   };
 }
 
+// TanStackRouterVite is typed as returning `Plugin | Plugin[]`. Spreading the
+// normalised array keeps the config assignable without asserting a type onto it.
+const routerPlugin = TanStackRouterVite({
+  routeFileIgnorePattern: 'src/routes/(api|__root).tsx',
+  generatedRouteTree: 'src/routeTree.gen.ts',
+});
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [
-    TanStackRouterVite({
-      routeFileIgnorePattern: 'src/routes/(api|__root).tsx',
-      generatedRouteTree: 'src/routeTree.gen.ts',
-    }) as any,
-    react(),
-  ],
+  plugins: [...(Array.isArray(routerPlugin) ? routerPlugin : [routerPlugin]), react()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

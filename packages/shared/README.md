@@ -12,7 +12,7 @@ The `dev` script at the root automatically watches this package:
 
 ```bash
 # From project root - includes shared watch
-npm run dev
+yarn dev
 ```
 
 ### Manual Rebuild
@@ -21,10 +21,10 @@ If you're running backend/frontend separately, rebuild this package after change
 
 ```bash
 # From packages/shared
-npm run build
+yarn build
 
 # Or from project root
-npm run build:shared
+yarn build:shared
 ```
 
 ### Watch Mode
@@ -32,7 +32,7 @@ npm run build:shared
 To only watch this package:
 
 ```bash
-npm run dev
+yarn dev
 ```
 
 ## Why is this needed?
@@ -43,17 +43,17 @@ This package is a dependency of `@endzone/backend` and `@endzone/frontend`. Type
 
 ```bash
 # Build once
-npm run build
+yarn build
 
 # Watch mode
-npm run dev
+yarn dev
 
 # Type check
-npm run typecheck
+yarn typecheck
 
 # Run tests
-npm test
+yarn test
 
 # Watch tests
-npm run test:watch
+yarn test:watch
 ```

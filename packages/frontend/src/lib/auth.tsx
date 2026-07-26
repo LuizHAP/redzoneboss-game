@@ -203,7 +203,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const supabase = getSupabaseClient();
 
     // Get initial session
-    supabase.auth.getSession().then(async ({ data: { session }, error }) => {
+    const sessionInit = supabase.auth.getSession().then(async ({ data: { session }, error }) => {
       // Sync user to backend if we have a session
       if (session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
         syncedUserIds.current.add(session.user.id);
@@ -217,6 +217,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         isLoading: false,
         error: error ?? null,
       }));
+    });
+    // Without this catch, a rejection here (e.g. syncUserToBackend failing) left
+    // isLoading stuck at true and the app hung on the loading screen forever.
+    void sessionInit.catch((err: unknown) => {
+      console.error('[Auth] Failed to initialize session:', err);
+      setState((prev) => ({ ...prev, isLoading: false }));
     });
 
     // Listen for auth state changes

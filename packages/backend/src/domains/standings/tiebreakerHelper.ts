@@ -1,5 +1,6 @@
 import type { DivisionStanding } from './types';
 
+import type { Game } from '@/db/schema/games';
 import type { TeamStats } from '@/db/schema/seasons';
 import type { Team } from '@/db/schema/teams';
 
@@ -63,7 +64,7 @@ export async function resolveHeadToHeadTiebreaker(
   team1: DivisionStanding,
   team2: DivisionStanding,
   seasonId: string,
-  findHeadToHeadGames: (teamId1: string, teamId2: string, seasonId: string) => Promise<any[]>
+  findHeadToHeadGames: (teamId1: string, teamId2: string, seasonId: string) => Promise<Game[]>
 ): Promise<DivisionStanding[]> {
   const games = await findHeadToHeadGames(team1.team.id, team2.team.id, seasonId);
 

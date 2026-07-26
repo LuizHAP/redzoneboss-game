@@ -117,8 +117,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   const seasonId = 'season-2024';
 
   // Insert stadium
-  await db
-    .insert(stadiums)
+  db.insert(stadiums)
     .values({
       id: stadiumId,
       name: 'Test Stadium',
@@ -131,8 +130,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert teams
-  await db
-    .insert(teams)
+  db.insert(teams)
     .values([
       {
         id: homeTeamId,
@@ -160,8 +158,7 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
     .run();
 
   // Insert season
-  await db
-    .insert(seasons)
+  db.insert(seasons)
     .values({
       id: seasonId,
       year: 2024,
@@ -209,7 +206,7 @@ describe('DrizzleGameRepository', () => {
         status: 'scheduled',
       };
 
-      await db.insert(games).values(gameData).run();
+      db.insert(games).values(gameData).run();
 
       const result = await repository.findById('game-1');
 
@@ -230,8 +227,7 @@ describe('DrizzleGameRepository', () => {
       const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);
 
       // Insert games for week 1
-      await db
-        .insert(games)
+      db.insert(games)
         .values([
           {
             id: 'game-1',
@@ -306,8 +302,7 @@ describe('DrizzleGameRepository', () => {
     it('should update game score', async () => {
       const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(games)
+      db.insert(games)
         .values({
           id: 'game-1',
           homeTeamId,
@@ -334,8 +329,7 @@ describe('DrizzleGameRepository', () => {
     it('should update game status', async () => {
       const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);
 
-      await db
-        .insert(games)
+      db.insert(games)
         .values({
           id: 'game-1',
           homeTeamId,
@@ -352,6 +346,112 @@ describe('DrizzleGameRepository', () => {
 
       const game = await repository.findById('game-1');
       expect(game?.status).toBe('in_progress');
+    });
+  });
+
+  // createMany drives better-sqlite3's synchronous .run(); the `await` that used to sit in
+  // front of it was awaiting a non-Promise. These tests pin the observable behavior so
+  // removing it is provably inert.
+  describe('createMany', () => {
+    function buildGames(
+      ids: string[],
+      ctx: { stadiumId: string; homeTeamId: string; awayTeamId: string; seasonId: string }
+    ): NewGame[] {
+      return ids.map((id, i) => ({
+        id,
+        homeTeamId: ctx.homeTeamId,
+        awayTeamId: ctx.awayTeamId,
+        stadiumId: ctx.stadiumId,
+        seasonId: ctx.seasonId,
+        scheduledDate: '2024-09-08',
+        week: i + 1,
+        status: 'scheduled' as const,
+      }));
+    }
+
+    it('persists every game passed in', async () => {
+      const ctx = await seedTestData(db);
+
+      await repository.createMany(buildGames(['bulk-1', 'bulk-2', 'bulk-3'], ctx));
+
+      const rows = sqlite.prepare('SELECT id FROM games ORDER BY id').all() as { id: string }[];
+      expect(rows.map((r) => r.id)).toEqual(['bulk-1', 'bulk-2', 'bulk-3']);
+    });
+
+    it('has the rows readable immediately after it resolves', async () => {
+      const ctx = await seedTestData(db);
+
+      await repository.createMany(buildGames(['sync-1', 'sync-2'], ctx));
+
+      // Regression guard: the inserts are synchronous, so no extra tick is needed.
+      expect(await repository.findById('sync-1')).not.toBeNull();
+      expect(await repository.findById('sync-2')).not.toBeNull();
+    });
+
+    it('preserves per-game field values', async () => {
+      const ctx = await seedTestData(db);
+
+      await repository.createMany(buildGames(['field-1', 'field-2'], ctx));
+
+      const first = await repository.findById('field-1');
+      const second = await repository.findById('field-2');
+      expect(first?.week).toBe(1);
+      expect(second?.week).toBe(2);
+      expect(first?.homeTeamId).toBe(ctx.homeTeamId);
+      expect(second?.seasonId).toBe(ctx.seasonId);
+    });
+
+    it('is a no-op for an empty list', async () => {
+      await seedTestData(db);
+
+      await repository.createMany([]);
+
+      const rows = sqlite.prepare('SELECT COUNT(*) AS n FROM games').get() as { n: number };
+      expect(rows.n).toBe(0);
+    });
+  });
+
+  // repository.transaction() previously cast the tx handle to `any`; these tests pin its
+  // real behavior so removing the cast is provably inert.
+  //
+  // Note what they document: the method's signature promises
+  // `callback: (tx) => Promise<T>`, but better-sqlite3 rejects any transaction function
+  // that returns a promise. So the async contract the interface advertises can never be
+  // honored — the method only works if the callback returns a non-promise, in violation of
+  // its own type. It has no production call sites. Recorded in .ai/todo.md rather than
+  // redesigned here.
+  describe('repository.transaction', () => {
+    it('commits work when the callback returns no promise', async () => {
+      const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);
+
+      await repository.transaction((tx) => {
+        tx.insert(games)
+          .values({
+            id: 'repo-tx-1',
+            homeTeamId,
+            awayTeamId,
+            stadiumId,
+            seasonId,
+            scheduledDate: '2024-09-08',
+            week: 4,
+            status: 'scheduled',
+          })
+          .run();
+        // Deliberately not returning a promise — see the note above.
+        return undefined as unknown as Promise<void>;
+      });
+
+      const game = await repository.findById('repo-tx-1');
+      expect(game).not.toBeNull();
+      expect(game?.week).toBe(4);
+    });
+
+    it('throws when the callback returns a promise, as its signature invites', async () => {
+      await seedTestData(db);
+
+      await expect(repository.transaction(() => Promise.resolve('ok'))).rejects.toThrow(
+        /cannot return a promise/i
+      );
     });
   });
 

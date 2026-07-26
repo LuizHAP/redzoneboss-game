@@ -10,7 +10,8 @@ export function getApiUrl(): string {
     return cachedApiUrl;
   }
 
-  const processEnv = typeof process !== 'undefined' ? (process as { env?: Record<string, string> }).env : undefined;
+  const processEnv =
+    typeof process !== 'undefined' ? (process as { env?: Record<string, string> }).env : undefined;
   if (processEnv?.API_URL) {
     cachedApiUrl = processEnv.API_URL;
     return cachedApiUrl;
@@ -76,4 +77,4 @@ export const PLAYER_STATUS = {
   SUSPENDED: 'suspended',
 } as const;
 
-export type PlayerStatusType = typeof PLAYER_STATUS[keyof typeof PLAYER_STATUS];
+export type PlayerStatusType = (typeof PLAYER_STATUS)[keyof typeof PLAYER_STATUS];

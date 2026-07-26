@@ -5,6 +5,7 @@ This document describes the testing strategy and setup for the Endzone Simulator
 ## Overview
 
 The project uses a comprehensive testing approach with:
+
 - **Unit Tests**: Vitest for both backend and frontend
 - **Component Tests**: React Testing Library for frontend components
 - **E2E Tests**: Playwright for end-to-end testing
@@ -58,32 +59,32 @@ endzone-simulator/
 
 ```bash
 # Run all unit tests
-npm test
+yarn test
 
 # Run backend tests only
-npm run test:backend
+yarn test:backend
 
 # Run frontend tests only
-npm run test:frontend
+yarn test:frontend
 
 # Run shared package tests
-npm run test:shared
+yarn test:shared
 
 # Run tests in watch mode
-npm run test:watch
+yarn test:watch
 
 # Run tests with coverage
-npm run test:coverage
+yarn test:coverage
 ```
 
 ### E2E Tests
 
 ```bash
 # Run all E2E tests
-npm run test:e2e
+yarn test:e2e
 
 # Run E2E tests with UI
-npm run test:e2e:ui
+yarn test:e2e:ui
 ```
 
 ## Writing Tests
@@ -181,6 +182,7 @@ E2E mock handlers are in `tests/mocks/handlers.ts` and provide realistic data fo
 ## Coverage Requirements
 
 The project requires a minimum of 80% code coverage for:
+
 - Statements
 - Branches
 - Functions
@@ -191,10 +193,12 @@ Coverage reports are generated in each package's `coverage/` directory.
 ## CI/CD Integration
 
 Tests are automatically run in GitHub Actions on:
+
 - Push to `main` or `develop` branches
 - Pull requests to `main` or `develop` branches
 
 The CI pipeline runs:
+
 1. Unit tests for all packages
 2. E2E tests with Playwright
 3. Lint and type checking

@@ -39,13 +39,13 @@ Update `docs/insomnia.json` when you:
 
 ### Quick Reference
 
-| Change Type | Action Required |
-|-------------|-----------------|
-| New route file | Add new request group + requests |
-| New route in existing file | Add new request |
-| Modified route | Update existing request |
-| Deprecated route | Mark with "DEPRECATED" prefix |
-| Removed route | Remove request |
+| Change Type                | Action Required                  |
+| -------------------------- | -------------------------------- |
+| New route file             | Add new request group + requests |
+| New route in existing file | Add new request                  |
+| Modified route             | Update existing request          |
+| Deprecated route           | Mark with "DEPRECATED" prefix    |
+| Removed route              | Remove request                   |
 
 ### Current API Structure
 
@@ -125,13 +125,13 @@ Endzone Simulator API
 
 ### Environment Variables
 
-| Variable | Value | Description |
-|----------|-------|-------------|
-| `baseUrl` | `http://localhost:3001/api` | Local API base URL |
-| `protocol` | `http` | HTTP protocol |
-| `host` | `localhost` | API host |
-| `port` | `3001` | API port |
-| `basePath` | `/api` | API base path |
+| Variable   | Value                       | Description        |
+| ---------- | --------------------------- | ------------------ |
+| `baseUrl`  | `http://localhost:3001/api` | Local API base URL |
+| `protocol` | `http`                      | HTTP protocol      |
+| `host`     | `localhost`                 | API host           |
+| `port`     | `3001`                      | API port           |
+| `basePath` | `/api`                      | API base path      |
 
 ### Best Practices
 

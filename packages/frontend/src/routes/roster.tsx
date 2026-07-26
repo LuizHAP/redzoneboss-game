@@ -70,7 +70,7 @@ function RosterPage() {
   // Redirect to franchise selection if no franchise selected
   useEffect(() => {
     if (!isFranchiseLoading && !selectedFranchise) {
-      navigate({ to: '/franchise', search: {} });
+      void navigate({ to: '/franchise', search: {} });
     }
   }, [isFranchiseLoading, selectedFranchise, navigate]);
 
@@ -148,7 +148,7 @@ function RosterPage() {
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
-    navigate({ to: '/franchise', search: { change: true } });
+    void navigate({ to: '/franchise', search: { change: true } });
   };
 
   // Get players for current tab
@@ -315,7 +315,14 @@ function RosterPage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={fetchRosterData} disabled={isLoadingData}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void fetchRosterData();
+              }}
+              disabled={isLoadingData}
+            >
               <RefreshCw className={`h-4 w-4 mr-1 ${isLoadingData ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
@@ -325,7 +332,13 @@ function RosterPage() {
                 Home
               </Button>
             </Link>
-            <Button variant="outline" size="sm" onClick={handleChangeFranchise}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void handleChangeFranchise();
+              }}
+            >
               <LogOut className="h-4 w-4 mr-1" />
               Change Team
             </Button>

@@ -13,12 +13,14 @@ The OVR system consists of four core services:
 Calculates OVR for players using position-specific weighted formulas.
 
 **Key Features:**
+
 - Position-specific attribute weights
 - Dynamic OVR calculation with detailed breakdowns
 - Batch processing capabilities
 - Attribute importance ranking
 
 **Example Usage:**
+
 ```typescript
 import { playerOVRService } from '@/services/playerOverallRating';
 
@@ -43,6 +45,7 @@ const breakdown = playerOVRService.calculateOVRWithBreakdown('QB', qbAttributes)
 Applies OVR-based modifiers to gameplay mechanics.
 
 **Key Features:**
+
 - Matchup advantage calculation
 - Success probability modifiers
 - Yardage modifiers
@@ -50,6 +53,7 @@ Applies OVR-based modifiers to gameplay mechanics.
 - Big play chance modifiers
 
 **Example Usage:**
+
 ```typescript
 import { ovrModifierService } from '@/services/ovrModifiers';
 
@@ -70,12 +74,14 @@ const modifiedChance = ovrModifierService.modifySuccessChance(0.5, 90, 75);
 Analyzes head-to-head player matchups.
 
 **Key Features:**
+
 - 1v1 matchup calculation
 - Matchup analysis with recommendations
 - Best/worst matchup identification
 - Batch matchup processing
 
 **Example Usage:**
+
 ```typescript
 import { playerMatchupService } from '@/services/playerMatchup';
 
@@ -95,6 +101,7 @@ const analysis = playerMatchupService.analyzeMatchup(wr, cb);
 Manages team depth charts using OVR-based sorting.
 
 **Key Features:**
+
 - Auto-sort by OVR
 - Starter/backup designation
 - Position-specific starter counts
@@ -102,6 +109,7 @@ Manages team depth charts using OVR-based sorting.
 - Team depth calculation
 
 **Example Usage:**
+
 ```typescript
 import { depthChartService } from '@/services/depthChart';
 
@@ -127,12 +135,14 @@ const analysis = depthChartService.analyzeDepthChart('WR', wideReceivers, 3);
 Manages player progression and regression based on age, OVR, and performance.
 
 **Key Features:**
+
 - Age-based development stages (rookie, developing, prime, veteran, declining)
 - Performance-based attribute changes
 - Multi-year development predictions
 - Potential calculation
 
 **Example Usage:**
+
 ```typescript
 import { playerDevelopmentService } from '@/services/playerDevelopment';
 
@@ -167,6 +177,7 @@ const potential = playerDevelopmentService.calculatePotential(player);
 Each position uses a weighted formula based on its most important attributes:
 
 ### Quarterback (QB)
+
 - Accuracy: 30%
 - Vision: 20%
 - Arm Strength: 15%
@@ -175,6 +186,7 @@ Each position uses a weighted formula based on its most important attributes:
 - Scrambling: 10%
 
 ### Running Back (RB)
+
 - Speed: 20%
 - Power: 20%
 - Elusiveness: 20%
@@ -183,6 +195,7 @@ Each position uses a weighted formula based on its most important attributes:
 - Pass Blocking: 10%
 
 ### Wide Receiver (WR)
+
 - Speed: 25%
 - Route Running: 25%
 - Catching: 25%
@@ -191,6 +204,7 @@ Each position uses a weighted formula based on its most important attributes:
 - Jump Ball: 5%
 
 ### Tight End (TE)
+
 - Catching: 25%
 - Blocking: 25%
 - Route Running: 20%
@@ -198,18 +212,21 @@ Each position uses a weighted formula based on its most important attributes:
 - YAC: 15%
 
 ### Offensive Line (LT, LG, C, RG, RT)
+
 - Pass Blocking: 30-40% (varies by position)
 - Run Blocking: 20-30%
 - Strength: 20-25%
 - Awareness: 15-30%
 
 ### Defensive Line (DE, DT, NT)
+
 - Pass Rush: 15-35%
 - Run Stop: 25-40%
 - Strength: 20-35%
 - Speed: 10-20%
 
 ### Linebackers (OLB, ILB, MLB)
+
 - Tackling: 25-30%
 - Run Stop: 20-30%
 - Coverage: 15-20%
@@ -217,6 +234,7 @@ Each position uses a weighted formula based on its most important attributes:
 - Awareness: 10-15%
 
 ### Defensive Backs (CB, FS, SS)
+
 - Coverage: 25-35%
 - Ball Hawk: 20-25%
 - Tackling: 15-30%
@@ -224,6 +242,7 @@ Each position uses a weighted formula based on its most important attributes:
 - Press: 10%
 
 ### Special Teams (K, P, LS)
+
 - Accuracy: 40-60%
 - Kick Power: 35-40%
 - Clutch/Hang Time: 15-20%
@@ -247,6 +266,7 @@ const modifiedChance = ovrModifierService.modifySuccessChance(
 ```
 
 **Modifier Ranges:**
+
 - Success Chance: ±0.25 (±25%)
 - Yardage: ±0.25 (±25%)
 - Turnover Risk: ±0.20 (±20%)
@@ -258,10 +278,7 @@ The simulation engine uses matchups to determine optimal targets:
 
 ```typescript
 const defenders = getDefensivePlayers();
-const bestTarget = playerMatchupService.findBestDefensiveTarget(
-  receiver,
-  defenders
-);
+const bestTarget = playerMatchupService.findBestDefensiveTarget(receiver, defenders);
 ```
 
 ### 3. Depth Chart Auto-Management
@@ -281,13 +298,10 @@ After each season, players develop based on age and performance:
 const performance = {
   gamesPlayed: 16,
   statPerformance: 0.85, // 85th percentile
-  teamSuccess: 0.70,     // 70% win rate
+  teamSuccess: 0.7, // 70% win rate
 };
 
-const result = playerDevelopmentService.processSeasonDevelopment(
-  player,
-  performance
-);
+const result = playerDevelopmentService.processSeasonDevelopment(player, performance);
 ```
 
 ## Configuration
@@ -295,6 +309,7 @@ const result = playerDevelopmentService.processSeasonDevelopment(
 Each service can be configured with custom parameters:
 
 ### OVR Calculation Config
+
 ```typescript
 const customConfig = {
   minRating: 40,
@@ -306,10 +321,11 @@ const service = createPlayerOverallRatingService(customConfig);
 ```
 
 ### OVR Impact Config
+
 ```typescript
 const customConfig = {
-  minModifier: -0.30,
-  maxModifier: 0.30,
+  minModifier: -0.3,
+  maxModifier: 0.3,
   scaling: 'exponential', // or 'linear'
   impactStrength: 0.8,
 };
@@ -318,6 +334,7 @@ const service = createOVRModifierService(customConfig);
 ```
 
 ### Development Config
+
 ```typescript
 const customConfig = {
   minAttributeChange: -4,
@@ -349,6 +366,7 @@ Total Test Coverage: 111 tests across all services
 ## Integration Points
 
 ### Database Schema
+
 The `players` table includes the `overallRating` field:
 
 ```typescript
@@ -360,9 +378,11 @@ export const players = sqliteTable('players', {
 ```
 
 ### Simulation Engine
+
 PlayGenerator uses OVR modifiers in play resolution (packages/backend/src/simulation/PlayGenerator.ts:680-691).
 
 ### Frontend Display
+
 Player cards and roster views display OVR prominently.
 
 ## Performance Considerations
@@ -387,49 +407,49 @@ Potential improvements to the OVR system:
 
 ### PlayerOverallRatingService
 
-| Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `calculateOVR` | position, attributes | number | Calculates OVR for a player |
-| `calculateOVRWithBreakdown` | position, attributes | OVRCalculationResult | Detailed OVR calculation |
-| `calculateBatchOVR` | players[] | number[] | Batch OVR calculation |
-| `getAttributeImportance` | position | Array<{attribute, weight}> | Attribute ranking |
+| Method                      | Parameters           | Returns                    | Description                 |
+| --------------------------- | -------------------- | -------------------------- | --------------------------- |
+| `calculateOVR`              | position, attributes | number                     | Calculates OVR for a player |
+| `calculateOVRWithBreakdown` | position, attributes | OVRCalculationResult       | Detailed OVR calculation    |
+| `calculateBatchOVR`         | players[]            | number[]                   | Batch OVR calculation       |
+| `getAttributeImportance`    | position             | Array<{attribute, weight}> | Attribute ranking           |
 
 ### OVRModifierService
 
-| Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `calculateMatchup` | offensiveOVR, defensiveOVR | OVRMatchup | Matchup analysis |
-| `modifySuccessChance` | baseChance, offOVR, defOVR | number | Modified success probability |
-| `modifyYardage` | baseYardage, offOVR, defOVR | number | Modified yardage |
-| `modifyTurnoverRisk` | baseRisk, offOVR, defOVR | number | Modified turnover risk |
-| `calculateAverageOVR` | ovrs[] | number | Average OVR |
+| Method                | Parameters                  | Returns    | Description                  |
+| --------------------- | --------------------------- | ---------- | ---------------------------- |
+| `calculateMatchup`    | offensiveOVR, defensiveOVR  | OVRMatchup | Matchup analysis             |
+| `modifySuccessChance` | baseChance, offOVR, defOVR  | number     | Modified success probability |
+| `modifyYardage`       | baseYardage, offOVR, defOVR | number     | Modified yardage             |
+| `modifyTurnoverRisk`  | baseRisk, offOVR, defOVR    | number     | Modified turnover risk       |
+| `calculateAverageOVR` | ovrs[]                      | number     | Average OVR                  |
 
 ### PlayerMatchupService
 
-| Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `calculateMatchup` | offPlayer, defPlayer | MatchupResult | 1v1 matchup |
-| `analyzeMatchup` | offPlayer, defPlayer | MatchupAnalysis | Detailed analysis |
-| `findBestDefensiveTarget` | offPlayer, defenders[] | MatchupResult | Best target |
-| `determineMatchupType` | offPos, defPos | MatchupType | Matchup category |
+| Method                    | Parameters             | Returns         | Description       |
+| ------------------------- | ---------------------- | --------------- | ----------------- |
+| `calculateMatchup`        | offPlayer, defPlayer   | MatchupResult   | 1v1 matchup       |
+| `analyzeMatchup`          | offPlayer, defPlayer   | MatchupAnalysis | Detailed analysis |
+| `findBestDefensiveTarget` | offPlayer, defenders[] | MatchupResult   | Best target       |
+| `determineMatchupType`    | offPos, defPos         | MatchupType     | Matchup category  |
 
 ### DepthChartService
 
-| Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
-| `sortByOVR` | players[] | DepthChartPlayer[] | Sort players by OVR |
-| `getStarters` | players[], count | DepthChartPlayer[] | Get top N players |
-| `analyzeDepthChart` | position, players[] | DepthChartAnalysis | Depth analysis |
-| `organizeByPosition` | players[] | Map<pos, data> | Group by position |
+| Method               | Parameters          | Returns            | Description         |
+| -------------------- | ------------------- | ------------------ | ------------------- |
+| `sortByOVR`          | players[]           | DepthChartPlayer[] | Sort players by OVR |
+| `getStarters`        | players[], count    | DepthChartPlayer[] | Get top N players   |
+| `analyzeDepthChart`  | position, players[] | DepthChartAnalysis | Depth analysis      |
+| `organizeByPosition` | players[]           | Map<pos, data>     | Group by position   |
 
 ### PlayerDevelopmentService
 
-| Method | Parameters | Returns | Description |
-|--------|-----------|---------|-------------|
+| Method                     | Parameters          | Returns           | Description          |
+| -------------------------- | ------------------- | ----------------- | -------------------- |
 | `processSeasonDevelopment` | player, performance | DevelopmentResult | Apply season changes |
-| `getDevelopmentStage` | age, experience | DevelopmentStage | Get player's stage |
-| `predictDevelopment` | player, years | Prediction[] | Multi-year forecast |
-| `calculatePotential` | player | number | Estimate ceiling OVR |
+| `getDevelopmentStage`      | age, experience     | DevelopmentStage  | Get player's stage   |
+| `predictDevelopment`       | player, years       | Prediction[]      | Multi-year forecast  |
+| `calculatePotential`       | player              | number            | Estimate ceiling OVR |
 
 ## Conclusion
 
