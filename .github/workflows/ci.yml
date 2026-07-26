@@ -14,13 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Corepack resolves the exact Yarn pinned by `packageManager` in package.json.
+      # It must be enabled before setup-node so the yarn cache can be detected.
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npx prettier --check .
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn lint
+      - run: yarn prettier --check .
 
   test:
     name: Run Tests
@@ -28,21 +31,17 @@ jobs:
     needs: lint
     strategy:
       matrix:
-        workspace: ['.', 'packages/shared', 'packages/backend', 'packages/frontend']
+        workspace: ['@endzone/shared', '@endzone/backend', '@endzone/frontend']
     steps:
       - uses: actions/checkout@v4
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
       - name: Test ${{ matrix.workspace }}
-        run: |
-          if [ "${{ matrix.workspace }}" = "." ]; then
-            npm run test
-          else
-            npm run test --workspace ${{ matrix.workspace }}
-          fi
+        run: yarn workspace ${{ matrix.workspace }} run test
 
   build:
     name: Build Workspaces
@@ -50,9 +49,10 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v4
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build --workspaces --if-present
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn build

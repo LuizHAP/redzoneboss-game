@@ -20,6 +20,21 @@ coverage/
 .env.test.local
 .env.production.local
 
+# Yarn 4 (Berry). The Yarn binary itself is resolved by corepack from the
+# `packageManager` field, so nothing under .yarn needs versioning here — releases,
+# plugins and patches are un-ignored below in case any get added later.
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# This project uses Yarn only. Ignoring the npm lockfile stops a stray `npm install`
+# from committing a second, conflicting source of truth.
+package-lock.json
+
 # Logs
 logs/
 *.log

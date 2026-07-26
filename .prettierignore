@@ -25,6 +25,16 @@ packages/backend/src/db/migrations
 # Agent planning artifacts (also ignored by ESLint)
 .planning
 
+# Third-party agent skills, vendored by the skills installer (mattpocock/skills).
+# Not ours to reformat: skills-lock.json hashes the upstream files, so reformatting
+# them would make every entry mismatch on the next check.
+.agents
+.claude/skills
+
+# Yarn's own files
+.yarn
+yarn.lock
+
 # Database
 *.db
 *.db-shm
