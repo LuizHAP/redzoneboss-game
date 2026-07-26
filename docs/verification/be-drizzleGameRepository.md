@@ -1,6 +1,6 @@
 # `packages/backend/src/repositories/game/drizzleGameRepository.ts`
 
-**Tipo:** REFATORAÇÃO · **Status:** 🟡 verificado, falta commit
+**Tipo:** REFATORAÇÃO · **Status:** ✅ verificado e commitado
 
 ## Mudança
 

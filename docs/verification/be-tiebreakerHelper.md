@@ -1,6 +1,6 @@
 # `packages/backend/src/domains/standings/tiebreakerHelper.ts`
 
-**Tipo:** REFATORAÇÃO (tipo) · **Status:** 🟡 verificado, falta commit
+**Tipo:** REFATORAÇÃO (tipo) · **Status:** ✅ verificado e commitado
 
 ## Mudança
 

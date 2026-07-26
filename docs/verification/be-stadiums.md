@@ -1,6 +1,6 @@
 # `packages/backend/src/routes/stadiums.ts`
 
-**Tipo:** CORREÇÃO DE BUG · **Status:** 🟡 verificado, falta commit
+**Tipo:** CORREÇÃO DE BUG · **Status:** ✅ verificado e commitado
 
 ## Mudança
 
