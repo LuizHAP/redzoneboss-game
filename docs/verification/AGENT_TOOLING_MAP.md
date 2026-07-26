@@ -6,21 +6,27 @@ open source separado. **Nada foi movido nem apagado** — este documento é só 
 ## Primeiro: não existe "claude craft" aqui
 
 Procurei `claude.craft`, `claudecraft` e `world.of.claude` em todo o repo (fora
-`node_modules` e `.git`): **zero ocorrências**. O que está instalado são skills do
+`node_modules` e `.git`): **zero ocorrências**. O que estava instalado eram skills do
 **`mattpocock/skills`**, registrados em `skills-lock.json` com hash de cada arquivo
 de origem.
 
 Se a ideia era partir do "world of claude craft", ele não chegou neste repo — o que
-existe é outra coleção de skills.
+existia era outra coleção de skills.
+
+> **Atualização:** os skills de terceiros foram **removidos do disco pelo autor** e
+> nunca chegaram a ser commitados. `.agents/` (que restou só como diretórios vazios) e
+> `skills-lock.json` não existem mais; `.claude/skills/` ficou apenas com o
+> `validate.md`, que é nosso e rastreado. O "Problema 3" abaixo está resolvido, e o
+> inventário reflete o estado atual.
 
 ## Inventário
 
 | Item                            | Tam. | Git                             | Classificação          |
 | ------------------------------- | ---- | ------------------------------- | ---------------------- |
 | `.planning/`                    | 3.6M | 149 rastreados                  | **Específico do jogo** |
-| `.agents/skills/`               | 364K | 0 (untracked)                   | **Terceiros**          |
-| `.claude/skills/*` (symlinks)   | 12K  | 22 untracked                    | **Terceiros**          |
-| `skills-lock.json`              | 8K   | untracked                       | **Terceiros**          |
+| ~~`.agents/skills/`~~           | —    | removido do disco               | ~~Terceiros~~          |
+| ~~`.claude/skills/*`~~ symlinks | —    | removidos do disco              | ~~Terceiros~~          |
+| ~~`skills-lock.json`~~          | —    | removido do disco               | ~~Terceiros~~          |
 | `.claude/settings.json`         | —    | rastreado                       | Reutilizável           |
 | `.claude/skills/validate.md`    | 1.7K | rastreado                       | Reutilizável           |
 | `.ai/todo.md`, `.ai/lessons.md` | 8K   | 2 rastreados                    | **Específico do jogo** |
@@ -78,20 +84,18 @@ O que é reutilizável é o **conjunto de templates vazios** + o `config.json`.
 Também por isso **não reescrevi os `npm` de `.planning/phases/**`** (207 ocorrências):
 são registro do que foi executado na época. Trocar por `yarn` falsearia o histórico.
 
-## Problema 3 — skills de terceiros sem decisão
+## Problema 3 — skills de terceiros — RESOLVIDO por remoção
 
 `.agents/skills/` (66 arquivos), os 22 symlinks em `.claude/skills/` e o
-`skills-lock.json` estão **todos untracked**. Ficam num limbo: quem clonar o repo não
-os recebe, e quem já os tem vê 89 arquivos permanentemente sujos no `git status`.
+`skills-lock.json` estavam **todos untracked** — num limbo: quem clonasse não os
+recebia, e quem os tinha via 89 arquivos permanentemente sujos no `git status`.
 
-Duas saídas coerentes — a atual não é nenhuma delas:
+Nenhum deles vinha com licença, o que pesava contra commitá-los num repo destinado a
+ser aberto. **O autor optou por removê-los do disco**, e nada foi versionado.
 
-- **Commitar** (`.agents/` + `skills-lock.json`; os symlinks o git versiona bem) — todo
-  mundo passa a ter as mesmas skills, com hash de verificação.
-- **Gitignorar** os três e documentar o comando de instalação no CONTRIBUTING.
-
-Já adicionei `.agents` e `.claude/skills` ao `.prettierignore`: eram 47 dos 47 avisos
-do `prettier --check`, e reformatá-los invalidaria os hashes do `skills-lock.json`.
+`.agents` e `.claude/skills` seguem no `.prettierignore` de propósito: eram 47 dos 47
+avisos do `prettier --check`, e a entrada evita o mesmo problema caso alguém
+reinstale os skills no futuro.
 
 ## Problema 4 — coisas pequenas e objetivas
 
@@ -109,8 +113,8 @@ Da maior relação valor/risco para a menor:
 
 1. **Unificar os três arquivos de instrução** — é o que causa dano ativo (já
    divergiram duas vezes). Baixo risco, alto retorno.
-2. **Decidir os skills de terceiros** (commitar ou ignorar) — limpa 89 arquivos do
-   `git status`. Risco zero.
+2. ~~**Decidir os skills de terceiros**~~ — feito: removidos do disco pelo autor,
+   nunca versionados.
 3. **Limpar `.automaker/` e o conflito do `.claude_settings.json`** — minutos.
 4. **Extrair o padrão open source** — só depois de (1), porque o que se extrai é
    justamente a fonte única de convenções, e não faz sentido extrair três cópias
