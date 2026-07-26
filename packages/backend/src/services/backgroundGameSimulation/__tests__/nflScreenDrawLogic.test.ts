@@ -12,7 +12,7 @@
  * mocking supports for any global — no implementation changes required.
  */
 
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 
 import { executeNFLPlay } from '../playExecution/nflPlayLogic';
 import {
@@ -348,6 +348,15 @@ describe('nflScreenDrawLogic', () => {
 
 describe('nflPlayLogic dispatch for new play types', () => {
   const baseWorker = createMockWorker();
+
+  // These assertions key off wording that only the *main* branch of each play emits.
+  // Left unseeded, Math.random() lands on a marker-less branch often enough to flake:
+  // screen -> sack (0.32-0.34, "SACKED for N yards!", no "screen"), draw -> fumble
+  // (<0.015, "team recovers fumble!", no "draw"), play_action -> sack (0.385-0.415,
+  // no "(play action)"). 0.5 clears every early-return in all three.
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  });
 
   it('routes "screen" to executeNFLScreenPass, not the default fallback', () => {
     const result = executeNFLPlay(baseWorker, 'screen', baseWorker.playerOVRs);
