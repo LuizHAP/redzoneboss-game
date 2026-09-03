@@ -413,6 +413,140 @@ describe('ScheduleController', () => {
 
       await expect(createSeason(req, res)).rejects.toThrow('Database error');
     });
+
+    it('should NOT set currentSeasonId when setAsCurrent is false or omitted', async () => {
+      const mockSeason = {
+        id: 'mock-uuid',
+        year: 2025,
+        status: 'upcoming',
+        currentWeek: 0,
+        totalWeeks: 18,
+      };
+
+      mockDb.limit.mockReset();
+      mockDb.insert.mockReset();
+      mockDb.update.mockReset();
+      mockDb.set.mockReset();
+
+      // First query: Check if season exists (returns empty)
+      mockDb.limit.mockResolvedValueOnce([]);
+      // Insert season
+      mockDb.insert.mockReturnValueOnce({
+        values: vi.fn().mockResolvedValue(undefined),
+      });
+      // Get newly created season
+      mockDb.limit.mockResolvedValueOnce([mockSeason]);
+
+      const { req, res } = createMockContext({
+        body: { year: 2025 },
+      });
+
+      await createSeason(req, res);
+
+      // update() should NOT have been called since setAsCurrent is false
+      expect(mockDb.update).not.toHaveBeenCalled();
+      // insert() should have been called only once (for the season, not for gameSettings)
+      expect(mockDb.insert).toHaveBeenCalledTimes(1);
+
+      const response = res._json as {
+        success: boolean;
+        data: { season: typeof mockSeason; created: boolean };
+      };
+      expect(response.success).toBe(true);
+      expect(response.data.created).toBe(true);
+    });
+
+    it('should set currentSeasonId when setAsCurrent is true', async () => {
+      const mockSeason = {
+        id: 'mock-uuid',
+        year: 2025,
+        status: 'upcoming',
+        currentWeek: 0,
+        totalWeeks: 18,
+      };
+
+      mockDb.limit.mockReset();
+      mockDb.insert.mockReset();
+      mockDb.update.mockReset();
+      mockDb.set.mockReset();
+
+      // First query: Check if season exists (returns empty)
+      mockDb.limit.mockResolvedValueOnce([]);
+      // Insert season
+      mockDb.insert.mockReturnValueOnce({
+        values: vi.fn().mockResolvedValue(undefined),
+      });
+      // Get newly created season
+      mockDb.limit.mockResolvedValueOnce([mockSeason]);
+      // Get gameSettings (returns existing settings)
+      mockDb.limit.mockResolvedValueOnce([{ id: 'default', currentSeasonId: 'old-season' }]);
+      // Update returns chainable for .where()
+      mockDb.update.mockReturnValueOnce({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue(undefined),
+        }),
+      });
+
+      const { req, res } = createMockContext({
+        body: { year: 2025, setAsCurrent: true },
+      });
+
+      await createSeason(req, res);
+
+      // update() SHOULD have been called to set currentSeasonId
+      expect(mockDb.update).toHaveBeenCalled();
+
+      const response = res._json as {
+        success: boolean;
+        data: { season: typeof mockSeason; created: boolean };
+      };
+      expect(response.success).toBe(true);
+      expect(response.data.created).toBe(true);
+    });
+
+    it('should create gameSettings if it does not exist when setAsCurrent is true', async () => {
+      const mockSeason = {
+        id: 'mock-uuid',
+        year: 2025,
+        status: 'upcoming',
+        currentWeek: 0,
+        totalWeeks: 18,
+      };
+
+      mockDb.limit.mockReset();
+      mockDb.insert.mockReset();
+
+      // First query: Check if season exists (returns empty)
+      mockDb.limit.mockResolvedValueOnce([]);
+      // Insert season
+      mockDb.insert.mockReturnValueOnce({
+        values: vi.fn().mockResolvedValue(undefined),
+      });
+      // Get newly created season
+      mockDb.limit.mockResolvedValueOnce([mockSeason]);
+      // Get gameSettings (returns empty - no settings exist)
+      mockDb.limit.mockResolvedValueOnce([]);
+      // Insert gameSettings
+      mockDb.insert.mockReturnValueOnce({
+        values: vi.fn().mockResolvedValue(undefined),
+      });
+
+      const { req, res } = createMockContext({
+        body: { year: 2025, setAsCurrent: true },
+      });
+
+      await createSeason(req, res);
+
+      // insert() should have been called twice: once for season, once for gameSettings
+      expect(mockDb.insert).toHaveBeenCalledTimes(2);
+
+      const response = res._json as {
+        success: boolean;
+        data: { season: typeof mockSeason; created: boolean };
+      };
+      expect(response.success).toBe(true);
+      expect(response.data.created).toBe(true);
+    });
   });
 
   describe('getCurrentSeason', () => {

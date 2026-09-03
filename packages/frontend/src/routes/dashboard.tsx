@@ -246,11 +246,11 @@ function DashboardPage() {
     }
 
     try {
-      // Create season
+      // Create season and pin it as the current season for this franchise
       const createResponse = await fetch(`${API_BASE_URL}/schedule/season`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ year: new Date().getFullYear() }),
+        body: JSON.stringify({ year: new Date().getFullYear(), setAsCurrent: true }),
       });
 
       if (!createResponse.ok) {

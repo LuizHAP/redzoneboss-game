@@ -593,6 +593,13 @@ export async function getPlayoffBracket(req: Request, res: Response) {
 /**
  * Create or get current season
  * @route POST /api/schedule/season
+ *
+ * @param req.body.year - Season year (optional, defaults to current year)
+ * @param req.body.name - Season name (optional, defaults to "{year} NFL Season")
+ * @param req.body.setAsCurrent - Whether to set this season as the current season
+ *   in game_settings (optional, defaults to false). Pass true when the user is
+ *   starting a new season from the UI; omit or pass false for test/E2E seasons
+ *   to avoid hijacking the user's real franchise season.
  */
 export async function createSeason(req: Request, res: Response) {
   initDatabase();
@@ -602,7 +609,7 @@ export async function createSeason(req: Request, res: Response) {
     throw new Error('Database not initialized');
   }
 
-  const { year, name } = req.body;
+  const { year, name, setAsCurrent = false } = req.body;
   const seasonYear = year || new Date().getFullYear();
   const seasonName = name || `${seasonYear} NFL Season`;
 
@@ -642,31 +649,32 @@ export async function createSeason(req: Request, res: Response) {
 
   const newSeason = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
 
-  // Automatically set the newly created season as the current season
-  const settings = await db
-    .select()
-    .from(gameSettings)
-    .where(eq(gameSettings.id, 'default'))
-    .limit(1);
+  // Only pin the new season as current when explicitly requested.
+  // This prevents test/E2E seasons from hijacking the user's real franchise.
+  if (setAsCurrent) {
+    const settings = await db
+      .select()
+      .from(gameSettings)
+      .where(eq(gameSettings.id, 'default'))
+      .limit(1);
 
-  if (settings.length === 0) {
-    // Create settings if they don't exist
-    await db.insert(gameSettings).values({
-      id: 'default',
-      currentSeasonId: seasonId,
-      localStorageMigrated: false,
-      createdAt: now,
-      updatedAt: now,
-    });
-  } else {
-    // Update existing settings
-    await db
-      .update(gameSettings)
-      .set({
+    if (settings.length === 0) {
+      await db.insert(gameSettings).values({
+        id: 'default',
         currentSeasonId: seasonId,
+        localStorageMigrated: false,
+        createdAt: now,
         updatedAt: now,
-      })
-      .where(eq(gameSettings.id, 'default'));
+      });
+    } else {
+      await db
+        .update(gameSettings)
+        .set({
+          currentSeasonId: seasonId,
+          updatedAt: now,
+        })
+        .where(eq(gameSettings.id, 'default'));
+    }
   }
 
   const createdSeason = newSeason[0];

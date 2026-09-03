@@ -49,10 +49,10 @@ immediately, but documented so they aren't lost. Add new entries at the top.
 
 ---
 
-## Creating ANY season (including test-run seasons) auto-pins it as "current" — not fixed
+## [FIXED 2026-09-03] Creating ANY season (including test-run seasons) auto-pins it as "current"
 
 **Reported:** 2026-07-18 (discovered while investigating the "stuck on Week 1" bug)
-**Status:** Open — worked around once, underlying design flaw not fixed
+**Status:** Fixed
 
 ### Problem
 
@@ -72,21 +72,22 @@ as "current" by a test-run leftover at some point before this conversation start
 **30 seasons** total, most of them `SimVal`/`Guard` test leftovers, evidence this has likely
 happened before.
 
-### What was done (workaround, not a fix)
+### Fix
 
-Manually re-pinned `game_settings.currentSeasonId` back to `season-2026` via
-`PUT /schedule/season/current`, then reset it fresh per the user's request. The 30 leftover
-test seasons were NOT cleaned up (out of scope, low risk left alone).
+Added a `setAsCurrent` parameter to `POST /schedule/season` (defaults to `false`). The endpoint
+now only pins the newly created season as `game_settings.currentSeasonId` when `setAsCurrent: true`
+is explicitly passed.
 
-### Suggested fix direction (not implemented)
+- **Real UI flows** (`dashboard.tsx` "Start New Season", `scheduleView.tsx` "Create Season") now
+  pass `setAsCurrent: true`, so they continue to pin the new season as current.
+- **Test/E2E scripts** (like `multi-week-sim.spec.ts`) do NOT pass `setAsCurrent`, so they no
+  longer hijack the user's real franchise season.
 
-`createSeason` shouldn't unconditionally re-pin `game_settings.currentSeasonId` — either (a)
-only do so when explicitly requested (e.g. a `setAsCurrent: true` flag the real "Start Season"
-UI flow passes but test scripts don't), or (b) give test-created seasons a way to opt out, or
-(c) have E2E specs avoid touching `game_settings` entirely by using an isolated test DB instead
-of the shared dev one (bigger change, but the more robust fix — see `docs/TESTING.md` /
-`docs/RUNNING_PROJECT_GUIDELINES.md` for how tests currently connect to the DB before deciding
-which direction fits).
+Regression tests added to `scheduleController.test.ts`:
+
+- `should NOT set currentSeasonId when setAsCurrent is false or omitted`
+- `should set currentSeasonId when setAsCurrent is true`
+- `should create gameSettings if it does not exist when setAsCurrent is true`
 
 ---
 
