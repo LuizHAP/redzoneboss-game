@@ -17,4 +17,16 @@ if [ $TEST_EXIT -ne 0 ]; then
 fi
 
 echo ""
-echo "✅ Full test suite passed. Proceeding with push."
+echo "Running architecture linting (no circular dependencies)..."
+yarn lint:arch
+ARCH_EXIT=$?
+
+if [ $ARCH_EXIT -ne 0 ]; then
+  echo ""
+  echo "❌ Architecture lint failed. Fix circular dependencies before pushing."
+  echo "Use 'git push --no-verify' to bypass (human use only)."
+  exit 1
+fi
+
+echo ""
+echo "✅ Full test suite and architecture lint passed. Proceeding with push."

@@ -1,26 +1,32 @@
 # Backlog
 
-## Circular dependency: simulation/gameState/classWrapper.ts ↔ gameState.ts — not fixed
+## [FIXED 2026-09-03] Circular dependency: simulation/gameState/classWrapper.ts ↔ gameState.ts
+
+**Reported:** 2026-07-19 (during Nyquist validation of Phase 1)
+**Status:** Fixed — `lint:arch` is green and wired into `.husky/pre-push`
 
 ### Problem
 
-`yarn lint:arch` (dependency-cruiser, added 2026-07-19 during Nyquist validation of
-Phase 1) reports exactly one `no-circular` violation:
+`yarn lint:arch` (dependency-cruiser) reported exactly one `no-circular` violation:
 
 - `packages/backend/src/simulation/gameState/gameState.ts:69` — `export { GameState } from './classWrapper';`
 - `packages/backend/src/simulation/gameState/classWrapper.ts:21` — `import { createGameState, createGameStateFromJSON } from './gameState';`
 
-The two files import each other. It works at runtime today (no TDZ crash because only
-functions/classes cross the boundary), but it violates the Phase 1 "no circular
-dependencies" guarantee and keeps `lint:arch` permanently red, which is why the script is
-intentionally NOT wired into husky hooks or CI yet.
+The two files imported each other. It worked at runtime (no TDZ crash because only
+functions/classes crossed the boundary), but violated the Phase 1 "no circular dependencies"
+guarantee and kept `lint:arch` permanently red.
 
-### Suggested fix direction (not implemented)
+### Fix
 
-Extract the shared factory functions (`createGameState`, `createGameStateFromJSON`) into a
-third module both files import, or stop re-exporting `GameState` from `gameState.ts` and
-update consumers to import the class from `classWrapper.ts` directly. After the cycle is
-broken, wire `lint:arch` into `.husky/pre-push` so regressions are caught automatically.
+Extracted `createGameState` and `createGameStateFromJSON` into a third module
+(`packages/backend/src/simulation/gameState/factories.ts`) that both `gameState.ts` and
+`classWrapper.ts` import from. This breaks the cycle because:
+
+- `gameState.ts` re-exports from `factories.ts` and `classWrapper.ts` (no import from classWrapper)
+- `classWrapper.ts` imports from `factories.ts` (not from gameState.ts)
+
+`lint:arch` now passes (0 violations, 680 modules, 1454 dependencies cruised).
+Wired `yarn lint:arch` into `.husky/pre-push` so regressions are caught before push.
 
 ---
 
