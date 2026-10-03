@@ -44,17 +44,24 @@ vi.mock('@/lib/env', () => ({
   },
 }));
 
+const loadedFranchise = {
+  selectedFranchise: { id: 'team-1', primaryColor: '#000', secondaryColor: '#fff' },
+  isLoading: false,
+};
+let franchise: {
+  selectedFranchise: typeof loadedFranchise.selectedFranchise | null;
+  isLoading: boolean;
+} = loadedFranchise;
 vi.mock('@/lib/franchise', () => ({
-  useFranchise: () => ({
-    selectedFranchise: { id: 'team-1', primaryColor: '#000', secondaryColor: '#fff' },
-    isLoading: false,
-  }),
+  useFranchise: () => franchise,
 }));
 
 // The live broadcast tree owns the simulation engine; stub it out so only this route's
 // loading/error/fallback branches are under test.
 vi.mock('@/components/liveGameUi/liveGameBroadcast', () => ({
-  LiveGameBroadcast: () => <div data-testid="live-game-broadcast" />,
+  LiveGameBroadcast: ({ userTeamId }: { userTeamId: string | null }) => (
+    <div data-testid="live-game-broadcast" data-user-team-id={userTeamId ?? ''} />
+  ),
 }));
 
 const GamePage = (Route as unknown as { options: { component: () => JSX.Element } }).options
@@ -72,8 +79,36 @@ function gameLoadsButTeamsFail() {
   );
 }
 
+function gameAndTeamsLoad() {
+  server.use(
+    http.get(`${API}/games/:gameId`, () =>
+      HttpResponse.json({
+        success: true,
+        data: { id: 'game-1', homeTeamId: 'team-1', awayTeamId: 'team-2' },
+      })
+    ),
+    http.get(`${API}/franchises/:id`, ({ params }) =>
+      HttpResponse.json({
+        success: true,
+        data: {
+          id: params.id,
+          name: `Team ${String(params.id)}`,
+          city: 'Somewhere',
+          abbreviation: 'TST',
+          primaryColor: '#111',
+          secondaryColor: '#222',
+        },
+      })
+    ),
+    http.get(`${API}/standings/team/:id/record`, () =>
+      HttpResponse.json({ success: false }, { status: 404 })
+    )
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  franchise = loadedFranchise;
 });
 
 describe('error state', () => {
@@ -115,35 +150,31 @@ describe('demo fallback', () => {
   });
 
   it('renders the broadcast when both game and team lookups succeed', async () => {
-    server.use(
-      http.get(`${API}/games/:gameId`, () =>
-        HttpResponse.json({
-          success: true,
-          data: { id: 'game-1', homeTeamId: 'team-1', awayTeamId: 'team-2' },
-        })
-      ),
-      http.get(`${API}/franchises/:id`, ({ params }) =>
-        HttpResponse.json({
-          success: true,
-          data: {
-            id: params.id,
-            name: `Team ${String(params.id)}`,
-            city: 'Somewhere',
-            abbreviation: 'TST',
-            primaryColor: '#111',
-            secondaryColor: '#222',
-          },
-        })
-      ),
-      http.get(`${API}/standings/team/:id`, () =>
-        HttpResponse.json({ success: false }, { status: 404 })
-      )
-    );
+    gameAndTeamsLoad();
 
     render(<GamePage />);
 
     await waitFor(() => {
       expect(screen.getByTestId('live-game-broadcast')).toBeInTheDocument();
+    });
+  });
+});
+
+describe("user's team", () => {
+  // Opening a game link directly mounts the page before the franchise has loaded.
+  it('controls the franchise team even when the franchise loads after the page mounts', async () => {
+    gameAndTeamsLoad();
+    franchise = { selectedFranchise: null, isLoading: true };
+    const { rerender } = render(<GamePage />);
+
+    franchise = loadedFranchise;
+    rerender(<GamePage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('live-game-broadcast')).toHaveAttribute(
+        'data-user-team-id',
+        'team-1'
+      );
     });
   });
 });

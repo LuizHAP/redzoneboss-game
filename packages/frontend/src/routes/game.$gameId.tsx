@@ -31,7 +31,7 @@ function GamePage() {
   const [stadium, setStadium] = React.useState<{ id: string; name: string; city: string } | null>(
     null
   );
-  const [userTeamId, setUserTeamId] = React.useState<string | null>(null);
+  const [demoUserTeamId, setDemoUserTeamId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -60,7 +60,7 @@ function GamePage() {
       setHomeTeam(mockHomeTeam);
       setAwayTeam(mockAwayTeam);
       // In demo mode, user controls home team
-      setUserTeamId('home-team');
+      setDemoUserTeamId('home-team');
     };
 
     const fetchGameData = async () => {
@@ -115,11 +115,6 @@ function GamePage() {
                 }
 
                 setHomeTeam(homeTeamInfo);
-
-                // Check if this is the user's team
-                if (selectedFranchise && homeTeamInfo.id === selectedFranchise.id) {
-                  setUserTeamId(homeTeamInfo.id);
-                }
               }
             }
 
@@ -147,11 +142,6 @@ function GamePage() {
                 }
 
                 setAwayTeam(awayTeamInfo);
-
-                // Check if this is the user's team
-                if (selectedFranchise && awayTeamInfo.id === selectedFranchise.id) {
-                  setUserTeamId(awayTeamInfo.id);
-                }
               }
             }
           }
@@ -170,6 +160,12 @@ function GamePage() {
 
     fetchGameData().catch((err) => console.error('Error fetching game:', err));
   }, [gameId]);
+
+  // Derived on render: the franchise often finishes loading after the game fetch started.
+  const userTeamId =
+    demoUserTeamId ??
+    [homeTeam?.id, awayTeam?.id].find((id) => id !== undefined && id === selectedFranchise?.id) ??
+    null;
 
   // Loading state
   if (isLoading || isFranchiseLoading) {
