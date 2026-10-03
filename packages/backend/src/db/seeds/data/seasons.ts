@@ -43,8 +43,24 @@ export function generateTeamStats(seasonId: string, isCompleted: boolean): NewTe
   const stats: NewTeamStats[] = [];
 
   for (const teamId of teamIds) {
+    // recordGameResult increments these rows, so a season still being played starts empty.
+    if (!isCompleted) {
+      stats.push({
+        teamId,
+        seasonId,
+        wins: 0,
+        losses: 0,
+        ties: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        divisionRank: null,
+        conferenceRank: null,
+      });
+      continue;
+    }
+
     // Generate realistic win/loss records
-    const totalGames = isCompleted ? 17 : Math.floor(Math.random() * 11) + 5;
+    const totalGames = 17;
     const wins = Math.floor(Math.random() * (totalGames + 1));
     const losses = totalGames - wins;
     const ties = Math.random() > 0.95 ? 1 : 0; // Rare ties
