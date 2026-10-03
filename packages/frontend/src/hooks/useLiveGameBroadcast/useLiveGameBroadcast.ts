@@ -14,6 +14,7 @@ import { usePostGameAdvance } from './usePostGameAdvance';
 
 import type { LiveGameBroadcastProps } from '@/components/liveGameUi/types';
 import { useGameKeyboardShortcuts } from '@/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
+import type { TeamInfo } from '@/lib/gamePlay/types';
 
 export function useLiveGameBroadcast({
   gameId,
@@ -25,6 +26,16 @@ export function useLiveGameBroadcast({
   const game = useGameSlices();
   const { gameState, isPlaying, isPaused, isLoading, isAwaitingDecision, ceremonyPhase } = game;
   const { pauseGame, resumeGame, submitDecision } = game;
+
+  // useGameLifecycle declares this as void-returning; game.initializeGame is async.
+  // It must keep one identity: useGameLifecycle re-initializes whenever it changes.
+  const { initializeGame } = game;
+  const initializeGameVoid = React.useCallback(
+    (gameId: string, homeTeam: TeamInfo, awayTeam: TeamInfo, userTeamId: string | null) => {
+      void initializeGame(gameId, homeTeam, awayTeam, userTeamId);
+    },
+    [initializeGame]
+  );
 
   const ui = useBroadcastUiState({
     gameState,
@@ -43,10 +54,7 @@ export function useLiveGameBroadcast({
     isLoading,
     isPlaying,
     ceremonyPhase,
-    // useGameLifecycle declares this as void-returning; game.initializeGame is async.
-    initializeGame: (gameId, homeTeam, awayTeam, userTeamId) => {
-      void game.initializeGame(gameId, homeTeam, awayTeam, userTeamId);
-    },
+    initializeGame: initializeGameVoid,
   });
 
   const goToDashboard = React.useCallback(() => {

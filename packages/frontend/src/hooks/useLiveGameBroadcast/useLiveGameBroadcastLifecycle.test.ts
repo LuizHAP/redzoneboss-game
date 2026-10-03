@@ -1,0 +1,79 @@
+import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+
+import { useLiveGameBroadcast } from './useLiveGameBroadcast';
+
+import type { TeamInfo } from '@/lib/gamePlay/types';
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+}));
+
+vi.mock('./usePostGameAdvance', () => ({
+  usePostGameAdvance: () => ({
+    isAdvancing: false,
+    advanceMessage: '',
+    handleViewStatusComplete: vi.fn(),
+  }),
+}));
+
+vi.mock('@/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts', () => ({
+  useGameKeyboardShortcuts: vi.fn(),
+}));
+
+const initializeGame = vi.fn(() => Promise.resolve());
+
+vi.mock('./useGameSlices', () => ({
+  useGameSlices: () => ({
+    gameState: null,
+    isPlaying: false,
+    isPaused: false,
+    isLoading: false,
+    isAwaitingDecision: false,
+    ceremonyPhase: 'coin_toss',
+    pauseGame: vi.fn(),
+    resumeGame: vi.fn(),
+    submitDecision: vi.fn(),
+    initializeGame,
+    homeTeamStats: {},
+    awayTeamStats: {},
+    plays: [],
+    tacticalPrompt: null,
+    aiDecisionMaker: null,
+    startGame: vi.fn(),
+    playNextPlay: vi.fn(),
+  }),
+}));
+
+const homeTeam: TeamInfo = {
+  id: 'team-gb',
+  name: 'Packers',
+  city: 'Green Bay',
+  abbreviation: 'GB',
+  primaryColor: '#203731',
+  secondaryColor: '#FFB612',
+};
+
+const awayTeam: TeamInfo = {
+  id: 'team-car',
+  name: 'Panthers',
+  city: 'Carolina',
+  abbreviation: 'CAR',
+  primaryColor: '#0085CA',
+  secondaryColor: '#101820',
+};
+
+describe('useLiveGameBroadcast game initialization', () => {
+  // Every state change re-renders the screen; re-initializing on each one wipes the
+  // coin toss result and sends the ceremony back to the start.
+  it('initializes the game once, not again on every re-render', () => {
+    const { rerender } = renderHook(() =>
+      useLiveGameBroadcast({ gameId: 'game-1', homeTeam, awayTeam, userTeamId: 'team-gb' })
+    );
+
+    rerender();
+    rerender();
+
+    expect(initializeGame).toHaveBeenCalledTimes(1);
+  });
+});
