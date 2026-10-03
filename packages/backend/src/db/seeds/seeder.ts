@@ -12,6 +12,7 @@ import {
   seasonsData,
   generateTeamStats,
 } from './data/data';
+import { seedCurrentSeasonSchedule } from './seedCurrentSeasonSchedule';
 
 import { initDatabase, getDatabase, getSqlite } from '@/db/connection';
 import { stadiums, teams, players, seasons, teamStats } from '@/db/schema/schema';
@@ -34,6 +35,7 @@ export interface SeederResult {
   players: number;
   seasons: number;
   teamStats: number;
+  games: number;
   errors: string[];
   duration: number;
 }
@@ -64,7 +66,17 @@ export async function clearAllData(verbose = false): Promise<void> {
   log('Clearing existing data...', verbose);
 
   // Delete in reverse order of dependencies
-  const tables = ['team_stats', 'players', 'teams', 'stadiums', 'seasons'];
+  const tables = [
+    'plays',
+    'team_game_stats',
+    'player_stats',
+    'games',
+    'team_stats',
+    'players',
+    'teams',
+    'stadiums',
+    'seasons',
+  ];
 
   for (const table of tables) {
     sqlite.exec(`DELETE FROM ${table}`);
@@ -186,6 +198,7 @@ export async function seedAll(options: SeederOptions = {}): Promise<SeederResult
     players: 0,
     seasons: 0,
     teamStats: 0,
+    games: 0,
     errors: [],
     duration: 0,
   };
@@ -209,6 +222,7 @@ export async function seedAll(options: SeederOptions = {}): Promise<SeederResult
     result.players = await seedPlayers(options.verbose);
     result.seasons = await seedSeasons(options.verbose);
     result.teamStats = await seedTeamStats(options.verbose);
+    result.games = await seedCurrentSeasonSchedule();
 
     result.success = true;
     result.duration = Date.now() - startTime;
@@ -219,6 +233,7 @@ export async function seedAll(options: SeederOptions = {}): Promise<SeederResult
     log(`  Players: ${result.players}`, options.verbose ?? false);
     log(`  Seasons: ${result.seasons}`, options.verbose ?? false);
     log(`  Team Stats: ${result.teamStats}`, options.verbose ?? false);
+    log(`  Current Season Games: ${result.games}`, options.verbose ?? false);
   } catch (error) {
     result.errors.push(error instanceof Error ? error.message : String(error));
     result.duration = Date.now() - startTime;
