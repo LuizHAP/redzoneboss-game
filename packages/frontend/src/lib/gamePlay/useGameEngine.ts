@@ -281,8 +281,8 @@ export function useGameEngine(): GameEngine {
         const { homeTeam, awayTeam, userTeamId, gameId } = prev;
 
         // Determine which team won the toss
-        // In spectator mode (userTeamId is null), treat the home team as the user's team
-        const userIsHome = userTeamId ? userTeamId === homeTeam.id : true;
+        // In spectator mode (userTeamId is null), the coin toss modal has the away team call it
+        const userIsHome = userTeamId === homeTeam.id;
         const homeWinsToss = userIsHome ? choices.userWonToss : !choices.userWonToss;
         const winningTeamId = homeWinsToss ? homeTeam.id : awayTeam.id;
 

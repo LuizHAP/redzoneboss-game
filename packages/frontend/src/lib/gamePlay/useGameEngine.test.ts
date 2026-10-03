@@ -144,3 +144,51 @@ describe('useGameEngine — initializeGame', () => {
     expect(result.current.state.error).toBeNull();
   });
 });
+
+describe('useGameEngine — handleCoinTossChoices', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ success: true })));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function tossWonByCaller(userTeamId: string | null) {
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, userTeamId);
+    });
+
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+
+    return result.current.state.coinTossResult;
+  }
+
+  it("gives the toss to the user's team when the user wins the call", async () => {
+    expect(await tossWonByCaller(HOME.id)).toMatchObject({
+      winningTeamId: HOME.id,
+      receivingTeamId: HOME.id,
+      kickingTeamId: AWAY.id,
+    });
+  });
+
+  // Without a user team, the coin toss modal has the away team make the call.
+  it('gives the toss to the away team when it wins the call in spectator mode', async () => {
+    expect(await tossWonByCaller(null)).toMatchObject({
+      winningTeamId: AWAY.id,
+      receivingTeamId: AWAY.id,
+      kickingTeamId: HOME.id,
+    });
+  });
+});
