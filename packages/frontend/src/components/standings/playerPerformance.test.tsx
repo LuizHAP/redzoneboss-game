@@ -165,3 +165,34 @@ describe('empty and failure states', () => {
     });
   });
 });
+
+describe('defensive categories', () => {
+  it.each([
+    ['Tackles', 'tackles', { tackles: 12 }],
+    ['Sacks', 'sacks', { sacks: 3 }],
+    ['Interceptions', 'interceptions', { defensiveInterceptions: 2 }],
+  ] as const)('lists the %s leaders', async (label, category, stat) => {
+    server.use(
+      http.get(`${API_BASE_URL}/player-stats/leaders/:seasonId`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            passingYards: [leader('p1', 'Aaron Rodgers', 4500)],
+            [category]: [{ ...leader('d1', 'Fred Warner', 0), position: 'MLB', ...stat }],
+          },
+        })
+      )
+    );
+    const user = userEvent.setup();
+    renderPerformance();
+    await waitFor(() => {
+      expect(screen.getByText('Aaron Rodgers')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`, 'i') }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Fred Warner')).toBeInTheDocument();
+    });
+  });
+});

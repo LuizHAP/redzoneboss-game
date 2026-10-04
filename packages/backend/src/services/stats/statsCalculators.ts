@@ -219,7 +219,7 @@ export function updatePlayerStatsFromPlay(
   // intentionally NOT derived here. The primary player of an offensive play is
   // the QB/carrier — crediting them with defensive stats double-counted every
   // sack and interception against the wrong player. Defensive attribution
-  // requires defender IDs on the play, which the engines don't produce yet.
+  // goes to the play's defender instead (updateDefenderStatsFromPlay).
 }
 
 /**

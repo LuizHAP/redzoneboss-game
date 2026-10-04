@@ -1143,6 +1143,7 @@ export class BackgroundGameSimulationFacade {
       yardsGained: playResult.yards,
       playerId: playResult.playerId ?? null,
       secondaryPlayerId: playResult.receiverId ?? null,
+      defensivePlayerId: playResult.defensivePlayerId ?? null,
       description: playResult.description,
       teamId: worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring,

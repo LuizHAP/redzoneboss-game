@@ -49,6 +49,7 @@ function createSchema(): void {
       yards_gained INTEGER NOT NULL DEFAULT 0,
       player_id TEXT,
       secondary_player_id TEXT,
+      defensive_player_id TEXT,
       description TEXT NOT NULL,
       team_id TEXT NOT NULL,
       is_scoring INTEGER NOT NULL DEFAULT 0,

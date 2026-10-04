@@ -202,7 +202,8 @@ export interface PlayOutcome {
   scoringTeamId?: string;
   pointsScored?: number;
   primaryPlayerId?: string;
-  secondaryPlayerId?: string; // For passes: receiver. For tackles: defender
+  secondaryPlayerId?: string; // For passes: the targeted receiver
+  defensivePlayerId?: string; // Tackler, pass rusher on a sack, or interceptor
   description: string;
   timeElapsed: number; // Seconds elapsed during play
   penalties?: PenaltyOutcome[];

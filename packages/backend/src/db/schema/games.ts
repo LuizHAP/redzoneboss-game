@@ -63,6 +63,7 @@ export const plays = sqliteTable('plays', {
   yardsGained: integer('yards_gained').notNull().default(0),
   playerId: text('player_id'), // Primary player (QB for passes, rusher for runs, kicker for FGs)
   secondaryPlayerId: text('secondary_player_id'), // Receiver for passes
+  defensivePlayerId: text('defensive_player_id'), // Tackler, pass rusher on a sack, or interceptor
   description: text('description').notNull(),
   teamId: text('team_id')
     .notNull()

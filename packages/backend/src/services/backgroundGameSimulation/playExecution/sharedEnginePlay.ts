@@ -206,6 +206,9 @@ function mapOutcomeToPlayResult(outcome: PlayOutcome): PlayResult {
   };
   if (outcome.primaryPlayerId !== undefined) result.playerId = outcome.primaryPlayerId;
   if (outcome.secondaryPlayerId !== undefined) result.receiverId = outcome.secondaryPlayerId;
+  if (outcome.defensivePlayerId !== undefined) {
+    result.defensivePlayerId = outcome.defensivePlayerId;
+  }
   return result;
 }
 

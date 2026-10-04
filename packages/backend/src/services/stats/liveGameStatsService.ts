@@ -6,6 +6,7 @@ import {
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
 } from './statsCalculators';
+import { updateDefenderStatsFromPlay } from './updateDefenderStatsFromPlay';
 
 import type { NewPlayerStats } from '@/db/schema/playerStats';
 import type { Play, Player } from '@/db/schema/schema';
@@ -75,6 +76,10 @@ export class LiveGameStatsService {
         updateReceiverStatsFromPlay(playerStatsMap, secondaryPlayer, play);
       } else if (isPassPlayType(play.playType) && play.secondaryPlayerId) {
         updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId as string, play);
+      }
+
+      if (play.defensivePlayerId) {
+        updateDefenderStatsFromPlay(playerStatsMap, play.defensivePlayerId, play);
       }
     }
 

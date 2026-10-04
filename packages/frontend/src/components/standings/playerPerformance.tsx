@@ -129,10 +129,19 @@ export function PlayerPerformance({ onPlayerClick }: PlayerPerformanceProps) {
         icon: <TrendingUp className="h-4 w-4" />,
         statKey: 'receivingTouchdowns',
       },
-      // TODO: Uncomment when defensive stats are fully implemented
-      // { key: 'tackles', label: 'Tackles', icon: <Trophy className="h-4 w-4" />, statKey: 'tackles' },
-      // { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
-      // { key: 'interceptions', label: 'Interceptions', icon: <Trophy className="h-4 w-4" />, statKey: 'defensiveInterceptions' },
+      {
+        key: 'tackles',
+        label: 'Tackles',
+        icon: <Trophy className="h-4 w-4" />,
+        statKey: 'tackles',
+      },
+      { key: 'sacks', label: 'Sacks', icon: <TrendingUp className="h-4 w-4" />, statKey: 'sacks' },
+      {
+        key: 'interceptions',
+        label: 'Interceptions',
+        icon: <Trophy className="h-4 w-4" />,
+        statKey: 'defensiveInterceptions',
+      },
       {
         key: 'fieldGoalsMade',
         label: 'Field Goals',

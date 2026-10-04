@@ -215,6 +215,9 @@ export class PlayerStatsTrackerService {
       rushingTDLeaders,
       receivingYardsLeaders,
       receivingTDLeaders,
+      tacklesLeaders,
+      sacksLeaders,
+      interceptionsLeaders,
       fieldGoalsLeaders,
     ] = await Promise.all([
       getLeaders('passing_yards'),
@@ -223,6 +226,9 @@ export class PlayerStatsTrackerService {
       getLeaders('rushing_touchdowns'),
       getLeaders('receiving_yards'),
       getLeaders('receiving_touchdowns'),
+      getLeaders('tackles'),
+      getLeaders('sacks'),
+      getLeaders('defensive_interceptions'),
       getLeaders('field_goals_made', 'K'),
     ]);
 
@@ -233,10 +239,9 @@ export class PlayerStatsTrackerService {
       rushingTouchdowns: rushingTDLeaders as PlayerSeasonStats[],
       receivingYards: receivingYardsLeaders as PlayerSeasonStats[],
       receivingTouchdowns: receivingTDLeaders as PlayerSeasonStats[],
-      // Note: tackles, sacks, and interceptions removed until fully implemented
-      tackles: [] as PlayerSeasonStats[],
-      sacks: [] as PlayerSeasonStats[],
-      interceptions: [] as PlayerSeasonStats[],
+      tackles: tacklesLeaders as PlayerSeasonStats[],
+      sacks: sacksLeaders as PlayerSeasonStats[],
+      interceptions: interceptionsLeaders as PlayerSeasonStats[],
       fieldGoalsMade: fieldGoalsLeaders as PlayerSeasonStats[],
     };
   }

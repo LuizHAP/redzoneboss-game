@@ -7,6 +7,7 @@ export interface PlayResult {
   points: number;
   playerId?: string;
   receiverId?: string;
+  defensivePlayerId?: string;
   description: string;
   timeElapsed: number;
   /**
