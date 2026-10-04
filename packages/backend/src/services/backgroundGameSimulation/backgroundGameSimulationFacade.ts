@@ -20,6 +20,7 @@ import {
 import { resolveExtraPointViaSharedEngine } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { replayOrphanedGames } from './replayOrphanedGames';
+import { syncBackgroundGames } from './syncBackgroundGames';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
@@ -81,7 +82,15 @@ export class BackgroundGameSimulationFacade {
    * Delegates to WorkerOrchestrationService
    */
   resumeWeekSimulation(week: number, speed: SimulationSpeed = 'normal'): void {
+    // While the user plays a game of this week, its background games follow that game's clock.
+    if (this.hasLiveGameInWeek(week)) return;
     this.workerOrchestrationService.resumeWeekSimulation(week, speed);
+  }
+
+  private hasLiveGameInWeek(week: number): boolean {
+    return [...this.liveGameService.getAllGames().values()].some(
+      ({ worker }) => worker.week === week && !worker.isCompleted
+    );
   }
 
   /**
@@ -542,6 +551,10 @@ export class BackgroundGameSimulationFacade {
 
     // 16. Update database
     await this.updateGameInDatabase(gameId, worker);
+
+    await syncBackgroundGames(worker, this.workerOrchestrationService, (id) =>
+      this.executeBackgroundPlay(id)
+    );
 
     // 17. Check if game is over after this play
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
