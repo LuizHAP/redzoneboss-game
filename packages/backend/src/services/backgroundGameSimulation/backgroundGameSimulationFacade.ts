@@ -11,6 +11,7 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
+import { chooseBackgroundPlay } from './chooseBackgroundPlay';
 import { LiveGameService } from './liveGameService';
 import {
   applySkillOutcome,
@@ -271,41 +272,7 @@ export class BackgroundGameSimulationFacade {
       this.workerOrchestrationService.setWorker(gameId, worker);
     }
 
-    // Determine play type based on game situation (simple logic for now)
-    let playType: PlayCall = 'run';
-
-    // 4th down logic
-    if (worker.down === 4) {
-      const yardsToGo = worker.distance;
-      const fieldPosition = worker.yardLine;
-
-      // Inside opponent's 35, try field goal
-      if (fieldPosition > 65) {
-        playType = 'field_goal';
-      }
-      // Punt if backed up or long to go
-      else if (yardsToGo > 3 || fieldPosition < 40) {
-        playType = 'punt';
-      }
-      // Otherwise go for it with run or pass
-      else {
-        playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
-      }
-    } else {
-      // 1st-3rd down: run/pass mix with occasional special plays (~5% each)
-      const autoRoll = Math.random();
-      if (autoRoll < 0.05) {
-        playType = 'screen';
-      } else if (autoRoll < 0.1) {
-        playType = 'draw';
-      } else if (autoRoll < 0.15) {
-        playType = 'play_action';
-      } else if (autoRoll < 0.2) {
-        playType = 'qb_sneak';
-      } else {
-        playType = worker.rng.rollSuccess(0.6) ? 'run' : 'pass';
-      }
-    }
+    const playType = chooseBackgroundPlay(worker);
 
     // Execute the play using the same logic as live games
     const playResult = this.playExecutionService.executePlay(worker, playType);
