@@ -318,21 +318,19 @@ export const RED_ZONE = {
 } as const;
 
 /**
- * Fourth down decision heuristics
+ * How often NFL coaches went for it on 4th down in 2023-24, outside late-game urgency
  */
 export const FOURTH_DOWN = {
-  /** Maximum distance to go for it in opponent territory */
-  GO_FOR_IT_MAX_DISTANCE: 2,
+  /** Field zones by line of scrimmage: own 1-29, own 30-44, own 45 to opp 41, opp 40-31, opp 30-11, opp 10-1 */
+  ZONE_STARTS: [0, 30, 45, 60, 70, 90],
 
-  /** Maximum distance to go for it in opponent territory (late game) */
-  GO_FOR_IT_MAX_DISTANCE_LATE: 5,
-
-  /** Minimum yard line to attempt FG */
-  FG_MIN_YARD_LINE: 35, // Roughly 52-yard FG attempt
-
-  /** Maximum yard line to attempt FG (typical) */
-  FG_MAX_YARD_LINE: 45, // Roughly 62-yard FG attempt (max realistic)
-
-  /** Minimum yard line to punt from */
-  PUNT_MIN_YARD_LINE: 50,
+  /** Go-for-it rate per zone, by yards to go: 1, 2-3, 4-6, 7+ */
+  GO_FOR_IT_RATES: [
+    [0.15, 0.03, 0.01, 0],
+    [0.5, 0.15, 0.03, 0.01],
+    [0.8, 0.5, 0.15, 0.03],
+    [0.8, 0.55, 0.3, 0.08],
+    [0.65, 0.35, 0.12, 0.03],
+    [0.6, 0.4, 0.2, 0.05],
+  ],
 } as const;
