@@ -61,6 +61,9 @@ export class LiveGameStatsService {
     const playerStatsMap = new Map<string, Omit<NewPlayerStats, 'seasonId'>>();
 
     for (const play of allPlays) {
+      // An accepted penalty replaces the play; nobody gains a stat from it.
+      if (play.result === 'penalty') continue;
+
       const { primaryPlayer, secondaryPlayer } = autoAssignPlayer(
         play,
         homeTeamId,

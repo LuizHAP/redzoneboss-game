@@ -32,8 +32,8 @@ function emptyTeamGameStatsTotals(): TeamGameStatsTotals {
  * Aggregates per-team box score totals directly from the saved plays — the
  * same source LiveGameStatsService uses for player stats, so team and player
  * numbers can never drift apart. Fields the play log can't reliably derive
- * (first downs, third-down splits, penalties, time of possession,
- * possessions) are intentionally left at their schema defaults rather than
+ * (first downs, third-down splits, time of possession, possessions) are
+ * intentionally left at their schema defaults rather than
  * approximated from incomplete signals.
  */
 export function computeTeamGameStatsFromPlays(
@@ -50,6 +50,14 @@ export function computeTeamGameStatsFromPlays(
 
     const yardsGained = play.yardsGained || 0;
     const result = play.result || '';
+
+    // A foul that cost yards was on the offense; one that gained yards, on the defense.
+    if (result === 'penalty') {
+      const penalized = yardsGained < 0 ? stats : stats === home ? away : home;
+      penalized.penalties = (penalized.penalties ?? 0) + 1;
+      penalized.penaltyYards = (penalized.penaltyYards ?? 0) + Math.abs(yardsGained);
+      continue;
+    }
 
     if (isPassPlayType(play.playType) && result !== 'sack') {
       stats.passingYards = (stats.passingYards ?? 0) + yardsGained;

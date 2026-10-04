@@ -32,6 +32,15 @@ export function trackTeamStats(
   const isHomePossession = worker.possession === 'home';
   const stats = isHomePossession ? worker.homeStats : worker.awayStats;
 
+  // A foul that cost yards was on the offense; one that gained yards, on the defense.
+  if (playResult.result === 'penalty') {
+    const penalizedIsHome = playResult.yards < 0 ? isHomePossession : !isHomePossession;
+    const penalized = penalizedIsHome ? worker.homeStats : worker.awayStats;
+    penalized.penalties++;
+    penalized.penaltyYards += Math.abs(playResult.yards);
+    return;
+  }
+
   const isRun = RUN_PLAY_TYPES.has(playType);
   const isPass = PASS_PLAY_TYPES.has(playType);
 

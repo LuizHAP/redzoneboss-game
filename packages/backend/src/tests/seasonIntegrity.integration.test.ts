@@ -14,7 +14,15 @@ import {
   saveLiveGameResult,
 } from '@/controllers/scheduleController/scheduleController';
 import { getStandings } from '@/controllers/standingsController/standingsController';
-import { games, players, playerStats, seasons, teamGameStats, teamStats } from '@/db/schema/schema';
+import {
+  games,
+  players,
+  playerStats,
+  plays,
+  seasons,
+  teamGameStats,
+  teamStats,
+} from '@/db/schema/schema';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import { simulateWeek } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';
@@ -244,6 +252,41 @@ describe('season integrity across live, background and instant games', () => {
           2 * touchdowns + 4
         );
       }
+    });
+  });
+
+  describe('penalties', () => {
+    async function boxScores() {
+      return db
+        .select()
+        .from(teamGameStats)
+        .where(
+          inArray(
+            teamGameStats.gameId,
+            played.map((game) => game.id)
+          )
+        );
+    }
+
+    it('charges every penalty of a live or background game to one of its teams', async () => {
+      const boxes = await boxScores();
+      for (const game of played.filter((g) => g.week === 1)) {
+        const flags = await db
+          .select()
+          .from(plays)
+          .where(and(eq(plays.gameId, game.id), eq(plays.result, 'penalty')));
+        const charged = boxes
+          .filter((box) => box.gameId === game.id)
+          .reduce((sum, box) => sum + (box.penalties ?? 0), 0);
+        expect(charged, game.id).toBe(flags.length);
+      }
+    });
+
+    it('flags about as many penalties as an NFL game (~12)', async () => {
+      const boxes = await boxScores();
+      const perGame = boxes.reduce((sum, box) => sum + (box.penalties ?? 0), 0) / played.length;
+      expect(perGame).toBeGreaterThanOrEqual(7);
+      expect(perGame).toBeLessThanOrEqual(17);
     });
   });
 
