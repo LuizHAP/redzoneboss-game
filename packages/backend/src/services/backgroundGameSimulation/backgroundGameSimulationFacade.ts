@@ -1276,7 +1276,7 @@ export class BackgroundGameSimulationFacade {
     }.`;
 
     await this.applyKickoff(dbNonNull, worker, kickingTeam, receivingTeam, {
-      time: '15:00',
+      time: this.formatTime(worker.timeRemaining),
       description: otDescription,
     });
   }
