@@ -235,6 +235,46 @@ describe('executePlayAsync', () => {
     expect(stateRef.current.homeTeamStats?.possessions).toBe(0);
   });
 
+  function penaltyResult(yardsGained: number) {
+    const result = makeBackendResult();
+    result.outcome.result = 'penalty';
+    result.outcome.yardsGained = yardsGained;
+    result.outcome.isFirstDown = false;
+    result.event.details.result = 'penalty';
+    result.event.details.yardsGained = yardsGained;
+    return result;
+  }
+
+  // A penalty replaces the play: it is nobody's attempt or yardage.
+  it('charges a defensive foul to the defense instead of the offense', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const backend = vi.fn().mockResolvedValue(penaltyResult(15));
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(stateRef.current.homeTeamStats).toMatchObject({
+      totalPlays: 0,
+      passingAttempts: 0,
+      passingYards: 0,
+      penalties: 0,
+    });
+    expect(stateRef.current.awayTeamStats).toMatchObject({ penalties: 1, penaltyYards: 15 });
+  });
+
+  it('charges an offensive foul to the offense', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const backend = vi.fn().mockResolvedValue(penaltyResult(-10));
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(stateRef.current.homeTeamStats).toMatchObject({
+      totalPlays: 0,
+      passingYards: 0,
+      penalties: 1,
+      penaltyYards: 10,
+    });
+  });
+
   it('pauses for a user 4th-down decision instead of calling the backend', async () => {
     const state = makeEngineState({
       gameState: makeGameState({

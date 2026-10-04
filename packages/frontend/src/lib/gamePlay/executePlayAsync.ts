@@ -350,7 +350,21 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
   let newHomeStats = currentState.homeTeamStats;
   let newAwayStats = currentState.awayTeamStats;
 
-  if (newHomeStats && newAwayStats) {
+  if (newHomeStats && newAwayStats && event.details.result === 'penalty') {
+    // A foul that cost yards was on the offense; one that gained yards, on the defense.
+    const penalizedIsHome = outcome.yardsGained < 0 ? isPossessionHome : !isPossessionHome;
+    const penalized = penalizedIsHome ? newHomeStats : newAwayStats;
+    const charged = {
+      ...penalized,
+      penalties: penalized.penalties + 1,
+      penaltyYards: penalized.penaltyYards + Math.abs(outcome.yardsGained),
+    };
+    if (penalizedIsHome) {
+      newHomeStats = charged;
+    } else {
+      newAwayStats = charged;
+    }
+  } else if (newHomeStats && newAwayStats) {
     const isPass = event.details.playType === 'pass';
     const isRun = event.details.playType === 'run';
     const isTD = outcome.isScoring && outcome.scoringType === 'touchdown';
