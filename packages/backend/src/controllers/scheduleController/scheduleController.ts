@@ -1245,6 +1245,9 @@ export async function resetSeason(req: Request, res: Response) {
     throw NotFoundError('Season not found');
   }
 
+  // Background games still running would keep writing plays for the games deleted below.
+  await backgroundGameSimulation.stopAll();
+
   // Create season management service
   const seasonManagementService = getSeasonManagementService();
 

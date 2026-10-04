@@ -1465,6 +1465,7 @@ export class BackgroundGameSimulationFacade {
         // TODO: Implement completeGame method or delegate to appropriate service
         // For now, just stop the worker
       }
+      this.workerOrchestrationService.pauseGame(gameId);
       this.workerOrchestrationService.deleteWorker(gameId);
     }
 

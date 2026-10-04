@@ -110,3 +110,32 @@ describe('WorkerOrchestrationService', () => {
     });
   });
 });
+
+describe('WorkerOrchestrationService when a background play fails', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('catches the failure instead of leaving an unhandled rejection that kills the server', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    const service = new WorkerOrchestrationService(mockGameRepo, mockGameStateSvc, mockPlayExecSvc);
+    service.setPlayCallback(() => Promise.reject(new Error('FOREIGN KEY constraint failed')));
+
+    try {
+      await service.startWeekSimulation(1, 's1', 'game-3', 'fast');
+      await vi.advanceTimersByTimeAsync(500);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(unhandled).toEqual([]);
+    } finally {
+      service.stopWeekSimulation(1);
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});

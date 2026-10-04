@@ -11,6 +11,11 @@ import type { IGameRepository } from '@/repositories/game/iGameRepository';
 
 type PlayCallback = (gameId: string) => Promise<void>;
 
+// These run inside timers: a rejection left unhandled there takes the whole backend down.
+function logPlayFailure(gameId: string, error: unknown): void {
+  console.error(`[WorkerOrchestrationService] Background play failed for game ${gameId}:`, error);
+}
+
 export class WorkerOrchestrationService {
   private workers: Map<string, BackgroundGameWorker> = new Map();
   private weekSims: Map<number, Set<string>> = new Map();
@@ -63,7 +68,7 @@ export class WorkerOrchestrationService {
     const w = this.workers.get(id);
     if (w === undefined || w === null || w.intervalId !== null || w.isCompleted) return;
     w.intervalId = setInterval(() => {
-      if (this.playCb !== undefined) void this.playCb(id);
+      if (this.playCb !== undefined) this.playCb(id).catch((e: unknown) => logPlayFailure(id, e));
     }, getIntervalForSpeed(speed));
   }
 
@@ -140,7 +145,7 @@ export class WorkerOrchestrationService {
 
     worker.intervalId = setInterval(() => {
       if (this.playCb) {
-        void this.playCb(id);
+        this.playCb(id).catch((e: unknown) => logPlayFailure(id, e));
       } else {
         console.error(`[WorkerOrchestrationService] No play callback set for game ${id}!`);
       }
