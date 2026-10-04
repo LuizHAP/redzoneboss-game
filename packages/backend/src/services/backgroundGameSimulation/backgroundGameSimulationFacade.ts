@@ -19,6 +19,7 @@ import {
 } from './playExecution/liveStateMachine';
 import { resolveExtraPointViaSharedEngine } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
+import { replayOrphanedGames } from './replayOrphanedGames';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type { BackgroundGameStatus, SimulationSpeed } from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
@@ -100,18 +101,23 @@ export class BackgroundGameSimulationFacade {
    * Plays every unfinished background game of the week to its end right away. They finish
    * play by play, so advancing the week never freezes a game at a mid-game score.
    */
-  async accelerateWeekSimulation(week: number): Promise<void> {
-    const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
-    if (gameIds === undefined) return;
-
+  async accelerateWeekSimulation(week: number, seasonId: string): Promise<void> {
     this.workerOrchestrationService.pauseWeekSimulation(week);
-    for (const gameId of gameIds) {
+    for (const gameId of this.workerOrchestrationService.getWeekGameIds(week) ?? []) {
       for (let play = 0; play < MAX_ACCELERATED_PLAYS; play++) {
         const worker = this.workerOrchestrationService.getWorker(gameId);
         if (worker === undefined || worker.isCompleted) break;
         await this.executeBackgroundPlay(gameId);
       }
     }
+
+    await replayOrphanedGames(
+      week,
+      seasonId,
+      (gameId) =>
+        this.workerOrchestrationService.getWorker(gameId) !== undefined ||
+        this.liveGameService.getState(gameId) !== undefined
+    );
   }
 
   /**

@@ -62,13 +62,29 @@ describe('a week whose background games are still being played', () => {
     await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGame!.id, 'slow');
 
     try {
-      await backgroundGameSimulation.accelerateWeekSimulation(1);
+      await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
     } finally {
       await backgroundGameSimulation.stopAll();
     }
 
     const backgroundGames = (await weekGames(db, seasonId, 1)).filter((g) => g.id !== userGame!.id);
     expect(backgroundGames).toHaveLength(15);
+    expect(backgroundGames.every((g) => g.status === 'completed')).toBe(true);
+  });
+
+  // Background games only live in memory: a server restart leaves them in progress with
+  // nothing to finish them, and advance-week refuses the week until they do.
+  it('replays the background games a server restart left in progress', async () => {
+    const [userGame] = await weekGames(db, seasonId, 1);
+    await db.update(games).set({ status: 'completed' }).where(eq(games.id, userGame!.id));
+    await db
+      .update(games)
+      .set({ status: 'in_progress', homeScore: 7, quarter: 2 })
+      .where(and(eq(games.seasonId, seasonId), eq(games.week, 1), ne(games.id, userGame!.id)));
+
+    await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
+
+    const backgroundGames = (await weekGames(db, seasonId, 1)).filter((g) => g.id !== userGame!.id);
     expect(backgroundGames.every((g) => g.status === 'completed')).toBe(true);
   });
 });

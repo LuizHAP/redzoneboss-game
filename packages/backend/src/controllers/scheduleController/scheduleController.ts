@@ -1586,7 +1586,12 @@ export async function accelerateBackgroundSimulation(req: Request, res: Response
 
   const { simulationSpeed = 'fast' } = req.body;
 
-  await backgroundGameSimulation.accelerateWeekSimulation(weekNumber);
+  const seasonId = await resolveTargetSeasonId();
+  if (!seasonId) {
+    throw NotFoundError('No season found');
+  }
+
+  await backgroundGameSimulation.accelerateWeekSimulation(weekNumber, seasonId);
 
   res.json({
     success: true,

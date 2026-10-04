@@ -92,8 +92,8 @@ class BackgroundGameSimulationProxy {
     this.getInstance().resumeWeekSimulation(week, speed);
   }
 
-  async accelerateWeekSimulation(week: number): Promise<void> {
-    return this.getInstance().accelerateWeekSimulation(week);
+  async accelerateWeekSimulation(week: number, seasonId: string): Promise<void> {
+    return this.getInstance().accelerateWeekSimulation(week, seasonId);
   }
 
   async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {

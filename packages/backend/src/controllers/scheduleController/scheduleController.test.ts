@@ -1150,6 +1150,27 @@ describe('ScheduleController', () => {
   });
 
   describe('accelerateBackgroundSimulation', () => {
+    beforeEach(() => {
+      mockDb.limit.mockReset();
+      mockDb.orderBy.mockReset();
+      mockDb.select.mockReset();
+
+      // resolveCurrentSeasonId: no pinned season in game_settings, falls back to seasons
+      mockDb.select
+        .mockReturnValueOnce({
+          select: vi.fn().mockReturnThis(),
+          from: vi.fn().mockReturnThis(),
+          where: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockResolvedValue([]),
+        })
+        .mockReturnValueOnce({
+          select: vi.fn().mockReturnThis(),
+          from: vi.fn().mockReturnThis(),
+          orderBy: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockResolvedValue([{ id: 'season-1', year: 2024 }]),
+        });
+    });
+
     it('should accelerate simulation successfully', async () => {
       vi.mocked(backgroundGameSimulation.accelerateWeekSimulation).mockResolvedValue(undefined);
 
@@ -1167,7 +1188,7 @@ describe('ScheduleController', () => {
 
       expect(response.success).toBe(true);
       expect(response.data.message).toContain('accelerated');
-      expect(backgroundGameSimulation.accelerateWeekSimulation).toHaveBeenCalledWith(1);
+      expect(backgroundGameSimulation.accelerateWeekSimulation).toHaveBeenCalledWith(1, 'season-1');
     });
 
     it('should handle accelerate simulation errors', async () => {
