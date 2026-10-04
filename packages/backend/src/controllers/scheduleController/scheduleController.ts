@@ -1031,7 +1031,11 @@ export async function saveLiveGameResult(req: Request, res: Response) {
     `[ScheduleController] Received ${playsFromFrontend?.length || 0} plays for game ${gameId} ` +
       `(${existingPlays.length} already in DB from real-time saves)`
   );
-  if (playsFromFrontend && playsFromFrontend.length > 0) {
+  if (existingPlays.length > 0) {
+    // The backend recorded these plays as they happened, with real player ids; adding the
+    // frontend's copy would make finalizeGame count every play twice.
+    console.log(`[ScheduleController] Keeping the ${existingPlays.length} plays recorded live`);
+  } else if (playsFromFrontend && playsFromFrontend.length > 0) {
     console.log(
       `[ScheduleController] First play sample:`,
       JSON.stringify(playsFromFrontend[0], null, 2)
