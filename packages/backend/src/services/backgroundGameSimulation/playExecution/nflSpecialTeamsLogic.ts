@@ -84,7 +84,8 @@ export function executeNFLPunt(
   const description = punt.isTouchback
     ? `${teamAbbr} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
     : `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
-  const timeToAdvance = worker.rng.nextInt(15, 34);
+  // The kick and return only: the clock stops on the change of possession.
+  const timeToAdvance = worker.rng.nextInt(8, 12);
 
   return {
     // Field position the kicking team surrendered (negative net); kept for the

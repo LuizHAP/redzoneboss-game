@@ -635,8 +635,10 @@ export class BackgroundGameSimulationFacade {
     worker.distance = 10;
     worker.yardLine = kickoff.startingYardLine;
 
-    // Kickoffs burn a little clock (seeded for deterministic replay).
-    const timeElapsed = worker.rng.nextInt(15, 34);
+    // The clock starts when the returner touches the ball, so a touchback takes none.
+    // Drawn either way to keep the seeded sequence of the rest of the game unchanged.
+    const returnTime = worker.rng.nextInt(5, 8);
+    const timeElapsed = kickoff.isTouchback ? 0 : returnTime;
     worker.timeRemaining = Math.max(0, worker.timeRemaining - timeElapsed);
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
