@@ -283,23 +283,26 @@ export class BackgroundGameSimulationFacade {
     // Save play to database
     await this.savePlayToDatabase(db, worker, playType, playResult);
 
-    // Decrement time, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
-
-    // Handle quarter transitions
-    await this.handleEndOfQuarter(db, worker);
+    // Score the play for the team that ran it before the clock runs out on a half, which
+    // hands the ball to the other team (same order as live games).
+    const scoringTeam = worker.possession;
 
     // Update worker state
     worker.playCount++;
     worker.lastUpdate = new Date();
     worker.lastPlayDescription = playResult.description;
     if (playResult.points > 0) {
-      worker.lastScoringTeam = worker.possession;
+      worker.lastScoringTeam = scoringTeam;
     }
 
     // Update game state based on play result
-    const scoringTeam = worker.possession;
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
+
+    // Decrement time, but never go below 0
+    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
+
+    // Handle quarter transitions
+    await this.handleEndOfQuarter(db, worker);
 
     // Update worker in orchestration service
     this.workerOrchestrationService.setWorker(gameId, worker);
