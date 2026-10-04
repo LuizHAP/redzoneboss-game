@@ -73,7 +73,7 @@ export const PASS_YARDAGE_RANGES = {
   /** Medium passes */
   MEDIUM: {
     MIN: 9,
-    MAX: 20,
+    MAX: 19,
     MEAN: 14,
   },
 
@@ -113,15 +113,23 @@ export const BIG_PLAY_SETTINGS = {
   RB_SPEED_DIVISOR: 400,
 
   /** Big play yardage bonus for runs */
-  RUN_BONUS_MIN: 5,
-  RUN_BONUS_MAX: 15,
+  RUN_BONUS_MIN: 4,
+  RUN_BONUS_MAX: 12,
 
   /** YAC (Yards After Catch) activation chance */
   YAC_CHANCE_MULTIPLIER: 0.35,
 
   /** YAC yardage range */
   YAC_MIN: 2,
-  YAC_MAX: 8,
+  YAC_MAX: 6,
+
+  /** Share of big-play runs and of catches with YAC that break into the open field */
+  RUN_BREAKAWAY_CHANCE: 0.1,
+  CATCH_BREAKAWAY_CHANCE: 0.12,
+
+  /** Open-field yards: the minimum plus an exponential tail with this mean */
+  BREAKAWAY_MIN_YARDS: 8,
+  BREAKAWAY_MEAN_YARDS: 30,
 } as const;
 
 /**
