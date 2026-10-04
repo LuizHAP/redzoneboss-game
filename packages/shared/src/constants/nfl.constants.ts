@@ -242,7 +242,7 @@ export const SACK_SETTINGS = {
  */
 export const OVERTIME = {
   /** Overtime period length in minutes (regular season) */
-  PERIOD_LENGTH: 15,
+  PERIOD_LENGTH: 10,
 
   /** Maximum overtime periods (regular season only has 1) */
   MAX_PERIODS: 1,

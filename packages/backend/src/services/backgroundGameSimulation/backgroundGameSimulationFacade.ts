@@ -6,7 +6,7 @@
  * delegating to the new focused services.
  */
 
-import { NFL_SCORING } from '@endzone/shared/constants/nfl.constants';
+import { NFL_SCORING, OVERTIME } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
@@ -320,8 +320,8 @@ export class BackgroundGameSimulationFacade {
 
     // Check if game is over
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      // Check if game is tied - if so, go to overtime
-      if (worker.homeScore === worker.awayScore) {
+      // Regular season: one overtime period, and a game still tied after it is a tie.
+      if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
         await this.startOvertime(db, worker);
         this.workerOrchestrationService.setWorker(gameId, worker);
         await this.updateGameInDatabase(gameId, worker);
@@ -525,8 +525,8 @@ export class BackgroundGameSimulationFacade {
 
     // 17. Check if game is over after this play
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      // Check if game is tied - if so, go to overtime
-      if (worker.homeScore === worker.awayScore) {
+      // Regular season: one overtime period, and a game still tied after it is a tie.
+      if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
         await this.startOvertime(db, worker);
         this.liveGameService.updateState(gameId, worker);
         await this.updateGameInDatabase(gameId, worker);
@@ -1224,7 +1224,7 @@ export class BackgroundGameSimulationFacade {
     worker.overtimeNumber++;
     worker.isOvertime = true;
     worker.quarter = 4 + worker.overtimeNumber; // OT1 = Q5, OT2 = Q6, etc.
-    worker.timeRemaining = 900; // 15 minutes for overtime
+    worker.timeRemaining = OVERTIME.PERIOD_LENGTH * 60;
 
     // Overtime coin toss using the worker's seeded RNG (deterministic replay)
     const coinTossResult = simulateOvertimeCoinToss(worker.rng);
