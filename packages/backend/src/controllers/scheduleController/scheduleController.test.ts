@@ -1167,7 +1167,7 @@ describe('ScheduleController', () => {
 
       expect(response.success).toBe(true);
       expect(response.data.message).toContain('accelerated');
-      expect(backgroundGameSimulation.accelerateWeekSimulation).toHaveBeenCalledWith(1, 'fast');
+      expect(backgroundGameSimulation.accelerateWeekSimulation).toHaveBeenCalledWith(1);
     });
 
     it('should handle accelerate simulation errors', async () => {

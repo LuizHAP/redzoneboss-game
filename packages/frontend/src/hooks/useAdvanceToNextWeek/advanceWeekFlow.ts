@@ -2,13 +2,14 @@
  * Post-game advance-week flow, extracted verbatim from liveGameBroadcast.tsx.
  *
  * Orchestrates: save-live-result → season/current → week/:n → simulate others →
- * advance-week → dashboard. Each step lives in its own co-located module so no
+ * finish background games → advance-week → dashboard. Each step lives in its own co-located module so no
  * file exceeds its STYLE_GUIDE.md limit.
  */
 
 import type { SimulationEvent, TeamSimulationStats } from '@endzone/shared/types/simulation';
 
 import { advanceSeasonWeek } from './advanceSeasonWeek';
+import { finishBackgroundGames } from './finishBackgroundGames';
 import { saveGameResult } from './saveGameResult';
 import { simulateRemainingGames } from './simulateRemainingGames';
 
@@ -85,7 +86,10 @@ export async function runAdvanceWeekFlow({
     // 4. Simulate all games that are not completed (excluding the current game)
     await simulateRemainingGames({ apiUrl, gameId, weekGames, setMessage });
 
-    // 5. Advance to next week
+    // 5. Finish the games still being played in the background
+    await finishBackgroundGames({ apiUrl, week: currentWeek, setMessage });
+
+    // 6. Advance to next week
     await advanceSeasonWeek({ apiUrl, setMessage, goToDashboard });
   } catch (error) {
     console.error('[LiveGame] Error in post-game flow:', error);

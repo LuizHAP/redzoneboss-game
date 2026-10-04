@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, or } from 'drizzle-orm';
+import { eq, and, desc, sql, or, ne } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -764,11 +764,12 @@ export async function getCurrentSeason(_req: Request, res: Response) {
     .from(teamStats)
     .where(eq(teamStats.seasonId, currentSeason.id));
 
-  // Get current week - use next scheduled week, not highest completed week
+  // Get current week - the earliest week with an unfinished game. Games still being simulated in
+  // the background count: skipping them reports the next week while this one is being played.
   const scheduledGames = await db
     .select({ week: games.week })
     .from(games)
-    .where(and(eq(games.seasonId, currentSeason.id), eq(games.status, 'scheduled')))
+    .where(and(eq(games.seasonId, currentSeason.id), ne(games.status, 'completed')))
     .orderBy(games.week)
     .limit(1);
 
@@ -1585,7 +1586,7 @@ export async function accelerateBackgroundSimulation(req: Request, res: Response
 
   const { simulationSpeed = 'fast' } = req.body;
 
-  backgroundGameSimulation.accelerateWeekSimulation(weekNumber, simulationSpeed as SimulationSpeed);
+  await backgroundGameSimulation.accelerateWeekSimulation(weekNumber);
 
   res.json({
     success: true,

@@ -36,6 +36,9 @@ import {
 import { createPlayGenerator } from '@/simulation/playGenerator/playGenerator';
 import { simulateGameQuick, prepareTeamRoster } from '@/simulation/simulationService';
 
+// A full game with overtime runs a few hundred plays; this only stops a game that never ends.
+const MAX_ACCELERATED_PLAYS = 2000;
+
 export class BackgroundGameSimulationFacade {
   constructor(
     // private gameStateService: GameStateService, // Reserved for future use
@@ -93,9 +96,22 @@ export class BackgroundGameSimulationFacade {
    * Delegates to WorkerOrchestrationService
    * TODO: Implement in WorkerOrchestrationService
    */
-  accelerateWeekSimulation(_week: number, _speed?: SimulationSpeed): void {
-    // TODO: Not yet implemented in WorkerOrchestrationService
-    console.warn('[BackgroundSim] accelerateWeekSimulation not yet implemented');
+  /**
+   * Plays every unfinished background game of the week to its end right away. They finish
+   * play by play, so advancing the week never freezes a game at a mid-game score.
+   */
+  async accelerateWeekSimulation(week: number): Promise<void> {
+    const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
+    if (gameIds === undefined) return;
+
+    this.workerOrchestrationService.pauseWeekSimulation(week);
+    for (const gameId of gameIds) {
+      for (let play = 0; play < MAX_ACCELERATED_PLAYS; play++) {
+        const worker = this.workerOrchestrationService.getWorker(gameId);
+        if (worker === undefined || worker.isCompleted) break;
+        await this.executeBackgroundPlay(gameId);
+      }
+    }
   }
 
   /**

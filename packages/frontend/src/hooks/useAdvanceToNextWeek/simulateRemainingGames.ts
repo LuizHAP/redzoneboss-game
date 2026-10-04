@@ -1,6 +1,7 @@
 /**
- * Step 2 of the post-game flow: simulate every other unfinished game in the
- * week so the league stays in sync before the season advances.
+ * Step 2 of the post-game flow: simulate every other game in the week that
+ * hasn't started, so the league stays in sync before the season advances.
+ * Games already in progress belong to the background simulation.
  *
  * Individual simulation failures are logged and skipped — one bad game must not
  * strand the user on the final screen.
@@ -23,7 +24,7 @@ export async function simulateRemainingGames({
   setMessage,
 }: SimulateRemainingGamesParams): Promise<void> {
   const gamesToSimulate = weekGames.filter(
-    (game) => game.status !== 'completed' && game.id !== gameId
+    (game) => game.status === 'scheduled' && game.id !== gameId
   );
 
   console.log(

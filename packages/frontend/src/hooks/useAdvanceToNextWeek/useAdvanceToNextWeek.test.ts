@@ -61,11 +61,13 @@ describe('useAdvanceToNextWeek', () => {
               { id: 'game-1', status: 'in_progress' }, // current game, excluded
               { id: 'game-2', status: 'scheduled' }, // simulated
               { id: 'game-3', status: 'completed' }, // already done, excluded
+              { id: 'game-4', status: 'in_progress' }, // still playing in the background
             ],
           },
         })
       )
       .mockResolvedValueOnce(jsonResponse({ success: true })) // simulate game-2
+      .mockResolvedValueOnce(jsonResponse({ success: true })) // accelerate background games
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { currentWeek: 6 } })); // advance
   }
 
@@ -84,8 +86,39 @@ describe('useAdvanceToNextWeek', () => {
       `${API}/schedule/season/current`,
       `${API}/schedule/week/5`,
       `${API}/schedule/game/game-2/simulate`,
+      `${API}/schedule/week/5/accelerate-background-simulation`,
       `${API}/schedule/advance-week`,
     ]);
+  });
+
+  // Quick-simulating a game the background simulation is still playing gives it two results.
+  it('never simulates a game the background simulation is still playing', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).not.toContain(`${API}/schedule/game/game-4/simulate`);
+  });
+
+  // advance-week refuses (409) while any game of the week is still being played.
+  it('finishes the background games before advancing the week', async () => {
+    mockHappyPath();
+
+    const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
+
+    await act(async () => {
+      await result.current.advance();
+    });
+
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    const accelerate = urls.indexOf(`${API}/schedule/week/5/accelerate-background-simulation`);
+    expect(accelerate).toBeGreaterThan(-1);
+    expect(accelerate).toBeLessThan(urls.indexOf(`${API}/schedule/advance-week`));
   });
 
   it('posts the final score in the save-live-result payload', async () => {
@@ -158,6 +191,7 @@ describe('useAdvanceToNextWeek', () => {
       .mockRejectedValueOnce(new Error('network down')) // save-live-result throws
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { season: { currentWeek: 2 } } }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { games: [] } }))
+      .mockResolvedValueOnce(jsonResponse({ success: true })) // accelerate background games
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { currentWeek: 3 } }));
 
     const { result } = renderHook(() => useAdvanceToNextWeek(baseParams));
