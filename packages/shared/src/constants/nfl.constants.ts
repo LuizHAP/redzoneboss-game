@@ -297,13 +297,13 @@ export const GAME_TIMING = {
  */
 export const PLAY_TIMING = {
   /** Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap */
-  CLOCK_RUNNING_PLAY: { MIN: 34, MAX: 48 },
+  CLOCK_RUNNING_PLAY: { MIN: 28, MAX: 42 },
 
   /** Incomplete pass — clock stops immediately, only brief administrative time before next snap */
   CLOCK_STOPPED_PLAY: { MIN: 5, MAX: 9 },
 
-  /** Touchdown (run, pass, or screen) — clock stops on the score */
-  TOUCHDOWN_PLAY: { MIN: 18, MAX: 30 },
+  /** Touchdown (run, pass, or screen) — only the play itself, the clock stops on the score */
+  TOUCHDOWN_PLAY: { MIN: 5, MAX: 12 },
 } as const;
 
 /**
