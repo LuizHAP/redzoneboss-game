@@ -73,13 +73,24 @@ export async function initElectronDatabase(
   return electronDb;
 }
 
+function listMigrationFiles(): string[] {
+  return fs
+    .readdirSync(path.join(__dirname, 'migrations'))
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+}
+
+// An installed app keeps its database across updates, so every new migration file must run.
 async function checkMigrationsNeeded(): Promise<boolean> {
   if (!electronSqlite) return true;
   try {
-    const result = electronSqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'")
-      .get();
-    return !result;
+    const applied = new Set(
+      electronSqlite
+        .prepare('SELECT name FROM _migrations')
+        .all()
+        .map((row: unknown) => (row as { name: string }).name)
+    );
+    return listMigrationFiles().some((file) => !applied.has(file));
   } catch {
     return true;
   }
@@ -106,12 +117,7 @@ async function runMigrations(): Promise<void> {
       .map((row: unknown) => (row as { name: string }).name)
   );
 
-  const migrationFiles = fs
-    .readdirSync(migrationsDir)
-    .filter((file) => file.endsWith('.sql'))
-    .sort();
-
-  for (const file of migrationFiles) {
+  for (const file of listMigrationFiles()) {
     if (!appliedMigrations.has(file)) {
       const migrationPath = path.join(migrationsDir, file);
       const migrationSql = fs.readFileSync(migrationPath, 'utf-8');
