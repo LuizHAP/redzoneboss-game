@@ -76,6 +76,16 @@ describe('the clock on special teams in background games', () => {
     expect(returns.filter((used) => used < 5 || used > 8)).toEqual([]);
   });
 
+  // A try is an untimed down.
+  it('takes no time off the clock on an extra point', () => {
+    const tries = [
+      ...(clockUsed.get('extra_point/extra_point_good') ?? []),
+      ...(clockUsed.get('extra_point/extra_point_missed') ?? []),
+    ];
+    expect(tries.length).toBeGreaterThan(0);
+    expect(tries.filter((used) => used !== 0)).toEqual([]);
+  });
+
   // The clock stops on the change of possession.
   it('takes only the kick and return on a punt', () => {
     const punts = clockUsed.get('punt/punt') ?? [];
