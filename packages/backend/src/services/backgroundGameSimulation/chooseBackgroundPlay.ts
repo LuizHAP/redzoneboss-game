@@ -5,7 +5,7 @@ import type {
 } from '@endzone/shared/types/simulation';
 
 import type { PlayCall } from './playExecutionService';
-import type { BackgroundGameWorker } from './types';
+import type { BackgroundGameWorker, PlayResult } from './types';
 
 import { goForItPlay } from '@/simulation/playGenerator/playCalling/fourthDown';
 import { generateOffensivePlayCall } from '@/simulation/playGenerator/playCalling/playCalling';
@@ -68,4 +68,10 @@ export function toPlayCall(call: OffensivePlayCall): PlayCall {
     default:
       return 'run';
   }
+}
+
+/** A dropback the passer ran with is a run in the play-by-play and the box score, as in the NFL. */
+export function recordedPlayType(playType: PlayCall, playResult: PlayResult): PlayCall {
+  const scrambled = playResult.sharedOutcome?.playType === 'run';
+  return scrambled && (playType === 'pass' || playType === 'play_action') ? 'run' : playType;
 }

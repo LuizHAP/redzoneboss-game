@@ -134,6 +134,19 @@ export const BIG_PLAY_SETTINGS = {
 } as const;
 
 /**
+ * QB scrambles. In 2024-25 NFL passers ran on about 5% of their dropbacks off 3rd down and 6.4%
+ * on it, for 7.7 yards a run: a third of them under 5 yards and one in twenty 20+.
+ */
+export const SCRAMBLE = {
+  /** Chance a dropback other than a screen turns into a scramble, off 3rd down and on it */
+  EARLY_DOWN_RATE: 0.062,
+  PASSING_DOWN_RATE: 0.078,
+
+  /** Scale of the gamma(2) yards a scramble gains: the mean is twice this */
+  YARDS_SCALE: 3.85,
+} as const;
+
+/**
  * Field goal ranges and success rates
  */
 export const FIELD_GOAL = {

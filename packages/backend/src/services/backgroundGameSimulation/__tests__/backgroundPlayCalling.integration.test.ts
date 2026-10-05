@@ -10,8 +10,17 @@ import { initTestDatabase } from '@/tests/testDatabase';
 const PASSES = ['pass', 'screen', 'play_action'];
 const RUNS = ['run', 'draw', 'qb_sneak'];
 
+interface PlayRow {
+  play_type: string;
+  player_id: string | null;
+  team_id: string;
+  description: string;
+}
+
 describe('play calling in background games', () => {
   const playTypes: string[] = [];
+  const scrambles: PlayRow[] = [];
+  const passers = new Set<string>();
   let gamesPlayed = 0;
 
   beforeAll(async () => {
@@ -34,9 +43,14 @@ describe('play calling in background games', () => {
 
     for (const game of weekGames.slice(1)) {
       const rows = getSqlite()!
-        .prepare('SELECT play_type FROM plays WHERE game_id = ?')
-        .all(game.id) as Array<{ play_type: string }>;
+        .prepare('SELECT play_type, player_id, team_id, description FROM plays WHERE game_id = ?')
+        .all(game.id) as PlayRow[];
       playTypes.push(...rows.map((row) => row.play_type));
+      for (const row of rows) {
+        if (row.description.includes(' scrambles for ')) scrambles.push(row);
+        if (row.play_type === 'pass' && row.player_id !== null)
+          passers.add(`${row.team_id}:${row.player_id}`);
+      }
       gamesPlayed++;
     }
   });
@@ -52,5 +66,15 @@ describe('play calling in background games', () => {
     const passes = playTypes.filter((type) => PASSES.includes(type)).length;
     const runs = playTypes.filter((type) => RUNS.includes(type)).length;
     expect(passes / (passes + runs)).toBeGreaterThanOrEqual(0.5);
+  });
+
+  // NFL passers run with about one dropback in eighteen, and the run counts as a rush in the
+  // box score, not as a pass.
+  it('stores a scramble as a run by the passer', () => {
+    expect(scrambles.length).toBeGreaterThan(0);
+    for (const scramble of scrambles) {
+      expect(scramble.play_type).toBe('run');
+      expect(passers.has(`${scramble.team_id}:${scramble.player_id}`)).toBe(true);
+    }
   });
 });

@@ -11,7 +11,12 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
-import { chooseBackgroundPlay, chooseConversionPlay, toPlayCall } from './chooseBackgroundPlay';
+import {
+  chooseBackgroundPlay,
+  chooseConversionPlay,
+  recordedPlayType,
+  toPlayCall,
+} from './chooseBackgroundPlay';
 import { LiveGameService } from './liveGameService';
 import {
   applySkillOutcome,
@@ -292,12 +297,13 @@ export class BackgroundGameSimulationFacade {
 
     // Execute the play using the same logic as live games
     const playResult = this.playExecutionService.executePlay(worker, playType, call);
+    const recordedType = recordedPlayType(playType, playResult);
 
     // Track stats (player season stats are aggregated from plays at game completion)
-    trackTeamStats(worker, playType, playResult);
+    trackTeamStats(worker, recordedType, playResult);
 
     // Save play to database
-    await this.savePlayToDatabase(db, worker, playType, playResult);
+    await this.savePlayToDatabase(db, worker, recordedType, playResult);
 
     // Score the play for the team that ran it before the clock runs out on a half, which
     // hands the ball to the other team (same order as live games).
@@ -485,13 +491,14 @@ export class BackgroundGameSimulationFacade {
       finalPlayType as PlayCall,
       call
     );
+    const recordedType = recordedPlayType(finalPlayType as PlayCall, playResult);
 
     // 7. Track team game stats (player season stats are aggregated from plays
     //    at game completion by finalizeGame)
-    trackTeamStats(worker, finalPlayType, playResult);
+    trackTeamStats(worker, recordedType, playResult);
 
     // 9. Save play to database
-    await this.savePlayToDatabase(db, worker, finalPlayType, playResult);
+    await this.savePlayToDatabase(db, worker, recordedType, playResult);
 
     // 10. Store play result for response (before modifying state)
     const isHome = worker.possession === 'home';
@@ -522,7 +529,7 @@ export class BackgroundGameSimulationFacade {
       down: worker.down,
       distance: worker.distance,
       yardLine: worker.yardLine,
-      playType: finalPlayType,
+      playType: recordedType,
       result: playResult.result,
       yardsGained: playResult.yards,
       description: playResult.description,
