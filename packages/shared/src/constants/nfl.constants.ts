@@ -60,7 +60,8 @@ export const PASS_COMPLETION_RATES = {
 } as const;
 
 /**
- * Pass yardage ranges (in yards) for completed passes
+ * Pass yardage ranges (in yards) for completed passes. NFL completions in 2024-25 gained about
+ * 8.5 yards on throws under 10 air yards, 18 on throws of 10-19 and 33 on deeper ones.
  */
 export const PASS_YARDAGE_RANGES = {
   /** Short passes */
@@ -72,16 +73,16 @@ export const PASS_YARDAGE_RANGES = {
 
   /** Medium passes */
   MEDIUM: {
-    MIN: 9,
-    MAX: 19,
-    MEAN: 14,
+    MIN: 10,
+    MAX: 21,
+    MEAN: 15.5,
   },
 
   /** Deep passes */
   DEEP: {
-    MIN: 18,
-    MAX: 42,
-    MEAN: 29,
+    MIN: 20,
+    MAX: 43,
+    MEAN: 31.5,
   },
 } as const;
 
@@ -125,7 +126,7 @@ export const BIG_PLAY_SETTINGS = {
 
   /** Share of big-play runs and of catches with YAC that break into the open field */
   RUN_BREAKAWAY_CHANCE: 0.1,
-  CATCH_BREAKAWAY_CHANCE: 0.07,
+  CATCH_BREAKAWAY_CHANCE: 0.12,
 
   /** Open-field yards: the minimum plus an exponential tail with this mean */
   BREAKAWAY_MIN_YARDS: 8,
