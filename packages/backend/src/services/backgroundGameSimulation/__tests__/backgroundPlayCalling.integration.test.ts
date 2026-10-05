@@ -15,10 +15,12 @@ interface PlayRow {
   player_id: string | null;
   team_id: string;
   description: string;
+  distance: number;
 }
 
 describe('play calling in background games', () => {
   const playTypes: string[] = [];
+  const sneaks: PlayRow[] = [];
   const scrambles: PlayRow[] = [];
   const passers = new Set<string>();
   let gamesPlayed = 0;
@@ -43,11 +45,14 @@ describe('play calling in background games', () => {
 
     for (const game of weekGames.slice(1)) {
       const rows = getSqlite()!
-        .prepare('SELECT play_type, player_id, team_id, description FROM plays WHERE game_id = ?')
+        .prepare(
+          'SELECT play_type, player_id, team_id, description, distance FROM plays WHERE game_id = ?'
+        )
         .all(game.id) as PlayRow[];
       playTypes.push(...rows.map((row) => row.play_type));
       for (const row of rows) {
         if (row.description.includes(' scrambles for ')) scrambles.push(row);
+        if (row.play_type === 'qb_sneak') sneaks.push(row);
         if (row.play_type === 'pass' && row.player_id !== null)
           passers.add(`${row.team_id}:${row.player_id}`);
       }
@@ -55,10 +60,11 @@ describe('play calling in background games', () => {
     }
   });
 
-  // They sneaked the QB on 5% of plays whatever the distance, 1st & 10 included.
+  // They sneaked the QB on 5% of plays whatever the distance, 1st & 10 included. How many
+  // sneaks a 15-game week has is left to the instant league samples: this one is a different
+  // random week every run.
   it('keeps QB sneaks for short yardage', () => {
-    const sneaks = playTypes.filter((type) => type === 'qb_sneak').length;
-    expect(sneaks / gamesPlayed).toBeLessThanOrEqual(2);
+    expect(sneaks.filter((sneak) => sneak.distance > 3)).toEqual([]);
   });
 
   // NFL offenses pass on more than half their snaps; these games ran on about 58%.
