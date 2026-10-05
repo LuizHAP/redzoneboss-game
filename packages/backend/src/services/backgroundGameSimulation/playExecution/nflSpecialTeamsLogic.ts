@@ -83,7 +83,9 @@ export function executeNFLPunt(
 
   const description = punt.isTouchback
     ? `${teamAbbr} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
-    : `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
+    : punt.isReturnTouchdown
+      ? `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns it ${punt.returnYards} yards for a TOUCHDOWN!`
+      : `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
   // The kick and return only: the clock stops on the change of possession.
   const timeToAdvance = worker.rng.nextInt(8, 12);
 
@@ -91,8 +93,8 @@ export function executeNFLPunt(
     // Field position the kicking team surrendered (negative net); kept for the
     // box score. The actual handoff spot travels on `nextYardLine`.
     yards: -punt.netYards,
-    result: 'punt',
-    points: 0,
+    result: punt.isReturnTouchdown ? 'return_touchdown' : 'punt',
+    points: punt.isReturnTouchdown ? 6 : 0,
     description,
     timeElapsed: timeToAdvance,
     nextYardLine: punt.receivingYardLine,

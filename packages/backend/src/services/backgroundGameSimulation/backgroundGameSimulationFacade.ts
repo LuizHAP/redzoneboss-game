@@ -565,6 +565,8 @@ export class BackgroundGameSimulationFacade {
     opts: { time: string; description?: string }
   ): Promise<void> {
     const kickoff = resolveKickoff(worker.rng);
+    // Overtime ends on the scores it checks after each play, so its kicks are never run back.
+    const isReturnTouchdown = kickoff.isReturnTouchdown && !worker.isOvertime;
 
     const kickingAbbr =
       kickingTeam === 'home'
@@ -579,7 +581,9 @@ export class BackgroundGameSimulationFacade {
       opts.description ??
       (kickoff.isTouchback
         ? `${kickingAbbr} kicks it deep for a touchback. ${receivingAbbr} start at their ${kickoff.startingYardLine}.`
-        : `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards to their ${kickoff.startingYardLine}.`);
+        : isReturnTouchdown
+          ? `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards for a TOUCHDOWN!`
+          : `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards to their ${kickoff.startingYardLine}.`);
 
     await db.insert(plays).values({
       id: uuidv4(),
@@ -590,13 +594,17 @@ export class BackgroundGameSimulationFacade {
       distance: 10,
       yardLine: kickoff.startingYardLine,
       playType: 'kickoff',
-      result: kickoff.isTouchback ? 'touchback' : 'kickoff',
+      result: isReturnTouchdown
+        ? 'return_touchdown'
+        : kickoff.isTouchback
+          ? 'touchback'
+          : 'kickoff',
       yardsGained: kickoff.returnYards,
       playerId: null,
       secondaryPlayerId: null,
       description,
       teamId: kickingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
-      isScoring: false,
+      isScoring: isReturnTouchdown,
     });
 
     // Hand the ball to the receiving team at their own-relative starting spot.
@@ -613,6 +621,8 @@ export class BackgroundGameSimulationFacade {
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
     recordPossession(worker, receivingTeamId);
+
+    if (isReturnTouchdown) await this.scoreTouchdown(db, worker, receivingTeam);
   }
 
   /**
@@ -758,20 +768,14 @@ export class BackgroundGameSimulationFacade {
       worker.distance = 10;
       worker.yardLine = 20;
     } else if (playResult.result === 'touchdown') {
-      // Touchdown + extra point completed, execute kickoff
-      this.handleScoringPlay(worker, scoringTeam, SCORING.TOUCHDOWN);
-
-      // Check if this touchdown ends the game in overtime
-      if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
-        await this.completeGame(worker.gameId, {
-          home: worker.homeScore,
-          away: worker.awayScore,
-        });
-        return;
-      }
-
-      await this.executeExtraPoint(worker, scoringTeam);
-      await this.executeKickoffAfterScore(db, worker, scoringTeam);
+      await this.scoreTouchdown(db, worker, scoringTeam);
+    } else if (playResult.result === 'return_touchdown') {
+      // A punt run back for a touchdown: the receiving team scores and converts.
+      const returningTeam = worker.possession === 'home' ? 'away' : 'home';
+      recordPossession(worker, returningTeam === 'home' ? worker.homeTeamId : worker.awayTeamId);
+      this.updateOvertimePossession(worker);
+      worker.possession = returningTeam;
+      await this.scoreTouchdown(db, worker, returningTeam);
     } else if (playResult.result === 'field_goal') {
       // Field goal completed, execute kickoff
       this.handleScoringPlay(worker, scoringTeam, SCORING.FIELD_GOAL);
@@ -976,6 +980,29 @@ export class BackgroundGameSimulationFacade {
   /**
    * Handle scoring play (update score)
    */
+  /**
+   * Scores a touchdown for the team with the ball, then the extra point and the kickoff, or
+   * ends the game when the touchdown wins it in overtime.
+   */
+  private async scoreTouchdown(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker,
+    scoringTeam: 'home' | 'away'
+  ): Promise<void> {
+    this.handleScoringPlay(worker, scoringTeam, SCORING.TOUCHDOWN);
+
+    if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
+      await this.completeGame(worker.gameId, {
+        home: worker.homeScore,
+        away: worker.awayScore,
+      });
+      return;
+    }
+
+    await this.executeExtraPoint(worker, scoringTeam);
+    await this.executeKickoffAfterScore(db, worker, scoringTeam);
+  }
+
   private handleScoringPlay(
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away',

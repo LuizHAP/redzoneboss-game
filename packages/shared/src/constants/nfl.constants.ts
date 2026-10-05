@@ -326,7 +326,7 @@ export const RED_ZONE = {
 } as const;
 
 /**
- * How often the defense returns a takeaway for a touchdown in the NFL
+ * How often a takeaway or a kick is returned for a touchdown in the NFL
  */
 export const RETURN_TOUCHDOWN = {
   /** Share of interceptions returned for a touchdown (pick-six) */
@@ -334,6 +334,12 @@ export const RETURN_TOUCHDOWN = {
 
   /** Share of lost fumbles returned for a touchdown */
   FUMBLE: 0.06,
+
+  /** Share of returned kickoffs taken back for a touchdown (7 of 920 in 2024) */
+  KICKOFF: 0.008,
+
+  /** Share of returned punts taken back for a touchdown */
+  PUNT: 0.012,
 } as const;
 
 /**

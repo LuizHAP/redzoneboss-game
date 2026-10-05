@@ -415,6 +415,44 @@ describe('finalizeGame', () => {
     });
   });
 
+  it('credits a kickoff or punt returned for a touchdown to the receiving team', async () => {
+    await seedGame('game-1', 24, 31);
+    const db = getDatabase()!;
+    const returnedKick = (id: string, playType: 'kickoff' | 'punt', teamId: string) => ({
+      id,
+      gameId: 'game-1',
+      quarter: 3,
+      time: '09:00',
+      down: playType === 'punt' ? 4 : 1,
+      distance: 10,
+      yardLine: 30,
+      playType,
+      result: 'return_touchdown',
+      yardsGained: 0,
+      playerId: null,
+      description: 'Returned for a TOUCHDOWN!',
+      teamId,
+      isScoring: true,
+    });
+    await db
+      .insert(plays)
+      .values([
+        returnedKick('game-1-kick-six', 'kickoff', HOME),
+        returnedKick('game-1-punt-six', 'punt', HOME),
+      ]);
+    await finalizeGame('game-1');
+
+    const box = async (teamId: string) =>
+      (
+        await db
+          .select()
+          .from(teamGameStats)
+          .where(and(eq(teamGameStats.gameId, 'game-1'), eq(teamGameStats.teamId, teamId)))
+      )[0]!;
+    expect((await box(AWAY)).returnTouchdowns).toBe(2);
+    expect((await box(HOME)).returnTouchdowns).toBe(0);
+  });
+
   it('is idempotent: a second call must not double count records or stats', async () => {
     await seedGame('game-1', 24, 17);
 

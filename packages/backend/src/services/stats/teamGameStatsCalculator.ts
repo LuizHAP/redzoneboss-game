@@ -84,11 +84,15 @@ export function computeTeamGameStatsFromPlays(
 
     if (result === 'interception' || result === 'fumble') {
       stats.turnovers = (stats.turnovers ?? 0) + 1;
-      // The play is saved under the offense; a takeaway returned for a score is the defense's.
-      if (play.isScoring) {
-        const defense = stats === home ? away : home;
-        defense.returnTouchdowns = (defense.returnTouchdowns ?? 0) + 1;
-      }
+    }
+
+    // Saved under the offense or the kicking team, a takeaway or kick run back for a score
+    // is the other team's.
+    const isTakeaway = result === 'interception' || result === 'fumble';
+    const isKick = play.playType === 'kickoff' || play.playType === 'punt';
+    if (play.isScoring && (isTakeaway || isKick)) {
+      const returning = stats === home ? away : home;
+      returning.returnTouchdowns = (returning.returnTouchdowns ?? 0) + 1;
     }
   }
 
