@@ -89,11 +89,11 @@ export const PASS_YARDAGE_RANGES = {
  * Run yardage distribution parameters
  */
 export const RUN_YARDAGE_DISTRIBUTION = {
-  /** Mean yards per carry - matches NFL_YARDAGE.RUSH_YARDS_PER_ATTEMPT (4.2) */
-  MEAN: 4.2,
+  /** Mean gain of a run that gets past the line, before any big-play bonus */
+  MEAN: 3.0,
 
   /** Standard deviation */
-  STD_DEV: 3,
+  STD_DEV: 2.6,
 
   /** Maximum gain before "big play" bonus */
   MAX_NORMAL_GAIN: 20,
@@ -110,7 +110,7 @@ export const BIG_PLAY_SETTINGS = {
   MIN_BIG_PLAY_YARDS: 20,
 
   /** Chance for RB big play based on speed (speed / DIVISOR). Lower = more big plays */
-  RB_SPEED_DIVISOR: 400,
+  RB_SPEED_DIVISOR: 520,
 
   /** Big play yardage bonus for runs */
   RUN_BONUS_MIN: 4,
