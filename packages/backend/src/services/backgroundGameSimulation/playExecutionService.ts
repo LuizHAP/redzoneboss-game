@@ -24,7 +24,9 @@ export type PlayCall =
   | 'screen'
   | 'draw'
   | 'play_action'
-  | 'qb_sneak';
+  | 'qb_sneak'
+  | 'kneel'
+  | 'spike';
 
 export class PlayExecutionService {
   constructor(_playerRepo: IPlayerRepository) {}

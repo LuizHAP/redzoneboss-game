@@ -8,9 +8,22 @@ import type { LiveGameService } from '../liveGameService';
 import type { BackgroundGameWorker } from '../types';
 import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
+import { getSqlite } from '@/db/connection';
 import { games, seasons } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
+
+// Leading by a touchdown with 35 seconds to play: instant games kneel it out.
+const LATE_LEAD: Partial<BackgroundGameWorker> = {
+  quarter: 4,
+  timeRemaining: 35,
+  possession: 'home',
+  down: 1,
+  distance: 10,
+  yardLine: 40,
+  homeScore: 17,
+  awayScore: 10,
+};
 
 const THIRD_AND_FIFTEEN: Partial<BackgroundGameWorker> = {
   quarter: 2,
@@ -84,5 +97,37 @@ describe('the play called in background and live games', () => {
     await facade.executeLivePlay(gameId, 'auto');
 
     expect(resolvePlay.mock.calls[0]![0]).toEqual(expected);
+  });
+
+  // The server's play caller left out the kneel and the spike, so a team protecting a late lead
+  // kept running plays that instant games never run, and could still score or turn it over.
+  it('kneels out the clock with a late lead in a background game', async () => {
+    const orchestration = (
+      facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
+    ).workerOrchestrationService;
+    const gameId = weekOne[2]!;
+    await facade.executeBackgroundPlay(gameId);
+    Object.assign(orchestration.getWorker(gameId)!, LATE_LEAD);
+
+    await facade.executeBackgroundPlay(gameId);
+
+    const last = getSqlite()!
+      .prepare('SELECT play_type, yards_gained FROM plays WHERE game_id = ? ORDER BY rowid DESC')
+      .get(gameId) as { play_type: string; yards_gained: number };
+    expect(last).toEqual({ play_type: 'kneel', yards_gained: -1 });
+    expect(orchestration.getWorker(gameId)!.isCompleted).toBe(true);
+  });
+
+  it('kneels out the clock with a late lead in a live game', async () => {
+    const gameId = weekOne[0]!;
+    await facade.executeLivePlay(gameId, 'auto');
+    const live = (facade as unknown as { liveGameService: LiveGameService }).liveGameService;
+    Object.assign(live.getState(gameId)!.worker, LATE_LEAD);
+
+    const { play, gameState } = await facade.executeLivePlay(gameId, 'auto');
+
+    expect(play.playType).toBe('kneel');
+    expect(play.yardsGained).toBe(-1);
+    expect(gameState.isCompleted).toBe(true);
   });
 });

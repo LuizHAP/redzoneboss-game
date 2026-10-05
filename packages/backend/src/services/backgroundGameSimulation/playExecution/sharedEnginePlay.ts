@@ -25,7 +25,16 @@ import type { PlayResult, BackgroundGameWorker } from '../types';
 
 import type { PlayGeneratorInstance } from '@/simulation/playGenerator/playGenerator';
 
-const SKILL_PLAYS = new Set<PlayCall>(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
+const SKILL_PLAYS = new Set<PlayCall>([
+  'run',
+  'pass',
+  'screen',
+  'draw',
+  'play_action',
+  'qb_sneak',
+  'kneel',
+  'spike',
+]);
 
 export function isSkillPlay(playCall: PlayCall): boolean {
   return SKILL_PLAYS.has(playCall);
@@ -188,6 +197,10 @@ function mapOffensivePlay(playCall: PlayCall, rng: BackgroundGameWorker['rng']):
     }
     case 'qb_sneak':
       return { type: 'qb_sneak' };
+    case 'kneel':
+      return { type: 'kneel' };
+    case 'spike':
+      return { type: 'spike' };
     default:
       return { type: 'run', direction: 'middle' };
   }

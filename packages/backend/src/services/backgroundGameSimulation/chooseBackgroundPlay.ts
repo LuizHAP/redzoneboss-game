@@ -7,9 +7,9 @@ import type {
 import type { PlayCall } from './playExecutionService';
 import type { BackgroundGameWorker } from './types';
 
-import { decideFourthDown, goForItPlay } from '@/simulation/playGenerator/playCalling/fourthDown';
-import { generateNormalPlay } from '@/simulation/playGenerator/playCalling/offenseStrategy';
-import { generateRedZonePlay, isRedZone } from '@/simulation/playGenerator/playCalling/redZone';
+import { goForItPlay } from '@/simulation/playGenerator/playCalling/fourthDown';
+import { generateOffensivePlayCall } from '@/simulation/playGenerator/playCalling/playCalling';
+import { isRedZone } from '@/simulation/playGenerator/playCalling/redZone';
 
 function downAndDistanceOf(worker: BackgroundGameWorker): DownAndDistance {
   return {
@@ -21,9 +21,8 @@ function downAndDistanceOf(worker: BackgroundGameWorker): DownAndDistance {
 }
 
 /**
- * Calls a background or live game's play with the same strategy instantly simulated games use,
- * by down, distance, field position and score. Its end-of-game kneel and spike are left out:
- * they ignore which quarter it is, and the worker has no such plays.
+ * Calls a background or live game's play with the same play caller instantly simulated games
+ * use, by down, distance, field position, clock and score.
  */
 export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePlayCall {
   const downAndDistance = downAndDistanceOf(worker);
@@ -38,9 +37,13 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
       ? worker.homeScore - worker.awayScore
       : worker.awayScore - worker.homeScore;
 
-  if (worker.down === 4) return decideFourthDown(worker.rng, downAndDistance, clock, scoreDiff);
-  if (isRedZone(worker.yardLine)) return generateRedZonePlay(worker.rng, downAndDistance);
-  return generateNormalPlay(worker.rng, downAndDistance);
+  return generateOffensivePlayCall(
+    worker.rng,
+    downAndDistance,
+    clock,
+    scoreDiff,
+    isRedZone(worker.yardLine)
+  );
 }
 
 /** The play a team runs when it has decided to go for it on 4th down. */
@@ -57,6 +60,8 @@ export function toPlayCall(call: OffensivePlayCall): PlayCall {
     case 'draw':
     case 'play_action':
     case 'qb_sneak':
+    case 'kneel':
+    case 'spike':
     case 'punt':
     case 'field_goal':
       return call.type;
