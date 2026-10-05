@@ -50,9 +50,12 @@ describe('the clock on special teams in background games', () => {
       rows.slice(0, -1).forEach((play, i) => {
         const next = rows[i + 1]!;
         if (play.quarter !== next.quarter) return;
-        // A kickoff after a score is stored with the clock of the scoring play's snap; only
-        // the kickoffs that open a half carry their own clock.
-        const opensHalf = play.time === '15:00' && (play.quarter === 1 || play.quarter === 3);
+        // A kickoff after a score is stored with the clock of the scoring play's snap, 15:00
+        // too after a touchdown on the first snap of a half; only the kickoffs that open a half
+        // carry their own clock.
+        const opensHalf =
+          (i === 0 || rows[i - 1]!.quarter !== play.quarter) &&
+          (play.quarter === 1 || play.quarter === 3);
         if (play.play_type === 'kickoff' && !opensHalf) return;
         const key = `${play.play_type}/${play.result}`;
         clockUsed.set(key, [
