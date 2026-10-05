@@ -326,6 +326,17 @@ export const RED_ZONE = {
 } as const;
 
 /**
+ * How often the defense returns a takeaway for a touchdown in the NFL
+ */
+export const RETURN_TOUCHDOWN = {
+  /** Share of interceptions returned for a touchdown (pick-six) */
+  INTERCEPTION: 0.07,
+
+  /** Share of lost fumbles returned for a touchdown */
+  FUMBLE: 0.06,
+} as const;
+
+/**
  * How often NFL coaches went for it on 4th down in 2023-24, outside late-game urgency
  */
 export const FOURTH_DOWN = {

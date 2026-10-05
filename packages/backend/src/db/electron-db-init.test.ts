@@ -7,13 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closeElectronDatabase, initElectronDatabase } from './electron-db-init';
 
-const NEWEST = '0003_plays_defensive_player.sql';
+const NEWEST = '0004_team_game_stats_return_touchdowns.sql';
 
-function playColumns(dbPath: string): string[] {
+function boxScoreColumns(dbPath: string): string[] {
   const db = new Database(dbPath);
-  const columns = (db.prepare('PRAGMA table_info(plays)').all() as Array<{ name: string }>).map(
-    (column) => column.name
-  );
+  const columns = (
+    db.prepare('PRAGMA table_info(team_game_stats)').all() as Array<{ name: string }>
+  ).map((column) => column.name);
   db.close();
   return columns;
 }
@@ -35,11 +35,11 @@ describe('initElectronDatabase', () => {
     closeElectronDatabase();
     const olderInstall = new Database(dbPath);
     olderInstall.prepare('DELETE FROM _migrations WHERE name = ?').run(NEWEST);
-    olderInstall.exec('ALTER TABLE plays DROP COLUMN defensive_player_id');
+    olderInstall.exec('ALTER TABLE team_game_stats DROP COLUMN return_touchdowns');
     olderInstall.close();
 
     await initElectronDatabase({ userDataPath });
 
-    expect(playColumns(dbPath)).toContain('defensive_player_id');
+    expect(boxScoreColumns(dbPath)).toContain('return_touchdowns');
   });
 });

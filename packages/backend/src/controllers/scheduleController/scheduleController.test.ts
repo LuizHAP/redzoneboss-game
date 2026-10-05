@@ -803,6 +803,7 @@ describe('ScheduleController', () => {
           fieldGoalAttempts: 0,
           fieldGoalsMade: 0,
           possessions: 0,
+          returnTouchdowns: 0,
         },
         awayTeamStats: {
           teamId: 'team-2',
@@ -835,6 +836,7 @@ describe('ScheduleController', () => {
           fieldGoalAttempts: 0,
           fieldGoalsMade: 0,
           possessions: 0,
+          returnTouchdowns: 0,
         },
         playerStats: [],
         plays: [],

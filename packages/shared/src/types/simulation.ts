@@ -436,6 +436,8 @@ export interface TeamSimulationStats {
   rushingAttempts: number;
   rushingTouchdowns: number;
   receivingTouchdowns: number;
+  /** Touchdowns the defense scored returning an interception or fumble */
+  returnTouchdowns: number;
   firstDowns: number;
   thirdDownAttempts: number;
   thirdDownConversions: number;

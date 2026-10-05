@@ -244,7 +244,8 @@ describe('season integrity across live, background and instant games', () => {
       for (const box of boxes) {
         const game = played.find((g) => g.id === box.gameId)!;
         const points = box.teamId === game.homeTeamId ? game.homeScore : game.awayScore;
-        const touchdowns = (box.passingTouchdowns ?? 0) + (box.rushingTouchdowns ?? 0);
+        const touchdowns =
+          (box.passingTouchdowns ?? 0) + (box.rushingTouchdowns ?? 0) + (box.returnTouchdowns ?? 0);
         const fromScores = 6 * touchdowns + 3 * (box.fieldGoalsMade ?? 0);
         // What is left is extra points, two-point tries and safeties.
         expect(points - fromScores, `${box.teamId} in ${box.gameId}`).toBeGreaterThanOrEqual(0);

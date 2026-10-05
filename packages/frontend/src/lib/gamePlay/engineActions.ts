@@ -51,6 +51,7 @@ export function buildInitialTeamStats(teamId: string, gameId: string): TeamSimul
     fieldGoalAttempts: 0,
     fieldGoalsMade: 0,
     possessions: 0,
+    returnTouchdowns: 0,
   };
 }
 

@@ -15,6 +15,7 @@ function emptyTeamGameStatsTotals(): TeamGameStatsTotals {
     passingTouchdowns: 0,
     rushingTouchdowns: 0,
     receivingTouchdowns: 0,
+    returnTouchdowns: 0,
     fieldGoalsMade: 0,
     fieldGoalsAttempted: 0,
     turnovers: 0,
@@ -83,6 +84,11 @@ export function computeTeamGameStatsFromPlays(
 
     if (result === 'interception' || result === 'fumble') {
       stats.turnovers = (stats.turnovers ?? 0) + 1;
+      // The play is saved under the offense; a takeaway returned for a score is the defense's.
+      if (play.isScoring) {
+        const defense = stats === home ? away : home;
+        defense.returnTouchdowns = (defense.returnTouchdowns ?? 0) + 1;
+      }
     }
   }
 

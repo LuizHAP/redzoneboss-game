@@ -128,6 +128,7 @@ function createSchema(): void {
       passing_touchdowns INTEGER NOT NULL DEFAULT 0,
       rushing_touchdowns INTEGER NOT NULL DEFAULT 0,
       receiving_touchdowns INTEGER NOT NULL DEFAULT 0,
+      return_touchdowns INTEGER NOT NULL DEFAULT 0,
       field_goals_made INTEGER NOT NULL DEFAULT 0,
       field_goals_attempted INTEGER NOT NULL DEFAULT 0,
       turnovers INTEGER NOT NULL DEFAULT 0,
@@ -376,6 +377,42 @@ describe('finalizeGame', () => {
     expect(away.fieldGoalsAttempted).toBe(1);
     expect(away.fieldGoalsMade).toBe(1);
     expect(away.totalYards).toBe(0);
+  });
+
+  it('credits an interception returned for a touchdown to the defense', async () => {
+    await seedGame('game-1', 31, 17);
+    const db = getDatabase()!;
+    await db.insert(plays).values({
+      id: 'game-1-pick-six',
+      gameId: 'game-1',
+      quarter: 4,
+      time: '06:00',
+      down: 2,
+      distance: 8,
+      yardLine: 35,
+      playType: 'pass',
+      result: 'interception',
+      yardsGained: 0,
+      playerId: null,
+      description: 'Pass INTERCEPTED! Returned for a TOUCHDOWN!',
+      teamId: AWAY,
+      isScoring: true,
+    });
+    await finalizeGame('game-1');
+
+    const box = async (teamId: string) =>
+      (
+        await db
+          .select()
+          .from(teamGameStats)
+          .where(and(eq(teamGameStats.gameId, 'game-1'), eq(teamGameStats.teamId, teamId)))
+      )[0]!;
+    expect((await box(HOME)).returnTouchdowns).toBe(1);
+    expect(await box(AWAY)).toMatchObject({
+      returnTouchdowns: 0,
+      passingTouchdowns: 0,
+      turnovers: 1,
+    });
   });
 
   it('is idempotent: a second call must not double count records or stats', async () => {

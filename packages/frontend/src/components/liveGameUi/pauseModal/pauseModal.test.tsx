@@ -77,6 +77,7 @@ describe('PauseModal', () => {
     fieldGoalAttempts: 2,
     fieldGoalsMade: 1,
     possessions: 10,
+    returnTouchdowns: 0,
   };
 
   const mockAwayTeamStats: TeamSimulationStats = {
@@ -110,6 +111,7 @@ describe('PauseModal', () => {
     fieldGoalAttempts: 1,
     fieldGoalsMade: 0,
     possessions: 10,
+    returnTouchdowns: 0,
   };
 
   const mockPlayerStats: PlayerGameStats[] = [];

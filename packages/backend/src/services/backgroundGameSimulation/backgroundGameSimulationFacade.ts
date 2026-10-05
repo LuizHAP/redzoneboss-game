@@ -734,7 +734,7 @@ export class BackgroundGameSimulationFacade {
       if (sharedOutcome.playType === 'field_goal') {
         await this.applyFieldGoalTransition(db, worker, sharedOutcome, scoringTeam);
       } else {
-        await this.applySkillPlayTransition(db, worker, sharedOutcome, scoringTeam);
+        await this.applySkillPlayTransition(db, worker, sharedOutcome);
       }
       return;
     }
@@ -884,13 +884,14 @@ export class BackgroundGameSimulationFacade {
   private async applySkillPlayTransition(
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker,
-    outcome: import('@endzone/shared/types/simulation').PlayOutcome,
-    scoringTeam: 'home' | 'away'
+    outcome: import('@endzone/shared/types/simulation').PlayOutcome
   ): Promise<void> {
     const transition = applySkillOutcome(worker, outcome);
 
     switch (transition.kind) {
       case 'touchdown': {
+        // The scorer has the ball: the offense, or the defense that returned a takeaway.
+        const scoringTeam = worker.possession;
         worker.lastScoringTeam = scoringTeam;
         // The shared engine already credited the 6 points; the extra point and
         // kickoff are modeled here.

@@ -86,6 +86,7 @@ export const teamGameStats = sqliteTable('team_game_stats', {
   passingTouchdowns: integer('passing_touchdowns').notNull().default(0),
   rushingTouchdowns: integer('rushing_touchdowns').notNull().default(0),
   receivingTouchdowns: integer('receiving_touchdowns').notNull().default(0),
+  returnTouchdowns: integer('return_touchdowns').notNull().default(0),
   fieldGoalsMade: integer('field_goals_made').notNull().default(0),
   fieldGoalsAttempted: integer('field_goals_attempted').notNull().default(0),
   turnovers: integer('turnovers').notNull().default(0),
