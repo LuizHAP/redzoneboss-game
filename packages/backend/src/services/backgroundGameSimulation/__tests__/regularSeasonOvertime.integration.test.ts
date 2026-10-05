@@ -1,9 +1,10 @@
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { games, seasons } from '@/db/schema/schema';
+import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
@@ -14,6 +15,9 @@ describe('overtime in a regular-season live game', () => {
 
   beforeAll(async () => {
     db = await initTestDatabase();
+    // No roll of the game's own generator succeeds, so no run can break free and score:
+    // only the clock decides how these games end.
+    vi.spyOn(RandomGenerator.prototype, 'rollSuccess').mockReturnValue(false);
     const seasonId = (
       await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
     )[0]!.id;
@@ -25,13 +29,23 @@ describe('overtime in a regular-season live game', () => {
     ).map((game) => game.id);
   });
 
-  // Enough clock for the opening kickoff (at most 8 seconds) but not for the run after it.
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  // A flag takes a few seconds off without running out the clock, so the offense keeps
+  // running until the period is over.
   async function tiedWithSecondsLeftIn(gameId: string, quarter: number) {
     await db
       .update(games)
       .set({ status: 'in_progress', quarter, timeRemaining: '0:20', homeScore: 17, awayScore: 17 })
       .where(eq(games.id, gameId));
-    return backgroundGameSimulation.executeLivePlay(gameId, 'run');
+    let live = await backgroundGameSimulation.executeLivePlay(gameId, 'run');
+    for (let snap = 1; snap < 6 && live.gameState.quarter === quarter; snap++) {
+      if (live.gameState.isCompleted) break;
+      live = await backgroundGameSimulation.executeLivePlay(gameId, 'run');
+    }
+    return live;
   }
 
   it('plays a single 10-minute overtime period', async () => {

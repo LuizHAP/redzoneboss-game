@@ -38,6 +38,9 @@ describe('a score on the last play of a half in a background game', () => {
     const gameId = weekOne[1]!.id;
     await facade.executeBackgroundPlay(gameId);
     const worker = orchestration.getWorker(gameId)!;
+    // Even a 27-yard field goal misses now and then, and the game's seed changes with every
+    // database; every roll that can succeed does, so the kick is good.
+    vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0);
     Object.assign(worker, {
       quarter: 2,
       timeRemaining: 3,

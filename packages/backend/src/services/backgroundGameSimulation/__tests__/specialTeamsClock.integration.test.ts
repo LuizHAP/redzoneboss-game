@@ -67,19 +67,19 @@ describe('the clock on special teams in background games', () => {
   it('takes no time off the clock on a touchback', () => {
     const touchbacks = clockUsed.get('kickoff/touchback') ?? [];
     expect(touchbacks.length).toBeGreaterThan(0);
-    expect(touchbacks.every((used) => used === 0)).toBe(true);
+    expect(touchbacks.filter((used) => used !== 0)).toEqual([]);
   });
 
   it('takes the length of the return on a returned kickoff', () => {
     const returns = clockUsed.get('kickoff/kickoff') ?? [];
     expect(returns.length).toBeGreaterThan(0);
-    expect(returns.every((used) => used >= 5 && used <= 8)).toBe(true);
+    expect(returns.filter((used) => used < 5 || used > 8)).toEqual([]);
   });
 
   // The clock stops on the change of possession.
   it('takes only the kick and return on a punt', () => {
     const punts = clockUsed.get('punt/punt') ?? [];
     expect(punts.length).toBeGreaterThan(0);
-    expect(punts.every((used) => used >= 8 && used <= 12)).toBe(true);
+    expect(punts.filter((used) => used < 8 || used > 12)).toEqual([]);
   });
 });
