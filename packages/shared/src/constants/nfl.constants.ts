@@ -304,8 +304,11 @@ export const GAME_TIMING = {
  * few) plays for the 60 minutes of clock available.
  */
 export const PLAY_TIMING = {
-  /** Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap */
-  CLOCK_RUNNING_PLAY: { MIN: 28, MAX: 42 },
+  /**
+   * Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap.
+   * Also stands in for the out-of-bounds stops, timeouts and hurry-up the engine leaves out, so a game gets the NFL's ~124 plays.
+   */
+  CLOCK_RUNNING_PLAY: { MIN: 27, MAX: 40 },
 
   /** Incomplete pass — clock stops immediately, only brief administrative time before next snap */
   CLOCK_STOPPED_PLAY: { MIN: 5, MAX: 9 },
