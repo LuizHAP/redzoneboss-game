@@ -31,7 +31,7 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
     quarter: Math.min(worker.quarter, 5) as GameClock['quarter'],
     timeRemaining: worker.timeRemaining,
     playClockRemaining: 40,
-    isRunning: false,
+    isRunning: worker.clockRunning ?? false,
   };
   const scoreDiff =
     worker.possession === 'home'

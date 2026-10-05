@@ -3,7 +3,7 @@ import { TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import type { BackgroundGameWorker, PlayResult } from './types';
 
 import type { Timeouts } from '@/simulation/playGenerator/playCalling/playCalling';
-import { timeoutAfterPlay } from '@/simulation/timeouts/timeouts';
+import { leftClockRunning, timeoutAfterPlay } from '@/simulation/timeouts/timeouts';
 
 type Team = 'home' | 'away';
 
@@ -49,6 +49,9 @@ export function callTimeoutAfterPlay(worker: BackgroundGameWorker, playResult: P
     },
     outcome
   );
+  // A failed 4th down hands the ball over, which stops the clock
+  worker.clockRunning =
+    timeout === null && leftClockRunning(outcome) && (worker.down < 4 || outcome.isFirstDown);
   if (!timeout) return;
 
   const caller = timeout.caller === 'offense' ? offense : otherTeam(offense);

@@ -53,6 +53,8 @@ export interface BackgroundGameWorker {
   /** Timeouts each team has left in the half; a worker without them has all of them */
   homeTimeouts?: number;
   awayTimeouts?: number;
+  /** Whether the last play left the clock running into the next snap */
+  clockRunning?: boolean;
   isCompleted: boolean;
   playCount: number;
   lastUpdate: Date;
