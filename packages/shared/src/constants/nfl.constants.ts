@@ -129,11 +129,17 @@ export const BIG_PLAY_SETTINGS = {
 
   /** Share of big-play runs and of catches with YAC that break into the open field */
   RUN_BREAKAWAY_CHANCE: 0.12,
-  CATCH_BREAKAWAY_CHANCE: 0.12,
+  CATCH_BREAKAWAY_CHANCE: 0.15,
 
   /** Open-field yards: the minimum plus an exponential tail with this mean */
   BREAKAWAY_MIN_YARDS: 8,
   BREAKAWAY_MEAN_YARDS: 30,
+
+  /**
+   * A receiver in the open field is run down sooner than a back: NFL passers in 2023-25
+   * completed 5.7-6.1 passes of 20+ yards a game but only 0.84-0.99 of 40+.
+   */
+  CATCH_BREAKAWAY_MEAN_YARDS: 16,
 } as const;
 
 /**
