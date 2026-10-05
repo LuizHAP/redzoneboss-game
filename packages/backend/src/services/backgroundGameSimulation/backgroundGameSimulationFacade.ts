@@ -6,7 +6,7 @@
  * delegating to the new focused services.
  */
 
-import { NFL_SCORING, OVERTIME } from '@endzone/shared/constants/nfl.constants';
+import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
@@ -39,6 +39,7 @@ import type {
   SimulationSpeed,
 } from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
+import { callTimeoutAfterPlay, resetTimeouts } from './workerTimeouts';
 
 import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema/schema';
@@ -302,6 +303,7 @@ export class BackgroundGameSimulationFacade {
     // Execute the play using the same logic as live games
     const playResult = this.playExecutionService.executePlay(worker, playType, call);
     const recordedType = recordedPlayType(playType, playResult);
+    callTimeoutAfterPlay(worker, playResult);
 
     // Track stats (player season stats are aggregated from plays at game completion)
     trackTeamStats(worker, recordedType, playResult);
@@ -496,6 +498,7 @@ export class BackgroundGameSimulationFacade {
       call
     );
     const recordedType = recordedPlayType(finalPlayType as PlayCall, playResult);
+    callTimeoutAfterPlay(worker, playResult);
 
     // 7. Track team game stats (player season stats are aggregated from plays
     //    at game completion by finalizeGame)
@@ -1228,6 +1231,7 @@ export class BackgroundGameSimulationFacade {
     const transition = advanceQuarterViaSharedClock(worker);
 
     if (transition === 'halftime') {
+      resetTimeouts(worker, TIMEOUTS.PER_HALF);
       const receivingTeam =
         worker.secondHalfReceiver ?? (worker.possession === 'home' ? 'away' : 'home');
       const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
@@ -1375,6 +1379,7 @@ export class BackgroundGameSimulationFacade {
     worker.isOvertime = true;
     worker.quarter = 4 + worker.overtimeNumber; // OT1 = Q5, OT2 = Q6, etc.
     worker.timeRemaining = OVERTIME.PERIOD_LENGTH * 60;
+    resetTimeouts(worker, TIMEOUTS.OVERTIME);
 
     // Overtime coin toss using the worker's seeded RNG (deterministic replay)
     const coinTossResult = simulateOvertimeCoinToss(worker.rng);

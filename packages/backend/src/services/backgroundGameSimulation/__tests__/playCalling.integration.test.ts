@@ -23,6 +23,7 @@ const LATE_LEAD: Partial<BackgroundGameWorker> = {
   yardLine: 40,
   homeScore: 17,
   awayScore: 10,
+  awayTimeouts: 0,
 };
 
 const THIRD_AND_FIFTEEN: Partial<BackgroundGameWorker> = {

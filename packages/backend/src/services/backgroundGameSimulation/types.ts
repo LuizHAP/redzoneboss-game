@@ -50,6 +50,9 @@ export interface BackgroundGameWorker {
    * kickoff). Set when the opening kickoff is executed. [GR-ENGINE-0]
    */
   secondHalfReceiver?: 'home' | 'away';
+  /** Timeouts each team has left in the half; a worker without them has all of them */
+  homeTimeouts?: number;
+  awayTimeouts?: number;
   isCompleted: boolean;
   playCount: number;
   lastUpdate: Date;

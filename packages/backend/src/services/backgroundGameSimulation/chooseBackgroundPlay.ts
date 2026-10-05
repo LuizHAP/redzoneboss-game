@@ -6,6 +6,7 @@ import type {
 
 import type { PlayCall } from './playExecutionService';
 import type { BackgroundGameWorker, PlayResult } from './types';
+import { possessionTimeouts } from './workerTimeouts';
 
 import { goForItPlay } from '@/simulation/playGenerator/playCalling/fourthDown';
 import { generateOffensivePlayCall } from '@/simulation/playGenerator/playCalling/playCalling';
@@ -42,7 +43,8 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
     downAndDistance,
     clock,
     scoreDiff,
-    isRedZone(worker.yardLine)
+    isRedZone(worker.yardLine),
+    possessionTimeouts(worker)
   );
 }
 

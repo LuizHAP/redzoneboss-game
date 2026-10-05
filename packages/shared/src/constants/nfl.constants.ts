@@ -366,21 +366,52 @@ export const GAME_TIMING = {
 export const PLAY_TIMING = {
   /**
    * Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap.
-   * Also stands in for the out-of-bounds stops the engine leaves out, so a game gets the NFL's ~124 plays.
+   * Away from the end of a half NFL offenses snapped the next play 37 seconds later on average in
+   * 2023-25, in bounds or out.
    */
-  CLOCK_RUNNING_PLAY: { MIN: 29, MAX: 42 },
+  CLOCK_RUNNING_PLAY: { MIN: 30, MAX: 44 },
 
-  /** Incomplete pass — clock stops immediately, only brief administrative time before next snap */
-  CLOCK_STOPPED_PLAY: { MIN: 5, MAX: 9 },
+  /** Incomplete pass — the clock stops; NFL offenses snapped again 5 seconds later on average */
+  CLOCK_STOPPED_PLAY: { MIN: 3, MAX: 7 },
 
   /** Touchdown (run, pass, or screen) — only the play itself, the clock stops on the score */
   TOUCHDOWN_PLAY: { MIN: 5, MAX: 12 },
 
   /**
-   * A play that keeps the clock running in a hurry-up offense: no huddle, timeouts and throws to
-   * the sideline, at the end of a half or late in a game the offense is chasing.
+   * A play that ends in bounds in a hurry-up offense, at the end of a half or late in a game the
+   * offense is chasing: NFL offenses snapped the next one 25 seconds later on average in 2023-25.
    */
-  HURRY_UP_PLAY: { MIN: 8, MAX: 20 },
+  HURRY_UP_PLAY: { MIN: 16, MAX: 34 },
+
+  /** A hurry-up play that ends out of bounds, where the clock stops: 27% of them, 6 seconds */
+  HURRY_UP_OUT_OF_BOUNDS: { SHARE: 0.27, MIN: 4, MAX: 8 },
+} as const;
+
+/**
+ * Timeouts. NFL teams in 2023-25 used 7.65 of their 12 a game: 2.8 in the last two minutes of the
+ * 1st half, 2.9 in the last five of the game and 1.8 before then, which barely touch the clock.
+ */
+export const TIMEOUTS = {
+  PER_HALF: 3,
+  OVERTIME: 2,
+
+  /** Seconds a play takes off the clock when a timeout follows it: a 6-second median */
+  PLAY_SECONDS: { MIN: 5, MAX: 8 },
+
+  /** Chance per snap, away from the end of a half, that a team calls a timeout */
+  EARLY_RATE: 0.015,
+
+  /**
+   * Chance an offense behind or tied in the last two minutes of the game stops the clock with a
+   * timeout after a play in bounds, rather than hurrying to the line or throwing to the sideline
+   */
+  LATE_OFFENSE_RATE: 0.6,
+
+  /**
+   * Chance a defense behind late in the game stops the clock after a play in bounds before the
+   * two-minute warning; inside it, it always does
+   */
+  LATE_DEFENSE_RATE: 0.75,
 } as const;
 
 /**
