@@ -13,7 +13,7 @@
  * be caught.
  */
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import type { TeamInfo } from './types';
@@ -190,5 +190,83 @@ describe('useGameEngine — handleCoinTossChoices', () => {
       receivingTeamId: AWAY.id,
       kickingTeamId: HOME.id,
     });
+  });
+});
+
+describe('useGameEngine — proceedToKickoff', () => {
+  const served = {
+    kickoff: {
+      kickDistance: 70,
+      returnYards: 0,
+      isTouchback: true,
+      isReturnTouchdown: false,
+      startingYardLine: 30,
+      kickingTeam: 'home',
+      receivingTeam: 'away',
+      description: 'TB kicks it deep for a touchback. ATL start at their 30.',
+    },
+    gameState: {
+      homeScore: 0,
+      awayScore: 0,
+      quarter: 1,
+      timeRemaining: '15:00',
+      down: 1,
+      distance: 10,
+      yardLine: 30,
+      possession: 'away',
+      isCompleted: false,
+    },
+  };
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        jsonResponse(url.endsWith('/kickoff') ? { success: true, data: served } : { success: true })
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // The kickoff shown after the coin toss was drawn in the browser, while the server kicked off
+  // to the home team whoever won the toss, so the game went on from another spot or with the
+  // other team's offense.
+  it("shows the server's opening kickoff to the team the coin toss gave the ball", async () => {
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, AWAY.id);
+    });
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+
+    act(() => result.current.actions.proceedToKickoff());
+    await waitFor(() => expect(result.current.state.ceremonyPhase).toBe('kickoff_result'));
+
+    const kickoffCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/kickoff'));
+    expect(kickoffCall?.[0]).toContain('/simulation/game/user-game/kickoff');
+    expect(JSON.parse(String(kickoffCall?.[1]?.body))).toEqual({ receivingTeam: 'away' });
+    expect(result.current.state.kickoffResult).toMatchObject({
+      kickingTeamId: HOME.id,
+      receivingTeamId: AWAY.id,
+      kickDistance: 70,
+      isTouchback: true,
+      startingYardLine: 30,
+    });
+    expect(result.current.state.gameState?.possession?.teamId).toBe(AWAY.id);
+    expect(result.current.state.gameState?.downAndDistance?.lineOfScrimmage).toBe(30);
+    expect(result.current.state.plays[0]?.description).toBe(served.kickoff.description);
   });
 });

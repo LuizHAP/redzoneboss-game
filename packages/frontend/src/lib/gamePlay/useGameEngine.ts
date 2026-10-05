@@ -51,6 +51,7 @@ import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { formatTime } from './formatTime';
 import { generateMockPlay } from './generateMockPlay';
+import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import type {
   GameActionsValue,
   SimulationSpeed,
@@ -947,6 +948,21 @@ export function useGameEngine(): GameEngine {
    */
   const proceedToKickoff = useCallback(() => {
     console.log('[GamePlay] proceedToKickoff called');
+    const { gameId, homeTeam, coinTossResult } = stateRef.current;
+    const receivingTeam = coinTossResult?.receivingTeamId === homeTeam?.id ? 'home' : 'away';
+    void (gameId ? executeBackendKickoff(gameId, receivingTeam) : Promise.resolve(null)).then(
+      (served) => {
+        if (served) {
+          setState((prev) => applyServedKickoff(prev, served));
+          return;
+        }
+        drawLocalKickoff();
+      }
+    );
+  }, []);
+
+  // Without the server, the ceremony draws its own kickoff so the game can still start.
+  const drawLocalKickoff = () => {
     setState((prev) => {
       if (!prev.gameState || !prev.homeTeam || !prev.awayTeam || !prev.coinTossResult) {
         return prev;
@@ -1061,7 +1077,7 @@ export function useGameEngine(): GameEngine {
         awayTeamStats: updatedAwayStats,
       };
     });
-  }, []);
+  };
 
   /**
    * Proceed from kickoff result to game play

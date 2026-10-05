@@ -217,6 +217,36 @@ router.post(
 );
 
 /**
+ * POST /api/simulation/game/:gameId/kickoff
+ * Opens a live game with the kickoff to the team the coin toss gave the ball
+ */
+router.post(
+  '/game/:gameId/kickoff',
+  asyncHandler(async (req: Request, res: Response) => {
+    const gameId = req.params.gameId;
+    const { receivingTeam } = req.body;
+    if (gameId === undefined || gameId === '') {
+      res.status(400).json({ success: false, error: 'gameId is required' });
+      return;
+    }
+    if (receivingTeam !== 'home' && receivingTeam !== 'away') {
+      res.status(400).json({ success: false, error: 'receivingTeam must be home or away' });
+      return;
+    }
+    try {
+      const data = await backgroundGameSimulation.executeLiveOpeningKickoff(gameId, receivingTeam);
+      res.json({ success: true, data });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Kickoff failed';
+      res.status(message === 'Game has already kicked off' ? 409 : 500).json({
+        success: false,
+        error: message,
+      });
+    }
+  })
+);
+
+/**
  * POST /api/simulation/game/:gameId/play
  * Execute a single play for a live game (Flow #2: Live Game Play)
  * This endpoint allows the frontend to execute plays using the NFL-realistic backend engine

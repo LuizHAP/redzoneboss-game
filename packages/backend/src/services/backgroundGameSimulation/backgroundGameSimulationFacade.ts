@@ -23,7 +23,13 @@ import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { replayOrphanedGames } from './replayOrphanedGames';
 import { syncBackgroundGames } from './syncBackgroundGames';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
-import type { BackgroundGameStatus, SimulationSpeed } from './types';
+import type {
+  BackgroundGameStatus,
+  BackgroundGameWorker,
+  LiveGameStateView,
+  LiveKickoff,
+  SimulationSpeed,
+} from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
@@ -42,6 +48,9 @@ import { simulateGameQuick, prepareTeamRoster } from '@/simulation/simulationSer
 
 // A full game with overtime runs a few hundred plays; this only stops a game that never ends.
 const MAX_ACCELERATED_PLAYS = 2000;
+
+// The opening kickoff names the team that receives the 2nd half kickoff.
+const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
 
 export class BackgroundGameSimulationFacade {
   constructor(
@@ -420,7 +429,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     // 2. Execute opening kickoff if this is the first play
-    if (worker.playCount === 0) {
+    if (worker.playCount === 0 && !hasKickedOff(worker)) {
       await this.executeOpeningKickoff(db, worker);
     }
 
@@ -584,7 +593,7 @@ export class BackgroundGameSimulationFacade {
     kickingTeam: 'home' | 'away',
     receivingTeam: 'home' | 'away',
     opts: { time: string; description?: string }
-  ): Promise<void> {
+  ): Promise<LiveKickoff> {
     const kickoff = resolveKickoff(worker.rng);
     // Overtime ends on the scores it checks after each play, so its kicks are never run back.
     const isReturnTouchdown = kickoff.isReturnTouchdown && !worker.isOvertime;
@@ -640,6 +649,8 @@ export class BackgroundGameSimulationFacade {
     recordPossession(worker, receivingTeamId);
 
     if (isReturnTouchdown) await this.scoreTouchdown(db, worker, receivingTeam);
+
+    return { ...kickoff, isReturnTouchdown, kickingTeam, receivingTeam, description };
   }
 
   /**
@@ -649,7 +660,7 @@ export class BackgroundGameSimulationFacade {
   private async executeOpeningKickoff(
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker
-  ): Promise<void> {
+  ): Promise<LiveKickoff> {
     if (!db) throw new Error('Database not available');
 
     const receivingTeam = worker.possession;
@@ -658,9 +669,32 @@ export class BackgroundGameSimulationFacade {
     // The opening kicker receives the 2nd-half kickoff (standard NFL rule).
     worker.secondHalfReceiver = kickingTeam;
 
-    await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
+    return this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
       time: this.formatTime(worker.timeRemaining),
     });
+  }
+
+  /** Kicks off a live game to the team the coin toss gave the ball, before its first snap. */
+  async executeLiveOpeningKickoff(
+    gameId: string,
+    receivingTeam: 'home' | 'away'
+  ): Promise<{ kickoff: LiveKickoff; gameState: LiveGameStateView }> {
+    const db = getDatabase();
+    if (!db) throw new Error('Database not available');
+
+    const { worker } =
+      this.liveGameService.getState(gameId) ?? (await this.liveGameService.initializeGame(gameId));
+    if (worker.playCount > 0 || hasKickedOff(worker)) {
+      throw new Error('Game has already kicked off');
+    }
+    if (!worker.homeQB || !worker.awayQB) await this.loadPlayersForWorker(db, worker);
+
+    worker.possession = receivingTeam;
+    const kickoff = await this.executeOpeningKickoff(db, worker);
+    this.liveGameService.updateState(gameId, worker);
+    await this.updateGameInDatabase(gameId, worker);
+
+    return { kickoff, gameState: this.formatLiveGameState(worker) };
   }
 
   /**
@@ -1377,23 +1411,11 @@ export class BackgroundGameSimulationFacade {
       fieldPosition?: string;
     };
   } {
-    const timeRemainingStr = this.formatTime(worker.timeRemaining);
     const fieldPosition = this.formatFieldPosition(worker.yardLine, worker.possession);
 
     return {
       play: playResponse,
-      gameState: {
-        homeScore: worker.homeScore,
-        awayScore: worker.awayScore,
-        quarter: worker.quarter,
-        timeRemaining: timeRemainingStr,
-        down: worker.down,
-        distance: worker.distance,
-        yardLine: worker.yardLine,
-        possession: worker.possession,
-        fieldPosition,
-        isCompleted: worker.isCompleted,
-      },
+      gameState: this.formatLiveGameState(worker),
       nextDown: {
         down: worker.down,
         distance: worker.distance,
@@ -1401,6 +1423,21 @@ export class BackgroundGameSimulationFacade {
         possession: worker.possession,
         fieldPosition,
       },
+    };
+  }
+
+  private formatLiveGameState(worker: BackgroundGameWorker): LiveGameStateView {
+    return {
+      homeScore: worker.homeScore,
+      awayScore: worker.awayScore,
+      quarter: worker.quarter,
+      timeRemaining: this.formatTime(worker.timeRemaining),
+      down: worker.down,
+      distance: worker.distance,
+      yardLine: worker.yardLine,
+      possession: worker.possession,
+      fieldPosition: this.formatFieldPosition(worker.yardLine, worker.possession),
+      isCompleted: worker.isCompleted,
     };
   }
 

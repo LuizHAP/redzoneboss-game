@@ -1,3 +1,4 @@
+import type { KickoffResult } from '@/simulation/kickoff/kickoff';
 import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime/overtime';
 import type { RandomGenerator } from '@/simulation/randomGenerator';
 
@@ -122,3 +123,24 @@ export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'slow';
 export type PlayType = 'run' | 'pass' | 'punt' | 'field_goal' | 'kickoff' | 'extra_point';
 
 export type Possession = 'home' | 'away';
+
+/** A kickoff the worker resolved, from the kicking team's side to the receiving team's. */
+export interface LiveKickoff extends KickoffResult {
+  kickingTeam: 'home' | 'away';
+  receivingTeam: 'home' | 'away';
+  description: string;
+}
+
+/** A live game's situation as the live play endpoint returns it. */
+export interface LiveGameStateView {
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  timeRemaining: string;
+  down: number;
+  distance: number;
+  yardLine: number;
+  possession: 'home' | 'away';
+  fieldPosition?: string;
+  isCompleted: boolean;
+}

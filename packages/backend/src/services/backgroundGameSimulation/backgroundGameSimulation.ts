@@ -157,6 +157,13 @@ class BackgroundGameSimulationProxy {
     return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision);
   }
 
+  async executeLiveOpeningKickoff(
+    gameId: string,
+    receivingTeam: 'home' | 'away'
+  ): ReturnType<BackgroundGameSimulationFacade['executeLiveOpeningKickoff']> {
+    return this.getInstance().executeLiveOpeningKickoff(gameId, receivingTeam);
+  }
+
   async stopAll(): Promise<void> {
     return this.getInstance().stopAll();
   }
