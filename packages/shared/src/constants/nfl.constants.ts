@@ -407,8 +407,19 @@ export const TIMEOUTS = {
   /** Seconds a play takes off the clock when a timeout follows it: a 6-second median */
   PLAY_SECONDS: { MIN: 5, MAX: 8 },
 
-  /** Chance per snap, away from the end of a half, that a team calls a timeout */
-  EARLY_RATE: 0.015,
+  /**
+   * Chance per snap that a team calls a timeout that saves no time, to beat the play clock or
+   * talk over a call: NFL teams called one in the 3rd quarter, and one up by 9 or more in the
+   * last five minutes, as often as early in the game
+   */
+  NO_CLOCK_RATE: 0.015,
+
+  /**
+   * Chance per snap that an offense ahead in the 4th quarter, running the play clock down, calls
+   * one to beat it: NFL teams that won by 9 or more called 0.6 on offense in the 4th quarter in
+   * 2023-25, and ended 31% of those games with all three, against 65% here without it
+   */
+  LEADER_PLAY_CLOCK_RATE: 0.035,
 
   /**
    * Chance an offense behind or tied in the last two minutes of the game stops the clock with a
