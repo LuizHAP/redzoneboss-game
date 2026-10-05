@@ -147,6 +147,52 @@ export const SCRAMBLE = {
 } as const;
 
 /**
+ * How often NFL coaches went for two in 2023-25, by the scoring team's lead after the touchdown
+ * (negative when behind): in the 4th quarter and overtime, and before it.
+ */
+export const TWO_POINT: {
+  LATE: Readonly<Record<number, number>>;
+  EARLY: Readonly<Record<number, number>>;
+  OTHERWISE: number;
+} = {
+  LATE: {
+    [-16]: 0.8,
+    [-13]: 1,
+    [-12]: 0.5,
+    [-11]: 0.15,
+    [-10]: 1,
+    [-9]: 0.45,
+    [-8]: 0.4,
+    [-5]: 1,
+    [-2]: 1,
+    [-1]: 0.15,
+    0: 0,
+    1: 1,
+    4: 0.45,
+    5: 1,
+    10: 0.1,
+    12: 0.8,
+    14: 0.12,
+    15: 0.15,
+  },
+  EARLY: {
+    [-12]: 0.15,
+    [-11]: 0.1,
+    [-10]: 0.5,
+    [-5]: 0.45,
+    [-2]: 0.55,
+    0: 0,
+    1: 0.5,
+    4: 0.15,
+    5: 0.4,
+    6: 0,
+    7: 0.08,
+    12: 0.1,
+  },
+  OTHERWISE: 0.015,
+};
+
+/**
  * Field goal ranges and success rates
  */
 export const FIELD_GOAL = {

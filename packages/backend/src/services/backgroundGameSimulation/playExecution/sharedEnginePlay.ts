@@ -172,6 +172,24 @@ export function resolveExtraPointViaSharedEngine(worker: BackgroundGameWorker): 
   );
 }
 
+/**
+ * Resolves a two-point try through the shared engine. Returns the raw outcome, or null when
+ * rosters aren't wired.
+ */
+export function resolveTwoPointViaSharedEngine(worker: BackgroundGameWorker): PlayOutcome | null {
+  const ctx = buildSharedPlayContext(worker);
+  if (!ctx) return null;
+
+  return ctx.playGen.resolvePlay(
+    { type: 'two_point' },
+    { type: 'goal_line' },
+    ctx.offense,
+    ctx.defense,
+    ctx.downAndDistance,
+    ctx.modifiers
+  );
+}
+
 /** Turns the user's coarse play choice into a concrete shared-engine play call. */
 function mapOffensivePlay(playCall: PlayCall, rng: BackgroundGameWorker['rng']): OffensivePlayCall {
   switch (playCall) {

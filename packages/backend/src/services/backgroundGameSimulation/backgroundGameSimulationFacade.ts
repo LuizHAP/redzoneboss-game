@@ -23,7 +23,10 @@ import {
   applyFieldGoalOutcome,
   advanceQuarterViaSharedClock,
 } from './playExecution/liveStateMachine';
-import { resolveExtraPointViaSharedEngine } from './playExecution/sharedEnginePlay';
+import {
+  resolveExtraPointViaSharedEngine,
+  resolveTwoPointViaSharedEngine,
+} from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { replayOrphanedGames } from './replayOrphanedGames';
 import { syncBackgroundGames } from './syncBackgroundGames';
@@ -49,6 +52,7 @@ import {
   switchPossession,
   simulateOvertimeCoinToss,
 } from '@/simulation/overtime/overtime';
+import { goesForTwo } from '@/simulation/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@/simulation/playGenerator/playGenerator';
 import { simulateGameQuick, prepareTeamRoster } from '@/simulation/simulationService';
 
@@ -1078,7 +1082,8 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Execute extra point attempt (94% success rate)
+   * Executes the try after a touchdown: a two-point conversion when NFL coaches would go for
+   * two, an extra point otherwise.
    */
   private async executeExtraPoint(
     worker: import('./types').BackgroundGameWorker,
@@ -1088,6 +1093,15 @@ export class BackgroundGameSimulationFacade {
     if (db === undefined || db === null) return;
 
     const dbNonNull = db;
+
+    const lead =
+      scoringTeam === 'home'
+        ? worker.homeScore - worker.awayScore
+        : worker.awayScore - worker.homeScore;
+    if (worker.rng !== undefined && goesForTwo(worker.rng, lead, worker.quarter)) {
+      await this.executeTwoPointConversion(dbNonNull, worker, scoringTeam);
+      return;
+    }
 
     // [GR-ENGINE-0] Decide the extra point through the shared engine (kicker
     // rating), falling back to the flat NFL rate only when rosters aren't wired.
@@ -1127,6 +1141,46 @@ export class BackgroundGameSimulationFacade {
       description: xpDescription,
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: xpSuccess,
+    });
+  }
+
+  private async executeTwoPointConversion(
+    db: NonNullable<ReturnType<typeof getDatabase>>,
+    worker: import('./types').BackgroundGameWorker,
+    scoringTeam: 'home' | 'away'
+  ): Promise<void> {
+    const outcome = resolveTwoPointViaSharedEngine(worker);
+    const good =
+      outcome !== null
+        ? outcome.result === 'two_point_good'
+        : worker.rng!.rollSuccess(NFL_SCORING.TWO_POINT_SUCCESS_RATE);
+    if (good) {
+      if (scoringTeam === 'home') {
+        worker.homeScore += SCORING.TWO_POINT_CONVERSION;
+      } else {
+        worker.awayScore += SCORING.TWO_POINT_CONVERSION;
+      }
+    }
+
+    const teamAbbr =
+      scoringTeam === 'home'
+        ? (worker.homeTeamAbbreviation ?? 'Home')
+        : (worker.awayTeamAbbreviation ?? 'Away');
+    await db.insert(plays).values({
+      id: uuidv4(),
+      gameId: worker.gameId,
+      quarter: worker.quarter,
+      time: this.formatTime(worker.timeRemaining),
+      down: 0,
+      distance: 2,
+      yardLine: 98,
+      playType: 'two_point_conversion',
+      result: good ? 'two_point_good' : 'two_point_failed',
+      yardsGained: 0,
+      playerId: null,
+      description: `${teamAbbr} two-point conversion ${good ? 'is GOOD!' : 'is NO GOOD!'}`,
+      teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
+      isScoring: good,
     });
   }
 
