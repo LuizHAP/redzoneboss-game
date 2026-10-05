@@ -18,8 +18,7 @@ const seconds = (time: string) => {
   return minutes! * 60 + secs!;
 };
 
-// Kickoffs and extra points are stamped with the clock of the scoring play's snap, so only two
-// snaps in a row tell how much clock the first one used.
+// The clock special teams use is checked in specialTeamsClock; here only snaps in a row count.
 const isSnap = (row: PlayRow) => row.play_type !== 'kickoff' && row.play_type !== 'extra_point';
 
 describe('the two-minute warning in background games', () => {

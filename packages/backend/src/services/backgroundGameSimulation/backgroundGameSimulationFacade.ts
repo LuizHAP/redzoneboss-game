@@ -311,11 +311,12 @@ export class BackgroundGameSimulationFacade {
       worker.lastScoringTeam = scoringTeam;
     }
 
+    // The play's time comes off before it is scored: the extra point and the kickoff after a
+    // score start from the clock the play left (same order as live games).
+    worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
+
     // Update game state based on play result
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
-
-    // Decrement time, but never go below 0
-    worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
 
     // Handle quarter transitions
     await this.handleEndOfQuarter(db, worker);
@@ -534,11 +535,12 @@ export class BackgroundGameSimulationFacade {
     // 11. CRITICAL: Save scoring team BEFORE possession changes
     const scoringTeam = worker.possession;
 
-    // 12. Update game state based on play result
-    await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
-
-    // 12.5. Decrement time remaining based on play duration, but never go below 0
+    // 12. Decrement time remaining based on play duration, but never go below 0. The extra
+    //     point and the kickoff after a score start from the clock the play left.
     worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
+
+    // 12.5. Update game state based on play result
+    await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -1131,6 +1133,13 @@ export class BackgroundGameSimulationFacade {
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
+
+    // A score as time runs out ends the half or the game with no kickoff; one at the end of the
+    // 1st or 3rd quarter kicks off to open the next.
+    if (worker.timeRemaining <= 0) {
+      if (worker.quarter === 2 || worker.quarter >= 4) return;
+      await this.handleEndOfQuarter(db, worker);
+    }
 
     const kickingTeam = scoringTeam;
     const receivingTeam = scoringTeam === 'home' ? 'away' : 'home';
