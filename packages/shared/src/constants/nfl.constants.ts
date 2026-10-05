@@ -125,7 +125,7 @@ export const BIG_PLAY_SETTINGS = {
 
   /** Share of big-play runs and of catches with YAC that break into the open field */
   RUN_BREAKAWAY_CHANCE: 0.1,
-  CATCH_BREAKAWAY_CHANCE: 0.12,
+  CATCH_BREAKAWAY_CHANCE: 0.1,
 
   /** Open-field yards: the minimum plus an exponential tail with this mean */
   BREAKAWAY_MIN_YARDS: 8,
@@ -137,7 +137,7 @@ export const BIG_PLAY_SETTINGS = {
  */
 export const FIELD_GOAL = {
   /** Maximum distance for reasonable FG attempt (yards from goal posts) */
-  MAX_ATTEMPT_DISTANCE: 55,
+  MAX_ATTEMPT_DISTANCE: 58,
 
   /** Distance from which coaches typically attempt FGs */
   TYPICAL_ATTEMPT_DISTANCE: 40,
