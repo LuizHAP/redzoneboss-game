@@ -246,7 +246,7 @@ export type PenaltyType =
 // Play Call Types
 // ============================================
 
-export type OffensivePlayCall =
+export type OffensivePlayCall = (
   | { type: 'run'; direction: 'left' | 'middle' | 'right'; runner?: string }
   | { type: 'pass'; depth: 'short' | 'medium' | 'deep'; primaryTarget?: string }
   | { type: 'play_action'; depth: 'short' | 'medium' | 'deep' }
@@ -258,7 +258,11 @@ export type OffensivePlayCall =
   | { type: 'punt' }
   | { type: 'field_goal' }
   | { type: 'extra_point' }
-  | { type: 'two_point' };
+  | { type: 'two_point' }
+) & {
+  /** Called in a hurry-up offense: the next snap comes as soon as the play is over. */
+  hurryUp?: boolean;
+};
 
 export type DefensivePlayCall =
   | { type: 'man_coverage'; blitz: boolean }

@@ -36,6 +36,7 @@ import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema/schema';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 import { ovrModifierService } from '@/services/ovrModifiers/ovrModifiers';
+import { clockAfter } from '@/simulation/gameState/helpers';
 import { resolveKickoff } from '@/simulation/kickoff/kickoff';
 import { createGameModifiersGenerator } from '@/simulation/matchEngine/gameModifiersGenerator';
 import {
@@ -314,7 +315,7 @@ export class BackgroundGameSimulationFacade {
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
     // Decrement time, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
+    worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
 
     // Handle quarter transitions
     await this.handleEndOfQuarter(db, worker);
@@ -537,7 +538,7 @@ export class BackgroundGameSimulationFacade {
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
     // 12.5. Decrement time remaining based on play duration, but never go below 0
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - playResult.timeElapsed);
+    worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -643,7 +644,7 @@ export class BackgroundGameSimulationFacade {
     worker.distance = 10;
     worker.yardLine = kickoff.startingYardLine;
 
-    worker.timeRemaining = Math.max(0, worker.timeRemaining - kickoff.timeElapsed);
+    worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, kickoff.timeElapsed);
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
     recordPossession(worker, receivingTeamId);

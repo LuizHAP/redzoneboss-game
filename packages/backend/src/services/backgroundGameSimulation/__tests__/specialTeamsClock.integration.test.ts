@@ -50,6 +50,8 @@ describe('the clock on special teams in background games', () => {
       rows.slice(0, -1).forEach((play, i) => {
         const next = rows[i + 1]!;
         if (play.quarter !== next.quarter) return;
+        // The two-minute warning stops the clock in the middle of the play.
+        if ((play.quarter === 2 || play.quarter === 4) && next.time === '2:00') return;
         // A kickoff after a score is stored with the clock of the scoring play's snap, 15:00
         // too after a touchdown on the first snap of a half; only the kickoffs that open a half
         // carry their own clock.

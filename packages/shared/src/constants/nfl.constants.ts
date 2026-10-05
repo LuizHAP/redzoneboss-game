@@ -306,15 +306,21 @@ export const GAME_TIMING = {
 export const PLAY_TIMING = {
   /**
    * Run, completed pass, sack, or punt — ball is tackled/covered in bounds and the clock keeps running until the next snap.
-   * Also stands in for the out-of-bounds stops, timeouts and hurry-up the engine leaves out, so a game gets the NFL's ~124 plays.
+   * Also stands in for the out-of-bounds stops the engine leaves out, so a game gets the NFL's ~124 plays.
    */
-  CLOCK_RUNNING_PLAY: { MIN: 27, MAX: 40 },
+  CLOCK_RUNNING_PLAY: { MIN: 29, MAX: 42 },
 
   /** Incomplete pass — clock stops immediately, only brief administrative time before next snap */
   CLOCK_STOPPED_PLAY: { MIN: 5, MAX: 9 },
 
   /** Touchdown (run, pass, or screen) — only the play itself, the clock stops on the score */
   TOUCHDOWN_PLAY: { MIN: 5, MAX: 12 },
+
+  /**
+   * A play that keeps the clock running in a hurry-up offense: no huddle, timeouts and throws to
+   * the sideline, at the end of a half or late in a game the offense is chasing.
+   */
+  HURRY_UP_PLAY: { MIN: 8, MAX: 20 },
 } as const;
 
 /**
