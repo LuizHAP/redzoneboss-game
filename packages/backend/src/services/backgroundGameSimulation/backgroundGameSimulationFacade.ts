@@ -31,6 +31,7 @@ import { games, plays, teamStats, players } from '@/db/schema/schema';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 import { ovrModifierService } from '@/services/ovrModifiers/ovrModifiers';
 import { resolveKickoff } from '@/simulation/kickoff/kickoff';
+import { createGameModifiersGenerator } from '@/simulation/matchEngine/gameModifiersGenerator';
 import {
   createOvertimeState,
   switchPossession,
@@ -1489,12 +1490,7 @@ export class BackgroundGameSimulationFacade {
       worker.sharedHomeRoster = await prepareTeamRoster(worker.homeTeamId);
       worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
       worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
-      worker.sharedModifiers = {
-        weather: { type: 'dome' },
-        homeFieldAdvantage: 3,
-        teamMorale: { home: 80, away: 80 },
-        crowdNoise: 75,
-      };
+      worker.sharedModifiers = createGameModifiersGenerator(worker.rng).generate();
     } catch (error) {
       console.error(`[loadPlayersForWorker] Error loading players for ${worker.gameId}:`, error);
     }
