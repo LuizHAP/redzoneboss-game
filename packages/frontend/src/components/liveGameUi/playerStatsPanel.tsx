@@ -226,8 +226,14 @@ function TeamStatsComparison({
     },
     {
       label: 'Total TDs',
-      home: (homeStats?.passingTouchdowns ?? 0) + (homeStats?.rushingTouchdowns ?? 0),
-      away: (awayStats?.passingTouchdowns ?? 0) + (awayStats?.rushingTouchdowns ?? 0),
+      home:
+        (homeStats?.passingTouchdowns ?? 0) +
+        (homeStats?.rushingTouchdowns ?? 0) +
+        (homeStats?.returnTouchdowns ?? 0),
+      away:
+        (awayStats?.passingTouchdowns ?? 0) +
+        (awayStats?.rushingTouchdowns ?? 0) +
+        (awayStats?.returnTouchdowns ?? 0),
     },
     {
       label: 'First Downs',

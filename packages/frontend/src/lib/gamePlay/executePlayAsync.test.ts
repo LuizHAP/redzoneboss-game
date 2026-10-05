@@ -235,6 +235,52 @@ describe('executePlayAsync', () => {
     expect(stateRef.current.homeTeamStats?.possessions).toBe(0);
   });
 
+  // The backend response carries the result and the points, never a scoringType.
+  function scoringResult(playType: string, result: string, points: number) {
+    const backendResult = makeBackendResult();
+    Object.assign(backendResult.outcome, { playType, result, isScoring: points > 0 });
+    Object.assign(backendResult.event.details, { playType, result, points, isScoring: points > 0 });
+    return backendResult;
+  }
+
+  async function boxScoresAfter(backendResult: ReturnType<typeof makeBackendResult>) {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue(backendResult),
+    });
+    return {
+      home: stateRef.current.homeTeamStats as TeamSimulationStats,
+      away: stateRef.current.awayTeamStats as TeamSimulationStats,
+    };
+  }
+
+  it('counts a touchdown pass in the offense box score', async () => {
+    const { home } = await boxScoresAfter(scoringResult('pass', 'touchdown', 6));
+
+    expect(home).toMatchObject({ passingTouchdowns: 1, receivingTouchdowns: 1 });
+  });
+
+  it('counts field goal attempts and makes', async () => {
+    const made = await boxScoresAfter(scoringResult('field_goal', 'field_goal', 3));
+    const missed = await boxScoresAfter(scoringResult('field_goal', 'missed', 0));
+
+    expect(made.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 1 });
+    expect(missed.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 0 });
+  });
+
+  it('credits a takeaway or punt returned for a touchdown to the other team', async () => {
+    for (const [playType, result] of [
+      ['pass', 'interception'],
+      ['punt', 'return_touchdown'],
+    ] as const) {
+      const { home, away } = await boxScoresAfter(scoringResult(playType, result, 6));
+
+      expect(away.returnTouchdowns, result).toBe(1);
+      expect(home, result).toMatchObject({ passingTouchdowns: 0, returnTouchdowns: 0 });
+    }
+  });
+
   function penaltyResult(yardsGained: number) {
     const result = makeBackendResult();
     result.outcome.result = 'penalty';

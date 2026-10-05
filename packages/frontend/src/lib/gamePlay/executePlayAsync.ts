@@ -365,11 +365,17 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       newAwayStats = charged;
     }
   } else if (newHomeStats && newAwayStats) {
+    // The backend sends the play's result and points, not a scoringType. A takeaway or punt
+    // run back for a score is saved under the offense but scored by the other team.
+    const result = event.details.result;
     const isPass = event.details.playType === 'pass';
     const isRun = event.details.playType === 'run';
-    const isTD = outcome.isScoring && outcome.scoringType === 'touchdown';
-    const isFieldGoal = outcome.isScoring && outcome.scoringType === 'field_goal';
+    const isTD = result === 'touchdown';
+    const isFieldGoal = event.details.playType === 'field_goal';
     const isPunt = event.details.playType === 'punt';
+    const isReturnTD =
+      outcome.isScoring &&
+      (result === 'interception' || result === 'fumble' || result === 'return_touchdown');
 
     const updatedOffenseStats = isPossessionHome ? { ...newHomeStats } : { ...newAwayStats };
 
@@ -396,7 +402,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       updatedOffenseStats.punts += 1;
     } else if (isFieldGoal) {
       updatedOffenseStats.fieldGoalAttempts += 1;
-      if (event.details.result === 'field_goal_good') {
+      if (result === 'field_goal' || result === 'field_goal_good') {
         updatedOffenseStats.fieldGoalsMade += 1;
       }
     }
@@ -409,6 +415,16 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       newHomeStats = updatedOffenseStats;
     } else {
       newAwayStats = updatedOffenseStats;
+    }
+
+    if (isReturnTD) {
+      const returning = isPossessionHome ? newAwayStats : newHomeStats;
+      const credited = { ...returning, returnTouchdowns: returning.returnTouchdowns + 1 };
+      if (isPossessionHome) {
+        newAwayStats = credited;
+      } else {
+        newHomeStats = credited;
+      }
     }
   }
 
