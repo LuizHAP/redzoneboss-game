@@ -17,7 +17,7 @@ import type { TeamInfo } from './types';
 
 export async function executeBackendPlay(
   gameId: string,
-  playType: 'run' | 'pass' | 'punt' | 'field_goal',
+  playType: 'auto' | 'run' | 'pass' | 'punt' | 'field_goal',
   tacticalDecision: 'punt' | 'field_goal' | 'go_for_it' | undefined,
   homeTeam: TeamInfo,
   awayTeam: TeamInfo,

@@ -86,12 +86,14 @@ function buildSharedPlayContext(worker: BackgroundGameWorker): SharedPlayContext
  */
 export function resolveSkillPlayViaSharedEngine(
   worker: BackgroundGameWorker,
-  playCall: PlayCall
+  playCall: PlayCall,
+  call?: OffensivePlayCall
 ): PlayResult | null {
   const ctx = buildSharedPlayContext(worker);
   if (!ctx) return null;
 
-  const offensivePlay = mapOffensivePlay(playCall, ctx.rng);
+  // The play caller's own call keeps its depth or direction; a bare type gets a random one.
+  const offensivePlay = call?.type === playCall ? call : mapOffensivePlay(playCall, ctx.rng);
   const defensivePlay = ctx.playGen.generateDefensivePlayCall(
     ctx.downAndDistance,
     ctx.clock,

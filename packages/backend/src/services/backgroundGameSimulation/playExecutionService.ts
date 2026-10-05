@@ -3,6 +3,8 @@
  * Uses NFL-realistic play logic from nflPlayLogic module
  */
 
+import type { OffensivePlayCall } from '@endzone/shared/types/simulation';
+
 import { executeNFLPlay } from './playExecution/nflPlayLogic';
 import {
   isSkillPlay,
@@ -42,13 +44,14 @@ export class PlayExecutionService {
       playerNames?: Map<string, string>;
       playerOVRs?: Map<string, number>;
     },
-    playCall: PlayCall
+    playCall: PlayCall,
+    call?: OffensivePlayCall
   ): PlayResult {
     // [GR-ENGINE-0] Resolve skill plays and field goals through the shared
     // engine so live and background games match MatchEngine. Falls back to the
     // legacy path when the worker has no shared rosters wired yet.
     if (isSkillPlay(playCall)) {
-      const shared = resolveSkillPlayViaSharedEngine(state, playCall);
+      const shared = resolveSkillPlayViaSharedEngine(state, playCall, call);
       if (shared) return shared;
     } else if (playCall === 'field_goal') {
       const fg = resolveFieldGoalViaSharedEngine(state);

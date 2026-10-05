@@ -156,8 +156,6 @@ function makeBackendResult(): {
 
 describe('executePlayAsync', () => {
   beforeEach(() => {
-    // 0.1 < 0.53 -> "pass" on a normal down. Pins play-type selection.
-    vi.spyOn(Math, 'random').mockReturnValue(0.1);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -210,9 +208,64 @@ describe('executePlayAsync', () => {
     // The play counter advanced
     expect(ctx.playCountRef.current).toBe(1);
 
-    // Play type was selected deterministically from the stubbed RNG
+    // The play is left to the server's play caller
     expect(backend).toHaveBeenCalledTimes(1);
-    expect(backend.mock.calls[0]?.[1]).toBe('pass');
+    expect(backend.mock.calls[0]?.[1]).toBe('auto');
+  });
+
+  // Every snap was a coin flip between a run and a pass, 3rd-and-15 included, and the
+  // opponent punted every 4th down outside field goal range.
+  it("leaves the opponent's 4th down to the server's play caller", async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        possession: {
+          teamId: AWAY.id,
+          isHome: false,
+          driveNumber: 2,
+          drivePlays: 3,
+          driveYards: 20,
+          driveStartTime: 900,
+          driveStartYardLine: 25,
+        },
+        // 4th & 1 near midfield: NFL coaches usually go for it
+        downAndDistance: { down: 4, distance: 1, lineOfScrimmage: 48, firstDownMarker: 49 },
+      }),
+    });
+    const { ctx } = makeHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend.mock.calls[0]?.[1]).toBe('auto');
+    expect(backend.mock.calls[0]?.[2]).toBeUndefined();
+  });
+
+  it("sends the user's decision to go for it on 4th down with a server-called play", async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        downAndDistance: { down: 4, distance: 2, lineOfScrimmage: 65, firstDownMarker: 67 },
+      }),
+      pendingTacticalDecision: 'go_for_it',
+    });
+    const { ctx } = makeHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(backend.mock.calls[0]?.[1]).toBe('auto');
+    expect(backend.mock.calls[0]?.[2]).toBe('go_for_it');
+  });
+
+  it('counts screens, play action, draws and sneaks in the live box score', async () => {
+    for (const [playType, field] of [
+      ['screen', 'passingAttempts'],
+      ['play_action', 'passingAttempts'],
+      ['draw', 'rushingAttempts'],
+      ['qb_sneak', 'rushingAttempts'],
+    ] as const) {
+      const { home } = await boxScoresAfter(scoringResult(playType, 'complete', 0));
+      expect(home[field], playType).toBe(1);
+    }
   });
 
   it('credits a possession to the team gaining the ball on a turnover', async () => {

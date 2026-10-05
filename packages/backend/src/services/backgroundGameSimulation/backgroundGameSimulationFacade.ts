@@ -11,7 +11,7 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
-import { chooseBackgroundPlay } from './chooseBackgroundPlay';
+import { chooseBackgroundPlay, chooseConversionPlay, toPlayCall } from './chooseBackgroundPlay';
 import { LiveGameService } from './liveGameService';
 import {
   applySkillOutcome,
@@ -272,10 +272,11 @@ export class BackgroundGameSimulationFacade {
       this.workerOrchestrationService.setWorker(gameId, worker);
     }
 
-    const playType = chooseBackgroundPlay(worker);
+    const call = chooseBackgroundPlay(worker);
+    const playType = toPlayCall(call);
 
     // Execute the play using the same logic as live games
-    const playResult = this.playExecutionService.executePlay(worker, playType);
+    const playResult = this.playExecutionService.executePlay(worker, playType, call);
 
     // Track stats (player season stats are aggregated from plays at game completion)
     trackTeamStats(worker, playType, playResult);
@@ -358,7 +359,8 @@ export class BackgroundGameSimulationFacade {
       | 'extra_point'
       | 'two_point_conversion'
       | 'kneel'
-      | 'spike',
+      | 'spike'
+      | 'auto',
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
   ): Promise<{
     play: {
@@ -418,7 +420,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     // 3. Override playType based on tactical decision (for 4th down)
-    let finalPlayType = playType;
+    let finalPlayType: typeof playType | PlayCall = playType;
     if (worker.down === 4 && tacticalDecision) {
       if (tacticalDecision === 'punt') {
         finalPlayType = 'punt';
@@ -451,8 +453,22 @@ export class BackgroundGameSimulationFacade {
     // 5. Store initial state for response
     const initialQuarter = worker.quarter;
 
+    // 5.5. Call the play the way the play caller does when the client leaves it to the server.
+    let call: import('@endzone/shared/types/simulation').OffensivePlayCall | undefined;
+    if (finalPlayType === 'auto') {
+      call =
+        worker.down === 4 && tacticalDecision === 'go_for_it'
+          ? chooseConversionPlay(worker)
+          : chooseBackgroundPlay(worker);
+      finalPlayType = toPlayCall(call);
+    }
+
     // 6. Execute the play using NFL-realistic logic
-    const playResult = this.playExecutionService.executePlay(worker, finalPlayType as PlayCall);
+    const playResult = this.playExecutionService.executePlay(
+      worker,
+      finalPlayType as PlayCall,
+      call
+    );
 
     // 7. Track team game stats (player season stats are aggregated from plays
     //    at game completion by finalizeGame)

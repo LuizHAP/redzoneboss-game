@@ -243,6 +243,8 @@ router.post(
         'two_point_conversion',
         'kneel',
         'spike',
+        // The server calls the play by down, distance and score.
+        'auto',
       ];
       if (!playType || !validPlayTypes.includes(playType)) {
         res.status(400).json({
@@ -273,7 +275,8 @@ router.post(
           | 'extra_point'
           | 'two_point_conversion'
           | 'kneel'
-          | 'spike',
+          | 'spike'
+          | 'auto',
         tacticalDecision as 'punt' | 'field_goal' | 'go_for_it' | undefined
       );
 

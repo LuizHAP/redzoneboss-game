@@ -12,6 +12,7 @@
  * deterministic play; production always uses the real implementation.
  */
 
+import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import type { GamePhase } from '@endzone/shared/types/simulation';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
@@ -20,6 +21,9 @@ import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
 import { generateMockPlay } from './generateMockPlay';
 import type { TacticalPrompt } from './types';
+
+const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
+  yardsToEndzone + 17 <= FIELD_GOAL.MAX_ATTEMPT_DISTANCE;
 
 export interface EnginePlayContext {
   setState: Dispatch<SetStateAction<GameEngineState>>;
@@ -169,19 +173,14 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     const isUserTeamPossession = possessionTeamId === currentState.userTeamId;
     const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
 
-    // Check if in field goal range (within 55 yards of opponent's endzone)
-    const isInFieldGoalRange = yardsToEndzone <= 38;
+    const isInFieldGoalRange = isInFieldGoalRangeFrom(yardsToEndzone);
 
-    // Auto-punt logic
-    const shouldAutoPunt = !isUserTeamPossession
-      ? !isInFieldGoalRange // Opponent: punt if NOT in FG range
-      : yardsToEndzone > 50 && distance > 2; // User: auto-punt in own territory unless very short
+    // The server calls the opponent's 4th downs as NFL coaches do. The user's team punts on
+    // its own in its own territory unless it is very short.
+    const shouldAutoPunt = yardsToEndzone > 50 && distance > 2;
 
-    const shouldAutoFieldGoal = !isUserTeamPossession && isInFieldGoalRange;
-
-    // Handle auto-decisions
-    if (shouldAutoFieldGoal) {
-      tacticalDecision = 'field_goal';
+    if (!isUserTeamPossession) {
+      tacticalDecision = undefined;
     } else if (shouldAutoPunt) {
       tacticalDecision = 'punt';
     } else {
@@ -237,18 +236,12 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     }
   }
 
-  // Determine play type
-  let playType: 'run' | 'pass' | 'punt' | 'field_goal' = 'pass';
+  // The server calls every other play, going for it included, by down, distance and score.
+  let playType: 'auto' | 'punt' | 'field_goal' = 'auto';
   if (tacticalDecision === 'punt') {
     playType = 'punt';
   } else if (tacticalDecision === 'field_goal') {
     playType = 'field_goal';
-  } else if (tacticalDecision === 'go_for_it') {
-    // Random choice between run and pass for 4th down conversions
-    playType = Math.random() < 0.47 ? 'run' : 'pass';
-  } else {
-    // Normal play - 53% pass, 47% run (NFL realistic)
-    playType = Math.random() < 0.53 ? 'pass' : 'run';
   }
 
   // Call backend API with team information
@@ -368,8 +361,9 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     // The backend sends the play's result and points, not a scoringType. A takeaway or punt
     // run back for a score is saved under the offense but scored by the other team.
     const result = event.details.result;
-    const isPass = event.details.playType === 'pass';
-    const isRun = event.details.playType === 'run';
+    const playedType = String(event.details.playType);
+    const isPass = ['pass', 'screen', 'play_action'].includes(playedType);
+    const isRun = ['run', 'draw', 'qb_sneak'].includes(playedType);
     const isTD = result === 'touchdown';
     const isFieldGoal = event.details.playType === 'field_goal';
     const isPunt = event.details.playType === 'punt';
@@ -460,7 +454,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
   const isNextUserTeamPossession = nextPossessionTeamId === currentState.userTeamId;
 
   const nextYardsToEndzone = nextIsPossessionHome ? 100 - nextYardLine : nextYardLine;
-  const isInFieldGoalRange = nextYardsToEndzone <= 38;
+  const isInFieldGoalRange = isInFieldGoalRangeFrom(nextYardsToEndzone);
   const willAutoPunt = !isNextUserTeamPossession || (nextYardsToEndzone > 50 && nextDistance > 2);
 
   let shouldShowPrompt = false;

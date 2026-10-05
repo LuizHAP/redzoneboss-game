@@ -118,7 +118,8 @@ class BackgroundGameSimulationProxy {
       | 'extra_point'
       | 'two_point_conversion'
       | 'kneel'
-      | 'spike',
+      | 'spike'
+      | 'auto',
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
   ): Promise<{
     play: {
