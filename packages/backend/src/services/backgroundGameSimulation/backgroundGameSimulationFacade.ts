@@ -273,6 +273,10 @@ export class BackgroundGameSimulationFacade {
       this.workerOrchestrationService.setWorker(gameId, worker);
     }
 
+    if (worker.playCount === 0) {
+      await this.executeOpeningKickoff(db, worker);
+    }
+
     const call = chooseBackgroundPlay(worker);
     const playType = toPlayCall(call);
 
