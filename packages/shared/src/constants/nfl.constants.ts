@@ -346,19 +346,21 @@ export const RETURN_TOUCHDOWN = {
 } as const;
 
 /**
- * How often NFL coaches went for it on 4th down in 2023-24, outside late-game urgency
+ * How often NFL coaches went for it on 4th down in 2023-24, outside late-game urgency.
+ * In 2024 they went for it on 71% of 4th-and-1s (88% in the opponent's territory), 42% of
+ * 4th-and-2s and 30% of 4th-and-3s.
  */
 export const FOURTH_DOWN = {
   /** Field zones by line of scrimmage: own 1-29, own 30-44, own 45 to opp 41, opp 40-31, opp 30-11, opp 10-1 */
   ZONE_STARTS: [0, 30, 45, 60, 70, 90],
 
-  /** Go-for-it rate per zone, by yards to go: 1, 2-3, 4-6, 7+ */
+  /** Go-for-it rate per zone, by yards to go: 1, 2, 3, 4-6, 7+ */
   GO_FOR_IT_RATES: [
-    [0.15, 0.03, 0.01, 0],
-    [0.5, 0.15, 0.03, 0.01],
-    [0.8, 0.5, 0.15, 0.03],
-    [0.8, 0.55, 0.3, 0.08],
-    [0.65, 0.35, 0.12, 0.03],
-    [0.6, 0.4, 0.2, 0.05],
+    [0.15, 0.05, 0.03, 0.01, 0],
+    [0.5, 0.3, 0.15, 0.03, 0.01],
+    [0.95, 0.62, 0.5, 0.15, 0.03],
+    [0.95, 0.68, 0.55, 0.3, 0.08],
+    [0.95, 0.48, 0.35, 0.12, 0.03],
+    [0.9, 0.52, 0.4, 0.2, 0.05],
   ],
 } as const;
