@@ -53,13 +53,15 @@ export function trackTeamStats(
       stats.passingYards += playResult.yards;
     }
 
-    if (playResult.yards >= worker.distance) {
+    // A catch knocked loose keeps its yards, but the defense has the ball
+    const gained = playResult.result !== 'fumble' && playResult.yards >= worker.distance;
+    if (gained) {
       stats.firstDowns++;
     }
 
     if (worker.down === 3) {
       stats.thirdDownAttempts++;
-      if (playResult.yards >= worker.distance) {
+      if (gained) {
         stats.thirdDownConversions++;
       }
     }

@@ -435,14 +435,26 @@ export const RED_ZONE = {
 } as const;
 
 /**
+ * Fumbles NFL offenses lost in 2023-25: 0.68% of designed runs, 43% of the 1.56% that came loose,
+ * 6.1% of sacks and 0.54% of completions, about 0.33, 0.30 and 0.23 a game.
+ */
+export const FUMBLES = {
+  RUN_RATE: 0.0156,
+  RUN_LOST_SHARE: 0.43,
+  LOST_ON_SACK: 0.061,
+  LOST_AFTER_CATCH: 0.0054,
+} as const;
+
+/**
  * How often a takeaway or a kick is returned for a touchdown in the NFL
  */
 export const RETURN_TOUCHDOWN = {
   /** Share of interceptions returned for a touchdown (pick-six) */
   INTERCEPTION: 0.07,
 
-  /** Share of lost fumbles returned for a touchdown */
-  FUMBLE: 0.06,
+  /** Share of lost fumbles returned for a touchdown: 4% of runs and catches, 13.5% of sacks */
+  FUMBLE: 0.04,
+  STRIP_SACK: 0.135,
 
   /** Share of returned kickoffs taken back for a touchdown (7 of 920 in 2024) */
   KICKOFF: 0.008,

@@ -1,4 +1,9 @@
-import { isMadeFieldGoalResult, isPassPlayType, isRunPlayType } from './statsCalculators';
+import {
+  isMadeFieldGoalResult,
+  isPassPlayType,
+  isRunPlayType,
+  isStripSackPlay,
+} from './statsCalculators';
 
 import type { NewTeamGameStats, Play } from '@/db/schema/schema';
 
@@ -60,7 +65,7 @@ export function computeTeamGameStatsFromPlays(
       continue;
     }
 
-    if (isPassPlayType(play.playType) && result !== 'sack') {
+    if (isPassPlayType(play.playType) && result !== 'sack' && !isStripSackPlay(play)) {
       stats.passingYards = (stats.passingYards ?? 0) + yardsGained;
       if (result === 'touchdown') {
         stats.passingTouchdowns = (stats.passingTouchdowns ?? 0) + 1;

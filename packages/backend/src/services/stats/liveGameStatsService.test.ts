@@ -372,6 +372,77 @@ describe('LiveGameStatsService', () => {
     });
   });
 
+  describe('lost fumbles on pass plays', () => {
+    const fumble = (overrides: Partial<Play>): Play => ({
+      id: 'play1',
+      gameId: 'game1',
+      quarter: 1,
+      time: '10:00',
+      down: 2,
+      distance: 10,
+      yardLine: 25,
+      playType: 'pass',
+      result: 'fumble',
+      yardsGained: 0,
+      playerId: 'home-qb',
+      secondaryPlayerId: null,
+      defensivePlayerId: 'away-de',
+      teamId: 'home-team',
+      description: 'FUMBLES! Recovered by defense',
+      isScoring: false,
+      createdAt: '2024-01-01',
+      ...overrides,
+    });
+
+    it('counts a strip-sack as a sack and a forced fumble, not a pass attempt', async () => {
+      vi.mocked(mockPlayerStatsRepository.incrementMany).mockClear();
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
+
+      await service.calculatePlayerStatsFromPlays(
+        'game1',
+        [fumble({ yardsGained: -8 })],
+        mockHomePlayers,
+        mockAwayPlayers,
+        'home-team',
+        'away-team',
+        'season1'
+      );
+
+      const stats = vi.mocked(mockPlayerStatsRepository.incrementMany).mock.calls[0]![0];
+      expect(stats.find((row) => row.playerId === 'home-qb')).toMatchObject({ attempts: 0 });
+      expect(stats.find((row) => row.playerId === 'away-de')).toMatchObject({
+        sacks: 1,
+        forcedFumbles: 1,
+      });
+    });
+
+    it('counts a catch knocked loose as a completion and a reception', async () => {
+      vi.mocked(mockPlayerStatsRepository.incrementMany).mockClear();
+      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
+
+      await service.calculatePlayerStatsFromPlays(
+        'game1',
+        [fumble({ yardsGained: 14, secondaryPlayerId: 'home-wr1' })],
+        mockHomePlayers,
+        mockAwayPlayers,
+        'home-team',
+        'away-team',
+        'season1'
+      );
+
+      const stats = vi.mocked(mockPlayerStatsRepository.incrementMany).mock.calls[0]![0];
+      expect(stats.find((row) => row.playerId === 'home-qb')).toMatchObject({
+        attempts: 1,
+        completions: 1,
+        passingYards: 14,
+      });
+      expect(stats.find((row) => row.playerId === 'home-wr1')).toMatchObject({
+        receptions: 1,
+        receivingYards: 14,
+      });
+    });
+  });
+
   describe('aggregateGameStats', () => {
     it('should return player stats for a game', async () => {
       const mockStats = [

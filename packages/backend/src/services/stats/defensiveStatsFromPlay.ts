@@ -7,9 +7,11 @@ export interface DefensiveStatLine {
 
 /**
  * What the defender credited on a play earns: the tackle that ended it, or the sack or
- * interception it turned on. A fumble counts as the tackle and the forced fumble.
+ * interception it turned on. A fumble counts as the tackle and the forced fumble, a strip-sack as
+ * the sack and the forced fumble.
  */
-export function defensiveStatsFromPlay(result: string): DefensiveStatLine {
+export function defensiveStatsFromPlay(result: string, stripSack = false): DefensiveStatLine {
+  if (stripSack) return { tackles: 0, sacks: 1, interceptions: 0, forcedFumbles: 1 };
   switch (result) {
     case 'sack':
       return { tackles: 0, sacks: 1, interceptions: 0, forcedFumbles: 0 };

@@ -1,5 +1,5 @@
 import { defensiveStatsFromPlay } from './defensiveStatsFromPlay';
-import { initializePlayerStats } from './statsCalculators';
+import { initializePlayerStats, isStripSackPlay } from './statsCalculators';
 
 import type { NewPlayerStats, Play } from '@/db/schema/schema';
 
@@ -13,7 +13,7 @@ export function updateDefenderStatsFromPlay(
   }
 
   const stats = statsMap.get(defenderId)!;
-  const credit = defensiveStatsFromPlay(play.result);
+  const credit = defensiveStatsFromPlay(play.result, isStripSackPlay(play));
   stats.tackles = (stats.tackles ?? 0) + credit.tackles;
   stats.sacks = (stats.sacks ?? 0) + credit.sacks;
   stats.defensiveInterceptions = (stats.defensiveInterceptions ?? 0) + credit.interceptions;

@@ -17,6 +17,20 @@ export function isPassPlayType(playType: string): boolean {
 /**
  * Play types that count as a carry by the primary player.
  */
+/**
+ * A fumble the offense lost on a pass play is a strip-sack when it targeted no receiver, and
+ * otherwise a catch knocked loose, which still counts as the completion.
+ */
+export function isStripSackPlay(play: Pick<Play, 'playType' | 'result' | 'secondaryPlayerId'>) {
+  return isPassPlayType(play.playType) && play.result === 'fumble' && !play.secondaryPlayerId;
+}
+
+function isCompletion(play: Pick<Play, 'playType' | 'result' | 'secondaryPlayerId'>): boolean {
+  const result = play.result ?? '';
+  if (result === 'fumble') return isPassPlayType(play.playType) && !isStripSackPlay(play);
+  return result === 'complete' || result === 'first_down' || result === 'touchdown';
+}
+
 export function isRunPlayType(playType: string): boolean {
   return playType === 'run' || playType === 'draw' || playType === 'qb_sneak';
 }
@@ -192,9 +206,9 @@ export function updatePlayerStatsFromPlay(
 
   // Passing plays (pass, screen, play_action). A sack is recorded against the
   // QB as the primary player but is NOT a pass attempt.
-  if (isPassPlayType(play.playType) && result !== 'sack') {
+  if (isPassPlayType(play.playType) && result !== 'sack' && !isStripSackPlay(play)) {
     stats.attempts = (stats.attempts ?? 0) + 1;
-    if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
+    if (isCompletion(play)) {
       stats.completions = (stats.completions ?? 0) + 1;
       stats.passingYards = (stats.passingYards ?? 0) + yardsGained;
     }
@@ -239,7 +253,7 @@ export function updateReceiverStatsFromPlay(
   const result = play.result || '';
 
   stats.targets = (stats.targets ?? 0) + 1;
-  if (result === 'complete' || result === 'first_down' || result === 'touchdown') {
+  if (isCompletion(play)) {
     stats.receptions = (stats.receptions ?? 0) + 1;
     stats.receivingYards = (stats.receivingYards ?? 0) + yardsGained;
   }
