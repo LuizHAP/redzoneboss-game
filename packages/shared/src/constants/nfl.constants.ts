@@ -111,11 +111,14 @@ export const BIG_PLAY_SETTINGS = {
   MIN_BIG_PLAY_YARDS: 20,
 
   /** Chance for RB big play based on speed (speed / DIVISOR). Lower = more big plays */
-  RB_SPEED_DIVISOR: 520,
+  RB_SPEED_DIVISOR: 600,
 
-  /** Big play yardage bonus for runs */
+  /**
+   * Big play yardage bonus for runs. NFL designed runs in 2024-25 gained 10-19 yards 8.1% of the
+   * time, 20-29 1.3%, 30-39 0.4% and 40+ 0.5%.
+   */
   RUN_BONUS_MIN: 4,
-  RUN_BONUS_MAX: 12,
+  RUN_BONUS_MAX: 16,
 
   /** YAC (Yards After Catch) activation chance */
   YAC_CHANCE_MULTIPLIER: 0.35,
@@ -125,7 +128,7 @@ export const BIG_PLAY_SETTINGS = {
   YAC_MAX: 6,
 
   /** Share of big-play runs and of catches with YAC that break into the open field */
-  RUN_BREAKAWAY_CHANCE: 0.1,
+  RUN_BREAKAWAY_CHANCE: 0.12,
   CATCH_BREAKAWAY_CHANCE: 0.12,
 
   /** Open-field yards: the minimum plus an exponential tail with this mean */
