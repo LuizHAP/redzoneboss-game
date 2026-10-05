@@ -146,4 +146,6 @@ export interface LiveGameStateView {
   possession: 'home' | 'away';
   fieldPosition?: string;
   isCompleted: boolean;
+  homeTimeouts: number;
+  awayTimeouts: number;
 }

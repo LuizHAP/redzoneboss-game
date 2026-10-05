@@ -1,10 +1,5 @@
 /**
  * Execute a play via the backend API using the NFL-realistic simulation engine.
- *
- * Ported VERBATIM from `lib/gamePlay.tsx` (only the import paths changed) so
- * the engine owns its own copy and the monolith can be deleted in Plan 04-07
- * without touching play resolution. Do not "improve" this while the cutover is
- * in flight — behavior must stay byte-for-byte equivalent.
  */
 
 import type {
@@ -245,8 +240,8 @@ export async function executeBackendPlay(
         playClockRemaining: 40,
         isRunning: !gameState.isCompleted,
       },
-      homeTimeouts: 3,
-      awayTimeouts: 3,
+      homeTimeouts: gameState.homeTimeouts ?? 3,
+      awayTimeouts: gameState.awayTimeouts ?? 3,
       homeChallenges: 2,
       awayChallenges: 2,
       isKickoff: false,

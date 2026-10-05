@@ -9,7 +9,7 @@ type Team = 'home' | 'away';
 
 const otherTeam = (team: Team): Team => (team === 'home' ? 'away' : 'home');
 
-function timeoutsLeft(worker: BackgroundGameWorker, team: Team): number {
+export function timeoutsLeft(worker: BackgroundGameWorker, team: Team): number {
   return (team === 'home' ? worker.homeTimeouts : worker.awayTimeouts) ?? TIMEOUTS.PER_HALF;
 }
 

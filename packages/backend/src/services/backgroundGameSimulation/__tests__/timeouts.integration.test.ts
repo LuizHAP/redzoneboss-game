@@ -57,8 +57,9 @@ describe('timeouts in a live game', () => {
         homeTimeouts: 3,
         awayTimeouts: 3,
       });
-      const { play } = await facade.executeLivePlay(gameId, 'run');
+      const { play, gameState } = await facade.executeLivePlay(gameId, 'run');
       ranInBounds = play.result === 'rush' && play.points === 0 && worker.possession === 'home';
+      if (ranInBounds) expect(gameState).toMatchObject({ homeTimeouts: 3, awayTimeouts: 2 });
     }
 
     expect(ranInBounds).toBe(true);

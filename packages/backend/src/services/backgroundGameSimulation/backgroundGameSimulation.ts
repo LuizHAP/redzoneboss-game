@@ -145,6 +145,8 @@ class BackgroundGameSimulationProxy {
       possession: 'home' | 'away';
       fieldPosition?: string;
       isCompleted: boolean;
+      homeTimeouts: number;
+      awayTimeouts: number;
     };
     nextDown: {
       down: number;

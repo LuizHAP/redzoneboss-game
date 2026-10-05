@@ -39,7 +39,7 @@ import type {
   SimulationSpeed,
 } from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
-import { callTimeoutAfterPlay, resetTimeouts } from './workerTimeouts';
+import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 
 import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema/schema';
@@ -414,6 +414,8 @@ export class BackgroundGameSimulationFacade {
       possession: 'home' | 'away';
       fieldPosition?: string;
       isCompleted: boolean;
+      homeTimeouts: number;
+      awayTimeouts: number;
     };
     nextDown: {
       down: number;
@@ -1478,6 +1480,8 @@ export class BackgroundGameSimulationFacade {
       possession: 'home' | 'away';
       fieldPosition?: string;
       isCompleted: boolean;
+      homeTimeouts: number;
+      awayTimeouts: number;
     };
     nextDown: {
       down: number;
@@ -1514,6 +1518,8 @@ export class BackgroundGameSimulationFacade {
       possession: worker.possession,
       fieldPosition: this.formatFieldPosition(worker.yardLine, worker.possession),
       isCompleted: worker.isCompleted,
+      homeTimeouts: timeoutsLeft(worker, 'home'),
+      awayTimeouts: timeoutsLeft(worker, 'away'),
     };
   }
 
