@@ -90,7 +90,7 @@ export const PASS_YARDAGE_RANGES = {
  */
 export const RUN_YARDAGE_DISTRIBUTION = {
   /** Mean gain of a run that gets past the line, before any big-play bonus */
-  MEAN: 3.0,
+  MEAN: 3.1,
 
   /** Standard deviation */
   STD_DEV: 2.6,
