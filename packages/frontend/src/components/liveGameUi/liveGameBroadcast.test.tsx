@@ -136,6 +136,7 @@ beforeEach(() => {
     speed: 'fast',
     isLoading: false,
     error: null,
+    playError: null,
     ceremonyPhase: 'none',
     coinTossResult: null,
     kickoffResult: null,

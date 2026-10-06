@@ -66,6 +66,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         backgroundGames={game.backgroundGames}
         currentWeek={game.currentWeek}
         fieldHighlights={game.fieldHighlights}
+        playError={game.playError}
         onStart={game.startGame}
         onPause={ui.handlePauseButtonClick}
         onResume={game.resumeGame}

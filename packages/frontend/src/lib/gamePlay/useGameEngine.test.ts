@@ -259,4 +259,52 @@ describe('useGameEngine — proceedToKickoff', () => {
     expect(result.current.state.gameState?.downAndDistance?.lineOfScrimmage).toBe(30);
     expect(result.current.state.plays[0]?.description).toBe(served.kickoff.description);
   });
+
+  // "Simulate instantly" played the rest of the game in the browser with made-up plays, whose
+  // score was then saved as the game's result.
+  it('finishes the game on the server when simulating instantly', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        jsonResponse(
+          url.endsWith('/kickoff')
+            ? { success: true, data: served }
+            : url.endsWith('/finish')
+              ? {
+                  success: true,
+                  data: {
+                    gameState: { homeScore: 24, awayScore: 17, quarter: 4, isCompleted: true },
+                  },
+                }
+              : { success: true }
+        )
+      )
+    );
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, AWAY.id);
+    });
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+    act(() => result.current.actions.proceedToKickoff());
+    await waitFor(() => expect(result.current.state.ceremonyPhase).toBe('kickoff_result'));
+    act(() => result.current.actions.proceedToGamePlay());
+
+    await act(async () => {
+      await result.current.actions.simulateInstantly();
+    });
+
+    const finishCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/finish'));
+    expect(finishCall?.[0]).toContain('/simulation/game/user-game/finish');
+    expect(result.current.state.gameState).toMatchObject({
+      phase: 'game_over',
+      score: { home: 24, away: 17 },
+    });
+    expect(result.current.state.plays).toHaveLength(1);
+  });
 });

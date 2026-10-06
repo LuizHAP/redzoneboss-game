@@ -10,6 +10,7 @@ import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
 import { BroadcastHelpFooter } from '../broadcastHelpFooter/broadcastHelpFooter';
 import { GameFieldSection } from '../gameFieldSection/gameFieldSection';
+import { PlayErrorBanner } from '../playErrorBanner/playErrorBanner';
 import { ScoreDisplay } from '../scoreDisplay';
 import { GameControls } from '../tacticalPrompts';
 import { WeekScoreboard } from '../weekScoreboard/weekScoreboard';
@@ -37,6 +38,7 @@ export interface BroadcastMainProps {
   backgroundGames: BackgroundGame[];
   currentWeek: number;
   fieldHighlights?: FieldHighlight[];
+  playError?: string | null;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -61,6 +63,7 @@ export function BroadcastMain({
   backgroundGames,
   currentWeek,
   fieldHighlights = [],
+  playError = null,
   onStart,
   onPause,
   onResume,
@@ -90,6 +93,8 @@ export function BroadcastMain({
         stadium={stadium}
         highlights={fieldHighlights}
       />
+
+      {playError !== null && <PlayErrorBanner message={playError} onRetry={onResume} />}
 
       <GameControls
         isPlaying={isPlaying}

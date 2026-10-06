@@ -112,6 +112,7 @@ function makeHarness(state: GameEngineState) {
 
 /** A fixed 12-yard completion that moves home from the 25 to the 37. */
 function makeBackendResult(): {
+  kind: 'played';
   event: SimulationEvent;
   outcome: PlayOutcome;
   newState: SimulationGameState;
@@ -154,7 +155,7 @@ function makeBackendResult(): {
     downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 37, firstDownMarker: 47 },
     clock: { quarter: 1, timeRemaining: 880, playClockRemaining: 40, isRunning: true },
   });
-  return { event, outcome, newState, followUpEvents: [], highlights: [], week: [] };
+  return { kind: 'played', event, outcome, newState, followUpEvents: [], highlights: [], week: [] };
 }
 
 describe('executePlayAsync', () => {
@@ -418,6 +419,32 @@ describe('executePlayAsync', () => {
       quarter: 2,
       timeRemaining: 495,
     });
+  });
+
+  // When the server could not run a play, the front made one up and went on with the game.
+  it('pauses with the reason instead of making a play up when the server fails', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi
+        .fn()
+        .mockResolvedValue({ kind: 'failed', message: 'Database is locked' }),
+    });
+
+    expect(stateRef.current.plays).toHaveLength(0);
+    expect(stateRef.current.gameState?.downAndDistance?.lineOfScrimmage).toBe(25);
+    expect(stateRef.current).toMatchObject({ isPaused: true, playError: 'Database is locked' });
+  });
+
+  it('ends the game when the server says it is already over', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue({ kind: 'game_over' }),
+    });
+
+    expect(stateRef.current.plays).toHaveLength(0);
+    expect(stateRef.current.gameState?.phase).toBe('game_over');
   });
 
   it('credits a takeaway or punt returned for a touchdown to the other team', async () => {

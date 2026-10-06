@@ -40,21 +40,18 @@ import type { CoinTossResult, KickoffResult } from '@endzone/shared/types/ceremo
 import type {
   SimulationGameState,
   SimulationEvent,
-  PlayOutcome,
   GamePhase,
 } from '@endzone/shared/types/simulation';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
-import { yardsToEndzone } from '../yardsToEndzone';
 import { autoDecideTacticalPrompt, resolveAiDecisionOnToggle } from './aiDecisionMaker';
 import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
-import { formatTime } from './formatTime';
-import { generateMockPlay } from './generateMockPlay';
+import { finishLiveGame } from './finishLiveGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
-import type { GameActionsValue, SimulationSpeed, TeamInfo, TacticalPrompt } from './types';
+import type { GameActionsValue, SimulationSpeed, TeamInfo } from './types';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -65,6 +62,8 @@ export function useGameEngine(): GameEngine {
   const [state, setState] = useState<GameEngineState>(initialState);
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const playCountRef = useRef(0);
+  // The play the server is running, so nothing else drives the live game at the same time
+  const playInFlightRef = useRef<Promise<void>>(Promise.resolve());
   // Track current state for async access in executePlayAsync
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -357,508 +356,6 @@ export function useGameEngine(): GameEngine {
   );
 
   /**
-   * Execute a single play (synchronous mock generation).
-   *
-   * NOT extracted: the whole body is one `setState` updater whose branches
-   * return different next-states and mutate `playIntervalRef`/`playCountRef`
-   * mid-closure. Moving it behind a function boundary would change when those
-   * refs are touched relative to React's state commit.
-   */
-  const executePlay = useCallback(() => {
-    setState((prev) => {
-      if (!prev.gameState || !prev.homeTeam || !prev.awayTeam) return prev;
-
-      // Don't execute plays if game is paused (waiting for decision)
-      if (prev.isPaused || prev.isAwaitingDecision) {
-        return prev;
-      }
-
-      if (prev.gameState.phase === 'game_over') {
-        // Stop the interval when game is over
-        if (playIntervalRef.current) {
-          clearInterval(playIntervalRef.current);
-          playIntervalRef.current = null;
-        }
-
-        // Log current state of all background games
-        console.log('=== GAME OVER - BACKGROUND GAMES STATUS ===');
-        console.log(`User's game finished. Week ${prev.currentWeek}`);
-        console.log(`Background games status (${prev.backgroundGames.length} games):`);
-        prev.backgroundGames.forEach((game, index) => {
-          console.log(
-            `  [${index + 1}] ${game.awayTeamAbbr} @ ${game.homeTeamAbbr}: ${game.awayScore}-${game.homeScore} | Status: ${game.status} | Q${game.quarter || '?'} ${game.timeRemaining ? `${Math.floor(game.timeRemaining / 60)}:${(game.timeRemaining % 60).toString().padStart(2, '0')}` : 'N/A'}`
-          );
-        });
-        console.log('==========================================');
-
-        // Accelerate background simulation to finish quickly
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-        if (prev.currentWeek > 0) {
-          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/accelerate-background-simulation`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ simulationSpeed: 'very_fast' }),
-          })
-            .then((res) => res.json())
-            .then((data) => {
-              console.log('[GamePlay] Background simulation accelerated to fast speed:', data);
-            })
-            .catch((err) => {
-              console.error('[GamePlay] Failed to accelerate background simulation:', err);
-            });
-        }
-
-        return { ...prev, isPlaying: false };
-      }
-
-      // Check for auto-punt situation BEFORE generating play
-      const isPossessionHome = prev.gameState.possession?.isHome ?? true;
-      const currentDown = prev.gameState.downAndDistance?.down ?? 1;
-      const isFourthDown = currentDown === 4;
-
-      if (isFourthDown) {
-        const yardLine = prev.gameState.downAndDistance?.lineOfScrimmage ?? 25;
-        const distance = prev.gameState.downAndDistance?.distance ?? 10;
-        const possessionTeamId = isPossessionHome ? prev.homeTeam?.id : prev.awayTeam?.id;
-        const isUserTeamPossession = possessionTeamId === prev.userTeamId;
-        const yardsToGo = yardsToEndzone(yardLine);
-
-        // Check if in field goal range (within 55 yards of opponent's endzone)
-        const isInFieldGoalRange = yardsToGo <= 38; // 55 yard kick = 38 yards from endzone + 17 for holder
-
-        // Realistic 4th down decision logic:
-        // Auto decision for opponent teams:
-        // - Try field goal if in range (≤ 38 yards from endzone)
-        // - Otherwise punt
-        //
-        // For user team, show modal only in "go for it" situations:
-        // - In field goal range OR
-        // - Very short yardage (≤ 2 yards) OR
-        // - In opponent territory AND short yardage (< 50 yards to go AND ≤ 4 yards needed)
-        //
-        // Auto-punt in all other cases (own territory with > 2 yards to go)
-        const shouldAutoPunt = !isUserTeamPossession
-          ? !isInFieldGoalRange // Opponent: punt if NOT in FG range
-          : yardsToGo > 50 && distance > 2; // User: auto-punt in own territory unless very short
-
-        const shouldAutoFieldGoal = !isUserTeamPossession && isInFieldGoalRange;
-
-        if (shouldAutoFieldGoal) {
-          // Execute auto-field goal for opponent team
-          const offenseTeamId = isPossessionHome ? prev.homeTeam.id : prev.awayTeam.id;
-          const offenseTeamAbbr = isPossessionHome
-            ? prev.homeTeam.abbreviation
-            : prev.awayTeam.abbreviation;
-          const fgDistance = yardsToGo + 17; // Distance to endzone plus holder
-          const isGood = Math.random() < Math.max(0.3, 0.95 - (fgDistance - 20) * 0.015); // Better % for shorter kicks
-
-          const newScore = { ...prev.gameState.score };
-          const currentQuarterIndex = Math.min(prev.gameState.clock.quarter - 1, 4);
-
-          const newHomeByQuarter = [...prev.gameState.score.homeByQuarter] as [
-            number,
-            number,
-            number,
-            number,
-            number,
-          ];
-          const newAwayByQuarter = [...prev.gameState.score.awayByQuarter] as [
-            number,
-            number,
-            number,
-            number,
-            number,
-          ];
-
-          const qIdx = currentQuarterIndex;
-          if (isGood) {
-            if (isPossessionHome) {
-              newScore.home += 3;
-              const prevQ = newHomeByQuarter[qIdx];
-              if (prevQ !== undefined) newHomeByQuarter[qIdx] = prevQ + 3;
-            } else {
-              newScore.away += 3;
-              const prevQ = newAwayByQuarter[qIdx];
-              if (prevQ !== undefined) newAwayByQuarter[qIdx] = prevQ + 3;
-            }
-          }
-
-          newScore.homeByQuarter = newHomeByQuarter;
-          newScore.awayByQuarter = newAwayByQuarter;
-
-          const fgEvent: SimulationEvent = {
-            timestamp: Date.now(),
-            gameId: prev.gameState.gameId,
-            quarter: prev.gameState.clock.quarter,
-            time: formatTime(prev.gameState.clock.timeRemaining),
-            eventType: isGood ? 'scoring' : 'play',
-            description: `${offenseTeamAbbr} ${fgDistance}-yard field goal ${isGood ? 'is GOOD' : 'is NO GOOD'}`,
-            details: {
-              playType: 'field_goal',
-              result: isGood ? 'field_goal_good' : 'field_goal_miss',
-              yardsGained: fgDistance,
-              distance: fgDistance,
-              points: isGood ? 3 : 0,
-              isScoring: isGood,
-              scoringTeamId: isGood ? offenseTeamId : undefined,
-              down: prev.gameState.downAndDistance?.down ?? 4,
-              yardLine: prev.gameState.downAndDistance?.lineOfScrimmage ?? 80,
-            },
-          };
-
-          const fgOutcome: PlayOutcome = {
-            playType: 'field_goal',
-            result: isGood ? 'field_goal_good' : 'field_goal_miss',
-            yardsGained: fgDistance,
-            isFirstDown: false,
-            isTurnover: false,
-            isScoring: isGood,
-            ...(isGood ? { scoringType: 'field_goal' as const, pointsScored: 3 } : {}),
-            ...(isGood ? { scoringTeamId: offenseTeamId } : {}),
-            description: `Field goal ${isGood ? 'good' : 'missed'}: ${fgDistance} yards`,
-            timeElapsed: 15,
-          };
-
-          // Change possession and reset down/distance
-          const newPossession = prev.gameState.possession
-            ? {
-                ...prev.gameState.possession,
-                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
-                isHome: !isPossessionHome,
-                driveNumber: prev.gameState.possession.driveNumber + 1,
-                drivePlays: 0,
-                driveYards: 0,
-                driveStartYardLine: 25,
-              }
-            : null;
-
-          const autoFGState: SimulationGameState = {
-            ...prev.gameState,
-            score: newScore,
-            possession: newPossession,
-            downAndDistance: {
-              down: 1,
-              distance: 10,
-              lineOfScrimmage: 25,
-              firstDownMarker: 35,
-            },
-            clock: {
-              ...prev.gameState.clock,
-              timeRemaining: Math.max(0, prev.gameState.clock.timeRemaining - 15),
-            },
-          };
-
-          playCountRef.current += 1;
-
-          // Update stats for field goal
-          let updatedHomeStats = isPossessionHome
-            ? {
-                ...prev.homeTeamStats!,
-                fieldGoalAttempts: prev.homeTeamStats!.fieldGoalAttempts + 1,
-                fieldGoalsMade: prev.homeTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
-              }
-            : prev.homeTeamStats;
-          let updatedAwayStats = !isPossessionHome
-            ? {
-                ...prev.awayTeamStats!,
-                fieldGoalAttempts: prev.awayTeamStats!.fieldGoalAttempts + 1,
-                fieldGoalsMade: prev.awayTeamStats!.fieldGoalsMade + (isGood ? 1 : 0),
-              }
-            : prev.awayTeamStats;
-
-          // Track possessions - receiving team gains possession after field goal
-          const _receivingTeamId = isPossessionHome ? prev.awayTeam?.id : prev.homeTeam?.id;
-          if (_receivingTeamId === prev.homeTeam?.id && updatedHomeStats) {
-            updatedHomeStats = {
-              ...updatedHomeStats,
-              possessions: updatedHomeStats.possessions + 1,
-            };
-          } else if (updatedAwayStats) {
-            updatedAwayStats = {
-              ...updatedAwayStats,
-              possessions: updatedAwayStats.possessions + 1,
-            };
-          }
-
-          return {
-            ...prev,
-            gameState: autoFGState,
-            plays: [...prev.plays, fgEvent],
-            lastPlayOutcome: fgOutcome,
-            homeTeamStats: updatedHomeStats,
-            awayTeamStats: updatedAwayStats,
-          };
-        }
-
-        if (shouldAutoPunt) {
-          // Execute auto-punt
-          const offenseTeamId = isPossessionHome ? prev.homeTeam.id : prev.awayTeam.id;
-          const offenseTeamAbbr = isPossessionHome
-            ? prev.homeTeam.abbreviation
-            : prev.awayTeam.abbreviation;
-          const defenseTeamAbbr = isPossessionHome
-            ? prev.awayTeam.abbreviation
-            : prev.homeTeam.abbreviation;
-          const puntDistance = 40 + Math.floor(Math.random() * 15);
-
-          // Calculate where ball lands:
-          // - Punt goes backwards from attack direction
-          // - Ball lands at: yardLine - puntDistance
-          // - If in endzone (< 0), it's a touchback (receiving team starts at 25)
-          // - Otherwise, receiving team gets ball at: 100 - ballLandsAt (opposite field position)
-          const ballLandsAt = yardLine - puntDistance;
-          const isTouchback = ballLandsAt <= 0;
-          const returnYards = isTouchback ? 0 : Math.floor(Math.random() * 10);
-          const startingYardLine = isTouchback ? 25 : Math.min(35, 100 - ballLandsAt + returnYards);
-
-          const puntEvent: SimulationEvent = {
-            timestamp: Date.now(),
-            gameId: prev.gameState.gameId,
-            quarter: prev.gameState.clock.quarter,
-            time: formatTime(prev.gameState.clock.timeRemaining),
-            eventType: 'play',
-            description: isTouchback
-              ? `${offenseTeamAbbr} punts ${puntDistance} yards. Touchback. ${defenseTeamAbbr} starts at the 25-yard line.`
-              : `${offenseTeamAbbr} punts ${puntDistance} yards. ${defenseTeamAbbr} returns for ${returnYards} yards to the ${startingYardLine}-yard line.`,
-            details: {
-              playType: 'punt',
-              result: 'punt',
-              yardsGained: puntDistance,
-              puntDistance,
-              returnYards,
-              startingYardLine,
-              down: prev.gameState.downAndDistance?.down ?? 4,
-              yardLine: yardLine,
-              offenseTeamId,
-            },
-          };
-
-          const puntOutcome: PlayOutcome = {
-            playType: 'punt',
-            result: 'return',
-            yardsGained: puntDistance,
-            isFirstDown: false,
-            isTurnover: false,
-            isScoring: false,
-            description: `Punt: ${puntDistance} yards`,
-            timeElapsed: 12,
-          };
-
-          // Change possession and reset down/distance
-          const newPossession = prev.gameState.possession
-            ? {
-                ...prev.gameState.possession,
-                teamId: isPossessionHome ? (prev.awayTeam?.id ?? '') : (prev.homeTeam?.id ?? ''),
-                isHome: !isPossessionHome,
-                driveNumber: prev.gameState.possession.driveNumber + 1,
-                drivePlays: 0,
-                driveYards: 0,
-                driveStartYardLine: 25,
-              }
-            : null;
-
-          const autoPuntState: SimulationGameState = {
-            ...prev.gameState,
-            possession: newPossession,
-            downAndDistance: {
-              down: 1,
-              distance: 10,
-              lineOfScrimmage: 25,
-              firstDownMarker: 35,
-            },
-            clock: {
-              ...prev.gameState.clock,
-              timeRemaining: Math.max(0, prev.gameState.clock.timeRemaining - 12),
-            },
-          };
-
-          playCountRef.current += 1;
-
-          // Update stats for punt
-          let updatedHomeStats = isPossessionHome
-            ? { ...prev.homeTeamStats!, punts: prev.homeTeamStats!.punts + 1 }
-            : prev.homeTeamStats;
-          let updatedAwayStats = !isPossessionHome
-            ? { ...prev.awayTeamStats!, punts: prev.awayTeamStats!.punts + 1 }
-            : prev.awayTeamStats;
-
-          // Track possessions - receiving team gains possession after punt
-          const _receivingTeamId2 = isPossessionHome ? prev.awayTeam?.id : prev.homeTeam?.id;
-          if (_receivingTeamId2 === prev.homeTeam?.id && updatedHomeStats) {
-            updatedHomeStats = {
-              ...updatedHomeStats,
-              possessions: updatedHomeStats.possessions + 1,
-            };
-          } else if (updatedAwayStats) {
-            updatedAwayStats = {
-              ...updatedAwayStats,
-              possessions: updatedAwayStats.possessions + 1,
-            };
-          }
-
-          return {
-            ...prev,
-            gameState: autoPuntState,
-            plays: [...prev.plays, puntEvent],
-            lastPlayOutcome: puntOutcome,
-            homeTeamStats: updatedHomeStats,
-            awayTeamStats: updatedAwayStats,
-          };
-        }
-      }
-
-      const { event, outcome, newState } = generateMockPlay(
-        prev.gameState,
-        playCountRef.current,
-        prev.homeTeam.id,
-        prev.awayTeam.id,
-        prev.homeTeam,
-        prev.awayTeam
-      );
-
-      playCountRef.current += 1;
-
-      // Update team stats
-      let newHomeStats = prev.homeTeamStats;
-      let newAwayStats = prev.awayTeamStats;
-
-      if (newHomeStats && newAwayStats) {
-        const offenseStats = isPossessionHome ? newHomeStats : newAwayStats;
-        const isPass = outcome.playType === 'pass';
-        const isRun = outcome.playType === 'run';
-        const isTD = outcome.result === 'touchdown';
-
-        const updatedOffenseStats = {
-          ...offenseStats,
-          totalPlays: offenseStats.totalPlays + 1,
-          totalYards: offenseStats.totalYards + outcome.yardsGained,
-          passingYards: isPass
-            ? offenseStats.passingYards + outcome.yardsGained
-            : offenseStats.passingYards,
-          rushingYards: !isPass
-            ? offenseStats.rushingYards + outcome.yardsGained
-            : offenseStats.rushingYards,
-          passingAttempts: isPass ? offenseStats.passingAttempts + 1 : offenseStats.passingAttempts,
-          passingCompletions:
-            isPass && outcome.result === 'complete'
-              ? offenseStats.passingCompletions + 1
-              : offenseStats.passingCompletions,
-          passingTouchdowns:
-            isPass && isTD ? offenseStats.passingTouchdowns + 1 : offenseStats.passingTouchdowns,
-          rushingAttempts: !isPass
-            ? offenseStats.rushingAttempts + 1
-            : offenseStats.rushingAttempts,
-          rushingTouchdowns:
-            isRun && isTD ? offenseStats.rushingTouchdowns + 1 : offenseStats.rushingTouchdowns,
-          receivingTouchdowns:
-            isPass && isTD
-              ? offenseStats.receivingTouchdowns + 1
-              : offenseStats.receivingTouchdowns,
-          firstDowns: outcome.isFirstDown ? offenseStats.firstDowns + 1 : offenseStats.firstDowns,
-        };
-
-        if (isPossessionHome) {
-          newHomeStats = updatedOffenseStats;
-        } else {
-          newAwayStats = updatedOffenseStats;
-        }
-      }
-
-      // Track possessions - increment when possession changes
-      const previousPossessionTeamId = prev.gameState.possession?.teamId;
-      const newPossessionTeamId = newState.possession?.teamId;
-
-      if (newPossessionTeamId && previousPossessionTeamId !== newPossessionTeamId) {
-        // Possession changed - increment for the team gaining possession
-        if (newPossessionTeamId === prev.homeTeam?.id && newHomeStats) {
-          newHomeStats = { ...newHomeStats, possessions: newHomeStats.possessions + 1 };
-        } else if (newAwayStats) {
-          newAwayStats = { ...newAwayStats, possessions: newAwayStats.possessions + 1 };
-        }
-      }
-
-      // Check for quarter change
-      if (newState.clock.timeRemaining <= 0 && newState.clock.quarter < 4) {
-        newState.clock.quarter = (newState.clock.quarter + 1) as 1 | 2 | 3 | 4;
-        newState.clock.timeRemaining = 900;
-      }
-
-      // 4th down decision logic for user's team (only show prompt for non-auto-punt situations)
-      // Auto-punt was already handled above, so this only checks if we need to show the prompt
-      const nextDown = newState.downAndDistance?.down ?? 1;
-      const isNextFourthDown = nextDown === 4;
-      const nextYardLine = newState.downAndDistance?.lineOfScrimmage ?? 25;
-      const nextDistance = newState.downAndDistance?.distance ?? 10;
-
-      // Determine which team has possession in the NEW state
-      const nextIsPossessionHome = newState.possession?.isHome ?? true;
-      const nextPossessionTeamId = nextIsPossessionHome ? prev.homeTeam?.id : prev.awayTeam?.id;
-      const isNextUserTeamPossession = nextPossessionTeamId === prev.userTeamId;
-
-      // Check if next play will need a decision
-      const nextYardsToEndzone = yardsToEndzone(nextYardLine);
-
-      // Field goal is possible when team is within ~55 yards of opponent's endzone (38 yards + 17 for holder)
-      const isInFieldGoalRange = nextYardsToEndzone <= 38;
-
-      // Auto-punt logic matching the executePlay logic
-      // Auto-punt in own territory (>50 yards) unless very short yardage (≤2 yards)
-      const willAutoPunt =
-        !isNextUserTeamPossession || (nextYardsToEndzone > 50 && nextDistance > 2);
-
-      let shouldShowPrompt = false;
-      let tacticalPrompt: TacticalPrompt | null = null;
-
-      // Only show prompt if:
-      // 1. Next down is 4th down
-      // 2. It's the user's team
-      // 3. Not in an obvious punt situation (in FG range, short yardage, or opponent territory)
-      // 4. NOT simulating instantly (auto-decide during instant simulation)
-      if (
-        isNextFourthDown &&
-        isNextUserTeamPossession &&
-        !willAutoPunt &&
-        !prev.isSimulatingInstantly
-      ) {
-        shouldShowPrompt = true;
-
-        // Calculate field goal distance (yards to endzone + 17 for snap/holder)
-        const fieldGoalDistance = nextYardsToEndzone + 17;
-
-        tacticalPrompt = {
-          type: 'fourth_down',
-          message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
-          options: [
-            { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
-            { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-            ...(isInFieldGoalRange
-              ? [
-                  {
-                    id: 'field_goal',
-                    label: 'Field Goal',
-                    description: `Attempt a ${fieldGoalDistance}-yard field goal`,
-                  },
-                ]
-              : []),
-          ],
-        };
-      }
-
-      return {
-        ...prev,
-        gameState: newState,
-        plays: [...prev.plays, event],
-        lastPlayOutcome: outcome,
-        homeTeamStats: newHomeStats,
-        awayTeamStats: newAwayStats,
-        isAwaitingDecision: shouldShowPrompt,
-        tacticalPrompt,
-        isPaused: shouldShowPrompt ? true : prev.isPaused,
-      };
-    });
-  }, []);
-
-  /**
    * Execute a single play via backend API (async version).
    *
    * The resolution loop itself lives in `executePlayAsync.ts`; this wrapper
@@ -866,13 +363,15 @@ export function useGameEngine(): GameEngine {
    * pure move behind the same call site.
    */
   const executePlayAsync = useCallback(async () => {
-    await runPlayAsync({
+    const play = runPlayAsync({
       setState,
       stateRef,
       playIntervalRef,
       playCountRef,
       backgroundGamesResumedRef,
     });
+    playInFlightRef.current = play.catch(() => undefined);
+    await play;
   }, []);
 
   /**
@@ -1147,6 +646,7 @@ export function useGameEngine(): GameEngine {
         isPaused: false,
         isAwaitingDecision: false,
         tacticalPrompt: null,
+        playError: null,
       };
 
       // Update stateRef immediately so scheduleNextPlay can read the updated state
@@ -1278,54 +778,58 @@ export function useGameEngine(): GameEngine {
    * Simulate entire game instantly
    */
   const simulateInstantly = useCallback(async () => {
-    setState((prev) => {
-      // Don't simulate if game hasn't started yet (still in ceremony)
-      if (prev.ceremonyPhase !== 'none') {
-        console.log(
-          '[GamePlay] Cannot simulate instantly - still in ceremony phase:',
-          prev.ceremonyPhase
-        );
-        return prev;
-      }
-
-      // Don't simulate if game is already over
-      if (prev.gameState?.phase === 'game_over') {
-        console.log('[GamePlay] Cannot simulate instantly - game is already over');
-        return prev;
-      }
-
-      return { ...prev, isLoading: true, isSimulatingInstantly: true };
-    });
-
-    // Small delay to allow UI to update
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Simulate all plays at once
-    for (let i = 0; i < 120; i++) {
-      executePlay();
-
-      // Check if game is over
-      setState((prev) => {
-        if (prev.gameState?.phase === 'game_over') {
-          return prev;
-        }
-        return prev;
-      });
+    const current = stateRef.current;
+    if (
+      current.ceremonyPhase !== 'none' ||
+      current.gameState?.phase === 'game_over' ||
+      current.gameId === null
+    ) {
+      return;
     }
 
-    setState((prev) => ({
-      ...prev,
-      isLoading: false,
-      isSimulatingInstantly: false,
-      isPlaying: false,
-      gameState: prev.gameState
-        ? {
-            ...prev.gameState,
-            phase: 'game_over' as GamePhase,
-          }
-        : null,
-    }));
-  }, [executePlay]);
+    // Stop the play loop and let a play already on its way land before the server takes over
+    if (playIntervalRef.current) {
+      clearTimeout(playIntervalRef.current);
+      playIntervalRef.current = null;
+    }
+    const paused = { ...current, isPaused: true, isLoading: true, isSimulatingInstantly: true };
+    stateRef.current = paused;
+    setState(paused);
+    await playInFlightRef.current;
+
+    const finished = await finishLiveGame(current.gameId);
+    setState((prev) => {
+      if (finished.kind === 'failed') {
+        return {
+          ...prev,
+          isLoading: false,
+          isSimulatingInstantly: false,
+          playError: finished.message,
+        };
+      }
+      const { game } = finished;
+      return {
+        ...prev,
+        isLoading: false,
+        isSimulatingInstantly: false,
+        isPlaying: false,
+        isPaused: false,
+        playError: null,
+        gameState: prev.gameState
+          ? {
+              ...prev.gameState,
+              phase: 'game_over' as GamePhase,
+              score: { ...prev.gameState.score, home: game.homeScore, away: game.awayScore },
+              clock: {
+                ...prev.gameState.clock,
+                quarter: Math.min(game.quarter, 5) as SimulationGameState['clock']['quarter'],
+                timeRemaining: 0,
+              },
+            }
+          : null,
+      };
+    });
+  }, []);
 
   /**
    * Toggle AI decision maker on/off

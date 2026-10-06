@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { executeBackendPlay } from './executeBackendPlay';
+import { executeBackendPlay, type BackendPlayResult } from './executeBackendPlay';
 import type { TeamInfo } from './types';
 
 const team = (id: string, abbreviation: string): TeamInfo => ({
@@ -15,6 +15,11 @@ const team = (id: string, abbreviation: string): TeamInfo => ({
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+function played(result: BackendPlayResult) {
+  if (result.kind !== 'played') throw new Error(`expected a play, got ${result.kind}`);
+  return result;
+}
 
 // The scoreboard always showed three timeouts a side: the live game took them from a constant
 // instead of the server, which now calls them.
@@ -58,17 +63,19 @@ describe('executeBackendPlay', () => {
       })
     );
 
-    const result = await executeBackendPlay(
-      'game-1',
-      'run',
-      undefined,
-      team('home-1', 'TB'),
-      team('away-1', 'ATL'),
-      { teamId: 'home-1', isHome: true }
+    const result = played(
+      await executeBackendPlay(
+        'game-1',
+        'run',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'home-1', isHome: true }
+      )
     );
 
-    expect(result?.newState.homeTimeouts).toBe(3);
-    expect(result?.newState.awayTimeouts).toBe(1);
+    expect(result.newState.homeTimeouts).toBe(3);
+    expect(result.newState.awayTimeouts).toBe(1);
   });
 
   // The front guessed the first down from the yards (a catch knocked loose past the sticks was a
@@ -133,28 +140,30 @@ describe('executeBackendPlay', () => {
       week: [{ id: 'g2', homeScore: 3, awayScore: 0, status: 'in_progress', quarter: 2 }],
     });
 
-    const result = await executeBackendPlay(
-      'game-1',
-      'auto',
-      undefined,
-      team('home-1', 'TB'),
-      team('away-1', 'ATL'),
-      { teamId: 'away-1', isHome: false }
+    const result = played(
+      await executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'away-1', isHome: false }
+      )
     );
 
-    expect(result?.outcome).toMatchObject({ isScoring: true, scoringTeamId: 'away-1' });
-    expect(result?.newState.possession?.teamId).toBe('home-1');
-    expect(result?.newState.downAndDistance?.firstDownMarker).toBe(45);
-    expect(result?.followUpEvents.map((event) => event.description)).toEqual([
+    expect(result.outcome).toMatchObject({ isScoring: true, scoringTeamId: 'away-1' });
+    expect(result.newState.possession?.teamId).toBe('home-1');
+    expect(result.newState.downAndDistance?.firstDownMarker).toBe(45);
+    expect(result.followUpEvents.map((event) => event.description)).toEqual([
       'ATL two-point conversion is GOOD!',
       'ATL kicks it deep for a touchback.',
     ]);
-    expect(result?.highlights.map((highlight) => highlight.label)).toEqual([
+    expect(result.highlights.map((highlight) => highlight.label)).toEqual([
       '30-YARD TOUCHDOWN',
       '2-PT CONVERSION',
     ]);
-    expect(result?.highlights[0]?.path).toEqual({ startYardLine: 70, yardsGained: 30 });
-    expect(result?.week).toEqual([
+    expect(result.highlights[0]?.path).toEqual({ startYardLine: 70, yardsGained: 30 });
+    expect(result.week).toEqual([
       { id: 'g2', homeScore: 3, awayScore: 0, status: 'in_progress', quarter: 2 },
     ]);
 
@@ -186,17 +195,50 @@ describe('executeBackendPlay', () => {
       },
       nextDown: { down: 1, distance: 10, yardLine: 48, possession: 'away' },
     });
-    const fumble = await executeBackendPlay(
-      'game-1',
-      'auto',
-      undefined,
-      team('home-1', 'TB'),
-      team('away-1', 'ATL'),
-      { teamId: 'home-1', isHome: true }
+    const fumble = played(
+      await executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'home-1', isHome: true }
+      )
     );
 
-    expect(fumble?.outcome).toMatchObject({ isFirstDown: false, isTurnover: true });
-    expect(fumble?.event.eventType).toBe('turnover');
-    expect(fumble?.highlights[0]).toMatchObject({ label: 'FUMBLE', teamIsHome: false });
+    expect(fumble.outcome).toMatchObject({ isFirstDown: false, isTurnover: true });
+    expect(fumble.event.eventType).toBe('turnover');
+    expect(fumble.highlights[0]).toMatchObject({ label: 'FUMBLE', teamIsHome: false });
+  });
+
+  it('says whether a play failed or the game was already over, rather than nothing', async () => {
+    const call = () =>
+      executeBackendPlay('game-1', 'auto', undefined, team('home-1', 'TB'), team('away-1', 'ATL'), {
+        teamId: 'home-1',
+        isHome: true,
+      });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ success: false, error: 'Game is over', isGameOver: true }),
+      })
+    );
+    expect(await call()).toEqual({ kind: 'game_over' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({ success: false, error: 'Database is locked' }),
+      })
+    );
+    expect(await call()).toEqual({ kind: 'failed', message: 'Database is locked' });
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    expect(await call()).toEqual({ kind: 'failed', message: 'Could not reach the server' });
   });
 });

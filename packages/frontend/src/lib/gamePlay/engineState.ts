@@ -44,6 +44,7 @@ export const initialState: GameEngineState = {
   speed: 'fast',
   isLoading: false,
   error: null,
+  playError: null,
   lastPlayOutcome: null,
   fieldHighlights: [],
   ceremonyPhase: 'none',

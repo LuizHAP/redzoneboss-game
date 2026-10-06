@@ -12,6 +12,20 @@ import { fieldHighlightsOf } from './fieldHighlights';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
+/** What became of a live play: it was played, the game was already over, or it failed. */
+export type BackendPlayResult =
+  | {
+      kind: 'played';
+      event: SimulationEvent;
+      outcome: PlayOutcome;
+      newState: SimulationGameState;
+      followUpEvents: SimulationEvent[];
+      highlights: FieldHighlight[];
+      week: LiveStatusGame[];
+    }
+  | { kind: 'game_over' }
+  | { kind: 'failed'; message: string };
+
 interface LiveGameState {
   homeScore: number;
   awayScore: number;
@@ -30,14 +44,7 @@ export async function executeBackendPlay(
   homeTeam: TeamInfo,
   awayTeam: TeamInfo,
   possession: { teamId: string; isHome: boolean }
-): Promise<{
-  event: SimulationEvent;
-  outcome: PlayOutcome;
-  newState: SimulationGameState;
-  followUpEvents: SimulationEvent[];
-  highlights: FieldHighlight[];
-  week: LiveStatusGame[];
-} | null> {
+): Promise<BackendPlayResult> {
   try {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -48,18 +55,21 @@ export async function executeBackendPlay(
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      if (errorData.isGameOver) {
-        console.log('[GamePlay] Backend reported game is over');
-        return null;
-      }
-      throw new Error(errorData.error || 'Play execution failed');
+      const errorData = (await response.json().catch(() => ({}))) as {
+        isGameOver?: boolean;
+        error?: string;
+      };
+      if (errorData.isGameOver === true) return { kind: 'game_over' };
+      return {
+        kind: 'failed',
+        message: errorData.error ?? `The server answered ${response.status}`,
+      };
     }
 
     const data = await response.json();
 
     if (!data.success || !data.data) {
-      throw new Error('Invalid response from backend');
+      return { kind: 'failed', message: 'The server sent no play' };
     }
 
     const { play, gameState, nextDown } = data.data as {
@@ -297,6 +307,7 @@ export async function executeBackendPlay(
     console.log('[GamePlay] ✅ Play executed via backend:', play.description);
 
     return {
+      kind: 'played',
       event,
       outcome,
       newState,
@@ -306,6 +317,6 @@ export async function executeBackendPlay(
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);
-    return null;
+    return { kind: 'failed', message: 'Could not reach the server' };
   }
 }

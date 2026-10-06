@@ -165,6 +165,8 @@ export interface GameUiState {
   speed: SimulationSpeed;
   isLoading: boolean;
   error: string | null;
+  /** Why the last play could not be run; the game is paused until the user retries */
+  playError: string | null;
   ceremonyPhase: CeremonyPhase;
   coinTossResult: CoinTossResult | null;
   kickoffResult: KickoffResult | null;

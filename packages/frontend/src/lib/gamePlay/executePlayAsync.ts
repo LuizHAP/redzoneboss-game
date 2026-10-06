@@ -20,7 +20,6 @@ import { makeAiTacticalDecision } from '../makeAiTacticalDecision';
 import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
-import { generateMockPlay } from './generateMockPlay';
 import { mergeLiveStatus } from './mergeLiveStatus';
 import type { TacticalPrompt } from './types';
 
@@ -250,83 +249,16 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     }
   );
 
-  if (!result) {
-    console.error('[GamePlay] Backend play execution failed, falling back to mock');
-    // Fallback to mock generation if backend fails
-    const { event, outcome, newState } = generateMockPlay(
-      currentState.gameState,
-      playCountRef.current,
-      currentState.homeTeam.id,
-      currentState.awayTeam.id,
-      currentState.homeTeam,
-      currentState.awayTeam
-    );
-
-    playCountRef.current += 1;
-
-    // Update stats
-    let newHomeStats = currentState.homeTeamStats;
-    let newAwayStats = currentState.awayTeamStats;
-
-    if (newHomeStats && newAwayStats) {
-      const offenseStats = isPossessionHome ? newHomeStats : newAwayStats;
-      const isPass = outcome.playType === 'pass';
-      const isRun = outcome.playType === 'run';
-      const isTD = outcome.result === 'touchdown';
-
-      const updatedOffenseStats = {
-        ...offenseStats,
-        totalPlays: offenseStats.totalPlays + 1,
-        totalYards: offenseStats.totalYards + outcome.yardsGained,
-        passingYards: isPass
-          ? offenseStats.passingYards + outcome.yardsGained
-          : offenseStats.passingYards,
-        rushingYards: !isPass
-          ? offenseStats.rushingYards + outcome.yardsGained
-          : offenseStats.rushingYards,
-        passingAttempts: isPass ? offenseStats.passingAttempts + 1 : offenseStats.passingAttempts,
-        passingCompletions:
-          isPass && outcome.result === 'complete'
-            ? offenseStats.passingCompletions + 1
-            : offenseStats.passingCompletions,
-        passingTouchdowns:
-          isPass && isTD ? offenseStats.passingTouchdowns + 1 : offenseStats.passingTouchdowns,
-        rushingAttempts: !isPass ? offenseStats.rushingAttempts + 1 : offenseStats.rushingAttempts,
-        rushingTouchdowns:
-          isRun && isTD ? offenseStats.rushingTouchdowns + 1 : offenseStats.rushingTouchdowns,
-        receivingTouchdowns:
-          isPass && isTD ? offenseStats.receivingTouchdowns + 1 : offenseStats.receivingTouchdowns,
-        firstDowns: outcome.isFirstDown ? offenseStats.firstDowns + 1 : offenseStats.firstDowns,
-      };
-
-      if (isPossessionHome) {
-        newHomeStats = updatedOffenseStats;
-      } else {
-        newAwayStats = updatedOffenseStats;
-      }
-    }
-
-    // Track possessions
-    const previousPossessionTeamId = currentState.gameState.possession?.teamId;
-    const newPossessionTeamId = newState.possession?.teamId;
-
-    if (newPossessionTeamId && previousPossessionTeamId !== newPossessionTeamId) {
-      if (newPossessionTeamId === currentState.homeTeam?.id && newHomeStats) {
-        newHomeStats = { ...newHomeStats, possessions: newHomeStats.possessions + 1 };
-      } else if (newAwayStats) {
-        newAwayStats = { ...newAwayStats, possessions: newAwayStats.possessions + 1 };
-      }
-    }
-
+  if (result.kind === 'game_over') {
     setState((prev) => ({
       ...prev,
-      gameState: newState,
-      plays: [...prev.plays, event],
-      lastPlayOutcome: outcome,
-      homeTeamStats: newHomeStats,
-      awayTeamStats: newAwayStats,
+      gameState: prev.gameState ? { ...prev.gameState, phase: 'game_over' } : prev.gameState,
     }));
-
+    return;
+  }
+  // A play the server could not run is never made up here: the game waits for a retry
+  if (result.kind === 'failed') {
+    setState((prev) => ({ ...prev, isPaused: true, playError: result.message }));
     return;
   }
 
