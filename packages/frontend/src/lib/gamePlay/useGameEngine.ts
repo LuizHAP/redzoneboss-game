@@ -51,9 +51,9 @@ import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
-import { mergeLiveStatus, type LiveStatusGame } from './mergeLiveStatus';
 import { formatTime } from './formatTime';
 import { generateMockPlay } from './generateMockPlay';
+import { mergeLiveStatus, type LiveStatusGame } from './mergeLiveStatus';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import type { GameActionsValue, SimulationSpeed, TeamInfo, TacticalPrompt } from './types';
 

@@ -14,8 +14,8 @@ export interface LiveStatusGame {
 
 /** Updates a game of the week from the server's live status. */
 export function mergeLiveStatus(game: BackgroundGame, updated: LiveStatusGame): BackgroundGame {
-  const newHomeScore = updated.homeScore || 0;
-  const newAwayScore = updated.awayScore || 0;
+  const newHomeScore = updated.homeScore ?? 0;
+  const newAwayScore = updated.awayScore ?? 0;
 
   // Detect who scored (if score changed)
   let lastScoringTeam: 'home' | 'away' | undefined;
@@ -28,10 +28,11 @@ export function mergeLiveStatus(game: BackgroundGame, updated: LiveStatusGame): 
   // Use lastScoringTeam from enhanced data if available
   const scoringTeam = updated.lastScoringTeam || lastScoringTeam;
 
-  const timeRemainingSec = updated.timeRemaining
-    ? parseInt(updated.timeRemaining.split(':')[0] ?? '0', 10) * 60 +
-      parseInt(updated.timeRemaining.split(':')[1] ?? '0', 10)
-    : 0;
+  const timeRemainingSec =
+    updated.timeRemaining !== undefined && updated.timeRemaining !== ''
+      ? parseInt(updated.timeRemaining.split(':')[0] ?? '0', 10) * 60 +
+        parseInt(updated.timeRemaining.split(':')[1] ?? '0', 10)
+      : 0;
   return {
     ...game,
     homeScore: newHomeScore,
