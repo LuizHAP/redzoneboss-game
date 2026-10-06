@@ -37,6 +37,7 @@ import type {
   OffensivePlayCall,
   DefensivePlayCall,
 } from '@endzone/shared/types/simulation';
+import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 /** Simulation speed settings. */
 export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'detailed';
@@ -57,6 +58,48 @@ export interface TeamInfo {
   };
 }
 
+/** A play as the live play endpoint sends it: the situation before the snap and what happened. */
+export interface LivePlay {
+  quarter: number;
+  time: string;
+  down: number;
+  distance: number;
+  yardLine: number;
+  offense: 'home' | 'away';
+  playType: string;
+  result: string;
+  yardsGained: number;
+  description: string;
+  points: number;
+  isFirstDown: boolean;
+  isTurnover: boolean;
+  isSack: boolean;
+  scoringTeam?: 'home' | 'away';
+  highlight: PlayHighlight | null;
+  playerName?: string;
+  teamAbbreviation?: string;
+}
+
+/** A play the server ran right after a live play: the try after a touchdown, a kickoff. */
+export interface LiveFollowUpPlay {
+  playType: string;
+  result: string;
+  description: string;
+  team: 'home' | 'away';
+  points: number;
+  scoringTeam?: 'home' | 'away';
+  highlight: PlayHighlight | null;
+}
+
+/** A highlight the field replays: the play's path, when it has one, and who made it. */
+export interface FieldHighlight extends PlayHighlight {
+  quarter: number;
+  offenseIsHome: boolean;
+  teamIsHome: boolean;
+  /** The offense's yard line before the snap (0 its goal line, 100 the other) and the gain */
+  path?: { startYardLine: number; yardsGained: number };
+}
+
 /** Background game simulation (other games in the week). */
 export interface BackgroundGame {
   id: string;
@@ -72,6 +115,7 @@ export interface BackgroundGame {
   quarter?: number;
   timeRemaining?: number;
   lastScoringTeam?: 'home' | 'away';
+  lastHighlight?: PlayHighlight & { team: 'home' | 'away'; quarter: number; time: string };
 }
 
 /** Tactical decision prompt. */
@@ -103,6 +147,8 @@ export interface GameLiveState {
   awayTeamStats: TeamSimulationStats | null;
   playerStats: PlayerGameStats[];
   lastPlayOutcome: PlayOutcome | null;
+  /** The last play's highlights, replayed on the field one after the other */
+  fieldHighlights: FieldHighlight[];
 }
 
 /** Slice 3 — the play-by-play log, isolated from score/stats consumers. */

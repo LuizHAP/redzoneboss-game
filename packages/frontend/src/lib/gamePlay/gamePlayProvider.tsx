@@ -66,6 +66,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
     awayTeamStats,
     playerStats,
     lastPlayOutcome,
+    fieldHighlights,
     plays,
     isPlaying,
     isPaused,
@@ -91,8 +92,15 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
   // Slice 2 — rebuilt every play, by design. This is the churn the other
   // slices are being insulated from.
   const liveValue = useMemo<GameLiveState>(
-    () => ({ gameState, homeTeamStats, awayTeamStats, playerStats, lastPlayOutcome }),
-    [gameState, homeTeamStats, awayTeamStats, playerStats, lastPlayOutcome]
+    () => ({
+      gameState,
+      homeTeamStats,
+      awayTeamStats,
+      playerStats,
+      lastPlayOutcome,
+      fieldHighlights,
+    }),
+    [gameState, homeTeamStats, awayTeamStats, playerStats, lastPlayOutcome, fieldHighlights]
   );
 
   // Slice 3 — the growing play log, isolated so score/stats consumers do not

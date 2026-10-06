@@ -18,6 +18,8 @@ const FIELD_GOAL_SNAP_YARDS = 17;
 export interface PlaySummary {
   isFirstDown: boolean;
   isTurnover: boolean;
+  /** A sack, a strip-sack included: no pass attempt */
+  isSack: boolean;
   /** Points the play itself scored, for `scoringTeam`: a safety's 2 included */
   points: number;
   scoringTeam?: Side;
@@ -91,6 +93,7 @@ export function summarizePlay(
     touchdown === null &&
     turnover === null &&
     playResult.result !== 'penalty';
+  const isSack = playResult.result === 'sack' || turnover === 'strip_sack';
   const safety =
     scrimmage && touchdown === null && turnover === null && worker.yardLine + playResult.yards <= 0;
   const fieldGoal =
@@ -110,7 +113,7 @@ export function summarizePlay(
           touchdown,
           safety,
           turnover: turnover ?? (turnedOverOnDowns ? 'downs' : null),
-          sack: playResult.result === 'sack' || turnover === 'strip_sack',
+          sack: isSack,
           firstDown: isFirstDown,
           fieldGoal,
         });
@@ -133,6 +136,7 @@ export function summarizePlay(
   return {
     isFirstDown,
     isTurnover: turnover !== null || turnedOverOnDowns,
+    isSack,
     points,
     ...(scoringTeam !== undefined ? { scoringTeam } : {}),
     highlight,

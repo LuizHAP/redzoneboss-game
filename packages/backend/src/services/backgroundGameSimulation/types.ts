@@ -165,6 +165,7 @@ export interface LivePlayView {
   points: number;
   isFirstDown: boolean;
   isTurnover: boolean;
+  isSack: boolean;
   scoringTeam?: 'home' | 'away';
   highlight: PlayHighlight | null;
   playerName?: string;

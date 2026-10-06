@@ -337,7 +337,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     return;
   }
 
-  const { event, outcome, newState } = result;
+  const { event, outcome, newState, followUpEvents, highlights } = result;
 
   // Update stats from backend result
   let newHomeStats = currentState.homeTeamStats;
@@ -370,15 +370,20 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     const isReturnTD =
       outcome.isScoring &&
       (result === 'interception' || result === 'fumble' || result === 'return_touchdown');
+    const isSack = event.details.isSack === true;
+    const isGiveaway = result === 'interception' || result === 'fumble';
 
     const updatedOffenseStats = isPossessionHome ? { ...newHomeStats } : { ...newAwayStats };
 
     updatedOffenseStats.totalPlays += 1;
     updatedOffenseStats.totalYards += outcome.yardsGained;
 
-    if (isPass) {
+    if (isPass && isSack) {
+      updatedOffenseStats.sacksAllowed += 1;
+    } else if (isPass) {
       updatedOffenseStats.passingAttempts += 1;
-      if (event.details.result === 'complete') {
+      // A catch knocked loose is still a completion
+      if (result === 'complete' || result === 'touchdown' || result === 'fumble') {
         updatedOffenseStats.passingCompletions += 1;
       }
       updatedOffenseStats.passingYards += outcome.yardsGained;
@@ -403,6 +408,9 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
 
     if (outcome.isFirstDown) {
       updatedOffenseStats.firstDowns += 1;
+    }
+    if (isGiveaway) {
+      updatedOffenseStats.turnovers += 1;
     }
 
     if (isPossessionHome) {
@@ -516,8 +524,9 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
   setState((prev) => ({
     ...prev,
     gameState: updatedNewState,
-    plays: [...prev.plays, event],
+    plays: [...prev.plays, event, ...followUpEvents],
     lastPlayOutcome: outcome,
+    fieldHighlights: highlights,
     homeTeamStats: newHomeStats,
     awayTeamStats: newAwayStats,
     isAwaitingDecision: shouldShowPrompt,

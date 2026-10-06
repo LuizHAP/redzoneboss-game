@@ -8,7 +8,19 @@ import type {
   PlayOutcome,
 } from '@endzone/shared/types/simulation';
 
-import type { TeamInfo } from './types';
+import { fieldHighlightsOf } from './fieldHighlights';
+import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
+
+interface LiveGameState {
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  timeRemaining: string;
+  possession: 'home' | 'away';
+  isCompleted: boolean;
+  homeTimeouts?: number;
+  awayTimeouts?: number;
+}
 
 export async function executeBackendPlay(
   gameId: string,
@@ -21,6 +33,8 @@ export async function executeBackendPlay(
   event: SimulationEvent;
   outcome: PlayOutcome;
   newState: SimulationGameState;
+  followUpEvents: SimulationEvent[];
+  highlights: FieldHighlight[];
 } | null> {
   try {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
@@ -46,7 +60,13 @@ export async function executeBackendPlay(
       throw new Error('Invalid response from backend');
     }
 
-    const { play, gameState, nextDown } = data.data;
+    const { play, gameState, nextDown } = data.data as {
+      play: LivePlay;
+      gameState: LiveGameState;
+      nextDown: { down: number; distance: number; yardLine: number; fieldPosition?: string };
+    };
+    const followUps: LiveFollowUpPlay[] = data.data.followUps ?? [];
+    const teamId = (side: 'home' | 'away') => (side === 'home' ? homeTeam.id : awayTeam.id);
 
     // Get team information from backend response (fallback to frontend data if not available)
     const offensiveTeam = possession.isHome ? homeTeam : awayTeam;
@@ -167,7 +187,7 @@ export async function executeBackendPlay(
       gameId,
       quarter: play.quarter,
       time: timeWithTeam, // Use time with team abbreviation
-      eventType: play.points > 0 ? 'scoring' : 'play',
+      eventType: play.points > 0 ? 'scoring' : play.isTurnover ? 'turnover' : 'play',
       description: betterDescription,
       details: {
         playType: play.playType,
@@ -175,23 +195,27 @@ export async function executeBackendPlay(
         yardsGained: play.yardsGained,
         points: play.points,
         isScoring: play.points > 0,
+        isSack: play.isSack,
         down: play.down,
         distance: play.distance,
         yardLine: play.yardLine,
         fieldPosition: nextDown.fieldPosition, // ✅ Usa nextDown.fieldPosition
         offenseTeamId: possession.teamId,
+        ...(play.scoringTeam ? { scoringTeamId: teamId(play.scoringTeam) } : {}),
+        highlight: play.highlight,
       },
     };
 
     // Map backend response to frontend PlayOutcome format
     const outcome: PlayOutcome = {
-      playType: play.playType,
-      result: play.result,
+      playType: play.playType as PlayOutcome['playType'],
+      result: play.result as PlayOutcome['result'],
       yardsGained: play.yardsGained,
-      isFirstDown: play.yardsGained >= play.distance,
-      isTurnover: ['turnover', 'interception', 'fumble'].includes(play.result),
+      isFirstDown: play.isFirstDown,
+      isTurnover: play.isTurnover,
       isScoring: play.points > 0,
       pointsScored: play.points,
+      ...(play.scoringTeam ? { scoringTeamId: teamId(play.scoringTeam) } : {}),
       description: betterDescription,
       timeElapsed: 0, // Backend handles time
       offenseTeamId: possession.teamId,
@@ -204,7 +228,7 @@ export async function executeBackendPlay(
     event.details.outcome = outcome;
 
     // Map backend response to frontend SimulationGameState format
-    const [timeMinutes, timeSeconds] = gameState.timeRemaining.split(':');
+    const [timeMinutes = '0', timeSeconds = '0'] = gameState.timeRemaining.split(':');
     const timeRemaining = parseInt(timeMinutes) * 60 + parseInt(timeSeconds);
 
     const newState: SimulationGameState = {
@@ -220,7 +244,7 @@ export async function executeBackendPlay(
         awayByQuarter: [0, 0, 0, 0, 0],
       },
       possession: {
-        teamId: gameState.possession === 'home' ? 'home' : 'away',
+        teamId: teamId(gameState.possession),
         isHome: gameState.possession === 'home',
         driveNumber: 1,
         drivePlays: 0,
@@ -232,7 +256,7 @@ export async function executeBackendPlay(
         down: nextDown.down as 1 | 2 | 3 | 4,
         distance: nextDown.distance,
         lineOfScrimmage: nextDown.yardLine,
-        firstDownMarker: Math.min(100, nextDown.yardLine + 10),
+        firstDownMarker: Math.min(100, nextDown.yardLine + nextDown.distance),
       },
       clock: {
         quarter: gameState.quarter as 1 | 2 | 3 | 4,
@@ -247,9 +271,35 @@ export async function executeBackendPlay(
       isKickoff: false,
     };
 
+    const followUpEvents = followUps.map(
+      (followUp): SimulationEvent => ({
+        timestamp: Date.now(),
+        gameId,
+        quarter: gameState.quarter,
+        time: `${gameState.quarter > 4 ? 'OT' : 'Q' + gameState.quarter} ${gameState.timeRemaining}`,
+        eventType: followUp.points > 0 ? 'scoring' : 'play',
+        description: followUp.description,
+        details: {
+          playType: followUp.playType,
+          result: followUp.result,
+          points: followUp.points,
+          isScoring: followUp.points > 0,
+          offenseTeamId: teamId(followUp.team),
+          ...(followUp.scoringTeam ? { scoringTeamId: teamId(followUp.scoringTeam) } : {}),
+          highlight: followUp.highlight,
+        },
+      })
+    );
+
     console.log('[GamePlay] ✅ Play executed via backend:', play.description);
 
-    return { event, outcome, newState };
+    return {
+      event,
+      outcome,
+      newState,
+      followUpEvents,
+      highlights: fieldHighlightsOf(play, followUps),
+    };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);
     return null;

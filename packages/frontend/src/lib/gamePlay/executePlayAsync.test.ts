@@ -22,7 +22,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync, type EnginePlayContext } from './executePlayAsync';
-import type { TeamInfo } from './types';
+import type { FieldHighlight, TeamInfo } from './types';
 
 const HOME: TeamInfo = {
   id: 'home-1',
@@ -115,6 +115,8 @@ function makeBackendResult(): {
   event: SimulationEvent;
   outcome: PlayOutcome;
   newState: SimulationGameState;
+  followUpEvents: SimulationEvent[];
+  highlights: FieldHighlight[];
 } {
   const outcome: PlayOutcome = {
     playType: 'pass',
@@ -151,7 +153,7 @@ function makeBackendResult(): {
     downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 37, firstDownMarker: 47 },
     clock: { quarter: 1, timeRemaining: 880, playClockRemaining: 40, isRunning: true },
   });
-  return { event, outcome, newState };
+  return { event, outcome, newState, followUpEvents: [], highlights: [] };
 }
 
 describe('executePlayAsync', () => {
@@ -320,6 +322,60 @@ describe('executePlayAsync', () => {
 
     expect(made.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 1 });
     expect(missed.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 0 });
+  });
+
+  // A sack counted as a pass attempt, a catch knocked loose as an incompletion, and no giveaway
+  // ever reached the turnover column.
+  it('counts sacks, lost fumbles and catches knocked loose as the box score does', async () => {
+    const sack = scoringResult('pass', 'sack', 0);
+    sack.event.details.isSack = true;
+    expect((await boxScoresAfter(sack)).home).toMatchObject({
+      sacksAllowed: 1,
+      passingAttempts: 0,
+    });
+
+    const stripSack = scoringResult('pass', 'fumble', 0);
+    stripSack.event.details.isSack = true;
+    expect((await boxScoresAfter(stripSack)).home).toMatchObject({
+      sacksAllowed: 1,
+      passingAttempts: 0,
+      turnovers: 1,
+    });
+
+    const catchFumble = await boxScoresAfter(scoringResult('pass', 'fumble', 0));
+    expect(catchFumble.home).toMatchObject({
+      passingAttempts: 1,
+      passingCompletions: 1,
+      turnovers: 1,
+    });
+  });
+
+  // The try after a touchdown and the kickoff that followed never reached the play log.
+  it('logs the plays the server ran after the play and keeps its highlights for the field', async () => {
+    const result = scoringResult('pass', 'touchdown', 6);
+    const extraPoint = { ...result.event, description: 'TB extra point is GOOD!' };
+    const highlight: FieldHighlight = {
+      kind: 'touchdown',
+      label: 'TOUCHDOWN',
+      quarter: 1,
+      offenseIsHome: true,
+      teamIsHome: true,
+    };
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue({
+        ...result,
+        followUpEvents: [extraPoint],
+        highlights: [highlight],
+      }),
+    });
+
+    expect(stateRef.current.plays.map((play) => play.description)).toEqual([
+      result.event.description,
+      'TB extra point is GOOD!',
+    ]);
+    expect(stateRef.current.fieldHighlights).toEqual([highlight]);
   });
 
   it('credits a takeaway or punt returned for a touchdown to the other team', async () => {

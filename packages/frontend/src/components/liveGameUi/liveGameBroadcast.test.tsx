@@ -126,6 +126,7 @@ beforeEach(() => {
     awayTeamStats: null,
     playerStats: [],
     lastPlayOutcome: null,
+    fieldHighlights: [],
   };
   uiSlice = {
     isPlaying: true,

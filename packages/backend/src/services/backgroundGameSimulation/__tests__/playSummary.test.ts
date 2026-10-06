@@ -96,7 +96,9 @@ describe('summarizePlay', () => {
       'pass',
       play('fumble', -7, { result: 'fumble_lost', isTurnover: true })
     );
+    expect(stripSack).toMatchObject({ isSack: true, isTurnover: true });
     expect(stripSack.highlight?.label).toBe('STRIP SACK');
+    expect(catchFumble.isSack).toBe(false);
   });
 
   it('turns a failed 4th down over and scores a safety for the defense', () => {

@@ -70,4 +70,129 @@ describe('executeBackendPlay', () => {
     expect(result?.newState.homeTimeouts).toBe(3);
     expect(result?.newState.awayTimeouts).toBe(1);
   });
+
+  // The front guessed the first down from the yards (a catch knocked loose past the sticks was a
+  // first down), named the team with the ball 'home' or 'away' instead of by id, put the
+  // first-down marker 10 yards from the ball whatever the distance, and dropped the try and
+  // the kickoff the server ran after a touchdown.
+  it('takes the play, the next down and what followed from the server', async () => {
+    const respond = (data: object) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data }) })
+      );
+    respond({
+      play: {
+        quarter: 2,
+        time: '6:10',
+        down: 3,
+        distance: 4,
+        yardLine: 70,
+        offense: 'away',
+        playType: 'pass',
+        result: 'touchdown',
+        yardsGained: 30,
+        description: 'Kirk completes deep pass for 30 yards TOUCHDOWN!',
+        points: 6,
+        isFirstDown: false,
+        isTurnover: false,
+        isSack: false,
+        scoringTeam: 'away',
+        highlight: { kind: 'touchdown', label: '30-YARD TOUCHDOWN' },
+      },
+      followUps: [
+        {
+          playType: 'two_point_conversion',
+          result: 'two_point_good',
+          description: 'ATL two-point conversion is GOOD!',
+          team: 'away',
+          points: 2,
+          scoringTeam: 'away',
+          highlight: { kind: 'two_point', label: '2-PT CONVERSION' },
+        },
+        {
+          playType: 'kickoff',
+          result: 'touchback',
+          description: 'ATL kicks it deep for a touchback.',
+          team: 'away',
+          points: 0,
+          highlight: null,
+        },
+      ],
+      gameState: {
+        homeScore: 7,
+        awayScore: 8,
+        quarter: 2,
+        timeRemaining: '6:02',
+        possession: 'home',
+        isCompleted: false,
+        homeTimeouts: 3,
+        awayTimeouts: 3,
+      },
+      nextDown: { down: 1, distance: 10, yardLine: 35, possession: 'home' },
+    });
+
+    const result = await executeBackendPlay(
+      'game-1',
+      'auto',
+      undefined,
+      team('home-1', 'TB'),
+      team('away-1', 'ATL'),
+      { teamId: 'away-1', isHome: false }
+    );
+
+    expect(result?.outcome).toMatchObject({ isScoring: true, scoringTeamId: 'away-1' });
+    expect(result?.newState.possession.teamId).toBe('home-1');
+    expect(result?.newState.downAndDistance.firstDownMarker).toBe(45);
+    expect(result?.followUpEvents.map((event) => event.description)).toEqual([
+      'ATL two-point conversion is GOOD!',
+      'ATL kicks it deep for a touchback.',
+    ]);
+    expect(result?.highlights.map((highlight) => highlight.label)).toEqual([
+      '30-YARD TOUCHDOWN',
+      '2-PT CONVERSION',
+    ]);
+    expect(result?.highlights[0]?.path).toEqual({ startYardLine: 70, yardsGained: 30 });
+
+    respond({
+      play: {
+        quarter: 2,
+        time: '5:30',
+        down: 2,
+        distance: 6,
+        yardLine: 40,
+        offense: 'home',
+        playType: 'pass',
+        result: 'fumble',
+        yardsGained: 12,
+        description: 'Completes short pass for 12 yards, FUMBLES! Recovered by defense',
+        points: 0,
+        isFirstDown: false,
+        isTurnover: true,
+        isSack: false,
+        highlight: { kind: 'fumble', label: 'FUMBLE' },
+      },
+      gameState: {
+        homeScore: 7,
+        awayScore: 8,
+        quarter: 2,
+        timeRemaining: '5:24',
+        possession: 'away',
+        isCompleted: false,
+      },
+      nextDown: { down: 1, distance: 10, yardLine: 48, possession: 'away' },
+    });
+    const fumble = await executeBackendPlay(
+      'game-1',
+      'auto',
+      undefined,
+      team('home-1', 'TB'),
+      team('away-1', 'ATL'),
+      { teamId: 'home-1', isHome: true }
+    );
+
+    expect(fumble?.outcome).toMatchObject({ isFirstDown: false, isTurnover: true });
+    expect(fumble?.event.eventType).toBe('turnover');
+    expect(fumble?.highlights[0]).toMatchObject({ label: 'FUMBLE', teamIsHome: false });
+  });
 });
