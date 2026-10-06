@@ -9,6 +9,7 @@ import * as React from 'react';
 
 import { HighlightReplay } from './highlightReplay/highlightReplay';
 
+import { fieldPositionLabel } from '@/lib/fieldPositionLabel';
 import { attacksRight, visualYardLine } from '@/lib/gamePlay/fieldOrientation';
 import type { FieldHighlight, TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
@@ -231,11 +232,7 @@ export function FieldVisualization({
         {/* Field Position - Show from perspective of possessing team */}
         <div className="text-white text-sm">
           <span className="text-muted-foreground">Ball at </span>
-          <span className="font-bold">
-            {lineOfScrimmage < 50
-              ? `Own ${Math.round(lineOfScrimmage)}`
-              : `Opp ${Math.round(100 - lineOfScrimmage)}`}
-          </span>
+          <span className="font-bold">{fieldPositionLabel(lineOfScrimmage)}</span>
           <span className="text-muted-foreground text-xs ml-1">
             ({Math.round(100 - lineOfScrimmage)} yards to endzone)
           </span>

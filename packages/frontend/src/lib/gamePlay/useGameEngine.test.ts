@@ -272,7 +272,14 @@ describe('useGameEngine — proceedToKickoff', () => {
               ? {
                   success: true,
                   data: {
-                    gameState: { homeScore: 24, awayScore: 17, quarter: 4, isCompleted: true },
+                    gameState: {
+                      homeScore: 24,
+                      awayScore: 17,
+                      quarter: 4,
+                      isCompleted: true,
+                      homeByQuarter: [7, 10, 0, 7, 0],
+                      awayByQuarter: [3, 7, 7, 0, 0],
+                    },
                   },
                 }
               : { success: true }
@@ -311,7 +318,12 @@ describe('useGameEngine — proceedToKickoff', () => {
     expect(finishCall?.[0]).toContain('/simulation/game/user-game/finish');
     expect(result.current.state.gameState).toMatchObject({
       phase: 'game_over',
-      score: { home: 24, away: 17 },
+      score: {
+        home: 24,
+        away: 17,
+        homeByQuarter: [7, 10, 0, 7, 0],
+        awayByQuarter: [3, 7, 7, 0, 0],
+      },
     });
     expect(result.current.state.plays).toHaveLength(1);
   });

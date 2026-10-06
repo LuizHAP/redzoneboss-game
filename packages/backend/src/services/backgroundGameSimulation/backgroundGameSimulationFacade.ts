@@ -18,6 +18,7 @@ import {
   toPlayCall,
 } from './chooseBackgroundPlay';
 import { LiveGameService } from './liveGameService';
+import { loadTeamAbbreviations } from './loadTeamAbbreviations';
 import {
   applySkillOutcome,
   applyFieldGoalOutcome,
@@ -43,6 +44,7 @@ import type {
 } from './types';
 import { scoreboardGame, type WeekScoreboardGame } from './weekScoreboard';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
+import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 
 import { getDatabase } from '@/db/connection';
@@ -1281,6 +1283,7 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (worker.timeRemaining > 0 || worker.quarter >= 4) return;
 
+    creditQuarterPoints(worker);
     const transition = advanceQuarterViaSharedClock(worker);
 
     if (transition === 'halftime') {
@@ -1414,6 +1417,7 @@ export class BackgroundGameSimulationFacade {
     // Update worker for overtime
     worker.overtimeNumber++;
     worker.isOvertime = true;
+    creditQuarterPoints(worker);
     worker.quarter = 4 + worker.overtimeNumber; // OT1 = Q5, OT2 = Q6, etc.
     worker.timeRemaining = OVERTIME.PERIOD_LENGTH * 60;
     resetTimeouts(worker, TIMEOUTS.OVERTIME);
@@ -1522,6 +1526,7 @@ export class BackgroundGameSimulationFacade {
       isCompleted: worker.isCompleted,
       homeTimeouts: timeoutsLeft(worker, 'home'),
       awayTimeouts: timeoutsLeft(worker, 'away'),
+      ...quarterScores(worker),
     };
   }
 
@@ -1609,6 +1614,7 @@ export class BackgroundGameSimulationFacade {
       worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
       worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
       worker.sharedModifiers = createGameModifiersGenerator(worker.rng).generate();
+      await loadTeamAbbreviations(db, worker);
     } catch (error) {
       console.error(`[loadPlayersForWorker] Error loading players for ${worker.gameId}:`, error);
     }

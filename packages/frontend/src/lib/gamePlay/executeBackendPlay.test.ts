@@ -78,6 +78,63 @@ describe('executeBackendPlay', () => {
     expect(result.newState.awayTimeouts).toBe(1);
   });
 
+  // The line score stayed at 0 in every quarter while the total went up: the front never
+  // took each team's points per quarter from the server.
+  it("shows each team's points per quarter as the server keeps them", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            play: {
+              quarter: 2,
+              time: '0:40',
+              down: 1,
+              distance: 10,
+              yardLine: 81,
+              playType: 'pass',
+              result: 'touchdown',
+              yardsGained: 19,
+              description: 'Deep pass for 19 yards TOUCHDOWN!',
+              points: 6,
+            },
+            gameState: {
+              homeScore: 21,
+              awayScore: 3,
+              quarter: 2,
+              timeRemaining: '0:31',
+              possession: 'away',
+              isCompleted: false,
+              homeByQuarter: [7, 14, 0, 0, 0],
+              awayByQuarter: [0, 3, 0, 0, 0],
+            },
+            nextDown: { down: 1, distance: 10, yardLine: 30, possession: 'away' },
+          },
+        }),
+      })
+    );
+
+    const result = played(
+      await executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'GB'),
+        team('away-1', 'TEN'),
+        { teamId: 'home-1', isHome: true }
+      )
+    );
+
+    expect(result.newState.score).toEqual({
+      home: 21,
+      away: 3,
+      homeByQuarter: [7, 14, 0, 0, 0],
+      awayByQuarter: [0, 3, 0, 0, 0],
+    });
+  });
+
   // The front guessed the first down from the yards (a catch knocked loose past the sticks was a
   // first down), named the team with the ball 'home' or 'away' instead of by id, put the
   // first-down marker 10 yards from the ball whatever the distance, and dropped the try and

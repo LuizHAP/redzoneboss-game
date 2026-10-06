@@ -61,12 +61,25 @@ const returnedForTouchdown: ServedKickoff = {
     distance: 10,
     yardLine: 25,
     possession: 'away',
+    homeByQuarter: [0, 0, 0, 0, 0],
+    awayByQuarter: [7, 0, 0, 0, 0],
   },
 };
 
 // An opening kickoff run back for a touchdown was logged as a plain return, with no points
 // next to a score that jumped by seven.
 describe('applyServedKickoff', () => {
+  it('puts the points of a return touchdown in the 1st quarter of the line score', () => {
+    const next = applyServedKickoff(prev, returnedForTouchdown);
+
+    expect(next.gameState?.score).toEqual({
+      home: 0,
+      away: 7,
+      homeByQuarter: [0, 0, 0, 0, 0],
+      awayByQuarter: [7, 0, 0, 0, 0],
+    });
+  });
+
   it('logs an opening kickoff run back for a score as a score and replays it on the field', () => {
     const next = applyServedKickoff(prev, returnedForTouchdown);
 

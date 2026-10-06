@@ -3,6 +3,7 @@ import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { GameEngineState } from './engineState';
+import { scoreFromServer, type ServerScore } from './scoreFromServer';
 
 type Side = 'home' | 'away';
 
@@ -19,9 +20,7 @@ export interface ServedKickoff {
     description: string;
     highlight?: PlayHighlight | null;
   };
-  gameState: {
-    homeScore: number;
-    awayScore: number;
+  gameState: ServerScore & {
     quarter: number;
     timeRemaining: string;
     down: number;
@@ -106,7 +105,7 @@ export function applyServedKickoff(prev: GameEngineState, served: ServedKickoff)
   const gameState: SimulationGameState = {
     ...prev.gameState,
     isKickoff: false,
-    score: { ...prev.gameState.score, home: situation.homeScore, away: situation.awayScore },
+    score: scoreFromServer(situation),
     possession: {
       teamId: teamId(situation.possession),
       isHome: offenseIsHome,

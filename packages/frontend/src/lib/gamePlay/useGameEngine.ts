@@ -51,6 +51,7 @@ import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
 import { finishLiveGame } from './finishLiveGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
+import { scoreFromServer } from './scoreFromServer';
 import type { GameActionsValue, SimulationSpeed, TeamInfo } from './types';
 
 export interface GameEngine {
@@ -793,7 +794,7 @@ export function useGameEngine(): GameEngine {
           ? {
               ...prev.gameState,
               phase: 'game_over' as GamePhase,
-              score: { ...prev.gameState.score, home: game.homeScore, away: game.awayScore },
+              score: scoreFromServer(game),
               clock: {
                 ...prev.gameState.clock,
                 quarter: Math.min(game.quarter, 5) as SimulationGameState['clock']['quarter'],

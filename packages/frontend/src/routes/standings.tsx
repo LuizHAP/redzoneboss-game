@@ -289,7 +289,7 @@ function StandingsPage() {
           const data = await seasonRes.json();
           if (data.success && data.data.currentWeek) {
             setCurrentWeek(data.data.currentWeek);
-            void setGameWeekFilter(data.data.currentWeek);
+            void setGameWeekFilterString((week) => week || String(data.data.currentWeek));
           }
         }
       } catch (error) {
@@ -427,6 +427,7 @@ function StandingsPage() {
   const handleTeamClick = (teamId: string) => {
     void setSelectedTeamId(teamId);
     void setActiveTab('team-stats');
+    window.scrollTo({ top: 0 });
   };
 
   const handleGamePageChange = (offset: number) => {

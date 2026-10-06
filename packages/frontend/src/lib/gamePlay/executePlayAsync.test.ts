@@ -325,6 +325,19 @@ describe('executePlayAsync', () => {
     expect(missed.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 0 });
   });
 
+  // The final summary gave 55 total yards to a team with 229 passing and 46 rushing: each punt
+  // took its net distance off the kicking team's total.
+  it('counts rushing and passing net of sacks as total yards, and no punt', async () => {
+    const punt = scoringResult('punt', 'punt', 0);
+    punt.outcome.yardsGained = -43;
+    expect((await boxScoresAfter(punt)).home).toMatchObject({ punts: 1, totalYards: 0 });
+
+    const sack = scoringResult('pass', 'sack', 0);
+    sack.outcome.yardsGained = -9;
+    sack.event.details.isSack = true;
+    expect((await boxScoresAfter(sack)).home.totalYards).toBe(-9);
+  });
+
   // A sack counted as a pass attempt, a catch knocked loose as an incompletion, and no giveaway
   // ever reached the turnover column.
   it('counts sacks, lost fumbles and catches knocked loose as the box score does', async () => {

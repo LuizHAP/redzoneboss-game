@@ -163,3 +163,55 @@ describe('tab query state', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('opening a team', () => {
+  // A team clicked low in the standings opened its stats with the page still scrolled down,
+  // past the top of the team's numbers.
+  it("opens the team's stats at the top of the page", async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const user = userEvent.setup();
+    const urlUpdates = renderStandings();
+
+    await user.click(await screen.findByText('Packers'));
+
+    await waitFor(() => {
+      expect(urlUpdates.some((q) => q.includes('teamId=team-1'))).toBe(true);
+    });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+});
+
+describe('week filter', () => {
+  function recordGamesWeeks() {
+    const weeks: Array<string | null> = [];
+    server.use(
+      http.get(`${API_BASE_URL}/standings/games`, ({ request }) => {
+        weeks.push(new URL(request.url).searchParams.get('week'));
+        return HttpResponse.json({ success: true, data: { games: [], total: 0 } });
+      })
+    );
+    return weeks;
+  }
+
+  // Opening the standings with ?week=3 showed week 5's games: once the season loaded, the page
+  // replaced the week in the link with the current one.
+  it('keeps the week the link names', async () => {
+    const weeks = recordGamesWeeks();
+    const urlUpdates = renderStandings('?tab=games&week=3');
+    await screen.findByTestId('standings-page');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(weeks).toEqual(['3']);
+    expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(false);
+  });
+
+  it('starts on the current week when the link names none', async () => {
+    const weeks = recordGamesWeeks();
+    const urlUpdates = renderStandings('?tab=games');
+
+    await waitFor(() => {
+      expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(true);
+      expect(weeks).toContain('5');
+    });
+  });
+});

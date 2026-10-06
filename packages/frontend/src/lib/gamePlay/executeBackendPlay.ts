@@ -10,6 +10,7 @@ import type {
 
 import { fieldHighlightsOf } from './fieldHighlights';
 import type { LiveStatusGame } from './mergeLiveStatus';
+import { scoreFromServer, type ServerScore } from './scoreFromServer';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
 // A play takes the server a few milliseconds; past this the game pauses for a retry instead
@@ -30,9 +31,7 @@ export type BackendPlayResult =
   | { kind: 'game_over' }
   | { kind: 'failed'; message: string };
 
-interface LiveGameState {
-  homeScore: number;
-  awayScore: number;
+interface LiveGameState extends ServerScore {
   quarter: number;
   timeRemaining: string;
   possession: 'home' | 'away';
@@ -257,12 +256,7 @@ export async function executeBackendPlay(
       awayTeamId: '',
       receivingTeamId: '',
       phase: gameState.isCompleted ? 'game_over' : 'normal_play',
-      score: {
-        home: gameState.homeScore,
-        away: gameState.awayScore,
-        homeByQuarter: [0, 0, 0, 0, 0], // Backend doesn't track this
-        awayByQuarter: [0, 0, 0, 0, 0],
-      },
+      score: scoreFromServer(gameState),
       possession: {
         teamId: teamId(gameState.possession),
         isHome: gameState.possession === 'home',

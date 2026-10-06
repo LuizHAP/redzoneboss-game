@@ -262,6 +262,8 @@ export type OffensivePlayCall = (
 ) & {
   /** Called in a hurry-up offense: the next snap comes as soon as the play is over. */
   hurryUp?: boolean;
+  /** Out of timeouts with the half about to run out: the offense snaps again even faster. */
+  racesTheClock?: boolean;
 };
 
 export type DefensivePlayCall =

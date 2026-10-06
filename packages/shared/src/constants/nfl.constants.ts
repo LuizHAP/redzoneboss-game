@@ -392,6 +392,12 @@ export const PLAY_TIMING = {
    */
   HURRY_UP_PLAY: { MIN: 16, MAX: 34 },
 
+  /**
+   * The same play with 30 seconds or less left and no timeout: NFL offenses snapped again (to
+   * spike, mostly) 15 seconds later on average in 2023-25, 11 to 20 for most of them.
+   */
+  LAST_SECONDS_PLAY: { WITHIN: 30, MIN: 10, MAX: 20 },
+
   /** A hurry-up play that ends out of bounds, where the clock stops: 27% of them, 6 seconds */
   HURRY_UP_OUT_OF_BOUNDS: { SHARE: 0.27, MIN: 4, MAX: 8 },
 } as const;

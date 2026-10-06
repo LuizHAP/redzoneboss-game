@@ -84,6 +84,8 @@ export interface BackgroundGameWorker {
   awayStats: TeamGameStats;
   homeTeamAbbreviation?: string;
   awayTeamAbbreviation?: string;
+  homeByQuarter?: number[];
+  awayByQuarter?: number[];
   playerNames?: Map<string, string>;
   playerOVRs?: Map<string, number>;
   // Overtime tracking
@@ -199,4 +201,6 @@ export interface LiveGameStateView {
   isCompleted: boolean;
   homeTimeouts: number;
   awayTimeouts: number;
+  homeByQuarter: number[];
+  awayByQuarter: number[];
 }

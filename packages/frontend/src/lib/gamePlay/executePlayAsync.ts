@@ -277,7 +277,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     const updatedOffenseStats = isPossessionHome ? { ...newHomeStats } : { ...newAwayStats };
 
     updatedOffenseStats.totalPlays += 1;
-    updatedOffenseStats.totalYards += outcome.yardsGained;
+    if (isPass || isRun) updatedOffenseStats.totalYards += outcome.yardsGained;
 
     if (isPass && isSack) {
       updatedOffenseStats.sacksAllowed += 1;

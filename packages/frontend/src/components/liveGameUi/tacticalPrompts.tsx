@@ -10,6 +10,7 @@ import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card/card';
+import { fieldPositionLabel } from '@/lib/fieldPositionLabel';
 import type { TacticalPrompt, TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
@@ -177,7 +178,7 @@ export function TacticalPrompts({
               <div>
                 <div className="text-[10px] text-muted-foreground mb-0.5">Ball On</div>
                 <div className="text-sm font-bold text-white">
-                  {gameState.downAndDistance?.lineOfScrimmage ?? 25}
+                  {fieldPositionLabel(gameState.downAndDistance?.lineOfScrimmage ?? 25)}
                 </div>
               </div>
             </div>

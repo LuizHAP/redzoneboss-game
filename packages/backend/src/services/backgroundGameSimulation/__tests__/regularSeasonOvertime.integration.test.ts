@@ -58,6 +58,14 @@ describe('overtime in a regular-season live game', () => {
     expect(clock).toBeLessThanOrEqual(600);
   });
 
+  it('keeps the points of regulation out of the overtime column', async () => {
+    const live = await tiedWithSecondsLeftIn(weekOne[2]!, 4);
+
+    expect(live.gameState.quarter).toBe(5);
+    expect(live.gameState.homeByQuarter).toEqual([0, 0, 0, 17, 0]);
+    expect(live.gameState.awayByQuarter).toEqual([0, 0, 0, 17, 0]);
+  });
+
   // Still tied when overtime ran out, the game started a second overtime period.
   it('ends a game still tied after overtime as a tie', async () => {
     const gameId = weekOne[1]!;

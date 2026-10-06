@@ -1,7 +1,7 @@
+import type { ServerScore } from './scoreFromServer';
+
 /** How a live game ended, as the server played it out. */
-export interface FinishedGame {
-  homeScore: number;
-  awayScore: number;
+export interface FinishedGame extends ServerScore {
   quarter: number;
   isCompleted: boolean;
 }

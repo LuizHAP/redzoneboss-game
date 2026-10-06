@@ -1,0 +1,111 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { backgroundGameSimulation } from '../backgroundGameSimulation';
+import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
+import type { LiveGameService } from '../liveGameService';
+import type { LiveGameStateView } from '../types';
+
+import { getSqlite } from '@/db/connection';
+import { games, seasons, teams } from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
+
+let db: Awaited<ReturnType<typeof initTestDatabase>>;
+let weekOneGames: Array<typeof games.$inferSelect>;
+let facade: BackgroundGameSimulationFacade;
+
+beforeAll(async () => {
+  db = await initTestDatabase();
+  const seasonId = (
+    await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
+  )[0]!.id;
+  weekOneGames = await db
+    .select()
+    .from(games)
+    .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
+  facade = (
+    backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
+  ).getInstance();
+});
+
+afterAll(async () => {
+  await backgroundGameSimulation.stopAll();
+});
+
+const workerOf = (gameId: string) =>
+  (facade as unknown as { liveGameService: LiveGameService }).liveGameService.getState(gameId)!
+    .worker;
+
+/** Runs the home team in from the 1, 3-0 up, until it scores. */
+async function scoreTouchdown(
+  gameId: string,
+  clock: { quarter: number; timeRemaining: number }
+): Promise<LiveGameStateView> {
+  await facade.executeLivePlay(gameId, 'auto');
+  const worker = workerOf(gameId);
+  // Likely rolls succeed, so the run usually scores; when it comes up short, or penalties
+  // (rolled on their own stream) flag it, the test runs it again.
+  vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
+  let state: LiveGameStateView | undefined;
+  for (let attempt = 0; attempt < 20 && (state?.homeScore ?? 0) < 9; attempt++) {
+    Object.assign(worker, {
+      ...clock,
+      possession: 'home',
+      down: 1,
+      distance: 1,
+      yardLine: 99,
+      homeScore: 3,
+      awayScore: 0,
+      homeByQuarter: [3, 0, 0, 0, 0],
+      awayByQuarter: [0, 0, 0, 0, 0],
+    });
+    ({ gameState: state } = await facade.executeLivePlay(gameId, 'run'));
+  }
+  return state!;
+}
+
+describe('the score by quarter in a live game', () => {
+  // The broadcast's line score stayed at 0 in every quarter while the total went up.
+  it('keeps a touchdown and its try in the quarter that ran out on the play', async () => {
+    const state = await scoreTouchdown(weekOneGames[0]!.id, { quarter: 1, timeRemaining: 2 });
+
+    expect(state.quarter).toBe(2);
+    expect(state.homeScore).toBeGreaterThanOrEqual(9);
+    expect(state.homeByQuarter).toEqual([state.homeScore, 0, 0, 0, 0]);
+    expect(state.awayByQuarter).toEqual([state.awayScore, 0, 0, 0, 0]);
+  });
+
+  it('adds up to the final score when the server plays the game out', async () => {
+    const gameId = weekOneGames[1]!.id;
+    await facade.executeLivePlay(gameId, 'auto');
+
+    const final = await facade.finishLiveGame(gameId);
+
+    const sum = (points: number[]) => points.reduce((total, p) => total + p, 0);
+    expect(final.isCompleted).toBe(true);
+    expect(sum(final.homeByQuarter)).toBe(final.homeScore);
+    expect(sum(final.awayByQuarter)).toBe(final.awayScore);
+  });
+});
+
+describe('the play-by-play of a live game', () => {
+  // The try after a touchdown and every punt read "Home extra point is GOOD!" and
+  // "Away punts 51 yards, Home returns..." instead of naming the teams.
+  it('names the team that kicks the try', async () => {
+    const game = weekOneGames[2]!;
+    const [home] = await db
+      .select({ abbreviation: teams.abbreviation })
+      .from(teams)
+      .where(inArray(teams.id, [game.homeTeamId]));
+
+    await scoreTouchdown(game.id, { quarter: 2, timeRemaining: 400 });
+
+    const tries = getSqlite()!
+      .prepare(
+        `SELECT description FROM plays WHERE game_id = ?
+         AND play_type IN ('extra_point', 'two_point_conversion') ORDER BY rowid`
+      )
+      .all(game.id) as Array<{ description: string }>;
+    expect(tries.at(-1)!.description.startsWith(`${home!.abbreviation} `)).toBe(true);
+  });
+});

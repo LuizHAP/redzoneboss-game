@@ -84,14 +84,6 @@ export function ScoreDisplay({
             {clock ? formatTime(clock.timeRemaining) : '15:00'}
           </div>
 
-          {/* Play Clock */}
-          <div className="mt-1 flex items-center gap-1">
-            <span className="text-[10px] text-muted-foreground">PLAY CLOCK</span>
-            <span className="text-xs font-bold text-yellow-500">
-              {clock?.playClockRemaining ?? 40}
-            </span>
-          </div>
-
           {/* Running Indicator */}
           <div className="mt-2 flex items-center gap-1">
             <div
