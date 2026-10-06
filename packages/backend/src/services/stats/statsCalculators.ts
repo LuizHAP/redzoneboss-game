@@ -169,6 +169,8 @@ export function initializePlayerStats(playerId: string): Omit<NewPlayerStats, 's
     fieldGoalsMade: 0,
     extraPointsAttempted: 0,
     extraPointsMade: 0,
+    punts: 0,
+    puntYards: 0,
   };
 }
 
@@ -202,6 +204,12 @@ export function updatePlayerStatsFromPlay(
     if (result === 'extra_point_good') {
       stats.extraPointsMade = (stats.extraPointsMade ?? 0) + 1;
     }
+  }
+
+  // A punt's yards are the net the kicking team gave up, as the instant engine counts them
+  if (play.playType === 'punt') {
+    stats.punts = (stats.punts ?? 0) + 1;
+    stats.puntYards = (stats.puntYards ?? 0) + Math.abs(yardsGained);
   }
 
   // Passing plays (pass, screen, play_action). A sack is recorded against the

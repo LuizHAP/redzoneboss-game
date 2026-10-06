@@ -82,6 +82,8 @@ describe('PlayerStatsController', () => {
             fieldGoalsAttempted: 0,
             extraPointsMade: 0,
             extraPointsAttempted: 0,
+            punts: 0,
+            puntYards: 0,
           },
         ],
         passingTouchdowns: [],
@@ -113,6 +115,8 @@ describe('PlayerStatsController', () => {
             fieldGoalsAttempted: 0,
             extraPointsMade: 0,
             extraPointsAttempted: 0,
+            punts: 0,
+            puntYards: 0,
           },
         ],
         rushingTouchdowns: [],
@@ -122,6 +126,8 @@ describe('PlayerStatsController', () => {
         sacks: [],
         interceptions: [],
         fieldGoalsMade: [],
+        extraPointsMade: [],
+        puntYards: [],
       };
 
       vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockResolvedValue(mockLeaders);
@@ -156,6 +162,8 @@ describe('PlayerStatsController', () => {
         sacks: [],
         interceptions: [],
         fieldGoalsMade: [],
+        extraPointsMade: [],
+        puntYards: [],
       };
       vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockResolvedValue(mockLeaders);
 
@@ -180,6 +188,8 @@ describe('PlayerStatsController', () => {
         sacks: [],
         interceptions: [],
         fieldGoalsMade: [],
+        extraPointsMade: [],
+        puntYards: [],
       };
 
       vi.mocked(playerStatsTrackerService.getTopStatLeaders).mockResolvedValue(mockLeaders);
@@ -238,6 +248,8 @@ describe('PlayerStatsController', () => {
         fieldGoalsAttempted: 0,
         extraPointsMade: 0,
         extraPointsAttempted: 0,
+        punts: 0,
+        puntYards: 0,
       };
 
       const mockImpact = {

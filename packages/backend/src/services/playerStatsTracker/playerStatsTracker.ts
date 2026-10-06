@@ -180,6 +180,8 @@ export class PlayerStatsTrackerService {
           fieldGoalsAttempted: sql<number>`COALESCE(${playerStats.fieldGoalsAttempted}, 0)`,
           extraPointsMade: sql<number>`COALESCE(${playerStats.extraPointsMade}, 0)`,
           extraPointsAttempted: sql<number>`COALESCE(${playerStats.extraPointsAttempted}, 0)`,
+          punts: sql<number>`COALESCE(${playerStats.punts}, 0)`,
+          puntYards: sql<number>`COALESCE(${playerStats.puntYards}, 0)`,
         })
         .from(players)
         .leftJoin(
@@ -219,6 +221,8 @@ export class PlayerStatsTrackerService {
       sacksLeaders,
       interceptionsLeaders,
       fieldGoalsLeaders,
+      extraPointsLeaders,
+      puntYardsLeaders,
     ] = await Promise.all([
       getLeaders('passing_yards'),
       getLeaders('passing_touchdowns'),
@@ -230,6 +234,8 @@ export class PlayerStatsTrackerService {
       getLeaders('sacks'),
       getLeaders('defensive_interceptions'),
       getLeaders('field_goals_made', 'K'),
+      getLeaders('extra_points_made', 'K'),
+      getLeaders('punt_yards', 'P'),
     ]);
 
     return {
@@ -243,6 +249,8 @@ export class PlayerStatsTrackerService {
       sacks: sacksLeaders as PlayerSeasonStats[],
       interceptions: interceptionsLeaders as PlayerSeasonStats[],
       fieldGoalsMade: fieldGoalsLeaders as PlayerSeasonStats[],
+      extraPointsMade: extraPointsLeaders as PlayerSeasonStats[],
+      puntYards: puntYardsLeaders as PlayerSeasonStats[],
     };
   }
 

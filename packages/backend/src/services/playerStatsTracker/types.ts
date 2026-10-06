@@ -33,7 +33,10 @@ export type StatType =
   | 'fieldGoalsMade'
   | 'fieldGoalsAttempted'
   | 'extraPointsMade'
-  | 'extraPointsAttempted';
+  | 'extraPointsAttempted'
+  // Punting
+  | 'punts'
+  | 'puntYards';
 
 export interface PlayerSeasonStats {
   playerId: string;
@@ -67,6 +70,9 @@ export interface PlayerSeasonStats {
   fieldGoalsAttempted: number;
   extraPointsMade: number;
   extraPointsAttempted: number;
+  // Punting
+  punts: number;
+  puntYards: number;
 }
 
 export interface TopStatLeaders {
@@ -80,6 +86,8 @@ export interface TopStatLeaders {
   sacks: PlayerSeasonStats[];
   interceptions: PlayerSeasonStats[];
   fieldGoalsMade: PlayerSeasonStats[];
+  extraPointsMade: PlayerSeasonStats[];
+  puntYards: PlayerSeasonStats[];
 }
 
 export interface StatImpact {

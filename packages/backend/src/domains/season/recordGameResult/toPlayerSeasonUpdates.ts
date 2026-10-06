@@ -37,6 +37,8 @@ export function toPlayerSeasonUpdates(p: PlayerGameStats): Partial<Record<StatTy
   add('fieldGoalsAttempted', p.fieldGoalsAttempted);
   add('extraPointsMade', p.extraPointsMade);
   add('extraPointsAttempted', p.extraPointsAttempted);
+  add('punts', p.punts);
+  add('puntYards', p.puntYards);
 
   return updates;
 }

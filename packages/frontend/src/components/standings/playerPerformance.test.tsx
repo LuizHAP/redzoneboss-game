@@ -59,6 +59,8 @@ function leader(playerId: string, playerName: string, passingYards: number) {
     fieldGoalsAttempted: 0,
     extraPointsMade: 0,
     extraPointsAttempted: 0,
+    punts: 0,
+    puntYards: 0,
   };
 }
 
@@ -92,6 +94,12 @@ beforeEach(() => {
           sacks: [],
           interceptions: [],
           fieldGoalsMade: [],
+          extraPointsMade: [
+            { ...leader('p3', 'Justin Tucker', 0), position: 'K', extraPointsMade: 4 },
+          ],
+          puntYards: [
+            { ...leader('p4', 'Michael Dickson', 0), position: 'P', punts: 6, puntYards: 241 },
+          ],
         },
       })
     )
@@ -99,6 +107,26 @@ beforeEach(() => {
 });
 
 describe('category tabs', () => {
+  // Punters had no category and no stats, and kickers only their field goals
+  it('shows the punting and extra point leaders', async () => {
+    const user = userEvent.setup();
+    renderPerformance();
+    await waitFor(() => {
+      expect(screen.getByText('Aaron Rodgers')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Net Punting Yards/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Michael Dickson')).toBeInTheDocument();
+    });
+    expect(screen.getByText('241')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Extra Points/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Justin Tucker')).toBeInTheDocument();
+    });
+  });
+
   it('renders the leaders for the default passing-yards category', async () => {
     renderPerformance();
 

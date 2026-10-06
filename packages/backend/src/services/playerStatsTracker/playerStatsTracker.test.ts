@@ -33,6 +33,8 @@ describe('PlayerStatsTrackerService', () => {
     fieldGoalsAttempted: 0,
     extraPointsMade: 0,
     extraPointsAttempted: 0,
+    punts: 0,
+    puntYards: 0,
     ...overrides,
   });
 

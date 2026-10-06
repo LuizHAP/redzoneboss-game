@@ -1,7 +1,7 @@
 /**
  * Post-game advance-week flow, extracted verbatim from liveGameBroadcast.tsx.
  *
- * Orchestrates: save-live-result → season/current → week/:n → simulate others →
+ * Orchestrates: save-live-result → the game's week → week/:n → simulate others →
  * finish background games → advance-week → dashboard. Each step lives in its own co-located module so no
  * file exceeds its STYLE_GUIDE.md limit.
  */
@@ -53,20 +53,17 @@ export async function runAdvanceWeekFlow({
       plays,
     });
 
-    // 2. Get current season to know current week
+    // 2. The week of the game just played. The server's current week is the earliest one with a
+    //    game left, so it is already the next week once every game of this one is over.
     setMessage('Getting season info...');
-    const seasonResponse = await fetch(`${apiUrl}/schedule/season/current`);
-    if (!seasonResponse.ok) {
-      console.error('[LiveGame] Failed to get current season');
+    const gameResponse = await fetch(`${apiUrl}/games/${gameId}`);
+    if (!gameResponse.ok) {
+      console.error('[LiveGame] Failed to get the game just played');
       goToDashboard();
       return;
     }
-    const seasonData = await seasonResponse.json();
-    console.log('[LiveGame] Season data:', seasonData);
-
-    // Handle both formats: direct object or wrapped in success/data
-    const season = seasonData.success ? seasonData.data.season : seasonData;
-    const currentWeek = season.currentWeek;
+    const gameData = (await gameResponse.json()) as { data: { week: number } };
+    const currentWeek = gameData.data.week;
     console.log('[LiveGame] Current week:', currentWeek);
 
     // 3. Get all games for current week

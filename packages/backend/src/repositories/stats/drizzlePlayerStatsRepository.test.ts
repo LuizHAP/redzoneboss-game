@@ -128,6 +128,8 @@ function createSchema(sqlite: Database.Database): void {
       field_goals_attempted INTEGER DEFAULT 0,
       extra_points_made INTEGER DEFAULT 0,
       extra_points_attempted INTEGER DEFAULT 0,
+      punts INTEGER DEFAULT 0,
+      punt_yards INTEGER DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (player_id, season_id),

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
@@ -89,23 +89,55 @@ describe('the score by quarter in a live game', () => {
 });
 
 describe('the play-by-play of a live game', () => {
-  // The try after a touchdown and every punt read "Home extra point is GOOD!" and
-  // "Away punts 51 yards, Home returns..." instead of naming the teams.
-  it('names the team that kicks the try', async () => {
-    const game = weekOneGames[2]!;
-    const [home] = await db
+  const lastPlay = (gameId: string, playType: string) =>
+    getSqlite()!
+      .prepare(
+        `SELECT description, player_id AS playerId FROM plays
+         WHERE game_id = ? AND play_type = ? ORDER BY rowid DESC LIMIT 1`
+      )
+      .get(gameId, playType) as { description: string; playerId: string | null };
+
+  const homeStarter = (gameId: string, role: 'k' | 'p') => {
+    const roster = workerOf(gameId).sharedHomeRoster!;
+    return roster.players.find((player) => player.id === roster.starters.specialTeams[role])!;
+  };
+
+  // Tries and punts read "Home extra point is GOOD!" and "Away punts 51 yards, Home returns...",
+  // then "NYG extra point is GOOD!": never the kicker or the punter, who got no stats for them.
+  it('names the kicker of the extra point', async () => {
+    const gameId = weekOneGames[2]!.id;
+
+    await scoreTouchdown(gameId, { quarter: 2, timeRemaining: 400 });
+
+    const kicker = homeStarter(gameId, 'k');
+    expect(lastPlay(gameId, 'extra_point')).toEqual({
+      description: `${kicker.lastName} extra point is GOOD!`,
+      playerId: kicker.id,
+    });
+  });
+
+  it('names the punter and the team the punt goes to', async () => {
+    const game = weekOneGames[3]!;
+    const [away] = await db
       .select({ abbreviation: teams.abbreviation })
       .from(teams)
-      .where(inArray(teams.id, [game.homeTeamId]));
+      .where(eq(teams.id, game.awayTeamId));
+    await facade.executeLivePlay(game.id, 'auto');
+    Object.assign(workerOf(game.id), {
+      quarter: 1,
+      timeRemaining: 600,
+      possession: 'home',
+      down: 4,
+      distance: 20,
+      yardLine: 20,
+    });
 
-    await scoreTouchdown(game.id, { quarter: 2, timeRemaining: 400 });
+    await facade.executeLivePlay(game.id, 'punt');
 
-    const tries = getSqlite()!
-      .prepare(
-        `SELECT description FROM plays WHERE game_id = ?
-         AND play_type IN ('extra_point', 'two_point_conversion') ORDER BY rowid`
-      )
-      .all(game.id) as Array<{ description: string }>;
-    expect(tries.at(-1)!.description.startsWith(`${home!.abbreviation} `)).toBe(true);
+    const punter = homeStarter(game.id, 'p');
+    const punt = lastPlay(game.id, 'punt');
+    expect(punt.playerId).toBe(punter.id);
+    expect(punt.description.startsWith(`${punter.lastName} punts `)).toBe(true);
+    expect(punt.description).toContain(away!.abbreviation);
   });
 });

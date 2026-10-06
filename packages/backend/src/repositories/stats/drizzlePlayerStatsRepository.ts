@@ -102,6 +102,8 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
           fieldGoalsAttempted: sql`excluded.field_goals_attempted`,
           extraPointsMade: sql`excluded.extra_points_made`,
           extraPointsAttempted: sql`excluded.extra_points_attempted`,
+          punts: sql`excluded.punts`,
+          puntYards: sql`excluded.punt_yards`,
           updatedAt: sql`CURRENT_TIMESTAMP`,
         },
       });
@@ -144,6 +146,8 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
           fieldGoalsAttempted: add(playerStats.fieldGoalsAttempted),
           extraPointsMade: add(playerStats.extraPointsMade),
           extraPointsAttempted: add(playerStats.extraPointsAttempted),
+          punts: add(playerStats.punts),
+          puntYards: add(playerStats.puntYards),
           updatedAt: sql`CURRENT_TIMESTAMP`,
         },
       });

@@ -45,6 +45,8 @@ interface PlayerSeasonStats {
   fieldGoalsAttempted: number;
   extraPointsMade: number;
   extraPointsAttempted: number;
+  punts: number;
+  puntYards: number;
   rank?: number;
 }
 
@@ -58,7 +60,9 @@ type StatCategory =
   | 'tackles'
   | 'sacks'
   | 'interceptions'
-  | 'fieldGoalsMade';
+  | 'fieldGoalsMade'
+  | 'extraPointsMade'
+  | 'puntYards';
 
 interface StatLeaders {
   passingYards: PlayerSeasonStats[];
@@ -71,6 +75,8 @@ interface StatLeaders {
   sacks: PlayerSeasonStats[];
   interceptions: PlayerSeasonStats[];
   fieldGoalsMade: PlayerSeasonStats[];
+  extraPointsMade: PlayerSeasonStats[];
+  puntYards: PlayerSeasonStats[];
   userTeamPlayer?: Record<string, PlayerSeasonStats>;
 }
 
@@ -147,6 +153,18 @@ export function PlayerPerformance({ onPlayerClick }: PlayerPerformanceProps) {
         label: 'Field Goals',
         icon: <Trophy className="h-4 w-4" />,
         statKey: 'fieldGoalsMade',
+      },
+      {
+        key: 'extraPointsMade',
+        label: 'Extra Points',
+        icon: <TrendingUp className="h-4 w-4" />,
+        statKey: 'extraPointsMade',
+      },
+      {
+        key: 'puntYards',
+        label: 'Net Punting Yards',
+        icon: <Trophy className="h-4 w-4" />,
+        statKey: 'puntYards',
       },
     ];
 

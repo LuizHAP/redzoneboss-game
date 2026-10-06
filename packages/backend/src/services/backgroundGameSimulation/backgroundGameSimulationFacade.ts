@@ -59,6 +59,7 @@ import {
   switchPossession,
   simulateOvertimeCoinToss,
 } from '@/simulation/overtime/overtime';
+import { specialTeamsPlayer } from '@/simulation/playGenerator/helpers/specialTeamsPlayer';
 import { goesForTwo } from '@/simulation/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@/simulation/playGenerator/playGenerator';
 import { simulateGameQuick, prepareTeamRoster } from '@/simulation/simulationService';
@@ -1153,9 +1154,17 @@ export class BackgroundGameSimulationFacade {
       scoringTeam === 'home'
         ? (worker.homeTeamAbbreviation ?? 'Home')
         : (worker.awayTeamAbbreviation ?? 'Away');
+    const kicker =
+      xpOutcome === null
+        ? undefined
+        : specialTeamsPlayer(
+            scoringTeam === 'home' ? worker.sharedHomeRoster : worker.sharedAwayRoster,
+            'k'
+          );
+    const kickedBy = kicker?.lastName ?? teamAbbr;
     const xpDescription = xpSuccess
-      ? `${teamAbbr} extra point is GOOD!`
-      : `${teamAbbr} extra point is NO GOOD!`;
+      ? `${kickedBy} extra point is GOOD!`
+      : `${kickedBy} extra point is NO GOOD!`;
 
     await dbNonNull.insert(plays).values({
       id: uuidv4(),
@@ -1168,7 +1177,7 @@ export class BackgroundGameSimulationFacade {
       playType: 'extra_point',
       result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
       yardsGained: 0,
-      playerId: null,
+      playerId: kicker?.id ?? null,
       description: xpDescription,
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: xpSuccess,

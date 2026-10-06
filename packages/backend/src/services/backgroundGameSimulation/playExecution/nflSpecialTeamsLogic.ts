@@ -7,6 +7,7 @@ import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
+import { specialTeamsPlayer } from '@/simulation/playGenerator/helpers/specialTeamsPlayer';
 import { resolvePunt } from '@/simulation/punt/punt';
 
 /**
@@ -80,12 +81,17 @@ export function executeNFLPunt(
     worker.possession === 'home'
       ? worker.awayTeamAbbreviation || 'Away'
       : worker.homeTeamAbbreviation || 'Home';
+  const punter = specialTeamsPlayer(
+    worker.possession === 'home' ? worker.sharedHomeRoster : worker.sharedAwayRoster,
+    'p'
+  );
+  const puntedBy = punter?.lastName ?? teamAbbr;
 
   const description = punt.isTouchback
-    ? `${teamAbbr} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
+    ? `${puntedBy} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
     : punt.isReturnTouchdown
-      ? `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns it ${punt.returnYards} yards for a TOUCHDOWN!`
-      : `${teamAbbr} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
+      ? `${puntedBy} punts ${punt.puntDistance} yards, ${defenseAbbr} returns it ${punt.returnYards} yards for a TOUCHDOWN!`
+      : `${puntedBy} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
   return {
     // Field position the kicking team surrendered (negative net); kept for the
     // box score. The actual handoff spot travels on `nextYardLine`.
@@ -95,5 +101,6 @@ export function executeNFLPunt(
     description,
     timeElapsed: punt.timeElapsed,
     nextYardLine: punt.receivingYardLine,
+    ...(punter ? { playerId: punter.id } : {}),
   };
 }

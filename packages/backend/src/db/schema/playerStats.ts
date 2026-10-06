@@ -38,6 +38,9 @@ export const playerStats = sqliteTable(
     fieldGoalsAttempted: integer('field_goals_attempted').default(0),
     extraPointsMade: integer('extra_points_made').default(0),
     extraPointsAttempted: integer('extra_points_attempted').default(0),
+    // Punting, in net yards
+    punts: integer('punts').default(0),
+    puntYards: integer('punt_yards').default(0),
     createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
     updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
   },

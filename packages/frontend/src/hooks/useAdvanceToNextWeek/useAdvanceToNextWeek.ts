@@ -3,7 +3,7 @@
  * week, advance the season week, then return to the dashboard.
  *
  * The flow itself lives in ./advanceWeekFlow.ts (save-live-result →
- * season/current → week/:n → simulate → advance-week) so this hook stays a thin
+ * the game's week → week/:n → simulate → advance-week) so this hook stays a thin
  * state wrapper under the 100-line limit.
  */
 
