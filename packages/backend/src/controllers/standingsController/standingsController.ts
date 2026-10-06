@@ -384,7 +384,8 @@ export async function getGamePlays(req: Request, res: Response): Promise<void> {
     })
     .from(plays)
     .where(eq(plays.gameId, gameId))
-    .orderBy(plays.quarter, plays.time);
+    // Plays are saved in game order; the clock text ("9:59" < "14:37") cannot sort them
+    .orderBy(sql`rowid`);
 
   res.json({
     success: true,
