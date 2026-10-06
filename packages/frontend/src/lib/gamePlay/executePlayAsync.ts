@@ -82,37 +82,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       playIntervalRef.current = null;
     }
 
-    // Log current state of all background games
-    console.log('=== GAME OVER - BACKGROUND GAMES STATUS ===');
-    console.log(`User's game finished. Week ${currentState.currentWeek}`);
-    console.log(`Background games status (${currentState.backgroundGames.length} games):`);
-    currentState.backgroundGames.forEach((game, index) => {
-      console.log(
-        `  [${index + 1}] ${game.awayTeamAbbr} @ ${game.homeTeamAbbr}: ${game.awayScore}-${game.homeScore} | Status: ${game.status} | Q${game.quarter || '?'} ${game.timeRemaining ? `${Math.floor(game.timeRemaining / 60)}:${(game.timeRemaining % 60).toString().padStart(2, '0')}` : 'N/A'}`
-      );
-    });
-    console.log('==========================================');
-
-    // Accelerate background simulation to finish quickly
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-    if (currentState.currentWeek > 0) {
-      fetch(
-        `${apiUrl}/schedule/week/${currentState.currentWeek}/accelerate-background-simulation`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ simulationSpeed: 'very_fast' }),
-        }
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          console.log('[GamePlay] Background simulation accelerated to fast speed:', data);
-        })
-        .catch((err) => {
-          console.error('[GamePlay] Failed to accelerate background simulation:', err);
-        });
-    }
-
     setState((prev) => ({ ...prev, isPlaying: false }));
     return;
   }

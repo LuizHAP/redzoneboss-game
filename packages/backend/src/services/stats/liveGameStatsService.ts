@@ -1,8 +1,10 @@
 import {
+  autoAssignPlayer,
   getPlayerByPosition,
   getPlayersByPosition,
-  autoAssignPlayer,
+  initializePlayerStats,
   isPassPlayType,
+  startingSpecialists,
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
 } from './statsCalculators';
@@ -83,6 +85,16 @@ export class LiveGameStatsService {
 
       if (play.defensivePlayerId) {
         updateDefenderStatsFromPlay(playerStatsMap, play.defensivePlayerId, play);
+      }
+    }
+
+    // The kicker and the punter dress for every game, whether they kick in it or not
+    for (const specialist of [
+      ...startingSpecialists(homePlayers),
+      ...startingSpecialists(awayPlayers),
+    ]) {
+      if (!playerStatsMap.has(specialist)) {
+        playerStatsMap.set(specialist, initializePlayerStats(specialist));
       }
     }
 

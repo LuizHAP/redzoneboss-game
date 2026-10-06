@@ -618,6 +618,21 @@ describe('executePlayAsync', () => {
     expect(ctx.playCountRef.current).toBe(0);
   });
 
+  // The server plays the week's other games out when the live game ends; the browser asked it to
+  // do so again when an overtime game ended.
+  it('stops a finished game without asking the server to finish the week again', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const state = makeEngineState({ gameState: makeGameState({ phase: 'game_over' }) });
+    const { ctx, stateRef } = makeHarness(state);
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: vi.fn() });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(stateRef.current.isPlaying).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
   it('ends the game when the Q4 clock has expired', async () => {
     const state = makeEngineState({
       gameState: makeGameState({

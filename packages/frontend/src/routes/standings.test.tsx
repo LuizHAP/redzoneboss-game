@@ -205,6 +205,17 @@ describe('week filter', () => {
     expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(false);
   });
 
+  // Choosing "All Weeks" cleared the week from the link, so reloading went back to the current week.
+  it('keeps all weeks when the link asks for them', async () => {
+    const weeks = recordGamesWeeks();
+    const urlUpdates = renderStandings('?tab=games&week=all');
+    await screen.findByTestId('standings-page');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(weeks).toEqual([null]);
+    expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(false);
+  });
+
   it('starts on the current week when the link names none', async () => {
     const weeks = recordGamesWeeks();
     const urlUpdates = renderStandings('?tab=games');

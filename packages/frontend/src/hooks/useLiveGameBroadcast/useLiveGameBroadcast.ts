@@ -63,10 +63,6 @@ export function useLiveGameBroadcast({
 
   const { isAdvancing, advanceMessage, handleViewStatusComplete } = usePostGameAdvance({
     gameId,
-    gameState,
-    homeTeamStats: game.homeTeamStats,
-    awayTeamStats: game.awayTeamStats,
-    plays: game.plays,
     goToDashboard,
     setHasViewedStatus: ui.setHasViewedStatus,
   });

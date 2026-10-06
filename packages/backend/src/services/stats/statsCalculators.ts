@@ -43,6 +43,16 @@ export function isMadeFieldGoalResult(result: string): boolean {
   return result === 'field_goal_good' || result === 'field_goal';
 }
 
+/** The team's best active kicker and punter: the ones its roster starts */
+export function startingSpecialists(teamPlayers: Player[]): string[] {
+  return ['K', 'P'].flatMap((position) => {
+    const best = teamPlayers
+      .filter((p) => p.position === position && p.status === 'active')
+      .sort((a, b) => b.overallRating - a.overallRating)[0];
+    return best ? [best.id] : [];
+  });
+}
+
 /**
  * Get a player by position from a team
  */

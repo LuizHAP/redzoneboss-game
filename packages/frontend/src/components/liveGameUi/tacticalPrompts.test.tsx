@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { TacticalPrompts } from './tacticalPrompts';
+import { GameControls, TacticalPrompts } from './tacticalPrompts';
 
 import type { TeamInfo } from '@/lib/gamePlay/types';
 
@@ -92,5 +92,52 @@ describe('TacticalPrompts', () => {
 
     expect(toggleAiDecisionMaker).toHaveBeenCalledOnce();
     expect(onDecision).not.toHaveBeenCalled();
+  });
+});
+
+// The engine could play the rest of the game on the server, but no control ever offered it.
+describe('GameControls', () => {
+  const controls = (overrides: Partial<React.ComponentProps<typeof GameControls>> = {}) => {
+    const onSimulateInstantly = vi.fn();
+    render(
+      <GameControls
+        isPlaying
+        isPaused={false}
+        isLoading={false}
+        speed="fast"
+        phase="normal_play"
+        onStart={() => {}}
+        onPause={() => {}}
+        onResume={() => {}}
+        onNextPlay={() => {}}
+        onSpeedChange={() => {}}
+        onSimulateInstantly={onSimulateInstantly}
+        {...overrides}
+      />
+    );
+    return onSimulateInstantly;
+  };
+
+  it('simulates the rest of the game once the user confirms', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onSimulateInstantly = controls();
+
+    await userEvent.click(screen.getByRole('button', { name: /Sim to End/i }));
+
+    expect(onSimulateInstantly).toHaveBeenCalledOnce();
+  });
+
+  it('keeps playing when the user cancels', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const onSimulateInstantly = controls();
+
+    await userEvent.click(screen.getByRole('button', { name: /Sim to End/i }));
+
+    expect(onSimulateInstantly).not.toHaveBeenCalled();
+  });
+
+  it('offers it only while a game is being played', () => {
+    controls({ isPlaying: false });
+    expect(screen.queryByRole('button', { name: /Sim to End/i })).not.toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@
  */
 
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
-import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
+import { AlertCircle, Crosshair, Clock, FastForward, Flag, HelpCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card/card';
@@ -323,6 +323,7 @@ export function GameControls({
   onPause,
   onResume,
   onSpeedChange,
+  onSimulateInstantly,
   className,
 }: GameControlsProps) {
   const isGameOver = phase === 'game_over';
@@ -424,6 +425,22 @@ export function GameControls({
               ))}
             </div>
           </div>
+
+          {isPlaying && !isGameOver && !isInCeremony && (
+            <Button
+              onClick={() => {
+                if (window.confirm('Simulate the rest of this game?')) onSimulateInstantly();
+              }}
+              disabled={isLoading}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              title="Play the rest of the game at once"
+            >
+              <FastForward className="h-4 w-4" />
+              Sim to End
+            </Button>
+          )}
         </div>
 
         {/* Game Status */}

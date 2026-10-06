@@ -13,6 +13,8 @@ import { TeamStatistics } from '@/components/standings/teamStatistics';
 import { Button } from '@/components/ui/button/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs/tabs';
 
+// In the link, so a reload keeps it: no week in the link means the current one
+const ALL_WEEKS = 'all';
 export const Route = createFileRoute('/standings')({
   component: StandingsPage,
 });
@@ -191,9 +193,12 @@ function StandingsPage() {
     'week',
     parseAsString.withDefault('')
   );
-  const gameWeekFilter = gameWeekFilterString ? Number.parseInt(gameWeekFilterString, 10) : null;
+  const gameWeekFilter =
+    gameWeekFilterString && gameWeekFilterString !== ALL_WEEKS
+      ? Number.parseInt(gameWeekFilterString, 10)
+      : null;
   const setGameWeekFilter = (week: number | null) =>
-    setGameWeekFilterString(week?.toString() || '');
+    setGameWeekFilterString(week === null ? ALL_WEEKS : week.toString());
   const [gamePagination, setGamePagination] = useState({ limit: 10, offset: 0 });
   const [, setCurrentWeek] = useState<number | null>(null);
 
