@@ -1719,6 +1719,7 @@ export async function getWeekGamesLiveStatusEnhanced(req: Request, res: Response
         status: simStatus.status,
         lastPlayDescription: simStatus.lastPlayDescription,
         lastScoringTeam: simStatus.lastScoringTeam,
+        lastHighlight: simStatus.lastHighlight,
       };
     }
 

@@ -42,8 +42,11 @@ interface GameStateSnapshot {
   isCompleted: boolean;
 }
 
+type LivePlayResponse = Awaited<ReturnType<typeof backgroundGameSimulation.executeLivePlay>>;
+
 interface DrivenGame {
   snapshots: GameStateSnapshot[];
+  responses: LivePlayResponse[];
   playCount: number;
   completed: boolean;
   finalHome: number;
@@ -66,6 +69,7 @@ function chooseCall(
 
 async function driveLiveGame(): Promise<DrivenGame> {
   const snapshots: GameStateSnapshot[] = [];
+  const responses: LivePlayResponse[] = [];
   let completed = false;
   let finalHome = 0;
   let finalAway = 0;
@@ -98,6 +102,7 @@ async function driveLiveGame(): Promise<DrivenGame> {
       throw err;
     }
 
+    responses.push(result);
     current = result.gameState as GameStateSnapshot;
     snapshots.push(current);
     finalHome = current.homeScore;
@@ -109,7 +114,7 @@ async function driveLiveGame(): Promise<DrivenGame> {
     }
   }
 
-  return { snapshots, playCount: snapshots.length, completed, finalHome, finalAway };
+  return { snapshots, responses, playCount: snapshots.length, completed, finalHome, finalAway };
 }
 
 describe('Live game flow (executeLivePlay end-to-end)', () => {
@@ -189,6 +194,40 @@ describe('Live game flow (executeLivePlay end-to-end)', () => {
     for (const score of [game.finalHome, game.finalAway]) {
       expect(score).toBeGreaterThanOrEqual(0);
       expect(score).not.toBe(1); // 1 point alone is impossible
+    }
+  });
+
+  // The response carried the play alone: the try after a touchdown, the kickoff that followed
+  // and a safety's 2 points never reached the screen, whose score jumped by points no play
+  // showed.
+  it('explains every change of score with the plays it sends', () => {
+    let home = 0;
+    let away = 0;
+    for (const { play, followUps, gameState } of game.responses) {
+      for (const scored of [play, ...followUps]) {
+        if (scored.scoringTeam === 'home') home += scored.points;
+        if (scored.scoringTeam === 'away') away += scored.points;
+      }
+      expect([home, away], `${play.quarter} ${play.time} ${play.description}`).toEqual([
+        gameState.homeScore,
+        gameState.awayScore,
+      ]);
+    }
+  });
+
+  it('marks every score as a highlight and follows a touchdown with its try', () => {
+    for (const { play, followUps, gameState } of game.responses) {
+      for (const scored of [play, ...followUps]) {
+        if (scored.points > 0 && scored.playType !== 'extra_point') {
+          expect(scored.highlight, scored.description).not.toBeNull();
+        }
+      }
+      if (play.points === 6 && !gameState.isCompleted) {
+        expect(
+          followUps.some((next) => ['extra_point', 'two_point_conversion'].includes(next.playType)),
+          play.description
+        ).toBe(true);
+      }
     }
   });
 

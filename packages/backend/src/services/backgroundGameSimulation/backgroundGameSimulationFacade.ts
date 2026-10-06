@@ -28,14 +28,17 @@ import {
   resolveTwoPointViaSharedEngine,
 } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
+import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
 import { replayOrphanedGames } from './replayOrphanedGames';
 import { syncBackgroundGames } from './syncBackgroundGames';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type {
   BackgroundGameStatus,
   BackgroundGameWorker,
+  FollowUpPlayView,
   LiveGameStateView,
   LiveKickoff,
+  LivePlayView,
   SimulationSpeed,
 } from './types';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
@@ -234,6 +237,7 @@ export class BackgroundGameSimulationFacade {
         ...(worker.lastScoringTeam !== undefined
           ? { lastScoringTeam: worker.lastScoringTeam }
           : {}),
+        ...(worker.lastHighlight !== undefined ? { lastHighlight: worker.lastHighlight } : {}),
       });
     }
 
@@ -319,9 +323,14 @@ export class BackgroundGameSimulationFacade {
     worker.playCount++;
     worker.lastUpdate = new Date();
     worker.lastPlayDescription = playResult.description;
-    if (playResult.points > 0) {
-      worker.lastScoringTeam = scoringTeam;
-    }
+    const summary = summarizePlay(worker, recordedType, playResult);
+    if (summary.scoringTeam !== undefined) worker.lastScoringTeam = summary.scoringTeam;
+    rememberHighlight(
+      worker,
+      summary.highlight,
+      highlightTeam(worker, summary),
+      this.formatTime(worker.timeRemaining)
+    );
 
     // The play's time comes off before it is scored: the extra point and the kickoff after a
     // score start from the clock the play left (same order as live games).
@@ -390,41 +399,7 @@ export class BackgroundGameSimulationFacade {
       | 'spike'
       | 'auto',
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
-  ): Promise<{
-    play: {
-      quarter: number;
-      time: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      playType: string;
-      result: string;
-      yardsGained: number;
-      description: string;
-      points: number;
-    };
-    gameState: {
-      homeScore: number;
-      awayScore: number;
-      quarter: number;
-      timeRemaining: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      possession: 'home' | 'away';
-      fieldPosition?: string;
-      isCompleted: boolean;
-      homeTimeouts: number;
-      awayTimeouts: number;
-    };
-    nextDown: {
-      down: number;
-      distance: number;
-      yardLine: number;
-      possession: 'home' | 'away';
-      fieldPosition?: string;
-    };
-  }> {
+  ): Promise<ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']>> {
     const db = getDatabase();
     if (db === undefined || db === null) {
       throw new Error('Database not available');
@@ -519,31 +494,21 @@ export class BackgroundGameSimulationFacade {
         ? worker.playerNames.get(playResult.playerId)
         : undefined;
 
-    const playResponse: {
-      quarter: number;
-      time: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      playType: string;
-      result: string;
-      yardsGained: number;
-      description: string;
-      points: number;
-      playerName?: string;
-      teamAbbreviation?: string;
-    } = {
+    const summary = summarizePlay(worker, recordedType, playResult);
+    const playResponse: LivePlayView = {
       quarter: initialQuarter,
       time: this.formatTime(worker.timeRemaining),
       down: worker.down,
       distance: worker.distance,
       yardLine: worker.yardLine,
+      offense: worker.possession,
       playType: recordedType,
       result: playResult.result,
       yardsGained: playResult.yards,
       description: playResult.description,
-      points: playResult.points,
+      ...summary,
     };
+    rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);
 
     if (playerName !== undefined) playResponse.playerName = playerName;
     if (teamAbbreviation !== undefined) playResponse.teamAbbreviation = teamAbbreviation;
@@ -556,10 +521,13 @@ export class BackgroundGameSimulationFacade {
     worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, playResult.timeElapsed);
 
     // 12.5. Update game state based on play result
+    worker.followUps = [];
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
+    const followUps = worker.followUps;
+    delete worker.followUps;
 
     // 14. Increment play count and update timestamp
     worker.playCount++;
@@ -583,7 +551,7 @@ export class BackgroundGameSimulationFacade {
         this.liveGameService.updateState(gameId, worker);
         await this.updateGameInDatabase(gameId, worker);
         // Return response with overtime info
-        return this.formatLivePlayResponse(worker, playResponse);
+        return this.formatLivePlayResponse(worker, playResponse, followUps);
       }
 
       await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
@@ -592,7 +560,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     // 18. Format response
-    return this.formatLivePlayResponse(worker, playResponse);
+    return this.formatLivePlayResponse(worker, playResponse, followUps);
   }
 
   /**
@@ -663,6 +631,22 @@ export class BackgroundGameSimulationFacade {
     worker.yardLine = kickoff.startingYardLine;
 
     worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, kickoff.timeElapsed);
+
+    const kickoffHighlight = followUpHighlight(worker, 'kickoff', isReturnTouchdown);
+    rememberHighlight(worker, kickoffHighlight, receivingTeam, opts.time);
+    worker.followUps?.push({
+      playType: 'kickoff',
+      result: isReturnTouchdown
+        ? 'return_touchdown'
+        : kickoff.isTouchback
+          ? 'touchback'
+          : 'kickoff',
+      description,
+      team: kickingTeam,
+      points: isReturnTouchdown ? SCORING.TOUCHDOWN : 0,
+      ...(isReturnTouchdown ? { scoringTeam: receivingTeam } : {}),
+      highlight: kickoffHighlight,
+    });
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
     recordPossession(worker, receivingTeamId);
@@ -1147,6 +1131,15 @@ export class BackgroundGameSimulationFacade {
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: xpSuccess,
     });
+    worker.followUps?.push({
+      playType: 'extra_point',
+      result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
+      description: xpDescription,
+      team: scoringTeam,
+      points: xpSuccess ? SCORING.EXTRA_POINT : 0,
+      ...(xpSuccess ? { scoringTeam } : {}),
+      highlight: null,
+    });
   }
 
   private async executeTwoPointConversion(
@@ -1186,6 +1179,22 @@ export class BackgroundGameSimulationFacade {
       description: `${teamAbbr} two-point conversion ${good ? 'is GOOD!' : 'is NO GOOD!'}`,
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
       isScoring: good,
+    });
+    const twoPointHighlight = followUpHighlight(worker, 'two_point', good);
+    rememberHighlight(
+      worker,
+      twoPointHighlight,
+      scoringTeam,
+      this.formatTime(worker.timeRemaining)
+    );
+    worker.followUps?.push({
+      playType: 'two_point_conversion',
+      result: good ? 'two_point_good' : 'two_point_failed',
+      description: `${teamAbbr} two-point conversion ${good ? 'is GOOD!' : 'is NO GOOD!'}`,
+      team: scoringTeam,
+      points: good ? SCORING.TWO_POINT_CONVERSION : 0,
+      ...(good ? { scoringTeam } : {}),
+      highlight: twoPointHighlight,
     });
   }
 
@@ -1440,49 +1449,12 @@ export class BackgroundGameSimulationFacade {
    */
   private formatLivePlayResponse(
     worker: import('./types').BackgroundGameWorker,
-    playResponse: {
-      quarter: number;
-      time: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      playType: string;
-      result: string;
-      yardsGained: number;
-      description: string;
-      points: number;
-      playerName?: string;
-      teamAbbreviation?: string;
-    }
+    playResponse: LivePlayView,
+    followUps: FollowUpPlayView[]
   ): {
-    play: {
-      quarter: number;
-      time: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      playType: string;
-      result: string;
-      yardsGained: number;
-      description: string;
-      points: number;
-      playerName?: string;
-      teamAbbreviation?: string;
-    };
-    gameState: {
-      homeScore: number;
-      awayScore: number;
-      quarter: number;
-      timeRemaining: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      possession: 'home' | 'away';
-      fieldPosition?: string;
-      isCompleted: boolean;
-      homeTimeouts: number;
-      awayTimeouts: number;
-    };
+    play: LivePlayView;
+    followUps: FollowUpPlayView[];
+    gameState: LiveGameStateView;
     nextDown: {
       down: number;
       distance: number;
@@ -1495,6 +1467,7 @@ export class BackgroundGameSimulationFacade {
 
     return {
       play: playResponse,
+      followUps,
       gameState: this.formatLiveGameState(worker),
       nextDown: {
         down: worker.down,

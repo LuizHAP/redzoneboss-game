@@ -1,3 +1,5 @@
+import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
+
 import type { KickoffResult } from '@/simulation/kickoff/kickoff';
 import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime/overtime';
 import type { RandomGenerator } from '@/simulation/randomGenerator';
@@ -61,6 +63,10 @@ export interface BackgroundGameWorker {
   lastPlayDescription?: string;
   lastScoringTeam?: 'home' | 'away';
   lastScoringTimestamp?: Date;
+  /** The game's latest highlight, for the week's scoreboard */
+  lastHighlight?: GameHighlight;
+  /** Plays the worker runs on its own while a live play is resolved: tries, kickoffs */
+  followUps?: FollowUpPlayView[];
   homeQB?: string;
   awayQB?: string;
   homeRBs?: string[];
@@ -121,6 +127,7 @@ export interface BackgroundGameStatus {
   status: 'in_progress' | 'completed';
   lastPlayDescription?: string;
   lastScoringTeam?: 'home' | 'away';
+  lastHighlight?: GameHighlight;
 }
 
 export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'slow';
@@ -134,6 +141,46 @@ export interface LiveKickoff extends KickoffResult {
   kickingTeam: 'home' | 'away';
   receivingTeam: 'home' | 'away';
   description: string;
+}
+
+/** A highlight with the team that made it and when, as the week's scoreboard shows it. */
+export interface GameHighlight extends PlayHighlight {
+  team: 'home' | 'away';
+  quarter: number;
+  time: string;
+}
+
+/** A live play as the endpoint returns it: the situation before the snap and what happened. */
+export interface LivePlayView {
+  quarter: number;
+  time: string;
+  down: number;
+  distance: number;
+  yardLine: number;
+  offense: 'home' | 'away';
+  playType: string;
+  result: string;
+  yardsGained: number;
+  description: string;
+  points: number;
+  isFirstDown: boolean;
+  isTurnover: boolean;
+  scoringTeam?: 'home' | 'away';
+  highlight: PlayHighlight | null;
+  playerName?: string;
+  teamAbbreviation?: string;
+}
+
+/** A play the worker ran right after a live play: the try after a touchdown, a kickoff. */
+export interface FollowUpPlayView {
+  playType: string;
+  result: string;
+  description: string;
+  /** The team that ran the play, and the one its points go to */
+  team: 'home' | 'away';
+  points: number;
+  scoringTeam?: 'home' | 'away';
+  highlight: PlayHighlight | null;
 }
 
 /** A live game's situation as the live play endpoint returns it. */

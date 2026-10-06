@@ -121,41 +121,7 @@ class BackgroundGameSimulationProxy {
       | 'spike'
       | 'auto',
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
-  ): Promise<{
-    play: {
-      quarter: number;
-      time: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      playType: string;
-      result: string;
-      yardsGained: number;
-      description: string;
-      points: number;
-    };
-    gameState: {
-      homeScore: number;
-      awayScore: number;
-      quarter: number;
-      timeRemaining: string;
-      down: number;
-      distance: number;
-      yardLine: number;
-      possession: 'home' | 'away';
-      fieldPosition?: string;
-      isCompleted: boolean;
-      homeTimeouts: number;
-      awayTimeouts: number;
-    };
-    nextDown: {
-      down: number;
-      distance: number;
-      yardLine: number;
-      possession: 'home' | 'away';
-      fieldPosition?: string;
-    };
-  }> {
+  ): ReturnType<BackgroundGameSimulationFacade['executeLivePlay']> {
     return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision);
   }
 
