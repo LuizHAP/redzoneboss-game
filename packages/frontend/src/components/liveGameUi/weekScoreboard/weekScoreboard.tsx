@@ -7,6 +7,7 @@
 import { Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { GameHighlight } from './components/gameHighlight/gameHighlight';
 import type { WeekScoreboardProps, WeekGame } from './types';
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card/card';
@@ -163,6 +164,7 @@ function GameRow({ game }: { game: WeekGame }) {
           />
         </div>
       )}
+      <GameHighlight game={game} />
     </div>
   );
 }

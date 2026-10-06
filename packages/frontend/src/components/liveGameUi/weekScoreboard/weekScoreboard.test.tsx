@@ -234,4 +234,42 @@ describe('WeekScoreboard', () => {
     const progressBars = container.querySelectorAll('.bg-gradient-to-r');
     expect(progressBars.length).toBeGreaterThan(0);
   });
+
+  // Only the score of the other games reached the screen.
+  it('shows the latest highlight of a game being played, for the team that made it', () => {
+    render(
+      <WeekScoreboard
+        currentWeek={3}
+        games={[
+          {
+            ...mockGames[0]!,
+            status: 'in_progress',
+            quarter: 3,
+            lastHighlight: {
+              kind: 'interception',
+              label: 'PICK SIX',
+              team: 'away',
+              quarter: 3,
+              time: '4:20',
+            },
+          },
+          {
+            ...mockGames[0]!,
+            id: 'final',
+            status: 'completed',
+            lastHighlight: {
+              kind: 'touchdown',
+              label: 'TOUCHDOWN',
+              team: 'home',
+              quarter: 4,
+              time: '0:30',
+            },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getAllByTestId('game-highlight')).toHaveLength(1);
+    expect(screen.getByTestId('game-highlight')).toHaveTextContent('LVPICK SIXQ3 4:20');
+  });
 });

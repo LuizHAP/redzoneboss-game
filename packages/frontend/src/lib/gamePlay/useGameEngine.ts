@@ -51,16 +51,11 @@ import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
+import { mergeLiveStatus, type LiveStatusGame } from './mergeLiveStatus';
 import { formatTime } from './formatTime';
 import { generateMockPlay } from './generateMockPlay';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
-import type {
-  GameActionsValue,
-  SimulationSpeed,
-  TeamInfo,
-  TacticalPrompt,
-  BackgroundGame,
-} from './types';
+import type { GameActionsValue, SimulationSpeed, TeamInfo, TacticalPrompt } from './types';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -1130,38 +1125,8 @@ export function useGameEngine(): GameEngine {
                 setState((current) => ({
                   ...current,
                   backgroundGames: current.backgroundGames.map((game) => {
-                    const updated = data.data.find((g: { id: string }) => g.id === game.id);
-                    if (updated) {
-                      const newHomeScore = updated.homeScore || 0;
-                      const newAwayScore = updated.awayScore || 0;
-
-                      // Detect who scored (if score changed)
-                      let lastScoringTeam: 'home' | 'away' | undefined;
-                      if (newHomeScore > game.homeScore) {
-                        lastScoringTeam = 'home';
-                      } else if (newAwayScore > game.awayScore) {
-                        lastScoringTeam = 'away';
-                      }
-
-                      // Use lastScoringTeam from enhanced data if available
-                      const scoringTeam = updated.lastScoringTeam || lastScoringTeam;
-
-                      const timeRemainingSec = updated.timeRemaining
-                        ? parseInt(updated.timeRemaining.split(':')[0], 10) * 60 +
-                          parseInt(updated.timeRemaining.split(':')[1] ?? '0', 10)
-                        : 0;
-                      return {
-                        ...game,
-                        homeScore: newHomeScore,
-                        awayScore: newAwayScore,
-                        status: updated.status,
-                        quarter: updated.quarter,
-                        timeRemaining: timeRemainingSec,
-                        ...(updated.status === 'in_progress' && scoringTeam !== undefined
-                          ? { lastScoringTeam: scoringTeam }
-                          : {}),
-                      } as BackgroundGame;
-                    }
+                    const updated = (data.data as LiveStatusGame[]).find((g) => g.id === game.id);
+                    if (updated) return mergeLiveStatus(game, updated);
                     return game;
                   }),
                 }));

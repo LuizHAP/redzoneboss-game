@@ -2,6 +2,8 @@
  * Week Scoreboard Types
  */
 
+import type { BackgroundGame } from '@/lib/gamePlay/types';
+
 export interface WeekGame {
   id: string;
   homeTeamId: string;
@@ -17,6 +19,7 @@ export interface WeekGame {
   timeRemaining?: number;
   isUserGame: boolean;
   lastScoringTeam?: 'home' | 'away';
+  lastHighlight?: BackgroundGame['lastHighlight'];
 }
 
 export interface WeekScoreboardProps {
