@@ -1,4 +1,12 @@
-import type { FieldHighlight, LiveFollowUpPlay, LivePlay } from './types';
+import type { FieldHighlight, LiveFollowUpPlay, LivePlay, SimulationSpeed } from './types';
+
+/** How long the field replays each highlight before the next play is snapped. */
+export const HIGHLIGHT_REPLAY_MS = 2800;
+
+/** The field replays the last play's highlights before the next snap, but not when simulating. */
+export function replayPause(speed: SimulationSpeed, highlights: FieldHighlight[]): number {
+  return speed === 'instant' ? 0 : highlights.length * HIGHLIGHT_REPLAY_MS;
+}
 
 const SCRIMMAGE = new Set(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
 

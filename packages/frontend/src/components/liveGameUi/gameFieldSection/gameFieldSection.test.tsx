@@ -74,6 +74,29 @@ describe('GameFieldSection', () => {
     expect(container.textContent).toContain('LOS');
   });
 
+  // The live game had no highlights at all: the field only moved the ball between snaps.
+  it("replays the last play's highlight on the field", () => {
+    render(
+      <GameFieldSection
+        {...defaultProps}
+        showField={true}
+        highlights={[
+          {
+            kind: 'big_play',
+            label: '+38 YARDS',
+            quarter: 3,
+            offenseIsHome: true,
+            teamIsHome: true,
+            path: { startYardLine: 45, yardsGained: 38 },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('KC+38 YARDS');
+    expect(screen.getByTestId('highlight-ball')).toBeInTheDocument();
+  });
+
   it('shows the pre-game placeholder during the coin toss', () => {
     render(<GameFieldSection {...defaultProps} ceremonyPhase="coin_toss" showField={true} />);
 

@@ -14,7 +14,12 @@ import { ScoreDisplay } from '../scoreDisplay';
 import { GameControls } from '../tacticalPrompts';
 import { WeekScoreboard } from '../weekScoreboard/weekScoreboard';
 
-import type { TeamInfo, BackgroundGame, SimulationSpeed } from '@/lib/gamePlay/types';
+import type {
+  TeamInfo,
+  BackgroundGame,
+  FieldHighlight,
+  SimulationSpeed,
+} from '@/lib/gamePlay/types';
 
 export interface BroadcastMainProps {
   gameId: string;
@@ -31,6 +36,7 @@ export interface BroadcastMainProps {
   showField: boolean;
   backgroundGames: BackgroundGame[];
   currentWeek: number;
+  fieldHighlights?: FieldHighlight[];
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -54,6 +60,7 @@ export function BroadcastMain({
   showField,
   backgroundGames,
   currentWeek,
+  fieldHighlights = [],
   onStart,
   onPause,
   onResume,
@@ -81,6 +88,7 @@ export function BroadcastMain({
         homeTeam={homeTeam}
         awayTeam={awayTeam}
         stadium={stadium}
+        highlights={fieldHighlights}
       />
 
       <GameControls

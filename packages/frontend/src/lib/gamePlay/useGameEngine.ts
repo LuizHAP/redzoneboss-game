@@ -50,6 +50,7 @@ import { autoDecideTacticalPrompt, resolveAiDecisionOnToggle } from './aiDecisio
 import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
+import { replayPause } from './fieldHighlights';
 import { formatTime } from './formatTime';
 import { generateMockPlay } from './generateMockPlay';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
@@ -903,7 +904,9 @@ export function useGameEngine(): GameEngine {
       return;
     }
 
-    const delay = getPlayDelay(currentState.speed);
+    const delay =
+      getPlayDelay(currentState.speed) +
+      replayPause(currentState.speed, currentState.fieldHighlights);
 
     if (delay > 0) {
       playIntervalRef.current = setTimeout(() => {

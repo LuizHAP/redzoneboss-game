@@ -7,7 +7,10 @@
 
 import * as React from 'react';
 
-import type { TeamInfo } from '@/lib/gamePlay/types';
+import { HighlightReplay } from './highlightReplay/highlightReplay';
+
+import { attacksRight, visualYardLine } from '@/lib/gamePlay/fieldOrientation';
+import type { FieldHighlight, TeamInfo } from '@/lib/gamePlay/types';
 import { cn } from '@/lib/utils';
 
 interface FieldVisualizationProps {
@@ -27,6 +30,8 @@ interface FieldVisualizationProps {
   distance: number;
   /** Current quarter */
   quarter: number;
+  /** The last play's highlights, replayed over the field */
+  highlights?: FieldHighlight[];
   /** Optional className */
   className?: string;
 }
@@ -40,6 +45,7 @@ export function FieldVisualization({
   down,
   distance,
   quarter: _quarter, // Reserved for future use (quarter indicator)
+  highlights = [],
   className,
 }: FieldVisualizationProps) {
   // Field visualization logic (NFL Rules):
@@ -49,47 +55,11 @@ export function FieldVisualization({
   // - lineOfScrimmage: 0 = at own endzone, 100 = at opponent's endzone (always relative to possessing team)
 
   const isOddQuarter = _quarter % 2 === 1; // Q1, Q3
-
-  // Calculate ball position on visual field
-  let visualBallPosition: number;
-  let visualFirstDownPosition: number;
-  let leftEndzoneTeam: 'home' | 'away';
-  let rightEndzoneTeam: 'home' | 'away';
-  let isAttackingRight: boolean;
-
-  if (isOddQuarter) {
-    // Q1, Q3: Normal orientation - Home on left, Away on right
-    leftEndzoneTeam = 'home';
-    rightEndzoneTeam = 'away';
-
-    if (isHomePossession) {
-      // Home attacks right → (toward away endzone)
-      visualBallPosition = lineOfScrimmage;
-      visualFirstDownPosition = firstDownMarker;
-      isAttackingRight = true;
-    } else {
-      // Away attacks left ← (toward home endzone)
-      visualBallPosition = 100 - lineOfScrimmage;
-      visualFirstDownPosition = 100 - firstDownMarker;
-      isAttackingRight = false;
-    }
-  } else {
-    // Q2, Q4: Reversed orientation - Away on left, Home on right
-    leftEndzoneTeam = 'away';
-    rightEndzoneTeam = 'home';
-
-    if (isHomePossession) {
-      // Home attacks left ← (toward away endzone which is now on left)
-      visualBallPosition = 100 - lineOfScrimmage;
-      visualFirstDownPosition = 100 - firstDownMarker;
-      isAttackingRight = false;
-    } else {
-      // Away attacks right → (toward home endzone which is now on right)
-      visualBallPosition = lineOfScrimmage;
-      visualFirstDownPosition = firstDownMarker;
-      isAttackingRight = true;
-    }
-  }
+  const leftEndzoneTeam: 'home' | 'away' = isOddQuarter ? 'home' : 'away';
+  const rightEndzoneTeam: 'home' | 'away' = isOddQuarter ? 'away' : 'home';
+  const isAttackingRight = attacksRight(isHomePossession, _quarter);
+  const visualBallPosition = visualYardLine(lineOfScrimmage, isHomePossession, _quarter);
+  const visualFirstDownPosition = visualYardLine(firstDownMarker, isHomePossession, _quarter);
 
   const ballPosition = visualBallPosition;
   const firstDownPosition = Math.min(100, Math.max(0, visualFirstDownPosition));
@@ -212,6 +182,8 @@ export function FieldVisualization({
               />
             </div>
           </div>
+
+          <HighlightReplay highlights={highlights} homeTeam={homeTeam} awayTeam={awayTeam} />
 
           {/* Direction Arrow - Points in attack direction */}
           <div
