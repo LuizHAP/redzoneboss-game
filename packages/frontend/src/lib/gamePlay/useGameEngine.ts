@@ -45,6 +45,7 @@ import type {
 } from '@endzone/shared/types/simulation';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
+import { yardsToEndzone } from '../yardsToEndzone';
 import { autoDecideTacticalPrompt, resolveAiDecisionOnToggle } from './aiDecisionMaker';
 import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
@@ -432,10 +433,10 @@ export function useGameEngine(): GameEngine {
         const distance = prev.gameState.downAndDistance?.distance ?? 10;
         const possessionTeamId = isPossessionHome ? prev.homeTeam?.id : prev.awayTeam?.id;
         const isUserTeamPossession = possessionTeamId === prev.userTeamId;
-        const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
+        const yardsToGo = yardsToEndzone(yardLine);
 
         // Check if in field goal range (within 55 yards of opponent's endzone)
-        const isInFieldGoalRange = yardsToEndzone <= 38; // 55 yard kick = 38 yards from endzone + 17 for holder
+        const isInFieldGoalRange = yardsToGo <= 38; // 55 yard kick = 38 yards from endzone + 17 for holder
 
         // Realistic 4th down decision logic:
         // Auto decision for opponent teams:
@@ -450,7 +451,7 @@ export function useGameEngine(): GameEngine {
         // Auto-punt in all other cases (own territory with > 2 yards to go)
         const shouldAutoPunt = !isUserTeamPossession
           ? !isInFieldGoalRange // Opponent: punt if NOT in FG range
-          : yardsToEndzone > 50 && distance > 2; // User: auto-punt in own territory unless very short
+          : yardsToGo > 50 && distance > 2; // User: auto-punt in own territory unless very short
 
         const shouldAutoFieldGoal = !isUserTeamPossession && isInFieldGoalRange;
 
@@ -460,7 +461,7 @@ export function useGameEngine(): GameEngine {
           const offenseTeamAbbr = isPossessionHome
             ? prev.homeTeam.abbreviation
             : prev.awayTeam.abbreviation;
-          const fgDistance = yardsToEndzone + 17; // Distance to endzone plus holder
+          const fgDistance = yardsToGo + 17; // Distance to endzone plus holder
           const isGood = Math.random() < Math.max(0.3, 0.95 - (fgDistance - 20) * 0.015); // Better % for shorter kicks
 
           const newScore = { ...prev.gameState.score };
@@ -807,7 +808,7 @@ export function useGameEngine(): GameEngine {
       const isNextUserTeamPossession = nextPossessionTeamId === prev.userTeamId;
 
       // Check if next play will need a decision
-      const nextYardsToEndzone = nextIsPossessionHome ? 100 - nextYardLine : nextYardLine;
+      const nextYardsToEndzone = yardsToEndzone(nextYardLine);
 
       // Field goal is possible when team is within ~55 yards of opponent's endzone (38 yards + 17 for holder)
       const isInFieldGoalRange = nextYardsToEndzone <= 38;

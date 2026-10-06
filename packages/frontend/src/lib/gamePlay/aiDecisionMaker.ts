@@ -31,7 +31,6 @@ function chooseForPrompt(state: GameEngineState): string | null {
 
   // Use smart AI decision logic instead of random selection
   return makeAiTacticalDecision(
-    isPossessionHome,
     yardLine,
     distance,
     myScore,

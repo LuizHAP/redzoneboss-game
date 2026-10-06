@@ -215,6 +215,16 @@ describe('Live game flow (executeLivePlay end-to-end)', () => {
     }
   });
 
+  // The away team's spot was read as the home team's: away at its own 25 showed "Opp 25".
+  it('labels the ball from the side of the team that has it', () => {
+    for (const { nextDown } of game.responses) {
+      const { yardLine } = nextDown;
+      const expected =
+        yardLine === 50 ? 'Midfield' : yardLine < 50 ? `Own ${yardLine}` : `Opp ${100 - yardLine}`;
+      expect(nextDown.fieldPosition, nextDown.possession).toBe(expected);
+    }
+  });
+
   it('marks every score as a highlight and follows a touchdown with its try', () => {
     for (const { play, followUps, gameState } of game.responses) {
       for (const scored of [play, ...followUps]) {

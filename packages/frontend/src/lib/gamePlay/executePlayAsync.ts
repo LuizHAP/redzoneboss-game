@@ -17,6 +17,7 @@ import type { GamePhase } from '@endzone/shared/types/simulation';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import { makeAiTacticalDecision } from '../makeAiTacticalDecision';
+import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
 import { generateMockPlay } from './generateMockPlay';
@@ -171,13 +172,13 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       ? currentState.homeTeam?.id
       : currentState.awayTeam?.id;
     const isUserTeamPossession = possessionTeamId === currentState.userTeamId;
-    const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
+    const yardsToGo = yardsToEndzone(yardLine);
 
-    const isInFieldGoalRange = isInFieldGoalRangeFrom(yardsToEndzone);
+    const isInFieldGoalRange = isInFieldGoalRangeFrom(yardsToGo);
 
     // The server calls the opponent's 4th downs as NFL coaches do. The user's team punts on
     // its own in its own territory unless it is very short.
-    const shouldAutoPunt = yardsToEndzone > 50 && distance > 2;
+    const shouldAutoPunt = yardsToGo > 50 && distance > 2;
 
     if (!isUserTeamPossession) {
       tacticalDecision = undefined;
@@ -193,7 +194,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
               {
                 id: 'field_goal',
                 label: 'Field Goal',
-                description: `Attempt a ${yardsToEndzone + 17}-yard field goal`,
+                description: `Attempt a ${yardsToGo + 17}-yard field goal`,
               },
             ]
           : []),
@@ -210,7 +211,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
           ? currentState.gameState.score.away
           : currentState.gameState.score.home;
         tacticalDecision = makeAiTacticalDecision(
-          isPossessionHome,
           yardLine,
           distance,
           myScore,
@@ -453,7 +453,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     : currentState.awayTeam?.id;
   const isNextUserTeamPossession = nextPossessionTeamId === currentState.userTeamId;
 
-  const nextYardsToEndzone = nextIsPossessionHome ? 100 - nextYardLine : nextYardLine;
+  const nextYardsToEndzone = yardsToEndzone(nextYardLine);
   const isInFieldGoalRange = isInFieldGoalRangeFrom(nextYardsToEndzone);
   const willAutoPunt = !isNextUserTeamPossession || (nextYardsToEndzone > 50 && nextDistance > 2);
 
@@ -493,7 +493,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
         ? updatedNewState.score.away
         : updatedNewState.score.home;
       aiResolvedDecision = makeAiTacticalDecision(
-        nextIsPossessionHome,
         nextYardLine,
         nextDistance,
         myScore,

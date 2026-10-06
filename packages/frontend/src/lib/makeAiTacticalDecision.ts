@@ -1,3 +1,5 @@
+import { yardsToEndzone } from './yardsToEndzone';
+
 export interface AiTacticalOption {
   id: string;
 }
@@ -10,7 +12,6 @@ export interface AiTacticalOption {
  * AI toggle) without needing to be a hook or carry stale closures.
  */
 export function makeAiTacticalDecision(
-  isPossessionHome: boolean,
   yardLine: number,
   distance: number,
   myScore: number,
@@ -19,8 +20,8 @@ export function makeAiTacticalDecision(
   timeRemaining: number,
   availableOptions: AiTacticalOption[]
 ): string {
-  const yardsToEndzone = isPossessionHome ? 100 - yardLine : yardLine;
-  const isInFieldGoalRange = yardsToEndzone <= 38; // Within ~55 yard FG range
+  const yardsToGo = yardsToEndzone(yardLine);
+  const isInFieldGoalRange = yardsToGo <= 38; // Within ~55 yard FG range
   const isShortYardage = distance <= 2;
   const isBehind = myScore < oppScore;
   const isLateInGame = quarter >= 4 && timeRemaining < 300; // Under 5 mins in Q4
@@ -34,7 +35,7 @@ export function makeAiTacticalDecision(
     } else {
       chosenOption = 'field_goal';
     }
-  } else if (isShortYardage && (isBehind || yardsToEndzone < 30)) {
+  } else if (isShortYardage && (isBehind || yardsToGo < 30)) {
     // Short yardage and either behind or close to goal: go for it
     chosenOption = 'go_for_it';
   } else {

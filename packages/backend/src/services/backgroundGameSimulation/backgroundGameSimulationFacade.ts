@@ -1346,28 +1346,12 @@ export class BackgroundGameSimulationFacade {
   }
 
   /**
-   * Format field position for display (e.g., "Own 25" or "Opp 25")
+   * Format field position for display (e.g., "Own 25" or "Opp 25"), from the offense's side:
+   * the worker's yard line is the offense's own, 0 its goal line and 100 the other.
    */
-  private formatFieldPosition(yardLine: number, possession: 'home' | 'away'): string {
-    if (possession === 'home') {
-      // Home team has possession
-      if (yardLine < 50) {
-        // Home's own territory
-        return `Own ${yardLine}`;
-      } else {
-        // Opponent's territory
-        return `Opp ${100 - yardLine}`;
-      }
-    } else {
-      // Away team has possession
-      if (yardLine > 50) {
-        // Away's own territory (from their perspective)
-        return `Own ${100 - yardLine}`;
-      } else {
-        // Opponent's territory (home's side)
-        return `Opp ${yardLine}`;
-      }
-    }
+  private formatFieldPosition(yardLine: number): string {
+    if (yardLine === 50) return 'Midfield';
+    return yardLine < 50 ? `Own ${yardLine}` : `Opp ${100 - yardLine}`;
   }
 
   /**
@@ -1463,7 +1447,7 @@ export class BackgroundGameSimulationFacade {
       fieldPosition?: string;
     };
   } {
-    const fieldPosition = this.formatFieldPosition(worker.yardLine, worker.possession);
+    const fieldPosition = this.formatFieldPosition(worker.yardLine);
 
     return {
       play: playResponse,
@@ -1489,7 +1473,7 @@ export class BackgroundGameSimulationFacade {
       distance: worker.distance,
       yardLine: worker.yardLine,
       possession: worker.possession,
-      fieldPosition: this.formatFieldPosition(worker.yardLine, worker.possession),
+      fieldPosition: this.formatFieldPosition(worker.yardLine),
       isCompleted: worker.isCompleted,
       homeTimeouts: timeoutsLeft(worker, 'home'),
       awayTimeouts: timeoutsLeft(worker, 'away'),

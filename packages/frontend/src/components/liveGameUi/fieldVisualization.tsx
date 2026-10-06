@@ -180,7 +180,9 @@ export function FieldVisualization({
           </div>
 
           {/* First Down Marker */}
-          {firstDownPosition <= 100 && firstDownPosition > ballPosition && (
+          {(isAttackingRight
+            ? firstDownPosition > ballPosition
+            : firstDownPosition < ballPosition) && (
             <div
               className="absolute top-0 bottom-0 w-1 bg-yellow-500 z-10 transition-all duration-500"
               style={{ left: `${(firstDownPosition / 100) * 100}%` }}
@@ -258,13 +260,9 @@ export function FieldVisualization({
         <div className="text-white text-sm">
           <span className="text-muted-foreground">Ball at </span>
           <span className="font-bold">
-            {isHomePossession
-              ? lineOfScrimmage < 50
-                ? `Own ${Math.round(lineOfScrimmage)}`
-                : `Opp ${Math.round(100 - lineOfScrimmage)}`
-              : lineOfScrimmage > 50
-                ? `Own ${Math.round(100 - lineOfScrimmage)}`
-                : `Opp ${Math.round(lineOfScrimmage)}`}
+            {lineOfScrimmage < 50
+              ? `Own ${Math.round(lineOfScrimmage)}`
+              : `Opp ${Math.round(100 - lineOfScrimmage)}`}
           </span>
           <span className="text-muted-foreground text-xs ml-1">
             ({Math.round(100 - lineOfScrimmage)} yards to endzone)

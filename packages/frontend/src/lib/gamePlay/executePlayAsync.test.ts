@@ -393,6 +393,26 @@ describe('executePlayAsync', () => {
     expect(stateRef.current.plays).toHaveLength(0);
   });
 
+  // The live line of scrimmage is the offense's own, but the away team's was read as the home
+  // team's: away at its own 25 was 25 yards from a touchdown, so the user was offered a field
+  // goal from deep in their own end.
+  it("punts on its own from deep in its end when the user's team is the away team", async () => {
+    const state = makeEngineState({
+      userTeamId: AWAY.id,
+      gameState: makeGameState({
+        possession: { ...makeGameState().possession!, teamId: AWAY.id, isHome: false },
+        downAndDistance: { down: 4, distance: 8, lineOfScrimmage: 25, firstDownMarker: 33 },
+      }),
+    });
+    const { ctx, stateRef } = makeHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+    expect(stateRef.current.tacticalPrompt).toBeNull();
+    expect(backend.mock.calls[0]?.[2]).toBe('punt');
+  });
+
   it('consumes a pending tactical decision and forwards it to the backend', async () => {
     const state = makeEngineState({
       gameState: makeGameState({
