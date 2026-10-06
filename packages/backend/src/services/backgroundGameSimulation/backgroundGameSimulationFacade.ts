@@ -653,7 +653,14 @@ export class BackgroundGameSimulationFacade {
 
     if (isReturnTouchdown) await this.scoreTouchdown(db, worker, receivingTeam);
 
-    return { ...kickoff, isReturnTouchdown, kickingTeam, receivingTeam, description };
+    return {
+      ...kickoff,
+      isReturnTouchdown,
+      kickingTeam,
+      receivingTeam,
+      description,
+      highlight: kickoffHighlight,
+    };
   }
 
   /**

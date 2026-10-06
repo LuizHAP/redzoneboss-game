@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+
+import { initialState, type GameEngineState } from './engineState';
+import { applyServedKickoff, type ServedKickoff } from './openingKickoff';
+
+const prev: GameEngineState = {
+  ...initialState,
+  gameId: 'g1',
+  homeTeam: {
+    id: 'home-1',
+    name: 'Bucs',
+    city: 'Tampa',
+    abbreviation: 'TB',
+    primaryColor: '#d50a0a',
+    secondaryColor: '#000',
+  },
+  awayTeam: {
+    id: 'away-1',
+    name: 'Falcons',
+    city: 'Atlanta',
+    abbreviation: 'ATL',
+    primaryColor: '#a71930',
+    secondaryColor: '#000',
+  },
+  gameState: {
+    gameId: 'g1',
+    homeTeamId: 'home-1',
+    awayTeamId: 'away-1',
+    receivingTeamId: 'away-1',
+    phase: 'kickoff',
+    score: { home: 0, away: 0, homeByQuarter: [0, 0, 0, 0, 0], awayByQuarter: [0, 0, 0, 0, 0] },
+    possession: null,
+    downAndDistance: null,
+    clock: { quarter: 1, timeRemaining: 900, playClockRemaining: 40, isRunning: false },
+    homeTimeouts: 3,
+    awayTimeouts: 3,
+    homeChallenges: 2,
+    awayChallenges: 2,
+    isKickoff: true,
+  },
+};
+
+const returnedForTouchdown: ServedKickoff = {
+  kickoff: {
+    kickDistance: 65,
+    returnYards: 100,
+    isTouchback: false,
+    isReturnTouchdown: true,
+    startingYardLine: 25,
+    kickingTeam: 'home',
+    receivingTeam: 'away',
+    description: 'TB kicks it 65 yards, ATL return it 100 yards for a TOUCHDOWN!',
+    highlight: { kind: 'return_touchdown', label: 'KICK RETURN TD' },
+  },
+  gameState: {
+    homeScore: 0,
+    awayScore: 7,
+    quarter: 1,
+    timeRemaining: '14:47',
+    down: 1,
+    distance: 10,
+    yardLine: 25,
+    possession: 'away',
+  },
+};
+
+// An opening kickoff run back for a touchdown was logged as a plain return, with no points
+// next to a score that jumped by seven.
+describe('applyServedKickoff', () => {
+  it('logs an opening kickoff run back for a score as a score and replays it on the field', () => {
+    const next = applyServedKickoff(prev, returnedForTouchdown);
+
+    expect(next.plays[0]).toMatchObject({
+      eventType: 'scoring',
+      details: { result: 'return_touchdown', points: 6, isScoring: true },
+    });
+    expect(next.fieldHighlights).toEqual([
+      {
+        kind: 'return_touchdown',
+        label: 'KICK RETURN TD',
+        quarter: 1,
+        offenseIsHome: true,
+        teamIsHome: false,
+      },
+    ]);
+  });
+});

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { BackgroundGameWorker } from '../types';
+import type { BackgroundGameWorker, LiveKickoff } from '../types';
 import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
@@ -20,7 +20,7 @@ interface KickingFacade {
     kickingTeam: 'home' | 'away',
     receivingTeam: 'home' | 'away',
     opts: { time: string }
-  ): Promise<void>;
+  ): Promise<LiveKickoff>;
 }
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
@@ -79,8 +79,11 @@ describe('a kick returned for a touchdown in a background game', () => {
       return probability !== TOUCHBACK_PROBABILITY && probability > 0;
     });
 
-    await kicking.applyKickoff(db, worker, 'home', 'away', { time: '10:00' });
+    const kickoff = await kicking.applyKickoff(db, worker, 'home', 'away', { time: '10:00' });
 
+    // The live game's opening kickoff run back for a score showed as a plain return.
+    expect(kickoff.highlight?.label).toBe('KICK RETURN TD');
+    expect(worker.lastHighlight).toMatchObject({ label: 'KICK RETURN TD', team: 'away' });
     expect(worker).toMatchObject({ homeScore: 0, awayScore: 7, lastScoringTeam: 'away' });
     expect(worker.possession).toBe('home');
     expect(await kickPlays(worker.gameId)).toMatchObject([

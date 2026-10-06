@@ -1,5 +1,6 @@
 import type { KickoffResult } from '@endzone/shared/types/ceremony';
 import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types/simulation';
+import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { GameEngineState } from './engineState';
 
@@ -16,6 +17,7 @@ export interface ServedKickoff {
     kickingTeam: Side;
     receivingTeam: Side;
     description: string;
+    highlight?: PlayHighlight | null;
   };
   gameState: {
     homeScore: number;
@@ -76,11 +78,17 @@ export function applyServedKickoff(prev: GameEngineState, served: ServedKickoff)
     gameId: prev.gameState.gameId,
     quarter: 1,
     time: '15:00',
-    eventType: 'play',
+    eventType: kickoff.isReturnTouchdown ? 'scoring' : 'play',
     description: kickoff.description,
     details: {
       playType: 'kickoff',
-      result: kickoff.isTouchback ? 'touchback' : 'return',
+      result: kickoff.isReturnTouchdown
+        ? 'return_touchdown'
+        : kickoff.isTouchback
+          ? 'touchback'
+          : 'return',
+      points: kickoff.isReturnTouchdown ? 6 : 0,
+      isScoring: kickoff.isReturnTouchdown,
       yardsGained: kickoff.kickDistance,
       kickDistance: kickoff.kickDistance,
       returnYards: kickoff.returnYards,
@@ -123,6 +131,16 @@ export function applyServedKickoff(prev: GameEngineState, served: ServedKickoff)
     kickoffResult,
     gameState,
     plays: [kickoffEvent],
+    fieldHighlights: kickoff.highlight
+      ? [
+          {
+            ...kickoff.highlight,
+            quarter: 1,
+            offenseIsHome: kickoff.kickingTeam === 'home',
+            teamIsHome: receivingIsHome,
+          },
+        ]
+      : [],
     homeTeamStats: withPossession(prev.homeTeamStats, receivingIsHome),
     awayTeamStats: withPossession(prev.awayTeamStats, !receivingIsHome),
   };

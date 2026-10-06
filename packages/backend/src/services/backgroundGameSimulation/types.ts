@@ -141,6 +141,7 @@ export interface LiveKickoff extends KickoffResult {
   kickingTeam: 'home' | 'away';
   receivingTeam: 'home' | 'away';
   description: string;
+  highlight: PlayHighlight | null;
 }
 
 /** A highlight with the team that made it and when, as the week's scoreboard shows it. */
