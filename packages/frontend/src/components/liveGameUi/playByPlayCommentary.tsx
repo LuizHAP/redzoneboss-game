@@ -249,7 +249,10 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
   const isFirstDown =
     !playType?.includes('punt') && (outcome?.isFirstDown ?? description.includes('FIRST DOWN'));
   // Check if specifically a touchdown (not just any scoring play like field goals)
-  const isFieldGoal = playType === 'field_goal' && description.includes('GOOD');
+  // A miss reads "NO GOOD", so the result decides
+  const isFieldGoal =
+    playType === 'field_goal' &&
+    (details?.result === 'field_goal' || details?.result === 'field_goal_good');
   const isTouchdown =
     outcome?.result === 'touchdown' ||
     description.includes('TOUCHDOWN') ||
