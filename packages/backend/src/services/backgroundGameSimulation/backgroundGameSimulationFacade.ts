@@ -67,6 +67,9 @@ const MAX_ACCELERATED_PLAYS = 2000;
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
 
+// A game runs about 150 plays; the cap only stops a stalled clock from looping forever
+const MAX_PLAYS_TO_FINISH = 600;
+
 export class BackgroundGameSimulationFacade {
   constructor(
     // private gameStateService: GameStateService, // Reserved for future use
@@ -397,6 +400,26 @@ export class BackgroundGameSimulationFacade {
    * Execute a single play in a live game
    * Uses LiveGameService for state persistence, PlayExecutionService for NFL-realistic execution
    */
+  /**
+   * Plays a live game out on the server, the server calling every play, until it ends: one
+   * request instead of one per play.
+   */
+  async finishLiveGame(gameId: string): Promise<LiveGameStateView> {
+    for (let play = 0; play < MAX_PLAYS_TO_FINISH; play++) {
+      try {
+        const { gameState } = await this.executeLivePlay(gameId, 'auto');
+        if (gameState.isCompleted) return gameState;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        if (message !== 'Game is over' && message !== 'Game is already completed') throw error;
+        break;
+      }
+    }
+    const worker = this.liveGameService.getState(gameId)?.worker;
+    if (worker === undefined) throw new Error('Live game not found');
+    return this.formatLiveGameState(worker);
+  }
+
   async executeLivePlay(
     gameId: string,
     playType:

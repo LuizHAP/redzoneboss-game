@@ -329,4 +329,21 @@ router.post(
   })
 );
 
+/**
+ * POST /api/simulation/game/:gameId/finish
+ * Plays the rest of a live game on the server, which calls every play, and returns how it ended
+ */
+router.post(
+  '/game/:gameId/finish',
+  asyncHandler(async (req: Request, res: Response) => {
+    const gameId = req.params.gameId;
+    if (gameId === undefined || gameId === '') {
+      res.status(400).json({ success: false, error: 'gameId is required' });
+      return;
+    }
+    const gameState = await backgroundGameSimulation.finishLiveGame(gameId);
+    res.json({ success: true, data: { gameState } });
+  })
+);
+
 export default router;

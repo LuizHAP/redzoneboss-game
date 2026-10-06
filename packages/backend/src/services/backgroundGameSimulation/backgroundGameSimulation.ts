@@ -129,6 +129,10 @@ class BackgroundGameSimulationProxy {
     return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision);
   }
 
+  async finishLiveGame(gameId: string): Promise<import('./types').LiveGameStateView> {
+    return this.getInstance().finishLiveGame(gameId);
+  }
+
   async executeLiveOpeningKickoff(
     gameId: string,
     receivingTeam: 'home' | 'away'
