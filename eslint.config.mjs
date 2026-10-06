@@ -15,7 +15,7 @@ export default [
       '**/dist/**',
       '**/*.d.ts',
       '**/routeTree.gen.ts',
-      '**/.planning/**',
+      'docs/archive/**',
       '**/coverage/**',
     ],
   },

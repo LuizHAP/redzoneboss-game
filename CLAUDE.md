@@ -76,6 +76,17 @@ componentName/
    blocks the push if anything fails. Do not bypass it with `--no-verify` unless the user
    explicitly asks — if it's blocking you, fix the failure, don't skip the gate.
 
+## Workflow: Linear + Spec Kit
+
+- Linear holds future work only (backlog and roadmap). Work in progress and the record of
+  finished work live in `specs/NNN-slug/`, where NNN is the Linear issue number (`RED-12` →
+  `specs/012-slug`).
+- Start with `/start-issue RED-n`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
+  Title the PR `RED-n: <title>`. After the merge into main, `/finish-issue RED-n` deletes the
+  issue from Linear.
+- Project rules: `.specify/memory/constitution.md`.
+- The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
+
 ## Project Overview
 
 Endzone Simulator is an NFL football manager simulation game built as an Electron desktop app. Players can manage a franchise, call plays in real-time games, and compete through seasons.

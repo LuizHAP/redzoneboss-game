@@ -31,11 +31,11 @@ echo "✅ No circular dependencies"
 echo ""
 echo "Generating dependency graph for backend..."
 if command -v dot &> /dev/null; then
-  yarn madge --image .planning/deps-backend.png \
+  yarn madge --image docs/deps-backend.png \
     --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/backend/src
-  echo "✅ Graph saved to .planning/deps-backend.png"
+  echo "✅ Graph saved to docs/deps-backend.png"
 else
   yarn madge --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
@@ -46,11 +46,11 @@ fi
 echo ""
 echo "Generating dependency graph for frontend..."
 if command -v dot &> /dev/null; then
-  yarn madge --image .planning/deps-frontend.png \
+  yarn madge --image docs/deps-frontend.png \
     --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
     packages/frontend/src
-  echo "✅ Graph saved to .planning/deps-frontend.png"
+  echo "✅ Graph saved to docs/deps-frontend.png"
 else
   yarn madge --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \

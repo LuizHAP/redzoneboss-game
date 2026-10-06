@@ -22,14 +22,21 @@ packages/shared/src/**/*.d.ts
 # Drizzle-generated migration metadata
 packages/backend/src/db/migrations
 
-# Agent planning artifacts (also ignored by ESLint)
-.planning
+# Archived planning artifacts (also ignored by ESLint)
+docs/archive
 
 # Third-party agent skills, vendored by the skills installer (mattpocock/skills).
 # Not ours to reformat: skills-lock.json hashes the upstream files, so reformatting
 # them would make every entry mismatch on the next check.
 .agents
 .claude/skills
+
+# Spec Kit files managed by the Specify CLI, which rewrites them on init and upgrade.
+# Project-owned files (memory/, templates/overrides/) stay formatted.
+.specify/*.json
+.specify/integrations
+.specify/templates/*.md
+.specify/workflows
 
 # Yarn's own files
 .yarn
