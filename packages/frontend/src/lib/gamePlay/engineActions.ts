@@ -62,6 +62,24 @@ export function buildInitialTeamStats(teamId: string, gameId: string): TeamSimul
  * Never throws: any failure inside the week-games fetch chain is logged and
  * yields an empty scoreboard with week 1, matching the monolith.
  */
+interface ScheduleTeam {
+  city: string;
+  name: string;
+  abbreviation: string;
+}
+
+/** A game as the week's schedule sends it, with both teams. */
+interface WeekScheduleGame {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  status: BackgroundGame['status'];
+  homeScore?: number;
+  awayScore?: number;
+  homeTeam?: ScheduleTeam;
+  awayTeam?: ScheduleTeam;
+}
+
 export async function loadGameInitialization(
   gameId: string
 ): Promise<{ weekGames: BackgroundGame[]; currentWeek: number }> {
@@ -109,54 +127,27 @@ export async function loadGameInitialization(
         const games = gamesData.games || gamesData; // Handle both formats
         console.log('[GamePlay] Games extracted:', games);
 
-        // Fetch team info for each game (excluding user's game) and build BackgroundGame objects
-        const gamesWithTeams = await Promise.all(
-          games
-            .filter((game: { id: string }) => game.id !== gameId) // Exclude user's game
-            .map(
-              async (game: {
-                id: string;
-                homeTeamId: string;
-                awayTeamId: string;
-                status: string;
-                homeScore?: number;
-                awayScore?: number;
-              }) => {
-                try {
-                  const [homeTeamRes, awayTeamRes] = await Promise.all([
-                    fetch(`${apiUrl}/franchises/${game.homeTeamId}`),
-                    fetch(`${apiUrl}/franchises/${game.awayTeamId}`),
-                  ]);
-
-                  const homeTeamData = homeTeamRes.ok ? await homeTeamRes.json() : null;
-                  const awayTeamData = awayTeamRes.ok ? await awayTeamRes.json() : null;
-
-                  const homeTeamInfo = homeTeamData?.success ? homeTeamData.data : null;
-                  const awayTeamInfo = awayTeamData?.success ? awayTeamData.data : null;
-
-                  if (!homeTeamInfo || !awayTeamInfo) return null;
-
-                  return {
-                    id: game.id,
-                    homeTeamId: game.homeTeamId,
-                    awayTeamId: game.awayTeamId,
-                    homeTeamName: `${homeTeamInfo.city} ${homeTeamInfo.name}`,
-                    homeTeamAbbr: homeTeamInfo.abbreviation,
-                    awayTeamName: `${awayTeamInfo.city} ${awayTeamInfo.name}`,
-                    awayTeamAbbr: awayTeamInfo.abbreviation,
-                    homeScore: game.homeScore || 0,
-                    awayScore: game.awayScore || 0,
-                    status: game.status as 'scheduled' | 'in_progress' | 'completed',
-                  } as BackgroundGame;
-                } catch (err) {
-                  console.error('[GamePlay] Error fetching team info for game:', err);
-                  return null;
-                }
-              }
-            )
-        );
-
-        weekGames = gamesWithTeams.filter((g): g is BackgroundGame => g !== null);
+        // The week's games come with both teams: no request per team
+        weekGames = (games as WeekScheduleGame[])
+          .filter((game) => game.id !== gameId) // Exclude user's game
+          .flatMap((game) => {
+            const { homeTeam, awayTeam } = game;
+            if (!homeTeam || !awayTeam) return [];
+            return [
+              {
+                id: game.id,
+                homeTeamId: game.homeTeamId,
+                awayTeamId: game.awayTeamId,
+                homeTeamName: `${homeTeam.city} ${homeTeam.name}`,
+                homeTeamAbbr: homeTeam.abbreviation,
+                awayTeamName: `${awayTeam.city} ${awayTeam.name}`,
+                awayTeamAbbr: awayTeam.abbreviation,
+                homeScore: game.homeScore ?? 0,
+                awayScore: game.awayScore ?? 0,
+                status: game.status,
+              },
+            ];
+          });
       }
     }
   } catch (err) {

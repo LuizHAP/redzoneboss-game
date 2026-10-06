@@ -67,25 +67,18 @@ describe('loadGameInitialization', () => {
                 status: 'scheduled',
                 homeScore: 3,
                 awayScore: 0,
+                homeTeam: { city: 'Tampa Bay', name: 'Buccaneers', abbreviation: 'TB' },
+                awayTeam: { city: 'Atlanta', name: 'Falcons', abbreviation: 'ATL' },
               },
             ],
           },
         })
-      ) // schedule/week/4
-      .mockResolvedValueOnce(
-        jsonResponse({
-          success: true,
-          data: { city: 'Tampa Bay', name: 'Buccaneers', abbreviation: 'TB' },
-        })
-      ) // franchises/team-3
-      .mockResolvedValueOnce(
-        jsonResponse({
-          success: true,
-          data: { city: 'Atlanta', name: 'Falcons', abbreviation: 'ATL' },
-        })
-      ); // franchises/team-4
+      ); // schedule/week/4
 
     const result = await loadGameInitialization('user-game');
+
+    // The schedule already names both teams: no request per team (two per game, about 30)
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 
     expect(result.currentWeek).toBe(4);
     // The user's own game must never appear in the background scoreboard.

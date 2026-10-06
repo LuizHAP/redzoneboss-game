@@ -76,23 +76,13 @@ describe('useGameEngine — initializeGame', () => {
                 status: 'scheduled',
                 homeScore: 0,
                 awayScore: 0,
+                homeTeam: { city: 'Green Bay', name: 'Packers', abbreviation: 'GB' },
+                awayTeam: { city: 'Chicago', name: 'Bears', abbreviation: 'CHI' },
               },
             ],
           },
         })
-      ) // schedule/week/4
-      .mockResolvedValueOnce(
-        jsonResponse({
-          success: true,
-          data: { city: 'Green Bay', name: 'Packers', abbreviation: 'GB' },
-        })
-      ) // franchises/team-3
-      .mockResolvedValueOnce(
-        jsonResponse({
-          success: true,
-          data: { city: 'Chicago', name: 'Bears', abbreviation: 'CHI' },
-        })
-      ); // franchises/team-4
+      ); // schedule/week/4
     // Remaining calls (start/pause background simulation, fire-and-forget) fall
     // back to the default `mockResolvedValue` above.
 
