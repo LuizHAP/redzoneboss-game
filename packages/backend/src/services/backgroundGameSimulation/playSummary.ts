@@ -22,6 +22,8 @@ export interface PlaySummary {
   isSack: boolean;
   /** Points the play itself scored, for `scoringTeam`: a safety's 2 included */
   points: number;
+  /** The offense was stopped in its own end zone */
+  safety: boolean;
   scoringTeam?: Side;
   highlight: PlayHighlight | null;
 }
@@ -138,6 +140,7 @@ export function summarizePlay(
     isTurnover: turnover !== null || turnedOverOnDowns,
     isSack,
     points,
+    safety,
     ...(scoringTeam !== undefined ? { scoringTeam } : {}),
     highlight,
   };

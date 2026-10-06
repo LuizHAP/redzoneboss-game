@@ -1,4 +1,5 @@
 import type { DivisionStanding } from './types';
+import { winPercentage } from './winPercentage';
 
 import type { Game } from '@/db/schema/games';
 import type { TeamStats } from '@/db/schema/seasons';
@@ -16,7 +17,6 @@ export function buildStanding(team: Team, statsMap: Map<string, TeamStats>): Div
   const wins = stats?.wins ?? 0;
   const losses = stats?.losses ?? 0;
   const ties = stats?.ties ?? 0;
-  const totalGames = wins + losses + ties;
 
   return {
     team,
@@ -25,7 +25,7 @@ export function buildStanding(team: Team, statsMap: Map<string, TeamStats>): Div
     ties,
     pointsFor: stats?.pointsFor ?? 0,
     pointsAgainst: stats?.pointsAgainst ?? 0,
-    winPercentage: totalGames > 0 ? wins / totalGames : 0,
+    winPercentage: winPercentage(wins, losses, ties),
     divisionRank: 0,
   };
 }

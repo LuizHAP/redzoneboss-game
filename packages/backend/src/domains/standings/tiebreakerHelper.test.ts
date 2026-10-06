@@ -101,7 +101,8 @@ describe('buildStanding', () => {
     expect(result.ties).toBe(1);
     expect(result.pointsFor).toBe(400);
     expect(result.pointsAgainst).toBe(300);
-    expect(result.winPercentage).toBeCloseTo(10 / 16);
+    // A tie counts as half a win, as in the NFL: 4-1-1 ranked behind 4-2
+    expect(result.winPercentage).toBeCloseTo(10.5 / 16);
     expect(result.divisionRank).toBe(0);
   });
 

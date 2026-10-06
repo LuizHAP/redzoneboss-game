@@ -141,3 +141,40 @@ describe('the play-by-play of a live game', () => {
     expect(punt.description).toContain(away!.abbreviation);
   });
 });
+
+// A sack or a run stopped in the offense's own end zone gave the defense 2 points, but the saved
+// play read "sacked for a loss of 11 yards" and was not marked a score, so the season's
+// play-by-play could not account for the final score.
+describe('a safety in the play-by-play', () => {
+  it('is saved as a score that says so', async () => {
+    const gameId = weekOneGames[4]!.id;
+    await facade.executeLivePlay(gameId, 'auto');
+    const worker = workerOf(gameId);
+
+    let safety = false;
+    for (let attempt = 0; attempt < 300 && !safety; attempt++) {
+      Object.assign(worker, {
+        quarter: 2,
+        timeRemaining: 600,
+        possession: 'home',
+        down: 1,
+        distance: 10,
+        yardLine: 1,
+        homeScore: 0,
+        awayScore: 0,
+      });
+      const { play } = await facade.executeLivePlay(gameId, attempt % 2 === 0 ? 'pass' : 'run');
+      safety = play.points === 2 && play.scoringTeam === 'away';
+    }
+
+    expect(safety).toBe(true);
+    const saved = getSqlite()!
+      .prepare(
+        `SELECT description, is_scoring AS isScoring FROM plays
+         WHERE game_id = ? AND play_type NOT IN ('kickoff') ORDER BY rowid DESC LIMIT 1`
+      )
+      .get(gameId) as { description: string; isScoring: number };
+    expect(saved.description.endsWith(', SAFETY!')).toBe(true);
+    expect(saved.isScoring).toBe(1);
+  });
+});

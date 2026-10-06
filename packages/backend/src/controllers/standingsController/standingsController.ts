@@ -5,6 +5,7 @@ import { Request, Response } from 'express';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { teams, seasons, games, teamGameStats, players, plays } from '@/db/schema/schema';
 import { StandingsCalculatorService } from '@/domains/standings/standingsCalculatorService';
+import { winPercentage } from '@/domains/standings/winPercentage';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
@@ -219,7 +220,7 @@ export async function getLeagueRankings(req: Request, res: Response): Promise<vo
         rank: index + 1,
         winPercentage:
           team.wins !== null && team.losses !== null
-            ? ((team.wins / (team.wins + team.losses + (team.ties || 0))) * 100).toFixed(1)
+            ? (winPercentage(team.wins, team.losses, team.ties ?? 0) * 100).toFixed(1)
             : '0.0',
         pointDifferential:
           team.pointsFor !== null && team.pointsAgainst !== null

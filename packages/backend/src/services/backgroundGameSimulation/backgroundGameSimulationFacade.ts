@@ -326,12 +326,14 @@ export class BackgroundGameSimulationFacade {
     const playResult = this.playExecutionService.executePlay(worker, playType, call);
     const recordedType = recordedPlayType(playType, playResult);
     callTimeoutAfterPlay(worker, playResult);
+    const summary = summarizePlay(worker, recordedType, playResult);
+    if (summary.safety) playResult.description = `${playResult.description}, SAFETY!`;
 
     // Track stats (player season stats are aggregated from plays at game completion)
     trackTeamStats(worker, recordedType, playResult);
 
     // Save play to database
-    await this.savePlayToDatabase(db, worker, recordedType, playResult);
+    await this.savePlayToDatabase(db, worker, recordedType, playResult, summary.safety);
 
     // Score the play for the team that ran it before the clock runs out on a half, which
     // hands the ball to the other team (same order as live games).
@@ -341,7 +343,6 @@ export class BackgroundGameSimulationFacade {
     worker.playCount++;
     worker.lastUpdate = new Date();
     worker.lastPlayDescription = playResult.description;
-    const summary = summarizePlay(worker, recordedType, playResult);
     if (summary.scoringTeam !== undefined) worker.lastScoringTeam = summary.scoringTeam;
     rememberHighlight(
       worker,
@@ -514,13 +515,15 @@ export class BackgroundGameSimulationFacade {
     );
     const recordedType = recordedPlayType(finalPlayType as PlayCall, playResult);
     callTimeoutAfterPlay(worker, playResult);
+    const summary = summarizePlay(worker, recordedType, playResult);
+    if (summary.safety) playResult.description = `${playResult.description}, SAFETY!`;
 
     // 7. Track team game stats (player season stats are aggregated from plays
     //    at game completion by finalizeGame)
     trackTeamStats(worker, recordedType, playResult);
 
     // 9. Save play to database
-    await this.savePlayToDatabase(db, worker, recordedType, playResult);
+    await this.savePlayToDatabase(db, worker, recordedType, playResult, summary.safety);
 
     // 10. Store play result for response (before modifying state)
     const isHome = worker.possession === 'home';
@@ -532,7 +535,6 @@ export class BackgroundGameSimulationFacade {
         ? worker.playerNames.get(playResult.playerId)
         : undefined;
 
-    const summary = summarizePlay(worker, recordedType, playResult);
     const playResponse: LivePlayView = {
       quarter: initialQuarter,
       time: this.formatTime(worker.timeRemaining),
@@ -1314,11 +1316,12 @@ export class BackgroundGameSimulationFacade {
     db: ReturnType<typeof getDatabase>,
     worker: import('./types').BackgroundGameWorker,
     playType: string,
-    playResult: import('./types').PlayResult
+    playResult: import('./types').PlayResult,
+    safety = false
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
 
-    const isScoring = playResult.points > 0;
+    const isScoring = playResult.points > 0 || safety;
 
     await db.insert(plays).values({
       id: uuidv4(),

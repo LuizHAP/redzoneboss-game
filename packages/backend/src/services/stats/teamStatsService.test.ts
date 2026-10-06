@@ -150,6 +150,33 @@ describe('TeamStatsService', () => {
       expect(rankings[2]?.teamId).toBe('team3');
     });
 
+    // A tie counted as a loss: NE at 4-1-1 showed 66.7% and ranked with the 4-2 teams.
+    it('counts a tie as half a win', () => {
+      const withTie: TeamStats = {
+        ...mockTeamStats[0]!,
+        teamId: 'tied',
+        wins: 4,
+        losses: 1,
+        ties: 1,
+        pointsFor: 100,
+        pointsAgainst: 100,
+      };
+      const twoLosses: TeamStats = {
+        ...mockTeamStats[1]!,
+        teamId: 'two-losses',
+        wins: 4,
+        losses: 2,
+        ties: 0,
+        pointsFor: 200,
+        pointsAgainst: 100,
+      };
+      const service = new TeamStatsService({} as ITeamStatsRepository);
+
+      const rankings = service.calculateStatRankings([twoLosses, withTie]);
+
+      expect(rankings.map((team) => team.teamId)).toEqual(['tied', 'two-losses']);
+    });
+
     it('should use point differential as tiebreaker when win percentages are equal', () => {
       const tiedStats: TeamStats[] = [
         {

@@ -1,4 +1,5 @@
 import type { TeamStats } from '@/db/schema/seasons';
+import { winPercentage } from '@/domains/standings/winPercentage';
 import type { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 
 export class TeamStatsService {
@@ -23,8 +24,8 @@ export class TeamStatsService {
    */
   calculateStatRankings(teamStats: TeamStats[], statType?: string): TeamStats[] {
     return [...teamStats].sort((a, b) => {
-      const aWinPct = this.calculateWinPercentage(a.wins, a.losses, a.ties);
-      const bWinPct = this.calculateWinPercentage(b.wins, b.losses, b.ties);
+      const aWinPct = winPercentage(a.wins, a.losses, a.ties);
+      const bWinPct = winPercentage(b.wins, b.losses, b.ties);
 
       if (statType === 'pointsFor') {
         return b.pointsFor - a.pointsFor;
@@ -46,18 +47,5 @@ export class TeamStatsService {
       const bDiff = b.pointsFor - b.pointsAgainst;
       return bDiff - aDiff;
     });
-  }
-
-  /**
-   * Calculate win percentage
-   * @param wins - Number of wins
-   * @param losses - Number of losses
-   * @param ties - Number of ties
-   * @returns Win percentage (0-100)
-   */
-  private calculateWinPercentage(wins: number, losses: number, ties: number): number {
-    const totalGames = wins + losses + ties;
-    if (totalGames === 0) return 0;
-    return (wins / totalGames) * 100;
   }
 }
