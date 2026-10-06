@@ -96,6 +96,10 @@ class BackgroundGameSimulationProxy {
     return this.getInstance().accelerateWeekSimulation(week, seasonId);
   }
 
+  getWeekScoreboard(week: number): import('./weekScoreboard').WeekScoreboardGame[] {
+    return this.getInstance().getWeekScoreboard(week);
+  }
+
   async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {
     return this.getInstance().getSimulationStatus(week);
   }

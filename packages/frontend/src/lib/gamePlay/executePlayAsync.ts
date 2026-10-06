@@ -21,6 +21,7 @@ import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
 import { generateMockPlay } from './generateMockPlay';
+import { mergeLiveStatus } from './mergeLiveStatus';
 import type { TacticalPrompt } from './types';
 
 const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
@@ -31,7 +32,6 @@ export interface EnginePlayContext {
   stateRef: MutableRefObject<GameEngineState>;
   playIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
   playCountRef: MutableRefObject<number>;
-  liveStatusIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
   backgroundGamesResumedRef: MutableRefObject<boolean>;
   /** Test seam only. Defaults to the real backend call. */
   executeBackendPlay?: typeof defaultExecuteBackendPlay;
@@ -43,7 +43,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     stateRef,
     playIntervalRef,
     playCountRef,
-    liveStatusIntervalRef,
     backgroundGamesResumedRef,
     executeBackendPlay = defaultExecuteBackendPlay,
   } = ctx;
@@ -107,12 +106,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     if (playIntervalRef.current) {
       clearTimeout(playIntervalRef.current);
       playIntervalRef.current = null;
-    }
-
-    // Stop the live status polling when game is over
-    if (liveStatusIntervalRef.current) {
-      clearInterval(liveStatusIntervalRef.current);
-      liveStatusIntervalRef.current = null;
     }
 
     // Log current state of all background games
@@ -337,7 +330,7 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     return;
   }
 
-  const { event, outcome, newState, followUpEvents, highlights } = result;
+  const { event, outcome, newState, followUpEvents, highlights, week } = result;
 
   // Update stats from backend result
   let newHomeStats = currentState.homeTeamStats;
@@ -527,6 +520,10 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     plays: [...prev.plays, event, ...followUpEvents],
     lastPlayOutcome: outcome,
     fieldHighlights: highlights,
+    backgroundGames: prev.backgroundGames.map((game) => {
+      const synced = week.find((line) => line.id === game.id);
+      return synced ? mergeLiveStatus(game, synced) : game;
+    }),
     homeTeamStats: newHomeStats,
     awayTeamStats: newAwayStats,
     isAwaitingDecision: shouldShowPrompt,

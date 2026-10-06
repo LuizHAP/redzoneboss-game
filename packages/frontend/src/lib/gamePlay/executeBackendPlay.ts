@@ -9,6 +9,7 @@ import type {
 } from '@endzone/shared/types/simulation';
 
 import { fieldHighlightsOf } from './fieldHighlights';
+import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
 interface LiveGameState {
@@ -35,6 +36,7 @@ export async function executeBackendPlay(
   newState: SimulationGameState;
   followUpEvents: SimulationEvent[];
   highlights: FieldHighlight[];
+  week: LiveStatusGame[];
 } | null> {
   try {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
@@ -66,6 +68,7 @@ export async function executeBackendPlay(
       nextDown: { down: number; distance: number; yardLine: number; fieldPosition?: string };
     };
     const followUps: LiveFollowUpPlay[] = data.data.followUps ?? [];
+    const week: LiveStatusGame[] = data.data.week ?? [];
     const teamId = (side: 'home' | 'away') => (side === 'home' ? homeTeam.id : awayTeam.id);
 
     // Get team information from backend response (fallback to frontend data if not available)
@@ -299,6 +302,7 @@ export async function executeBackendPlay(
       newState,
       followUpEvents,
       highlights: fieldHighlightsOf(play, followUps),
+      week,
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);

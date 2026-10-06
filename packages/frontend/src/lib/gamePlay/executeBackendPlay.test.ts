@@ -130,6 +130,7 @@ describe('executeBackendPlay', () => {
         awayTimeouts: 3,
       },
       nextDown: { down: 1, distance: 10, yardLine: 35, possession: 'home' },
+      week: [{ id: 'g2', homeScore: 3, awayScore: 0, status: 'in_progress', quarter: 2 }],
     });
 
     const result = await executeBackendPlay(
@@ -153,6 +154,9 @@ describe('executeBackendPlay', () => {
       '2-PT CONVERSION',
     ]);
     expect(result?.highlights[0]?.path).toEqual({ startYardLine: 70, yardsGained: 30 });
+    expect(result?.week).toEqual([
+      { id: 'g2', homeScore: 3, awayScore: 0, status: 'in_progress', quarter: 2 },
+    ]);
 
     respond({
       play: {

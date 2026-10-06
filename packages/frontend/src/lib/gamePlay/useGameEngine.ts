@@ -53,7 +53,6 @@ import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
 import { formatTime } from './formatTime';
 import { generateMockPlay } from './generateMockPlay';
-import { mergeLiveStatus, type LiveStatusGame } from './mergeLiveStatus';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import type { GameActionsValue, SimulationSpeed, TeamInfo, TacticalPrompt } from './types';
 
@@ -66,7 +65,6 @@ export function useGameEngine(): GameEngine {
   const [state, setState] = useState<GameEngineState>(initialState);
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const playCountRef = useRef(0);
-  const liveStatusIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // Track current state for async access in executePlayAsync
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -380,12 +378,6 @@ export function useGameEngine(): GameEngine {
         if (playIntervalRef.current) {
           clearInterval(playIntervalRef.current);
           playIntervalRef.current = null;
-        }
-
-        // Stop the live status polling when game is over
-        if (liveStatusIntervalRef.current) {
-          clearInterval(liveStatusIntervalRef.current);
-          liveStatusIntervalRef.current = null;
         }
 
         // Log current state of all background games
@@ -879,7 +871,6 @@ export function useGameEngine(): GameEngine {
       stateRef,
       playIntervalRef,
       playCountRef,
-      liveStatusIntervalRef,
       backgroundGamesResumedRef,
     });
   }, []);
@@ -1089,54 +1080,7 @@ export function useGameEngine(): GameEngine {
       }
 
       // Note: Background simulation was already started in initializeGame
-      // No need to start it again here - polling will resume it after kickoff
-
-      // Start polling for live status updates with enhanced data
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-      liveStatusIntervalRef.current = setInterval(() => {
-        // Stop polling if game is no longer active
-        const current = stateRef.current;
-
-        // Multiple checks to ensure polling stops
-        if (
-          !current.isPlaying ||
-          current.gameState?.phase === 'game_over' ||
-          !current.gameState ||
-          current.ceremonyPhase !== 'none'
-        ) {
-          if (liveStatusIntervalRef.current) {
-            console.log('[GamePlay] Polling check: stopping polling', {
-              isPlaying: current.isPlaying,
-              phase: current.gameState?.phase,
-              hasGameState: !!current.gameState,
-              ceremonyPhase: current.ceremonyPhase,
-            });
-            clearInterval(liveStatusIntervalRef.current);
-            liveStatusIntervalRef.current = null;
-          }
-          return;
-        }
-
-        if (prev.currentWeek > 0) {
-          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/live-status-enhanced`)
-            .then((res) => res.json())
-            .then((data) => {
-              if (data.success && data.data) {
-                setState((current) => ({
-                  ...current,
-                  backgroundGames: current.backgroundGames.map((game) => {
-                    const updated = (data.data as LiveStatusGame[]).find((g) => g.id === game.id);
-                    if (updated) return mergeLiveStatus(game, updated);
-                    return game;
-                  }),
-                }));
-              }
-            })
-            .catch((err) => {
-              console.error('[GamePlay] Failed to fetch live status:', err);
-            });
-        }
-      }, 5000); // Poll every 5 seconds for real-time updates
+      // No need to start it again here - the first play resumes it after kickoff
 
       return {
         ...prev,
@@ -1325,10 +1269,6 @@ export function useGameEngine(): GameEngine {
       clearTimeout(playIntervalRef.current);
       playIntervalRef.current = null;
     }
-    if (liveStatusIntervalRef.current) {
-      clearInterval(liveStatusIntervalRef.current);
-      liveStatusIntervalRef.current = null;
-    }
     playCountRef.current = 0;
     backgroundGamesResumedRef.current = false;
     setState(initialState);
@@ -1483,15 +1423,7 @@ export function useGameEngine(): GameEngine {
 
     if (!currentWeek) return;
 
-    // Stop polling if game is over
-    if (state.gameState?.phase === 'game_over') {
-      if (liveStatusIntervalRef.current) {
-        console.log('[GamePlay] Stopping live status polling - game over');
-        clearInterval(liveStatusIntervalRef.current);
-        liveStatusIntervalRef.current = null;
-      }
-      return;
-    }
+    if (state.gameState?.phase === 'game_over') return;
 
     // Only pause background games if USER is making the decision (AI is OFF)
     if (state.isAwaitingDecision && !state.aiDecisionMaker) {
@@ -1513,19 +1445,6 @@ export function useGameEngine(): GameEngine {
     }
   }, [state.isAwaitingDecision, state.isPlaying, state.isPaused, state.currentWeek]);
 
-  // Stop polling immediately when game is over or not playing
-  useEffect(() => {
-    // Stop polling if game is over or not playing
-    if (!state.isPlaying || state.gameState?.phase === 'game_over') {
-      if (liveStatusIntervalRef.current) {
-        console.log('[GamePlay] Stopping polling - game over or not playing');
-        clearInterval(liveStatusIntervalRef.current);
-        liveStatusIntervalRef.current = null;
-      }
-      return;
-    }
-  }, [state.isPlaying, state.gameState?.phase]);
-
   // Cleanup: Clear intervals when component unmounts (user navigates away)
   useEffect(() => {
     return () => {
@@ -1533,10 +1452,6 @@ export function useGameEngine(): GameEngine {
       if (playIntervalRef.current) {
         clearTimeout(playIntervalRef.current);
         playIntervalRef.current = null;
-      }
-      if (liveStatusIntervalRef.current) {
-        clearInterval(liveStatusIntervalRef.current);
-        liveStatusIntervalRef.current = null;
       }
     };
   }, []);
@@ -1548,11 +1463,6 @@ export function useGameEngine(): GameEngine {
       if (playIntervalRef.current) {
         clearTimeout(playIntervalRef.current);
         playIntervalRef.current = null;
-      }
-      if (liveStatusIntervalRef.current) {
-        clearInterval(liveStatusIntervalRef.current);
-        liveStatusIntervalRef.current = null;
-        console.log('[GamePlayProvider] Polling interval cleared');
       }
     };
   }, []);

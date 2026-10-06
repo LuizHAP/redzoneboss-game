@@ -41,6 +41,7 @@ import type {
   LivePlayView,
   SimulationSpeed,
 } from './types';
+import { scoreboardGame, type WeekScoreboardGame } from './weekScoreboard';
 import { WorkerOrchestrationService } from './workerOrchestrationService';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 
@@ -158,6 +159,17 @@ export class BackgroundGameSimulationFacade {
    * Get simulation status for all games in a week
    * Aggregates status from all workers for the week
    */
+  /** The week's background games as the scoreboard shows them, from memory. */
+  getWeekScoreboard(week: number): WeekScoreboardGame[] {
+    const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
+    if (gameIds === undefined) return [];
+    const workers = this.workerOrchestrationService.getAllWorkers();
+    return [...gameIds].flatMap((gameId) => {
+      const worker = workers.get(gameId);
+      return worker === undefined ? [] : [scoreboardGame(worker)];
+    });
+  }
+
   async getSimulationStatus(week: number): Promise<BackgroundGameStatus[]> {
     const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
     if (gameIds === undefined) {
@@ -1446,6 +1458,7 @@ export class BackgroundGameSimulationFacade {
     play: LivePlayView;
     followUps: FollowUpPlayView[];
     gameState: LiveGameStateView;
+    week: WeekScoreboardGame[];
     nextDown: {
       down: number;
       distance: number;
@@ -1460,6 +1473,8 @@ export class BackgroundGameSimulationFacade {
       play: playResponse,
       followUps,
       gameState: this.formatLiveGameState(worker),
+      // The other games the play just synced, so the front need not poll for them
+      week: this.getWeekScoreboard(worker.week).filter((game) => game.id !== worker.gameId),
       nextDown: {
         down: worker.down,
         distance: worker.distance,

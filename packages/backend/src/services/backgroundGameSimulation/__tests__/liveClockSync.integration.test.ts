@@ -62,6 +62,17 @@ describe('background games while the user plays a game of the same week', () => 
       expect(elapsed).toBeGreaterThanOrEqual(liveElapsed);
       expect(elapsed).toBeLessThan(liveElapsed + 120);
     }
+
+    // The front polled the week's status every 5 seconds, each poll reading two team records
+    // per game from the database; the live play now sends the games it just synced.
+    expect(live.week.map((game) => game.id).sort()).toEqual(
+      backgroundGames.map((game) => game.id).sort()
+    );
+    for (const game of backgroundGames) {
+      const sent = live.week.find((line) => line.id === game.id)!;
+      expect(sent).toMatchObject({ homeScore: game.homeScore, awayScore: game.awayScore });
+      expect(elapsedSeconds(sent.quarter, sent.timeRemaining)).toBeGreaterThanOrEqual(liveElapsed);
+    }
   });
 
   it('ignores a resume, so the timers cannot run ahead of the live game', () => {

@@ -22,6 +22,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync, type EnginePlayContext } from './executePlayAsync';
+import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, TeamInfo } from './types';
 
 const HOME: TeamInfo = {
@@ -104,7 +105,6 @@ function makeHarness(state: GameEngineState) {
     stateRef,
     playIntervalRef: { current: null },
     playCountRef: { current: 0 },
-    liveStatusIntervalRef: { current: null },
     backgroundGamesResumedRef: { current: true }, // already resumed: skip the resume fetch
   };
   return { ctx, stateRef };
@@ -117,6 +117,7 @@ function makeBackendResult(): {
   newState: SimulationGameState;
   followUpEvents: SimulationEvent[];
   highlights: FieldHighlight[];
+  week: LiveStatusGame[];
 } {
   const outcome: PlayOutcome = {
     playType: 'pass',
@@ -153,7 +154,7 @@ function makeBackendResult(): {
     downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 37, firstDownMarker: 47 },
     clock: { quarter: 1, timeRemaining: 880, playClockRemaining: 40, isRunning: true },
   });
-  return { event, outcome, newState, followUpEvents: [], highlights: [] };
+  return { event, outcome, newState, followUpEvents: [], highlights: [], week: [] };
 }
 
 describe('executePlayAsync', () => {
@@ -376,6 +377,47 @@ describe('executePlayAsync', () => {
       'TB extra point is GOOD!',
     ]);
     expect(stateRef.current.fieldHighlights).toEqual([highlight]);
+  });
+
+  // The week's other games came from a poll every 5 seconds, apart from the plays that moved
+  // them; each live play now sends the games it synced.
+  it("updates the week's other games from the play's response", async () => {
+    const other = {
+      id: 'other-1',
+      homeTeamId: 'h',
+      awayTeamId: 'a',
+      homeTeamName: 'Home',
+      homeTeamAbbr: 'HOM',
+      awayTeamName: 'Away',
+      awayTeamAbbr: 'AWY',
+      homeScore: 0,
+      awayScore: 0,
+      status: 'in_progress' as const,
+    };
+    const { ctx, stateRef } = makeHarness(makeEngineState({ backgroundGames: [other] }));
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue({
+        ...makeBackendResult(),
+        week: [
+          {
+            id: 'other-1',
+            homeScore: 7,
+            awayScore: 3,
+            status: 'in_progress',
+            quarter: 2,
+            timeRemaining: '8:15',
+          },
+        ],
+      }),
+    });
+
+    expect(stateRef.current.backgroundGames[0]).toMatchObject({
+      homeScore: 7,
+      awayScore: 3,
+      quarter: 2,
+      timeRemaining: 495,
+    });
   });
 
   it('credits a takeaway or punt returned for a touchdown to the other team', async () => {

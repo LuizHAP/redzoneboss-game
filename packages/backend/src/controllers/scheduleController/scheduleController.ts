@@ -1683,7 +1683,8 @@ export async function getWeekGamesLiveStatusEnhanced(req: Request, res: Response
     throw BadRequestError('Invalid week number');
   }
 
-  const simulationStatus = await backgroundGameSimulation.getSimulationStatus(weekNumber);
+  // From memory: the team records getSimulationStatus reads from the database go unused here
+  const simulationStatus = backgroundGameSimulation.getWeekScoreboard(weekNumber);
 
   const seasonId = await resolveTargetSeasonId();
   if (!seasonId) {
@@ -1707,7 +1708,7 @@ export async function getWeekGamesLiveStatusEnhanced(req: Request, res: Response
 
   // Merge database data with live simulation data
   const enhancedGames = weekGames.map((game) => {
-    const simStatus = simulationStatus.find((s) => s.gameId === game.id);
+    const simStatus = simulationStatus.find((s) => s.id === game.id);
 
     if (simStatus) {
       return {
