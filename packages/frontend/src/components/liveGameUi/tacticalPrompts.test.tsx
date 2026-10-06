@@ -1,6 +1,7 @@
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TacticalPrompts } from './tacticalPrompts';
 
@@ -45,7 +46,10 @@ const fourthDownAt = (lineOfScrimmage: number): SimulationGameState => ({
   isKickoff: false,
 });
 
-const decisionAt = (lineOfScrimmage: number) =>
+const decisionAt = (
+  lineOfScrimmage: number,
+  handlers: { onDecision?: (id: string) => void; toggleAiDecisionMaker?: () => void } = {}
+) =>
   render(
     <TacticalPrompts
       prompt={{
@@ -54,7 +58,10 @@ const decisionAt = (lineOfScrimmage: number) =>
         options: [{ id: 'punt', label: 'Punt', description: 'Punt the ball' }],
       }}
       isAwaitingDecision
-      onDecision={() => {}}
+      onDecision={handlers.onDecision ?? (() => {})}
+      {...(handlers.toggleAiDecisionMaker
+        ? { toggleAiDecisionMaker: handlers.toggleAiDecisionMaker }
+        : {})}
       currentTeam={team('GB')}
       homeTeam={team('GB')}
       awayTeam={team('TEN')}
@@ -73,5 +80,17 @@ describe('TacticalPrompts', () => {
   it("shows a ball in the offense's half on its own side", () => {
     decisionAt(31);
     expect(screen.getByText('Own 31')).toBeInTheDocument();
+  });
+
+  // The button turned the AI on and then sent a random option of the prompt as the decision.
+  it('hands the decision to the AI without picking an option itself', async () => {
+    const onDecision = vi.fn();
+    const toggleAiDecisionMaker = vi.fn();
+    decisionAt(53, { onDecision, toggleAiDecisionMaker });
+
+    await userEvent.click(screen.getByRole('button', { name: /Let AI decide for me/i }));
+
+    expect(toggleAiDecisionMaker).toHaveBeenCalledOnce();
+    expect(onDecision).not.toHaveBeenCalled();
   });
 });

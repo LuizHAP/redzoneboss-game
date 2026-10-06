@@ -241,16 +241,11 @@ export function TacticalPrompts({
         <div className="mt-2">
           <button
             onClick={() => {
-              // Activate AI decision maker
               if (toggleAiDecisionMaker && !aiDecisionMaker) {
                 toggleAiDecisionMaker();
+              } else {
+                onDecision('auto');
               }
-              // Select a random option
-              const randomOption =
-                prompt.options[Math.floor(Math.random() * prompt.options.length)];
-              if (!randomOption) return;
-              onDecision(randomOption.id);
-              // Close the modal
               if (onClose) {
                 onClose();
               }

@@ -243,6 +243,45 @@ describe('executePlayAsync', () => {
     expect(backend.mock.calls[0]?.[2]).toBeUndefined();
   });
 
+  // "Let AI decide for me" called the user's 4th downs with a rule of its own in the browser:
+  // at 0-0 it kicked on 4th and goal from the 2, where NFL teams went for it 79% of the time in
+  // 2023-25. The server calls them now, as it calls the opponent's.
+  describe('when the AI decides for the user', () => {
+    const userFourthAndTwo = {
+      down: 4 as const,
+      distance: 2,
+      lineOfScrimmage: 98,
+      firstDownMarker: 100,
+    };
+
+    it("leaves the user's 4th down to the server's play caller", async () => {
+      const state = makeEngineState({
+        aiDecisionMaker: true,
+        gameState: makeGameState({ downAndDistance: userFourthAndTwo }),
+      });
+      const { ctx, stateRef } = makeHarness(state);
+      const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(backend.mock.calls[0]?.[1]).toBe('auto');
+      expect(backend.mock.calls[0]?.[2]).toBeUndefined();
+      expect(stateRef.current.tacticalPrompt).toBeNull();
+    });
+
+    it('decides nothing ahead when a play leaves the user on 4th down', async () => {
+      const result = makeBackendResult();
+      result.newState = makeGameState({ downAndDistance: userFourthAndTwo });
+      const { ctx, stateRef } = makeHarness(makeEngineState({ aiDecisionMaker: true }));
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: vi.fn().mockResolvedValue(result) });
+
+      expect(stateRef.current.pendingTacticalDecision).toBeUndefined();
+      expect(stateRef.current.isAwaitingDecision).toBe(false);
+      expect(stateRef.current.tacticalPrompt).toBeNull();
+    });
+  });
+
   it("sends the user's decision to go for it on 4th down with a server-called play", async () => {
     const state = makeEngineState({
       gameState: makeGameState({

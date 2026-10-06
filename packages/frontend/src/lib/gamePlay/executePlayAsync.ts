@@ -16,7 +16,6 @@ import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import type { GamePhase } from '@endzone/shared/types/simulation';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
-import { makeAiTacticalDecision } from '../makeAiTacticalDecision';
 import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
@@ -144,63 +143,39 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
 
     const isInFieldGoalRange = isInFieldGoalRangeFrom(yardsToGo);
 
-    // The server calls the opponent's 4th downs as NFL coaches do. The user's team punts on
-    // its own in its own territory unless it is very short.
+    // The server calls the opponent's 4th downs as NFL coaches do, and the user's when the AI
+    // decides for them. Otherwise the user's team punts on its own in its own territory unless
+    // it is very short.
     const shouldAutoPunt = yardsToGo > 50 && distance > 2;
 
-    if (!isUserTeamPossession) {
+    if (!isUserTeamPossession || currentState.aiDecisionMaker) {
       tacticalDecision = undefined;
     } else if (shouldAutoPunt) {
       tacticalDecision = 'punt';
     } else {
-      // User's team, in "go for it" situation.
-      const promptOptions = [
-        { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
-        { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-        ...(isInFieldGoalRange
-          ? [
-              {
-                id: 'field_goal',
-                label: 'Field Goal',
-                description: `Attempt a ${yardsToGo + 17}-yard field goal`,
-              },
-            ]
-          : []),
-      ];
-
-      if (currentState.aiDecisionMaker) {
-        // AI mode is already on: resolve inline, never pause the loop. This is a
-        // safety net — the look-ahead in executePlayAsync's setState below should
-        // already have set pendingTacticalDecision for this exact play.
-        const myScore = isPossessionHome
-          ? currentState.gameState.score.home
-          : currentState.gameState.score.away;
-        const oppScore = isPossessionHome
-          ? currentState.gameState.score.away
-          : currentState.gameState.score.home;
-        tacticalDecision = makeAiTacticalDecision(
-          yardLine,
-          distance,
-          myScore,
-          oppScore,
-          currentState.gameState.clock.quarter,
-          currentState.gameState.clock.timeRemaining,
-          promptOptions
-        ) as 'punt' | 'field_goal' | 'go_for_it';
-      } else {
-        // Show prompt and wait for the user's explicit decision.
-        setState((prev) => ({
-          ...prev,
-          isPaused: true,
-          isAwaitingDecision: true,
-          tacticalPrompt: {
-            type: 'fourth_down',
-            message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
-            options: promptOptions,
-          },
-        }));
-        return; // Stop execution, waiting for user decision
-      }
+      setState((prev) => ({
+        ...prev,
+        isPaused: true,
+        isAwaitingDecision: true,
+        tacticalPrompt: {
+          type: 'fourth_down',
+          message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
+          options: [
+            { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
+            { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
+            ...(isInFieldGoalRange
+              ? [
+                  {
+                    id: 'field_goal',
+                    label: 'Field Goal',
+                    description: `Attempt a ${yardsToGo + 17}-yard field goal`,
+                  },
+                ]
+              : []),
+          ],
+        },
+      }));
+      return;
     }
   }
 
@@ -366,59 +341,33 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
   const isInFieldGoalRange = isInFieldGoalRangeFrom(nextYardsToEndzone);
   const willAutoPunt = !isNextUserTeamPossession || (nextYardsToEndzone > 50 && nextDistance > 2);
 
-  let shouldShowPrompt = false;
   let tacticalPrompt: TacticalPrompt | null = null;
-  let aiResolvedDecision: 'punt' | 'field_goal' | 'go_for_it' | undefined;
-
   if (
     isNextFourthDown &&
     isNextUserTeamPossession &&
     !willAutoPunt &&
-    !currentState.isSimulatingInstantly
+    !currentState.isSimulatingInstantly &&
+    !currentState.aiDecisionMaker
   ) {
-    const fieldGoalDistance = nextYardsToEndzone + 17;
-    const promptOptions = [
-      { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
-      { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
-      ...(isInFieldGoalRange
-        ? [
-            {
-              id: 'field_goal',
-              label: 'Field Goal',
-              description: `Attempt a ${fieldGoalDistance}-yard field goal`,
-            },
-          ]
-        : []),
-    ];
-
-    if (currentState.aiDecisionMaker) {
-      // AI mode is already on: resolve the decision right now instead of pausing
-      // and waiting for a separate effect to catch up. isPaused must only ever be
-      // set by a deliberate user action (see docs/BACKLOG.md).
-      const myScore = nextIsPossessionHome
-        ? updatedNewState.score.home
-        : updatedNewState.score.away;
-      const oppScore = nextIsPossessionHome
-        ? updatedNewState.score.away
-        : updatedNewState.score.home;
-      aiResolvedDecision = makeAiTacticalDecision(
-        nextYardLine,
-        nextDistance,
-        myScore,
-        oppScore,
-        updatedNewState.clock.quarter,
-        updatedNewState.clock.timeRemaining,
-        promptOptions
-      ) as 'punt' | 'field_goal' | 'go_for_it';
-    } else {
-      shouldShowPrompt = true;
-      tacticalPrompt = {
-        type: 'fourth_down',
-        message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
-        options: promptOptions,
-      };
-    }
+    tacticalPrompt = {
+      type: 'fourth_down',
+      message: `4th Down Decision${isInFieldGoalRange ? ' (Field Goal Range)' : ''}`,
+      options: [
+        { id: 'go_for_it', label: 'Go for it', description: 'Try to convert the 4th down' },
+        { id: 'punt', label: 'Punt', description: 'Punt the ball to the other team' },
+        ...(isInFieldGoalRange
+          ? [
+              {
+                id: 'field_goal',
+                label: 'Field Goal',
+                description: `Attempt a ${nextYardsToEndzone + 17}-yard field goal`,
+              },
+            ]
+          : []),
+      ],
+    };
   }
+  const shouldShowPrompt = tacticalPrompt !== null;
 
   playCountRef.current += 1;
 
@@ -437,6 +386,5 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     isAwaitingDecision: shouldShowPrompt,
     tacticalPrompt,
     isPaused: shouldShowPrompt ? true : prev.isPaused,
-    ...(aiResolvedDecision ? { pendingTacticalDecision: aiResolvedDecision } : {}),
   }));
 }

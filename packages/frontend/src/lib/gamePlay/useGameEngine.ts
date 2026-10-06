@@ -44,7 +44,6 @@ import type {
 } from '@endzone/shared/types/simulation';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
-import { autoDecideTacticalPrompt, resolveAiDecisionOnToggle } from './aiDecisionMaker';
 import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
@@ -669,23 +668,20 @@ export function useGameEngine(): GameEngine {
     (optionId: string) => {
       console.log('[GamePlay] Decision submitted:', optionId);
 
-      // Handle auto-decision: AI chooses the best option
+      // 'auto' hands the 4th down to the server's play caller: the next play goes with no decision
       const finalOptionId = optionId;
       if (optionId === 'auto') {
-        let computedOptionId: string | null = null;
-
         setState((prev) => {
-          computedOptionId = resolveAiDecisionOnToggle(prev);
-          return prev;
+          const newState = {
+            ...prev,
+            isAwaitingDecision: false,
+            tacticalPrompt: null,
+            isPaused: false,
+          };
+          stateRef.current = newState;
+          setTimeout(() => scheduleNextPlay(), 0);
+          return newState;
         });
-
-        // Only re-call if there was actually a pending decision to resolve — otherwise
-        // this would re-enter with optionId still 'auto' and loop forever.
-        if (computedOptionId) {
-          setTimeout(() => submitDecision(computedOptionId as string), 100);
-        } else {
-          console.warn('[GamePlay] submitDecision("auto") called with no pending decision');
-        }
         return;
       }
 
@@ -814,27 +810,16 @@ export function useGameEngine(): GameEngine {
       const newValue = !prev.aiDecisionMaker;
       console.log('[GamePlay] Toggling AI decision maker:', newValue);
 
-      // If turning on AI and there's a pending decision, auto-decide it using smart logic
-      if (newValue && prev.isAwaitingDecision && prev.tacticalPrompt && prev.gameState) {
-        console.log('[GamePlay] AI Decision Maker: Auto-deciding pending prompt');
-
-        const chosenOption = resolveAiDecisionOnToggle(prev);
-
-        // Small delay to make it feel natural
-        setTimeout(() => {
-          if (chosenOption) submitDecision(chosenOption);
-        }, 500);
-
-        return { ...prev, aiDecisionMaker: newValue };
-      }
-
-      // If turning on AI while the game is paused for any other reason (manual pause,
-      // pause modal dismissed, etc.), resume the play loop so AI mode actually starts
-      // advancing the game instead of sitting idle behind a stale "Resume" button.
+      // Turned on while the game waits (a 4th-down prompt, or a pause), it resumes; the server's
+      // play caller then calls the user's 4th downs as it calls the opponent's.
       if (newValue && prev.isPaused && prev.isPlaying) {
-        console.log('[GamePlay] AI Decision Maker: Resuming paused game loop');
-
-        const newState = { ...prev, aiDecisionMaker: newValue, isPaused: false };
+        const newState = {
+          ...prev,
+          aiDecisionMaker: newValue,
+          isPaused: false,
+          isAwaitingDecision: false,
+          tacticalPrompt: null,
+        };
         stateRef.current = newState;
         setTimeout(() => scheduleNextPlay(), 0);
         return newState;
@@ -845,44 +830,7 @@ export function useGameEngine(): GameEngine {
         aiDecisionMaker: newValue,
       };
     });
-  }, [submitDecision, scheduleNextPlay]);
-
-  /**
-   * Auto-decide tactical prompts when AI decision maker is active
-   */
-  useEffect(() => {
-    // Don't make decisions if game is over or time has expired
-    if (
-      state.gameState?.phase === 'game_over' ||
-      (state.gameState?.clock?.quarter === 4 && state.gameState?.clock?.timeRemaining <= 0)
-    ) {
-      return;
-    }
-
-    if (
-      state.aiDecisionMaker &&
-      state.isAwaitingDecision &&
-      state.tacticalPrompt &&
-      state.gameState
-    ) {
-      console.log('[GamePlay] AI Decision Maker: Auto-deciding prompt');
-
-      const chosenOption = autoDecideTacticalPrompt(state);
-
-      // Small delay to make it feel natural
-      const timer = setTimeout(() => {
-        if (chosenOption) submitDecision(chosenOption);
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [
-    state.aiDecisionMaker,
-    state.isAwaitingDecision,
-    state.tacticalPrompt,
-    state.gameState,
-    submitDecision,
-  ]);
+  }, [scheduleNextPlay]);
 
   // Cleanup: Clear intervals when component unmounts (user navigates away)
   useEffect(() => {
