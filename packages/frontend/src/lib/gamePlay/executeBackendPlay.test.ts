@@ -142,8 +142,8 @@ describe('executeBackendPlay', () => {
     );
 
     expect(result?.outcome).toMatchObject({ isScoring: true, scoringTeamId: 'away-1' });
-    expect(result?.newState.possession.teamId).toBe('home-1');
-    expect(result?.newState.downAndDistance.firstDownMarker).toBe(45);
+    expect(result?.newState.possession?.teamId).toBe('home-1');
+    expect(result?.newState.downAndDistance?.firstDownMarker).toBe(45);
     expect(result?.followUpEvents.map((event) => event.description)).toEqual([
       'ATL two-point conversion is GOOD!',
       'ATL kicks it deep for a touchback.',
