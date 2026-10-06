@@ -473,8 +473,8 @@ export const RETURN_TOUCHDOWN = {
   FUMBLE: 0.04,
   STRIP_SACK: 0.135,
 
-  /** Share of returned kickoffs taken back for a touchdown (7 of 920 in 2024) */
-  KICKOFF: 0.008,
+  /** Share of returned kickoffs taken back for a touchdown (5 of about 1,925 in 2025) */
+  KICKOFF: 0.0026,
 
   /** Share of returned punts taken back for a touchdown */
   PUNT: 0.012,
