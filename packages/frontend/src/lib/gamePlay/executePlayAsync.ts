@@ -31,7 +31,6 @@ export interface EnginePlayContext {
   stateRef: MutableRefObject<GameEngineState>;
   playIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
   playCountRef: MutableRefObject<number>;
-  backgroundGamesResumedRef: MutableRefObject<boolean>;
   /** Test seam only. Defaults to the real backend call. */
   executeBackendPlay?: typeof defaultExecuteBackendPlay;
 }
@@ -42,7 +41,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     stateRef,
     playIntervalRef,
     playCountRef,
-    backgroundGamesResumedRef,
     executeBackendPlay = defaultExecuteBackendPlay,
   } = ctx;
 
@@ -75,28 +73,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
       isPlaying: false,
     }));
     return;
-  }
-
-  // Resume background games on first play after kickoff (if game is playing and not simulating instantly)
-  if (
-    !backgroundGamesResumedRef.current &&
-    currentState.isPlaying &&
-    !currentState.isPaused &&
-    !currentState.isSimulatingInstantly
-  ) {
-    backgroundGamesResumedRef.current = true;
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-    fetch(`${apiUrl}/schedule/week/${currentState.currentWeek}/resume-background-simulation`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ simulationSpeed: 'normal' }),
-    })
-      .then(() => {
-        console.log('[GamePlay] Background games resumed after kickoff');
-      })
-      .catch((err) => {
-        console.error('[GamePlay] Failed to resume background games:', err);
-      });
   }
 
   // Handle game over

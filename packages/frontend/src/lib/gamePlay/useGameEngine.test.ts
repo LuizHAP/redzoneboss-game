@@ -294,12 +294,20 @@ describe('useGameEngine — proceedToKickoff', () => {
     act(() => result.current.actions.proceedToKickoff());
     await waitFor(() => expect(result.current.state.ceremonyPhase).toBe('kickoff_result'));
     act(() => result.current.actions.proceedToGamePlay());
+    act(() => result.current.actions.pauseGame());
+    act(() => result.current.actions.resumeGame());
 
     await act(async () => {
       await result.current.actions.simulateInstantly();
     });
 
     const finishCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/finish'));
+    // The week's other games only move with the live game's plays: pausing or resuming them
+    // while it runs was a request the server ignored
+    const afterKickoff = fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .slice(fetchMock.mock.calls.findIndex(([url]) => String(url).endsWith('/kickoff')));
+    expect(afterKickoff.filter((url) => /(pause|resume)-background/.test(url))).toEqual([]);
     expect(finishCall?.[0]).toContain('/simulation/game/user-game/finish');
     expect(result.current.state.gameState).toMatchObject({
       phase: 'game_over',

@@ -68,7 +68,6 @@ export function useGameEngine(): GameEngine {
   const stateRef = useRef(state);
   stateRef.current = state;
   // Track if background games have been resumed after kickoff
-  const backgroundGamesResumedRef = useRef(false);
 
   // Debug: Log state changes
   useEffect(() => {
@@ -196,7 +195,6 @@ export function useGameEngine(): GameEngine {
         });
 
         playCountRef.current = 0;
-        backgroundGamesResumedRef.current = false;
         console.log('[GamePlay] Game initialized, waiting for coin toss', {
           gameId,
           ceremonyPhase: 'coin_toss',
@@ -368,7 +366,6 @@ export function useGameEngine(): GameEngine {
       stateRef,
       playIntervalRef,
       playCountRef,
-      backgroundGamesResumedRef,
     });
     playInFlightRef.current = play.catch(() => undefined);
     await play;
@@ -610,18 +607,8 @@ export function useGameEngine(): GameEngine {
       clearTimeout(playIntervalRef.current);
       playIntervalRef.current = null;
     }
-    setState((prev) => {
-      // Pause background simulations when user pauses their game
-      if (prev.currentWeek) {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/pause-background-simulation`, {
-          method: 'POST',
-        }).catch((error) => {
-          console.error('[GamePlay] Error pausing background simulations:', error);
-        });
-      }
-      return { ...prev, isPaused: true };
-    });
+    // The week's other games only move with the live game's plays, so they wait with it
+    setState((prev) => ({ ...prev, isPaused: true }));
   }, []);
 
   /**
@@ -629,18 +616,6 @@ export function useGameEngine(): GameEngine {
    */
   const resumeGame = useCallback(() => {
     setState((prev) => {
-      // Resume background simulations when user resumes their game
-      if (prev.currentWeek) {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-        fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/resume-background-simulation`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ simulationSpeed: 'normal' }),
-        }).catch((error) => {
-          console.error('[GamePlay] Error resuming background simulations:', error);
-        });
-      }
-
       const newState = {
         ...prev,
         isPaused: false,
@@ -770,7 +745,6 @@ export function useGameEngine(): GameEngine {
       playIntervalRef.current = null;
     }
     playCountRef.current = 0;
-    backgroundGamesResumedRef.current = false;
     setState(initialState);
   }, []);
 
@@ -859,17 +833,6 @@ export function useGameEngine(): GameEngine {
       if (newValue && prev.isPaused && prev.isPlaying) {
         console.log('[GamePlay] AI Decision Maker: Resuming paused game loop');
 
-        if (prev.currentWeek) {
-          const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-          fetch(`${apiUrl}/schedule/week/${prev.currentWeek}/resume-background-simulation`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ simulationSpeed: 'normal' }),
-          }).catch((error) => {
-            console.error('[GamePlay] Error resuming background simulations:', error);
-          });
-        }
-
         const newState = { ...prev, aiDecisionMaker: newValue, isPaused: false };
         stateRef.current = newState;
         setTimeout(() => scheduleNextPlay(), 0);
@@ -919,35 +882,6 @@ export function useGameEngine(): GameEngine {
     state.gameState,
     submitDecision,
   ]);
-
-  // Pause/resume background games when waiting for decision
-  useEffect(() => {
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-    const currentWeek = state.currentWeek;
-
-    if (!currentWeek) return;
-
-    if (state.gameState?.phase === 'game_over') return;
-
-    // Only pause background games if USER is making the decision (AI is OFF)
-    if (state.isAwaitingDecision && !state.aiDecisionMaker) {
-      // Pause background games when waiting for USER decision
-      fetch(`${apiUrl}/schedule/week/${currentWeek}/pause-background-simulation`, {
-        method: 'POST',
-      }).catch((error) => {
-        console.error('[GamePlay] Error pausing background simulations:', error);
-      });
-    } else if (state.isPlaying && !state.isPaused && !state.isAwaitingDecision) {
-      // Resume background games when decision is made and game is playing
-      fetch(`${apiUrl}/schedule/week/${currentWeek}/resume-background-simulation`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ simulationSpeed: 'normal' }),
-      }).catch((error) => {
-        console.error('[GamePlay] Error resuming background simulations:', error);
-      });
-    }
-  }, [state.isAwaitingDecision, state.isPlaying, state.isPaused, state.currentWeek]);
 
   // Cleanup: Clear intervals when component unmounts (user navigates away)
   useEffect(() => {

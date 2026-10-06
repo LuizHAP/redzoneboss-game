@@ -105,7 +105,6 @@ function makeHarness(state: GameEngineState) {
     stateRef,
     playIntervalRef: { current: null },
     playCountRef: { current: 0 },
-    backgroundGamesResumedRef: { current: true }, // already resumed: skip the resume fetch
   };
   return { ctx, stateRef };
 }
