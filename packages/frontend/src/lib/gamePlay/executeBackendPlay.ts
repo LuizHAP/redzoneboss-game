@@ -12,6 +12,10 @@ import { fieldHighlightsOf } from './fieldHighlights';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
+// A play takes the server a few milliseconds; past this the game pauses for a retry instead
+// of waiting on a request that may never come back
+const PLAY_TIMEOUT_MS = 15_000;
+
 /** What became of a live play: it was played, the game was already over, or it failed. */
 export type BackendPlayResult =
   | {
@@ -45,6 +49,8 @@ export async function executeBackendPlay(
   awayTeam: TeamInfo,
   possession: { teamId: string; isHome: boolean }
 ): Promise<BackendPlayResult> {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), PLAY_TIMEOUT_MS);
   try {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -52,6 +58,7 @@ export async function executeBackendPlay(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playType, tacticalDecision }),
+      signal: timeout.signal,
     });
 
     if (!response.ok) {
@@ -317,6 +324,13 @@ export async function executeBackendPlay(
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);
-    return { kind: 'failed', message: 'Could not reach the server' };
+    return {
+      kind: 'failed',
+      message: timeout.signal.aborted
+        ? 'The server took too long to answer'
+        : 'Could not reach the server',
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -241,4 +241,36 @@ describe('executeBackendPlay', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     expect(await call()).toEqual({ kind: 'failed', message: 'Could not reach the server' });
   });
+
+  // The play was requested with no time limit, so a server that never answered froze the game.
+  it('gives up on a play the server does not answer in time', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError'))
+            );
+          })
+      )
+    );
+
+    const pending = executeBackendPlay(
+      'game-1',
+      'auto',
+      undefined,
+      team('home-1', 'TB'),
+      team('away-1', 'ATL'),
+      { teamId: 'home-1', isHome: true }
+    );
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect(await pending).toEqual({
+      kind: 'failed',
+      message: 'The server took too long to answer',
+    });
+    vi.useRealTimers();
+  });
 });
