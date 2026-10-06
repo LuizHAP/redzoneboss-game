@@ -12,6 +12,7 @@ function elapsedSeconds(worker: Pick<BackgroundGameWorker, 'quarter' | 'timeRema
 /**
  * Plays the week's background games up to the live game's clock. They follow the game the
  * user is playing rather than wall time, so they end together however fast the user plays.
+ * Once it is over they are played to their end, overtime included.
  */
 export async function syncBackgroundGames(
   liveWorker: BackgroundGameWorker,
@@ -19,7 +20,7 @@ export async function syncBackgroundGames(
   executeBackgroundPlay: (gameId: string) => Promise<void>
 ): Promise<void> {
   orchestration.pauseWeekSimulation(liveWorker.week);
-  const target = elapsedSeconds(liveWorker);
+  const target = liveWorker.isCompleted ? Number.POSITIVE_INFINITY : elapsedSeconds(liveWorker);
 
   for (const gameId of orchestration.getWeekGameIds(liveWorker.week) ?? []) {
     for (let play = 0; play < MAX_PLAYS_PER_SYNC; play++) {

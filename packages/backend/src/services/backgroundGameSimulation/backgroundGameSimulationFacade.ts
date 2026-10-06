@@ -576,10 +576,6 @@ export class BackgroundGameSimulationFacade {
     // 16. Update database
     await this.updateGameInDatabase(gameId, worker);
 
-    await syncBackgroundGames(worker, this.workerOrchestrationService, (id) =>
-      this.executeBackgroundPlay(id)
-    );
-
     // 17. Check if game is over after this play
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
       // Regular season: one overtime period, and a game still tied after it is a tie.
@@ -587,14 +583,16 @@ export class BackgroundGameSimulationFacade {
         await this.startOvertime(db, worker);
         this.liveGameService.updateState(gameId, worker);
         await this.updateGameInDatabase(gameId, worker);
-        // Return response with overtime info
-        return this.formatLivePlayResponse(worker, playResponse, followUps);
+      } else {
+        await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
+        worker.isCompleted = true;
+        this.liveGameService.updateState(gameId, worker);
       }
-
-      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
-      worker.isCompleted = true;
-      this.liveGameService.updateState(gameId, worker);
     }
+
+    await syncBackgroundGames(worker, this.workerOrchestrationService, (id) =>
+      this.executeBackgroundPlay(id)
+    );
 
     // 18. Format response
     return this.formatLivePlayResponse(worker, playResponse, followUps);
