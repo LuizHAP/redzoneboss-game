@@ -3,8 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const PASSES = ['pass', 'screen', 'play_action'];
@@ -44,11 +43,16 @@ describe('play calling in background games', () => {
     }
 
     for (const game of weekGames.slice(1)) {
-      const rows = getSqlite()!
-        .prepare(
-          'SELECT play_type, player_id, team_id, description, distance FROM plays WHERE game_id = ?'
-        )
-        .all(game.id) as PlayRow[];
+      const rows: PlayRow[] = await db
+        .select({
+          play_type: plays.playType,
+          player_id: plays.playerId,
+          team_id: plays.teamId,
+          description: plays.description,
+          distance: plays.distance,
+        })
+        .from(plays)
+        .where(eq(plays.gameId, game.id));
       playTypes.push(...rows.map((row) => row.play_type));
       for (const row of rows) {
         if (row.description.includes(' scrambles for ')) scrambles.push(row);

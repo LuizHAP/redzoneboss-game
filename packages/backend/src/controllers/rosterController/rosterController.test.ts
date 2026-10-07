@@ -24,6 +24,18 @@ vi.mock('@/db/connection', () => ({
   initDatabase: vi.fn(),
 }));
 
+vi.mock('@/repositories/leagueRules/drizzleLeagueRulesRepository', () => ({
+  DrizzleLeagueRulesRepository: vi.fn().mockImplementation(() => ({
+    getRules: vi.fn().mockResolvedValue({
+      id: 'default',
+      salaryCap: 255_400_000,
+      salaryFloor: 214_650_000,
+      activeRosterLimit: 53,
+      practiceSquadLimit: 16,
+    }),
+  })),
+}));
+
 vi.mock('@/db/schema/schema', () => ({
   teams: { id: 'id' },
   players: { id: 'id' },

@@ -1,9 +1,10 @@
-import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, integer, primaryKey } from 'drizzle-orm/pg-core';
 
 import { players } from './players';
 import { seasons } from './seasons';
 
-export const playerStats = sqliteTable(
+export const playerStats = pgTable(
   'player_stats',
   {
     playerId: text('player_id')
@@ -41,13 +42,17 @@ export const playerStats = sqliteTable(
     // Punting, in net yards
     punts: integer('punts').default(0),
     puntYards: integer('punt_yards').default(0),
-    createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-    updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`now()::text`),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`now()::text`),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.playerId, table.seasonId] }),
   })
-);
+).enableRLS();
 
 export type PlayerStats = typeof playerStats.$inferSelect;
 export type NewPlayerStats = typeof playerStats.$inferInsert;

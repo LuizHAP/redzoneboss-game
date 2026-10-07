@@ -1,10 +1,9 @@
+import type { Database } from '@/db/connection';
 import type { Game, NewGame } from '@/db/schema/games';
 
 export type GameStatus = 'scheduled' | 'in_progress' | 'completed' | 'postponed';
 
-export type Transaction = Parameters<
-  Parameters<ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>['transaction']>[0]
->[0];
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 /**
  * Repository interface for Game entity.

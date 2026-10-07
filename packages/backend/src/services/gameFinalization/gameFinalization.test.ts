@@ -14,142 +14,49 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { finalizeGame } from './gameFinalization';
 
-import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { games, plays, playerStats, teamStats, teamGameStats } from '@/db/schema/schema';
-
-function createSchema(): void {
-  executeRaw(`
-    CREATE TABLE games (
-      id TEXT PRIMARY KEY,
-      home_team_id TEXT NOT NULL,
-      away_team_id TEXT NOT NULL,
-      stadium_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      scheduled_date TEXT NOT NULL,
-      week INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'scheduled',
-      home_score INTEGER NOT NULL DEFAULT 0,
-      away_score INTEGER NOT NULL DEFAULT 0,
-      quarter INTEGER NOT NULL DEFAULT 0,
-      time_remaining TEXT DEFAULT '15:00',
-      possession TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE plays (
-      id TEXT PRIMARY KEY,
-      game_id TEXT NOT NULL,
-      quarter INTEGER NOT NULL,
-      time TEXT NOT NULL,
-      down INTEGER NOT NULL,
-      distance INTEGER NOT NULL,
-      yard_line INTEGER NOT NULL,
-      play_type TEXT NOT NULL,
-      result TEXT NOT NULL,
-      yards_gained INTEGER NOT NULL DEFAULT 0,
-      player_id TEXT,
-      secondary_player_id TEXT,
-      defensive_player_id TEXT,
-      description TEXT NOT NULL,
-      team_id TEXT NOT NULL,
-      is_scoring INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE players (
-      id TEXT PRIMARY KEY,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      position TEXT NOT NULL,
-      team_id TEXT,
-      number INTEGER NOT NULL DEFAULT 0,
-      age INTEGER NOT NULL DEFAULT 25,
-      height INTEGER NOT NULL DEFAULT 72,
-      weight INTEGER NOT NULL DEFAULT 200,
-      college TEXT NOT NULL DEFAULT '',
-      experience INTEGER NOT NULL DEFAULT 0,
-      overall_rating INTEGER NOT NULL DEFAULT 75,
-      salary REAL NOT NULL DEFAULT 0,
-      contract_years INTEGER NOT NULL DEFAULT 1,
-      status TEXT NOT NULL DEFAULT 'active',
-      is_starter INTEGER NOT NULL DEFAULT 0,
-      depth_chart_position INTEGER DEFAULT 1,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE player_stats (
-      player_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      games_played INTEGER NOT NULL DEFAULT 0,
-      passing_yards INTEGER DEFAULT 0,
-      passing_touchdowns INTEGER DEFAULT 0,
-      interceptions INTEGER DEFAULT 0,
-      completions INTEGER DEFAULT 0,
-      attempts INTEGER DEFAULT 0,
-      rushing_yards INTEGER DEFAULT 0,
-      rushing_touchdowns INTEGER DEFAULT 0,
-      carries INTEGER DEFAULT 0,
-      receiving_yards INTEGER DEFAULT 0,
-      receiving_touchdowns INTEGER DEFAULT 0,
-      receptions INTEGER DEFAULT 0,
-      targets INTEGER DEFAULT 0,
-      tackles INTEGER DEFAULT 0,
-      sacks INTEGER DEFAULT 0,
-      forced_fumbles INTEGER DEFAULT 0,
-      defensive_interceptions INTEGER DEFAULT 0,
-      field_goals_made INTEGER DEFAULT 0,
-      field_goals_attempted INTEGER DEFAULT 0,
-      extra_points_made INTEGER DEFAULT 0,
-      extra_points_attempted INTEGER DEFAULT 0,
-      punts INTEGER DEFAULT 0,
-      punt_yards INTEGER DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (player_id, season_id)
-    );
-    CREATE TABLE team_stats (
-      team_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      wins INTEGER NOT NULL DEFAULT 0,
-      losses INTEGER NOT NULL DEFAULT 0,
-      ties INTEGER NOT NULL DEFAULT 0,
-      points_for INTEGER NOT NULL DEFAULT 0,
-      points_against INTEGER NOT NULL DEFAULT 0,
-      division_rank INTEGER,
-      conference_rank INTEGER,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (team_id, season_id)
-    );
-    CREATE TABLE team_game_stats (
-      id TEXT PRIMARY KEY,
-      game_id TEXT NOT NULL,
-      team_id TEXT NOT NULL,
-      total_yards INTEGER NOT NULL DEFAULT 0,
-      passing_yards INTEGER NOT NULL DEFAULT 0,
-      rushing_yards INTEGER NOT NULL DEFAULT 0,
-      passing_touchdowns INTEGER NOT NULL DEFAULT 0,
-      rushing_touchdowns INTEGER NOT NULL DEFAULT 0,
-      receiving_touchdowns INTEGER NOT NULL DEFAULT 0,
-      return_touchdowns INTEGER NOT NULL DEFAULT 0,
-      field_goals_made INTEGER NOT NULL DEFAULT 0,
-      field_goals_attempted INTEGER NOT NULL DEFAULT 0,
-      turnovers INTEGER NOT NULL DEFAULT 0,
-      time_of_possession TEXT DEFAULT '00:00',
-      first_downs INTEGER NOT NULL DEFAULT 0,
-      third_down_conversions INTEGER NOT NULL DEFAULT 0,
-      third_down_attempts INTEGER NOT NULL DEFAULT 0,
-      penalties INTEGER NOT NULL DEFAULT 0,
-      penalty_yards INTEGER NOT NULL DEFAULT 0,
-      possessions INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-}
+import { getDatabase, closeDatabase } from '@/db/connection';
+import {
+  games,
+  plays,
+  players,
+  playerStats,
+  seasons,
+  stadiums,
+  teams,
+  teamStats,
+  teamGameStats,
+} from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
 
 const SEASON = 'season-1';
 const HOME = 'team-home';
 const AWAY = 'team-away';
+
+async function seedLeague(): Promise<void> {
+  const db = getDatabase()!;
+  await db.insert(stadiums).values({
+    id: 'stadium-1',
+    name: 'Stadium 1',
+    city: 'City',
+    state: 'ST',
+    capacity: 60000,
+    surfaceType: 'grass',
+    roofType: 'open',
+  });
+  const team = (id: string, abbreviation: string) => ({
+    id,
+    name: id,
+    city: 'City',
+    abbreviation,
+    conference: 'AFC' as const,
+    division: 'North' as const,
+    primaryColor: '#000000',
+    secondaryColor: '#FFFFFF',
+    stadiumId: 'stadium-1',
+  });
+  await db.insert(teams).values([team(HOME, 'HOM'), team(AWAY, 'AWY')]);
+  await db.insert(seasons).values({ id: SEASON, year: 2026, name: '2026 Season' });
+}
 
 async function seedGame(gameId: string, homeScore: number, awayScore: number): Promise<void> {
   const db = getDatabase()!;
@@ -240,23 +147,43 @@ async function seedGame(gameId: string, homeScore: number, awayScore: number): P
 
 describe('finalizeGame', () => {
   beforeEach(async () => {
-    closeDatabase();
-    initDatabase({ inMemory: true });
-    createSchema();
+    await initTestDatabase({ seed: false });
+    await seedLeague();
 
     // Players referenced by plays + a kicker for FG auto-assignment
-    executeRaw(`
-      INSERT INTO players (id, team_id, first_name, last_name, position) VALUES
-        ('home-qb', '${HOME}', 'Home', 'QB', 'QB'),
-        ('home-rb', '${HOME}', 'Home', 'RB', 'RB'),
-        ('home-wr', '${HOME}', 'Home', 'WR', 'WR'),
-        ('away-qb', '${AWAY}', 'Away', 'QB', 'QB'),
-        ('away-k', '${AWAY}', 'Away', 'K', 'K');
-    `);
+    const player = (
+      id: string,
+      teamId: string,
+      firstName: string,
+      position: 'QB' | 'RB' | 'WR' | 'K'
+    ) => ({
+      id,
+      teamId,
+      firstName,
+      lastName: position,
+      position,
+      number: 0,
+      age: 25,
+      height: 72,
+      weight: 200,
+      college: '',
+      overallRating: 75,
+      salary: 0,
+      contractYears: 1,
+    });
+    await getDatabase()!
+      .insert(players)
+      .values([
+        player('home-qb', HOME, 'Home', 'QB'),
+        player('home-rb', HOME, 'Home', 'RB'),
+        player('home-wr', HOME, 'Home', 'WR'),
+        player('away-qb', AWAY, 'Away', 'QB'),
+        player('away-k', AWAY, 'Away', 'K'),
+      ]);
   });
 
-  afterEach(() => {
-    closeDatabase();
+  afterEach(async () => {
+    await closeDatabase();
   });
 
   it('marks the game completed with the provided final score', async () => {

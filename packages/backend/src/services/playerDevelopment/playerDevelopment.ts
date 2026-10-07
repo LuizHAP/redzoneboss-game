@@ -28,7 +28,7 @@ export class PlayerDevelopmentService {
     if (!db) throw new Error('Database not initialized');
 
     // Get all players with stats for this season
-    const playersWithStats = db
+    const playersWithStats = await db
       .select({
         playerId: sql<string>`player_stats.player_id`,
         playerName: sql<string>`players.first_name || ' ' || players.last_name`,
@@ -39,8 +39,7 @@ export class PlayerDevelopmentService {
       })
       .from(sql`player_stats`)
       .innerJoin(sql`players`, sql`player_stats.player_id = players.id`)
-      .where(sql`player_stats.season_id = ${seasonId}`)
-      .all();
+      .where(sql`player_stats.season_id = ${seasonId}`);
 
     const results: DevelopmentResult[] = [];
     let playersImproved = 0;
@@ -152,24 +151,21 @@ export class PlayerDevelopmentService {
     if (!db) throw new Error('Database not initialized');
 
     // Increment age and experience for all players
-    db.update(players)
-      .set({
-        age: sql`age + 1`,
-        experience: sql`experience + 1`,
-        updatedAt: new Date().toISOString(),
-      })
-      .run();
+    await db.update(players).set({
+      age: sql`age + 1`,
+      experience: sql`experience + 1`,
+      updatedAt: new Date().toISOString(),
+    });
 
     // Apply age-based decline for players 30+
-    const oldPlayers = db
+    const oldPlayers = await db
       .select({
         id: players.id,
         age: players.age,
         overallRating: players.overallRating,
       })
       .from(players)
-      .where(sql`age >= 30`)
-      .all();
+      .where(sql`age >= 30`);
 
     for (const player of oldPlayers) {
       let decline = 0;

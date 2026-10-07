@@ -1,59 +1,24 @@
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { beforeAll, afterEach, describe, expect, it } from 'vitest';
 
 import { DrizzleSeasonRepository } from './drizzleSeasonRepository';
 
+import type { Database } from '@/db/connection';
 import { seasons } from '@/db/schema/seasons';
 import type { NewSeason } from '@/db/schema/seasons';
-
-/**
- * Helper function to create in-memory test database
- */
-function createTestDatabase() {
-  const sqlite = new Database(':memory:');
-  // Enable foreign keys
-  sqlite.pragma('foreign_keys = ON');
-  return { db: drizzle(sqlite), sqlite };
-}
-
-/**
- * Helper function to create schema for tests
- */
-function createSchema(sqlite: Database.Database): void {
-  // Create seasons table
-  sqlite.exec(`
-    CREATE TABLE seasons (
-      id TEXT PRIMARY KEY,
-      year INTEGER NOT NULL UNIQUE,
-      name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'upcoming',
-      start_date TEXT,
-      end_date TEXT,
-      current_week INTEGER DEFAULT 0,
-      total_weeks INTEGER NOT NULL DEFAULT 18,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-}
+import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('DrizzleSeasonRepository', () => {
   let repository: DrizzleSeasonRepository;
-  let db: ReturnType<typeof drizzle>;
-  let sqlite: Database.Database;
+  let db: Database;
 
-  beforeAll(() => {
-    const setup = createTestDatabase();
-    db = setup.db;
-    sqlite = setup.sqlite;
-    createSchema(sqlite);
+  beforeAll(async () => {
+    db = await initTestDatabase({ seed: false });
     repository = new DrizzleSeasonRepository(db);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     // Clean up tables between tests
-    sqlite.exec('DELETE FROM seasons;');
+    await db.delete(seasons);
   });
 
   describe('findById', () => {
@@ -65,7 +30,7 @@ describe('DrizzleSeasonRepository', () => {
         status: 'regular',
       };
 
-      db.insert(seasons).values(seasonData).run();
+      await db.insert(seasons).values(seasonData);
 
       const result = await repository.findById('season-2024');
 
@@ -83,22 +48,20 @@ describe('DrizzleSeasonRepository', () => {
 
   describe('findByYear', () => {
     it('should return season for year', async () => {
-      db.insert(seasons)
-        .values([
-          {
-            id: 'season-2024',
-            year: 2024,
-            name: '2024 NFL Season',
-            status: 'regular',
-          },
-          {
-            id: 'season-2023',
-            year: 2023,
-            name: '2023 NFL Season',
-            status: 'completed',
-          },
-        ])
-        .run();
+      await db.insert(seasons).values([
+        {
+          id: 'season-2024',
+          year: 2024,
+          name: '2024 NFL Season',
+          status: 'regular',
+        },
+        {
+          id: 'season-2023',
+          year: 2023,
+          name: '2023 NFL Season',
+          status: 'completed',
+        },
+      ]);
 
       const result = await repository.findByYear(2024);
 
@@ -133,15 +96,13 @@ describe('DrizzleSeasonRepository', () => {
 
   describe('updateCurrentWeek', () => {
     it('should update current week for season', async () => {
-      db.insert(seasons)
-        .values({
-          id: 'season-2024',
-          year: 2024,
-          name: '2024 NFL Season',
-          status: 'regular',
-          currentWeek: 1,
-        })
-        .run();
+      await db.insert(seasons).values({
+        id: 'season-2024',
+        year: 2024,
+        name: '2024 NFL Season',
+        status: 'regular',
+        currentWeek: 1,
+      });
 
       await repository.updateCurrentWeek('season-2024', 5);
 
@@ -150,16 +111,14 @@ describe('DrizzleSeasonRepository', () => {
     });
 
     it('should update updatedAt timestamp', async () => {
-      db.insert(seasons)
-        .values({
-          id: 'season-2024',
-          year: 2024,
-          name: '2024 NFL Season',
-          status: 'regular',
-          currentWeek: 1,
-          updatedAt: '2024-01-01T00:00:00.000Z',
-        })
-        .run();
+      await db.insert(seasons).values({
+        id: 'season-2024',
+        year: 2024,
+        name: '2024 NFL Season',
+        status: 'regular',
+        currentWeek: 1,
+        updatedAt: '2024-01-01T00:00:00.000Z',
+      });
 
       await repository.updateCurrentWeek('season-2024', 2);
 

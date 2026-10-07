@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
@@ -40,10 +40,16 @@ describe('the start of a background game', () => {
   it('is a kickoff, and the first drive starts where the return ends', async () => {
     for (const game of weekOne.slice(1)) {
       await facade.executeBackgroundPlay(game.id);
-      const [kickoff, firstSnap] = db.all<typeof plays.$inferSelect>(
-        sql`select play_type as playType, result, yard_line as yardLine, team_id as teamId
-            from plays where game_id = ${game.id} order by rowid`
-      );
+      const [kickoff, firstSnap] = await db
+        .select({
+          playType: plays.playType,
+          result: plays.result,
+          yardLine: plays.yardLine,
+          teamId: plays.teamId,
+        })
+        .from(plays)
+        .where(eq(plays.gameId, game.id))
+        .orderBy(plays.sequence);
 
       expect(kickoff!.playType).toBe('kickoff');
       if (kickoff!.result === 'return_touchdown') continue;

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import {
   app,
   BrowserWindow,
+  dialog,
   shell,
   ipcMain,
   Menu,
@@ -615,17 +616,13 @@ async function initializeApp(): Promise<void> {
   createMenu();
 
   if (!isDev) {
-    try {
-      console.log('[Electron] Initializing database...');
-      const { initElectronDatabase } = await import('@endzone/backend/db/electron-db-init');
-      await initElectronDatabase({
-        userDataPath: app.getPath('userData'),
-        verbose: true,
-      });
-      console.log('[Electron] Database initialized successfully');
-    } catch (error) {
-      console.error('[Electron] Failed to initialize database:', error);
-    }
+    // The game data lives in the local Supabase, which a packaged build has no way to start.
+    void dialog.showMessageBox({
+      type: 'warning',
+      title: 'Packaged build not supported',
+      message: 'Packaged builds are not supported yet.',
+      detail: 'Run the desktop app in development with yarn dev:desktop.',
+    });
   }
 
   mainWindow = createMainWindow();

@@ -1,12 +1,5 @@
+import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
-
-// NFL Salary Cap constants (2024 season)
-const SALARY_CAP = {
-  TEAM_CAP: 255400000, // $255.4 million
-  MINIMUM_SPEND: 214650000, // 89% of cap floor
-  ROOKIE_MINIMUM: 795000,
-  VETERAN_MINIMUM: 1125000,
-};
 
 export interface SalaryCapInfo {
   teamCap: number;
@@ -36,7 +29,10 @@ export interface CapImpact {
  * - Projecting cap impact for player transactions
  */
 export class SalaryCapService {
-  constructor(private readonly playerRepository: IPlayerRepository) {}
+  constructor(
+    private readonly playerRepository: IPlayerRepository,
+    private readonly leagueRulesRepository: ILeagueRulesRepository
+  ) {}
 
   /**
    * Calculate total salary for a team by player status
@@ -54,14 +50,15 @@ export class SalaryCapService {
    * Get comprehensive salary cap information for a team
    */
   async getSalaryCapInfo(teamId: string): Promise<SalaryCapInfo> {
+    const rules = await this.leagueRulesRepository.getRules();
     const players = await this.playerRepository.findByTeamId(teamId);
 
     if (!players || players.length === 0) {
       return {
-        teamCap: SALARY_CAP.TEAM_CAP,
-        minimumSpend: SALARY_CAP.MINIMUM_SPEND,
+        teamCap: rules.salaryCap,
+        minimumSpend: rules.salaryFloor,
         totalCommitted: 0,
-        capSpace: SALARY_CAP.TEAM_CAP,
+        capSpace: rules.salaryCap,
         capUsagePercent: 0,
         isOverCap: false,
         isUnderFloor: true,
@@ -71,10 +68,10 @@ export class SalaryCapService {
     // Add empty array guard (Decision #14)
     if (!players || !Array.isArray(players) || players.length === 0) {
       return {
-        teamCap: SALARY_CAP.TEAM_CAP,
-        minimumSpend: SALARY_CAP.MINIMUM_SPEND,
+        teamCap: rules.salaryCap,
+        minimumSpend: rules.salaryFloor,
         totalCommitted: 0,
-        capSpace: SALARY_CAP.TEAM_CAP,
+        capSpace: rules.salaryCap,
         capUsagePercent: 0,
         isOverCap: false,
         isUnderFloor: true,
@@ -83,17 +80,17 @@ export class SalaryCapService {
 
     const totalCommitted = players.reduce((sum, player) => sum + (player.salary ?? 0), 0);
 
-    const capSpace = SALARY_CAP.TEAM_CAP - totalCommitted;
-    const capUsagePercent = Number(((totalCommitted / SALARY_CAP.TEAM_CAP) * 100).toFixed(2));
+    const capSpace = rules.salaryCap - totalCommitted;
+    const capUsagePercent = Number(((totalCommitted / rules.salaryCap) * 100).toFixed(2));
 
     return {
-      teamCap: SALARY_CAP.TEAM_CAP,
-      minimumSpend: SALARY_CAP.MINIMUM_SPEND,
+      teamCap: rules.salaryCap,
+      minimumSpend: rules.salaryFloor,
       totalCommitted,
       capSpace,
       capUsagePercent,
-      isOverCap: totalCommitted > SALARY_CAP.TEAM_CAP,
-      isUnderFloor: totalCommitted < SALARY_CAP.MINIMUM_SPEND,
+      isOverCap: totalCommitted > rules.salaryCap,
+      isUnderFloor: totalCommitted < rules.salaryFloor,
     };
   }
 
@@ -105,6 +102,7 @@ export class SalaryCapService {
     playerSalary: number,
     operation: 'add' | 'remove'
   ): Promise<CapImpact> {
+    const rules = await this.leagueRulesRepository.getRules();
     const players = await this.playerRepository.findByTeamId(teamId);
 
     const currentTotal = players?.length
@@ -114,8 +112,8 @@ export class SalaryCapService {
     const newTotal =
       operation === 'add' ? currentTotal + playerSalary : Math.max(0, currentTotal - playerSalary);
 
-    const currentCapSpace = SALARY_CAP.TEAM_CAP - currentTotal;
-    const newCapSpace = SALARY_CAP.TEAM_CAP - newTotal;
+    const currentCapSpace = rules.salaryCap - currentTotal;
+    const newCapSpace = rules.salaryCap - newTotal;
     const capSpaceChange = newCapSpace - currentCapSpace;
 
     return {
@@ -123,8 +121,8 @@ export class SalaryCapService {
       newTotal,
       capSpaceChange,
       newCapSpace,
-      isOverCap: newTotal > SALARY_CAP.TEAM_CAP,
-      isUnderFloor: newTotal < SALARY_CAP.MINIMUM_SPEND,
+      isOverCap: newTotal > rules.salaryCap,
+      isUnderFloor: newTotal < rules.salaryFloor,
     };
   }
 }

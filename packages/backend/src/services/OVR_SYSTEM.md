@@ -370,7 +370,7 @@ Total Test Coverage: 111 tests across all services
 The `players` table includes the `overallRating` field:
 
 ```typescript
-export const players = sqliteTable('players', {
+export const players = pgTable('players', {
   // ...
   overallRating: integer('overall_rating').notNull(),
   // ...

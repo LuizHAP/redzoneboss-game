@@ -20,7 +20,7 @@ packages/shared/src/**/*.js
 packages/shared/src/**/*.d.ts
 
 # Drizzle-generated migration metadata
-packages/backend/src/db/migrations
+supabase/migrations/meta
 
 # Archived planning artifacts (also ignored by ESLint)
 docs/archive

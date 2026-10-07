@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
@@ -8,8 +8,7 @@ import type { LiveGameService } from '../liveGameService';
 import type { BackgroundGameWorker } from '../types';
 import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 
@@ -37,11 +36,12 @@ const THIRD_AND_FIFTEEN: Partial<BackgroundGameWorker> = {
   awayScore: 0,
 };
 
+let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOne: string[];
 let facade: BackgroundGameSimulationFacade;
 
 beforeAll(async () => {
-  const db = await initTestDatabase();
+  db = await initTestDatabase();
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
@@ -112,9 +112,12 @@ describe('the play called in background and live games', () => {
 
     await facade.executeBackgroundPlay(gameId);
 
-    const last = getSqlite()!
-      .prepare('SELECT play_type, yards_gained FROM plays WHERE game_id = ? ORDER BY rowid DESC')
-      .get(gameId) as { play_type: string; yards_gained: number };
+    const [last] = await db
+      .select({ play_type: plays.playType, yards_gained: plays.yardsGained })
+      .from(plays)
+      .where(eq(plays.gameId, gameId))
+      .orderBy(desc(plays.sequence))
+      .limit(1);
     expect(last).toEqual({ play_type: 'kneel', yards_gained: -1 });
     expect(orchestration.getWorker(gameId)!.isCompleted).toBe(true);
   });

@@ -40,14 +40,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      // electron/main.ts dynamically imports this, and the backend maps the specifier
-      // to its dist/ build output. Vite resolves dynamic imports at transform time, so
-      // without the stub the electron test only passes when packages/backend has
-      // already been built — green locally, red in CI, where test runs before build.
-      '@endzone/backend/db/electron-db-init': path.resolve(
-        __dirname,
-        './electron/testStubs/backendDbInit.ts'
-      ),
     },
   },
 });

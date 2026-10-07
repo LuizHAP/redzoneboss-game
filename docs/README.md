@@ -7,9 +7,7 @@ Esta pasta contém toda a documentação técnica e de processos do projeto Endz
 ### 🏗️ Arquitetura e Estrutura
 
 - **[FILE_STRUCTURE.md](FILE_STRUCTURE.md)** - Organização dos arquivos e estrutura do projeto
-- **[LOCAL_DATABASE_ARCHITECTURE.md](LOCAL_DATABASE_ARCHITECTURE.md)** - Arquitetura do banco de dados local
-- **[ELECTRON_DATABASE_SETUP.md](ELECTRON_DATABASE_SETUP.md)** - Configuração do banco no Electron
-- **[DATABASE_MIGRATIONS.md](DATABASE_MIGRATIONS.md)** - Migrações e mudanças no banco
+- **[Local Supabase](../CLAUDE.md#local-supabase)** - Banco de dados local (Supabase Postgres) e migrations
 
 ### 🎮 Sistema de Jogo
 

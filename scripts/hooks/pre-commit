@@ -15,7 +15,7 @@ echo "Running pre-commit checks..."
 
 # Check if any schema files were modified
 SCHEMA_FILES=$(git diff --cached --name-only | grep -E 'packages/backend/src/db/schema/' || true)
-MIGRATION_FILES=$(git diff --cached --name-only | grep -E 'packages/backend/src/db/migrations/.*\.sql$' || true)
+MIGRATION_FILES=$(git diff --cached --name-only | grep -E '^supabase/migrations/.*\.sql$' || true)
 
 if [ -n "$SCHEMA_FILES" ]; then
     echo "Schema files modified:"

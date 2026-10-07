@@ -8,6 +8,10 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.spec.ts'],
     exclude: ['node_modules', 'dist'],
+    // Suites that simulate a whole week write every play to an in-memory Postgres. That takes a
+    // few seconds alone and well past the defaults when the whole suite shares the CPU.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

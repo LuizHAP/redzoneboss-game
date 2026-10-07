@@ -1,5 +1,7 @@
 import type { Player, Team } from '@endzone/shared';
 
+import type { LeagueRules } from '@/db/schema/leagueRules';
+
 export interface RosterOptions {
   teamId: string;
   includeSalary?: boolean;
@@ -42,3 +44,8 @@ export type TeamRosterResult = {
   rosterCounts?: RosterCounts;
   salaryCap?: SalaryCapDetails;
 };
+
+export type RosterRules = Pick<
+  LeagueRules,
+  'salaryCap' | 'activeRosterLimit' | 'practiceSquadLimit'
+>;

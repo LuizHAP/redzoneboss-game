@@ -32,6 +32,20 @@ vi.mock('@/db/schema/schema', () => ({
 }));
 
 import { getDatabase, initDatabase } from '@/db/connection';
+import { getSupabaseAdminClient, isSupabaseConfigured } from '@/lib/supabase';
+
+function supabaseAdminWith(email: string | undefined) {
+  return {
+    auth: {
+      admin: {
+        getUserById: vi.fn(async (id: string) => ({
+          data: { user: { id, email, user_metadata: {} } },
+          error: null,
+        })),
+      },
+    },
+  };
+}
 
 describe('UserSyncService', () => {
   let mockDb:
@@ -126,6 +140,8 @@ describe('UserSyncService', () => {
     });
 
     it('should create new user when not found', async () => {
+      (isSupabaseConfigured as Mock).mockReturnValueOnce(true);
+      (getSupabaseAdminClient as Mock).mockReturnValueOnce(supabaseAdminWith('test@example.com'));
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]); // username check
       (mockDb as { run: Mock }).run.mockResolvedValue(undefined);
@@ -150,33 +166,16 @@ describe('UserSyncService', () => {
       expect(result.user).toBeDefined();
     });
 
-    it('should generate username when no email provided', async () => {
-      // First call: check existing user (not found)
+    it('refuses an account without an email, which the users table requires', async () => {
+      (isSupabaseConfigured as Mock).mockReturnValueOnce(true);
+      (getSupabaseAdminClient as Mock).mockReturnValueOnce(supabaseAdminWith(undefined));
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
-      // Second call: check username availability (not exists)
-      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
-      // Insert user
-      (mockDb as { run: Mock }).run.mockResolvedValue(undefined);
-      // Third call: fetch created user
-      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
-        {
-          id: 'user-123',
-          username: 'user_abc12345', // This will be generated randomly
-          email: null,
-          displayName: null,
-          avatarUrl: null,
-          favoriteTeamId: null,
-          createdAt: '2024-01-01T00:00:00.000Z',
-          updatedAt: '2024-01-01T00:00:00.000Z',
-          lastLoginAt: '2024-01-01T00:00:00.000Z',
-        },
-      ]);
 
       const result = await syncUserFromSupabase('user-123');
 
-      expect(result.success).toBe(true);
-      expect(result.user?.username).toBeDefined();
-      expect(result.user?.username).toMatch(/^user_/);
+      expect(result.success).toBe(false);
+      expect(result.error).toMatch(/has no email/);
+      expect((mockDb as { insert: Mock }).insert).not.toHaveBeenCalled();
     });
 
     it('should handle errors gracefully', async () => {
@@ -222,33 +221,14 @@ describe('UserSyncService', () => {
       expect(result.error).toBe('Database not initialized');
     });
 
-    it('should create user with provided options', async () => {
+    it('refuses an id that is not a Supabase user id', async () => {
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
-      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]); // username check
-      (mockDb as { run: Mock }).run.mockResolvedValue(undefined);
-      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
-        {
-          id: 'user-123',
-          username: 'newuser',
-          email: 'new@example.com',
-          displayName: 'New User',
-          avatarUrl: null,
-          favoriteTeamId: null,
-          createdAt: expect.any(String),
-          updatedAt: expect.any(String),
-          lastLoginAt: expect.any(String),
-        },
-      ]);
 
-      const result = await ensureLocalUser('user-123', {
-        username: 'newuser',
-        email: 'new@example.com',
-        displayName: 'New User',
-      });
+      const result = await ensureLocalUser('user-123');
 
-      expect(result.success).toBe(true);
-      expect(result.created).toBe(true);
-      expect(result.user?.username).toBe('newuser');
+      expect(result.success).toBe(false);
+      expect(result.error).toMatch(/not a Supabase user id/);
+      expect((mockDb as { insert: Mock }).insert).not.toHaveBeenCalled();
     });
 
     it('should handle errors', async () => {

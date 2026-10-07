@@ -48,7 +48,10 @@ describe('POST /api/simulation/game/:gameId/kickoff', () => {
       .send({ receivingTeam: 'away' });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.kickoff).toMatchObject({ kickingTeam: 'home', receivingTeam: 'away' });
+    expect(response.body.data.kickoff).toMatchObject({
+      kickingTeam: 'home',
+      receivingTeam: 'away',
+    });
   });
 
   it('refuses to kick off the same game twice', async () => {

@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
@@ -139,7 +139,7 @@ export async function getGamePlays(req: Request, res: Response): Promise<void> {
     .from(plays)
     .where(eq(plays.gameId, gameId))
     // Plays are saved in game order; the clock text ("9:59" < "14:37") cannot sort them
-    .orderBy(sql`rowid`);
+    .orderBy(plays.sequence);
 
   res.json({
     success: true,

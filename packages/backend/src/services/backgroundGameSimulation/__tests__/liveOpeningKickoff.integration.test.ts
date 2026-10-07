@@ -1,18 +1,18 @@
 import { RETURN_TOUCHDOWN } from '@endzone/shared/constants/nfl.constants';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 
+let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let gameId: string;
 
 beforeAll(async () => {
-  const db = await initTestDatabase();
+  db = await initTestDatabase();
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
@@ -50,17 +50,18 @@ describe('the opening kickoff of a live game', () => {
     expect(gameState.yardLine).toBe(kickoff.startingYardLine);
 
     const { play } = await backgroundGameSimulation.executeLivePlay(gameId, 'auto');
-    const kickoffs = getSqlite()!
-      .prepare("SELECT COUNT(*) AS n FROM plays WHERE game_id = ? AND play_type = 'kickoff'")
-      .get(gameId) as { n: number };
+    const [kickoffs] = await db
+      .select({ n: count() })
+      .from(plays)
+      .where(and(eq(plays.gameId, gameId), eq(plays.playType, 'kickoff')));
 
     expect(play.yardLine).toBe(kickoff.startingYardLine);
-    expect(kickoffs.n).toBe(1);
+    expect(kickoffs!.n).toBe(1);
   });
 
   it('cannot kick off a game twice', async () => {
-    await expect(backgroundGameSimulation.executeLiveOpeningKickoff(gameId, 'home')).rejects.toThrow(
-      'Game has already kicked off'
-    );
+    await expect(
+      backgroundGameSimulation.executeLiveOpeningKickoff(gameId, 'home')
+    ).rejects.toThrow('Game has already kicked off');
   });
 });

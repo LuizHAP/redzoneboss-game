@@ -1,11 +1,9 @@
-import { eq, and, desc, sql } from 'drizzle-orm';
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { eq, and, sql } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 
+import type { Database } from '@/db/connection';
 import { playerStats, players, type PlayerStats, type NewPlayerStats } from '@/db/schema/schema';
 import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
-
-// Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
 
 /**
  * Drizzle implementation of player stats repository
@@ -44,7 +42,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
 
   async findLeaders(seasonId: string, statType: string, limit: number): Promise<PlayerStats[]> {
     // Map stat type to actual column
-    const statColumnMap: Record<string, SQLiteColumn> = {
+    const statColumnMap: Record<string, PgColumn> = {
       passingYards: playerStats.passingYards,
       rushingYards: playerStats.rushingYards,
       receivingYards: playerStats.receivingYards,
@@ -65,7 +63,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
       .from(playerStats)
       .innerJoin(players, eq(playerStats.playerId, players.id))
       .where(eq(playerStats.seasonId, seasonId))
-      .orderBy(desc(statColumn))
+      .orderBy(sql`${statColumn} DESC NULLS LAST`)
       .limit(limit)
       .then((rows) => rows.map((r) => r.player_stats));
   }
@@ -104,7 +102,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
           extraPointsAttempted: sql`excluded.extra_points_attempted`,
           punts: sql`excluded.punts`,
           puntYards: sql`excluded.punt_yards`,
-          updatedAt: sql`CURRENT_TIMESTAMP`,
+          updatedAt: sql`now()::text`,
         },
       });
   }
@@ -117,7 +115,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
     // Adds the given per-game deltas onto stored season totals. COALESCE guards
     // against NULLs in the nullable stat columns.
     const add = (column: { name: string }) =>
-      sql.raw(`COALESCE(${column.name}, 0) + COALESCE(excluded.${column.name}, 0)`);
+      sql.raw(`COALESCE(player_stats.${column.name}, 0) + COALESCE(excluded.${column.name}, 0)`);
 
     await this.db
       .insert(playerStats)
@@ -148,7 +146,7 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
           extraPointsAttempted: add(playerStats.extraPointsAttempted),
           punts: add(playerStats.punts),
           puntYards: add(playerStats.puntYards),
-          updatedAt: sql`CURRENT_TIMESTAMP`,
+          updatedAt: sql`now()::text`,
         },
       });
   }

@@ -1,51 +1,77 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import {
+  pgTable,
+  text,
+  integer,
+  boolean,
+  uuid,
+  timestamp,
+  varchar,
+  date,
+} from 'drizzle-orm/pg-core';
 
+import { enumCheck } from './enumCheck';
 import { teams } from './teams';
 
-export const users = sqliteTable('users', {
-  id: text('id').primaryKey(),
+// The real project already had this table (spec FR-014), so its shape is the one kept here:
+// uuid ids, timestamptz dates and its own profile columns.
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey(),
+  email: text('email').notNull().unique(),
   username: text('username').notNull().unique(),
-  email: text('email').unique(),
-  displayName: text('display_name'),
   avatarUrl: text('avatar_url'),
   favoriteTeamId: text('favorite_team_id').references(() => teams.id),
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-  lastLoginAt: text('last_login_at'),
-});
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  phoneNumber: varchar('phone_number'),
+  profilePictureUrl: varchar('profile_picture_url'),
+  dateOfBirth: date('date_of_birth', { mode: 'string' }),
+  lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
+  displayName: text('display_name'),
+}).enableRLS();
 
-export const userSettings = sqliteTable('user_settings', {
-  id: text('id').primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => users.id)
-    .unique(),
-  theme: text('theme', { enum: ['light', 'dark', 'system'] })
-    .notNull()
-    .default('system'),
-  soundEnabled: integer('sound_enabled', { mode: 'boolean' }).notNull().default(true),
-  notificationsEnabled: integer('notifications_enabled', { mode: 'boolean' })
-    .notNull()
-    .default(true),
-  autoSaveEnabled: integer('auto_save_enabled', { mode: 'boolean' }).notNull().default(true),
-  difficultyLevel: text('difficulty_level', { enum: ['rookie', 'pro', 'all_pro', 'all_madden'] })
-    .notNull()
-    .default('pro'),
-  gameSpeed: text('game_speed', { enum: ['slow', 'normal', 'fast'] })
-    .notNull()
-    .default('normal'),
-  hasCompletedTutorial: integer('has_completed_tutorial', { mode: 'boolean' })
-    .notNull()
-    .default(false),
-  tutorialProgress: text('tutorial_progress'), // JSON string for tracking which steps completed
-  lastTutorialStep: text('last_tutorial_step'),
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-});
+const themes = ['light', 'dark', 'system'] as const;
+const difficultyLevels = ['rookie', 'pro', 'all_pro', 'all_madden'] as const;
+const gameSpeeds = ['slow', 'normal', 'fast'] as const;
 
-export const savedGames = sqliteTable('saved_games', {
+export const userSettings = pgTable(
+  'user_settings',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id)
+      .unique(),
+    theme: text('theme', { enum: themes }).notNull().default('system'),
+    soundEnabled: boolean('sound_enabled').notNull().default(true),
+    notificationsEnabled: boolean('notifications_enabled').notNull().default(true),
+    autoSaveEnabled: boolean('auto_save_enabled').notNull().default(true),
+    difficultyLevel: text('difficulty_level', { enum: difficultyLevels }).notNull().default('pro'),
+    gameSpeed: text('game_speed', { enum: gameSpeeds }).notNull().default('normal'),
+    hasCompletedTutorial: boolean('has_completed_tutorial').notNull().default(false),
+    tutorialProgress: text('tutorial_progress'), // JSON string for tracking which steps completed
+    lastTutorialStep: text('last_tutorial_step'),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`now()::text`),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`now()::text`),
+  },
+  (table) => ({
+    themeCheck: enumCheck('user_settings_theme_check', table.theme, themes),
+    difficultyLevelCheck: enumCheck(
+      'user_settings_difficulty_level_check',
+      table.difficultyLevel,
+      difficultyLevels
+    ),
+    gameSpeedCheck: enumCheck('user_settings_game_speed_check', table.gameSpeed, gameSpeeds),
+  })
+).enableRLS();
+
+export const savedGames = pgTable('saved_games', {
   id: text('id').primaryKey(),
-  userId: text('user_id')
+  userId: uuid('user_id')
     .notNull()
     .references(() => users.id),
   name: text('name').notNull(),
@@ -53,9 +79,13 @@ export const savedGames = sqliteTable('saved_games', {
   gameState: text('game_state').notNull(), // JSON string of game state
   seasonId: text('season_id'),
   currentWeek: integer('current_week'),
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-});
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`now()::text`),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`now()::text`),
+}).enableRLS();
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

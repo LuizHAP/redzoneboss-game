@@ -3,5 +3,4 @@
 
 export * from './connection';
 export * from './schema/schema';
-export { runMigrations, getMigrationStatus } from './migrations/migrate';
 export * from './seeds/seeds';

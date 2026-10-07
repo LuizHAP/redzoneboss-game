@@ -1,17 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: template (unversioned) → 1.0.0
-- Principles defined:
-  I. Spec-Driven from Linear
-  II. Tested Rules (NON-NEGOTIABLE)
-  III. Code Organization
-  IV. Server-Authoritative, Deterministic Simulation
-  V. Isolated Environments and Versioned Data
-- Sections added: Quality Gates, Development Workflow, Governance
+- Version change: 1.0.0 → 1.0.1 (PATCH: a note that no longer applies is removed; no rule changes)
+- Modified principles: V. Isolated Environments and Versioned Data (the "Transition" note about
+  the move to Supabase Postgres is removed, because RED-5, specs/005-supabase-postgres, lands it)
+- Sections added: none
 - Sections removed: none
-- Templates checked: plan-template.md (Constitution Check reads this file at runtime),
-  spec-template.md (project override in .specify/templates/overrides/ adds the Linear header and
-  Original Issue section required by Principle I), tasks-template.md (no change needed)
+- Templates checked: plan-template.md, spec-template.md and tasks-template.md read this file at
+  runtime; no change needed
 - Deferred TODOs: none
 -->
 
@@ -83,9 +78,6 @@ review rounds; that history belongs in commit messages and specs.
 - Removing a column or table takes two releases: the code stops using it, and a later migration
   drops it.
 
-Transition: moving from SQLite to Supabase Postgres is the first planned feature. Until it lands,
-the SQLite database is local-only by construction.
-
 ## Quality Gates
 
 Before a pull request is opened, all of these MUST pass:
@@ -123,4 +115,4 @@ Before a pull request is opened, all of these MUST pass:
 - Every plan's Constitution Check and every review MUST verify compliance. A justified
   deviation is recorded in the plan's Complexity Tracking table.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-06
+**Version**: 1.0.1 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-07

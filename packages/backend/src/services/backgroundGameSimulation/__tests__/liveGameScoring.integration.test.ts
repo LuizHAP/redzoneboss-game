@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
@@ -6,8 +6,7 @@ import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulation
 import type { LiveGameService } from '../liveGameService';
 import type { LiveGameStateView } from '../types';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons, teams } from '@/db/schema/schema';
+import { games, plays, seasons, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
@@ -89,13 +88,15 @@ describe('the score by quarter in a live game', () => {
 });
 
 describe('the play-by-play of a live game', () => {
-  const lastPlay = (gameId: string, playType: string) =>
-    getSqlite()!
-      .prepare(
-        `SELECT description, player_id AS playerId FROM plays
-         WHERE game_id = ? AND play_type = ? ORDER BY rowid DESC LIMIT 1`
-      )
-      .get(gameId, playType) as { description: string; playerId: string | null };
+  const lastPlay = async (gameId: string, playType: (typeof plays.$inferSelect)['playType']) =>
+    (
+      await db
+        .select({ description: plays.description, playerId: plays.playerId })
+        .from(plays)
+        .where(and(eq(plays.gameId, gameId), eq(plays.playType, playType)))
+        .orderBy(desc(plays.sequence))
+        .limit(1)
+    )[0]!;
 
   const homeStarter = (gameId: string, role: 'k' | 'p') => {
     const roster = workerOf(gameId).sharedHomeRoster!;
@@ -110,7 +111,7 @@ describe('the play-by-play of a live game', () => {
     await scoreTouchdown(gameId, { quarter: 2, timeRemaining: 400 });
 
     const kicker = homeStarter(gameId, 'k');
-    expect(lastPlay(gameId, 'extra_point')).toEqual({
+    expect(await lastPlay(gameId, 'extra_point')).toEqual({
       description: `${kicker.lastName} extra point is GOOD!`,
       playerId: kicker.id,
     });
@@ -135,7 +136,7 @@ describe('the play-by-play of a live game', () => {
     await facade.executeLivePlay(game.id, 'punt');
 
     const punter = homeStarter(game.id, 'p');
-    const punt = lastPlay(game.id, 'punt');
+    const punt = await lastPlay(game.id, 'punt');
     expect(punt.playerId).toBe(punter.id);
     expect(punt.description.startsWith(`${punter.lastName} punts `)).toBe(true);
     expect(punt.description).toContain(away!.abbreviation);
@@ -168,13 +169,13 @@ describe('a safety in the play-by-play', () => {
     }
 
     expect(safety).toBe(true);
-    const saved = getSqlite()!
-      .prepare(
-        `SELECT description, is_scoring AS isScoring FROM plays
-         WHERE game_id = ? AND play_type NOT IN ('kickoff') ORDER BY rowid DESC LIMIT 1`
-      )
-      .get(gameId) as { description: string; isScoring: number };
-    expect(saved.description.endsWith(', SAFETY!')).toBe(true);
-    expect(saved.isScoring).toBe(1);
+    const [saved] = await db
+      .select({ description: plays.description, isScoring: plays.isScoring })
+      .from(plays)
+      .where(and(eq(plays.gameId, gameId), ne(plays.playType, 'kickoff')))
+      .orderBy(desc(plays.sequence))
+      .limit(1);
+    expect(saved!.description.endsWith(', SAFETY!')).toBe(true);
+    expect(saved!.isScoring).toBe(true);
   });
 });

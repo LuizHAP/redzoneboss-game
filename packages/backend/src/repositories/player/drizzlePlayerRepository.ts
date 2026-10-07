@@ -2,11 +2,9 @@ import { eq, sql, ne, and } from 'drizzle-orm';
 
 import type { IPlayerRepository } from './iPlayerRepository';
 
+import type { Database } from '@/db/connection';
 import type { Player } from '@/db/schema/players';
 import { players } from '@/db/schema/players';
-
-// Import the Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
 
 // Type for player status
 type PlayerStatus =
@@ -19,7 +17,6 @@ type PlayerStatus =
 
 /**
  * Drizzle ORM implementation of IPlayerRepository.
- * Uses better-sqlite3 driver with Drizzle ORM.
  */
 export class DrizzlePlayerRepository implements IPlayerRepository {
   constructor(private readonly db: Database) {}
@@ -56,7 +53,7 @@ export class DrizzlePlayerRepository implements IPlayerRepository {
       .select()
       .from(players)
       .where(and(eq(players.teamId, teamId), eq(players.status, status as PlayerStatus)))
-      .orderBy(players.position, players.depthChartPosition);
+      .orderBy(players.position, sql`${players.depthChartPosition} NULLS FIRST`);
   }
 
   async findByTeamIdOrderBySalary(teamId: string): Promise<Player[]> {
@@ -89,7 +86,7 @@ export class DrizzlePlayerRepository implements IPlayerRepository {
     excludePlayerId: string
   ): Promise<number> {
     const result = await this.db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
       .from(players)
       .where(
         and(
@@ -125,8 +122,9 @@ export class DrizzlePlayerRepository implements IPlayerRepository {
         ...data,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(players.teamId, teamId));
+      .where(eq(players.teamId, teamId))
+      .returning({ id: players.id });
 
-    return result.changes;
+    return result.length;
   }
 }

@@ -23,7 +23,12 @@ export async function recordGameResult(
   if (!existing) return { recorded: false, reason: 'not_found' };
   if (existing.status === 'completed') return { recorded: false, reason: 'already_completed' };
 
-  await deps.gameStore.markCompleted(input.gameId, input.finalScore, input.extraGameFields);
+  const claimed = await deps.gameStore.markCompleted(
+    input.gameId,
+    input.finalScore,
+    input.extraGameFields
+  );
+  if (!claimed) return { recorded: false, reason: 'already_completed' };
 
   const [homeDelta, awayDelta] = computeTeamRecordDeltas(
     input.finalScore,

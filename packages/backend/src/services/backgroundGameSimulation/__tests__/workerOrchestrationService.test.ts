@@ -89,7 +89,7 @@ describe('WorkerOrchestrationService', () => {
     it('should clear all intervals', async () => {
       await service.startWeekSimulation(1, 's1', 'game-3', 'normal');
 
-      service.stopWeekSimulation(1);
+      await service.stopWeekSimulation(1);
 
       expect(service.getActiveWorkerCount()).toBe(0);
     });
@@ -134,7 +134,7 @@ describe('WorkerOrchestrationService when a background play fails', () => {
 
       expect(unhandled).toEqual([]);
     } finally {
-      service.stopWeekSimulation(1);
+      await service.stopWeekSimulation(1);
       process.off('unhandledRejection', onUnhandled);
     }
   });

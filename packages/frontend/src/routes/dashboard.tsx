@@ -10,6 +10,7 @@ import { SalaryCapStatus } from '@/components/dashboard/salaryCapStatus';
 import { SeasonProgress } from '@/components/dashboard/seasonProgress';
 import { ContextualTooltip } from '@/components/onboarding/contextualTooltip';
 import { Button } from '@/components/ui/button/button';
+import { useSalaryCap } from '@/hooks/useSalaryCap/useSalaryCap';
 import { useFranchise } from '@/lib/franchise';
 
 export const Route = createFileRoute('/dashboard')({
@@ -77,6 +78,7 @@ function DashboardPage() {
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
 
   const [roster, setRoster] = useState<Player[]>([]);
+  const salaryCap = useSalaryCap(selectedFranchise?.id);
   const [stadium, setStadium] = useState<Stadium | null>(null);
   const [season, setSeason] = useState<Season | null>(null);
   const [teamStats, setTeamStats] = useState<TeamStats | null>(null);
@@ -457,6 +459,7 @@ function DashboardPage() {
               <div data-tutorial-target="salary-cap">
                 <SalaryCapStatus
                   roster={roster}
+                  {...(salaryCap !== undefined && { salaryCap })}
                   teamPrimaryColor={selectedFranchise.primaryColor}
                   teamSecondaryColor={selectedFranchise.secondaryColor}
                 />

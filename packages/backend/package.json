@@ -6,8 +6,7 @@
   "type": "module",
   "main": "dist/server.js",
   "exports": {
-    ".": "./dist/server.js",
-    "./db/electron-db-init": "./dist/db/electron-db-init.js"
+    ".": "./dist/server.js"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -21,35 +20,24 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "db:migrate": "tsx src/db/migrations/migrate.ts run",
-    "db:migrate:status": "tsx src/db/migrations/migrate.ts status",
-    "db:migrate:rollback": "tsx src/db/migrations/migrate.ts rollback",
     "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push",
-    "db:pull": "drizzle-kit pull",
-    "db:studio": "drizzle-kit studio",
-    "db:check": "tsx src/db/migrations/schema-check.ts check",
-    "db:check:json": "tsx src/db/migrations/schema-check.ts json",
-    "db:check:tables": "tsx src/db/migrations/schema-check.ts tables",
-    "db:seed": "tsx src/db/seeds/run-seed.ts seed",
-    "db:seed:fresh": "tsx src/db/seeds/run-seed.ts fresh",
-    "db:seed:verify": "tsx src/db/seeds/run-seed.ts verify",
-    "db:seed:clear": "tsx src/db/seeds/run-seed.ts clear"
+    "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts",
+    "db:seed": "tsx src/db/seeds/run-seed.ts"
   },
   "dependencies": {
     "@endzone/shared": "*",
     "@supabase/supabase-js": "^2.45.0",
-    "better-sqlite3": "^12.11.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "drizzle-orm": "^0.36.4",
     "express": "^4.18.2",
     "helmet": "^7.1.0",
     "morgan": "^1.10.0",
+    "postgres": "3.4.9",
     "uuid": "13.0.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
+    "@electric-sql/pglite": "0.4.6",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/morgan": "^1.9.9",

@@ -2,10 +2,10 @@ import { type Player } from '@endzone/shared';
 
 import { RosterTransactionError } from './rosterTransactionService';
 
+import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 import type { ITeamRepository } from '@/repositories/team/iTeamRepository';
 
-const ROSTER_LIMITS = { ACTIVE_ROSTER: 53 };
 const SALARY_TOLERANCE = 0.1;
 
 export interface TradeValidationRequest {
@@ -35,7 +35,8 @@ export interface TradeValidationResult {
 export class TradeValidationService {
   constructor(
     private readonly playerRepo: IPlayerRepository,
-    private readonly teamRepo: ITeamRepository
+    private readonly teamRepo: ITeamRepository,
+    private readonly leagueRulesRepository: ILeagueRulesRepository
   ) {}
 
   async validateTrade(
@@ -142,19 +143,20 @@ export class TradeValidationService {
     incomingCount: number,
     outgoingCount: number
   ): Promise<string | null> {
+    const { activeRosterLimit } = await this.leagueRulesRepository.getRules();
     const [sourceActive, targetActive] = await Promise.all([
       this.playerRepo.findByTeamIdAndStatus(sourceTeamId, 'active'),
       this.playerRepo.findByTeamIdAndStatus(targetTeamId, 'active'),
     ]);
 
     const sourceNewCount = sourceActive.length + incomingCount - outgoingCount;
-    if (sourceNewCount > ROSTER_LIMITS.ACTIVE_ROSTER) {
-      return `Source team would exceed active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER})`;
+    if (sourceNewCount > activeRosterLimit) {
+      return `Source team would exceed active roster limit (${activeRosterLimit})`;
     }
 
     const targetNewCount = targetActive.length + outgoingCount - incomingCount;
-    if (targetNewCount > ROSTER_LIMITS.ACTIVE_ROSTER) {
-      return `Target team would exceed active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER})`;
+    if (targetNewCount > activeRosterLimit) {
+      return `Target team would exceed active roster limit (${activeRosterLimit})`;
     }
 
     return null;

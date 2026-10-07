@@ -1,5 +1,7 @@
-import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, integer, doublePrecision, boolean } from 'drizzle-orm/pg-core';
 
+import { enumCheck } from './enumCheck';
 import { teams } from './teams';
 
 export const positions = [
@@ -36,27 +38,38 @@ export const playerStatuses = [
   'suspended',
 ] as const;
 
-export const players = sqliteTable('players', {
-  id: text('id').primaryKey(),
-  firstName: text('first_name').notNull(),
-  lastName: text('last_name').notNull(),
-  position: text('position', { enum: positions }).notNull(),
-  teamId: text('team_id').references(() => teams.id),
-  number: integer('number').notNull(),
-  age: integer('age').notNull(),
-  height: integer('height').notNull(), // in inches
-  weight: integer('weight').notNull(), // in pounds
-  college: text('college').notNull(),
-  experience: integer('experience').notNull().default(0), // years in league
-  overallRating: integer('overall_rating').notNull(),
-  salary: real('salary').notNull(), // in dollars
-  contractYears: integer('contract_years').notNull(),
-  status: text('status', { enum: playerStatuses }).notNull().default('active'),
-  isStarter: integer('is_starter', { mode: 'boolean' }).notNull().default(false),
-  depthChartPosition: integer('depth_chart_position').default(1),
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-});
+export const players = pgTable(
+  'players',
+  {
+    id: text('id').primaryKey(),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    position: text('position', { enum: positions }).notNull(),
+    teamId: text('team_id').references(() => teams.id),
+    number: integer('number').notNull(),
+    age: integer('age').notNull(),
+    height: integer('height').notNull(), // in inches
+    weight: integer('weight').notNull(), // in pounds
+    college: text('college').notNull(),
+    experience: integer('experience').notNull().default(0), // years in league
+    overallRating: integer('overall_rating').notNull(),
+    salary: doublePrecision('salary').notNull(), // in dollars
+    contractYears: integer('contract_years').notNull(),
+    status: text('status', { enum: playerStatuses }).notNull().default('active'),
+    isStarter: boolean('is_starter').notNull().default(false),
+    depthChartPosition: integer('depth_chart_position').default(1),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`now()::text`),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`now()::text`),
+  },
+  (table) => ({
+    positionCheck: enumCheck('players_position_check', table.position, positions),
+    statusCheck: enumCheck('players_status_check', table.status, playerStatuses),
+  })
+).enableRLS();
 
 export type Player = typeof players.$inferSelect;
 export type NewPlayer = typeof players.$inferInsert;

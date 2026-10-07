@@ -1,19 +1,19 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 import type { LiveGameService } from '../liveGameService';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
+let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let gameId: string;
 let facade: BackgroundGameSimulationFacade;
 
 beforeAll(async () => {
-  const db = await initTestDatabase();
+  db = await initTestDatabase();
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
@@ -32,11 +32,13 @@ afterAll(async () => {
   await backgroundGameSimulation.stopAll();
 });
 
-const playTypesAfter = (rowsBefore: number) =>
+const playTypesAfter = async (rowsBefore: number) =>
   (
-    getSqlite()!
-      .prepare('SELECT play_type FROM plays WHERE game_id = ? ORDER BY rowid')
-      .all(gameId) as Array<{ play_type: string }>
+    await db
+      .select({ play_type: plays.playType })
+      .from(plays)
+      .where(eq(plays.gameId, gameId))
+      .orderBy(plays.sequence)
   )
     .slice(rowsBefore)
     .map((row) => row.play_type);
@@ -65,12 +67,10 @@ describe('the try after a touchdown in a live game', () => {
         awayScore: 8,
       });
       const before = (
-        getSqlite()!.prepare('SELECT COUNT(*) AS n FROM plays WHERE game_id = ?').get(gameId) as {
-          n: number;
-        }
-      ).n;
+        await db.select({ n: count() }).from(plays).where(eq(plays.gameId, gameId))
+      )[0]!.n;
       await facade.executeLivePlay(gameId, 'run');
-      rows = playTypesAfter(before);
+      rows = await playTypesAfter(before);
       if (!rows.includes('two_point_conversion') && !rows.includes('extra_point')) rows = [];
     }
 

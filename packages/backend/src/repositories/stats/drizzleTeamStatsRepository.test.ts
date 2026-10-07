@@ -1,103 +1,18 @@
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { DrizzleTeamStatsRepository } from './drizzleTeamStatsRepository';
 
+import type { Database } from '@/db/connection';
 import type { NewTeamStats } from '@/db/schema/seasons';
 import { teamStats, seasons } from '@/db/schema/seasons';
 import { stadiums } from '@/db/schema/stadiums';
 import { teams } from '@/db/schema/teams';
-
-/**
- * Helper function to create in-memory test database
- */
-function createTestDatabase() {
-  const sqlite = new Database(':memory:');
-  // Enable foreign keys
-  sqlite.pragma('foreign_keys = ON');
-  return { db: drizzle(sqlite), sqlite };
-}
-
-/**
- * Helper function to create schema for tests
- */
-function createSchema(sqlite: Database.Database): void {
-  // Create stadiums table (needed by teams)
-  sqlite.exec(`
-    CREATE TABLE stadiums (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      city TEXT NOT NULL,
-      state TEXT NOT NULL,
-      capacity INTEGER NOT NULL,
-      surface_type TEXT NOT NULL,
-      roof_type TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Create teams table
-  sqlite.exec(`
-    CREATE TABLE teams (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      city TEXT NOT NULL,
-      abbreviation TEXT NOT NULL UNIQUE,
-      conference TEXT NOT NULL,
-      division TEXT NOT NULL,
-      logo_url TEXT,
-      primary_color TEXT NOT NULL,
-      secondary_color TEXT NOT NULL,
-      stadium_id TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (stadium_id) REFERENCES stadiums(id)
-    );
-  `);
-
-  // Create seasons table
-  sqlite.exec(`
-    CREATE TABLE seasons (
-      id TEXT PRIMARY KEY,
-      year INTEGER NOT NULL UNIQUE,
-      name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'upcoming',
-      start_date TEXT,
-      end_date TEXT,
-      current_week INTEGER DEFAULT 0,
-      total_weeks INTEGER NOT NULL DEFAULT 18,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Create team_stats table
-  sqlite.exec(`
-    CREATE TABLE team_stats (
-      team_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      wins INTEGER NOT NULL DEFAULT 0,
-      losses INTEGER NOT NULL DEFAULT 0,
-      ties INTEGER NOT NULL DEFAULT 0,
-      points_for INTEGER NOT NULL DEFAULT 0,
-      points_against INTEGER NOT NULL DEFAULT 0,
-      division_rank INTEGER,
-      conference_rank INTEGER,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (team_id, season_id),
-      FOREIGN KEY (team_id) REFERENCES teams(id),
-      FOREIGN KEY (season_id) REFERENCES seasons(id)
-    );
-  `);
-}
+import { initTestDatabase } from '@/tests/testDatabase';
 
 /**
  * Helper function to seed test data
  */
-async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
+async function seedTestData(db: Database): Promise<{
   teamIds: string[];
   seasonId: string;
 }> {
@@ -106,100 +21,90 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   const teamIds = ['team-1', 'team-2', 'team-3', 'team-4'];
 
   // Insert stadium
-  db.insert(stadiums)
-    .values({
-      id: stadiumId,
-      name: 'Test Stadium',
-      city: 'Test City',
-      state: 'TS',
-      capacity: 50000,
-      surfaceType: 'grass',
-      roofType: 'open',
-    })
-    .run();
+  await db.insert(stadiums).values({
+    id: stadiumId,
+    name: 'Test Stadium',
+    city: 'Test City',
+    state: 'TS',
+    capacity: 50000,
+    surfaceType: 'grass',
+    roofType: 'open',
+  });
 
   // Insert teams (AFC East and AFC North)
-  db.insert(teams)
-    .values([
-      {
-        id: 'team-1',
-        name: 'Patriots',
-        city: 'New England',
-        abbreviation: 'NE',
-        conference: 'AFC',
-        division: 'East',
-        primaryColor: '#002244',
-        secondaryColor: '#B0B7BC',
-        stadiumId,
-      },
-      {
-        id: 'team-2',
-        name: 'Dolphins',
-        city: 'Miami',
-        abbreviation: 'MIA',
-        conference: 'AFC',
-        division: 'East',
-        primaryColor: '#008E97',
-        secondaryColor: '#F58226',
-        stadiumId,
-      },
-      {
-        id: 'team-3',
-        name: 'Steelers',
-        city: 'Pittsburgh',
-        abbreviation: 'PIT',
-        conference: 'AFC',
-        division: 'North',
-        primaryColor: '#FFB612',
-        secondaryColor: '#000000',
-        stadiumId,
-      },
-      {
-        id: 'team-4',
-        name: 'Ravens',
-        city: 'Baltimore',
-        abbreviation: 'BAL',
-        conference: 'AFC',
-        division: 'North',
-        primaryColor: '#241773',
-        secondaryColor: '#000000',
-        stadiumId,
-      },
-    ])
-    .run();
+  await db.insert(teams).values([
+    {
+      id: 'team-1',
+      name: 'Patriots',
+      city: 'New England',
+      abbreviation: 'NE',
+      conference: 'AFC',
+      division: 'East',
+      primaryColor: '#002244',
+      secondaryColor: '#B0B7BC',
+      stadiumId,
+    },
+    {
+      id: 'team-2',
+      name: 'Dolphins',
+      city: 'Miami',
+      abbreviation: 'MIA',
+      conference: 'AFC',
+      division: 'East',
+      primaryColor: '#008E97',
+      secondaryColor: '#F58226',
+      stadiumId,
+    },
+    {
+      id: 'team-3',
+      name: 'Steelers',
+      city: 'Pittsburgh',
+      abbreviation: 'PIT',
+      conference: 'AFC',
+      division: 'North',
+      primaryColor: '#FFB612',
+      secondaryColor: '#000000',
+      stadiumId,
+    },
+    {
+      id: 'team-4',
+      name: 'Ravens',
+      city: 'Baltimore',
+      abbreviation: 'BAL',
+      conference: 'AFC',
+      division: 'North',
+      primaryColor: '#241773',
+      secondaryColor: '#000000',
+      stadiumId,
+    },
+  ]);
 
   // Insert season
-  db.insert(seasons)
-    .values({
-      id: seasonId,
-      year: 2024,
-      name: '2024 NFL Season',
-      status: 'regular',
-    })
-    .run();
+  await db.insert(seasons).values({
+    id: seasonId,
+    year: 2024,
+    name: '2024 NFL Season',
+    status: 'regular',
+  });
 
   return { teamIds, seasonId };
 }
 
 describe('DrizzleTeamStatsRepository', () => {
   let repository: DrizzleTeamStatsRepository;
-  let db: ReturnType<typeof drizzle>;
-  let sqlite: Database.Database;
+  let db: Database;
 
-  beforeAll(() => {
-    const setup = createTestDatabase();
-    db = setup.db;
-    sqlite = setup.sqlite;
-    createSchema(sqlite);
+  beforeAll(async () => {
+    db = await initTestDatabase({ seed: false });
     repository = new DrizzleTeamStatsRepository(db);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     // Clean up tables between tests (in correct order due to foreign keys)
-    sqlite.exec('DELETE FROM team_stats;');
-    sqlite.exec('DELETE FROM teams;');
-    sqlite.exec('DELETE FROM seasons;');
-    sqlite.exec('DELETE FROM stadiums;');
+    await db.delete(teamStats);
+    await db.delete(teams);
+    await db.delete(seasons);
+    await db.delete(stadiums);
   });
 
   describe('findByTeamAndSeason', () => {
@@ -217,7 +122,7 @@ describe('DrizzleTeamStatsRepository', () => {
         pointsAgainst: 300,
       };
 
-      db.insert(teamStats).values(statsData).run();
+      await db.insert(teamStats).values(statsData);
 
       const result = await repository.findByTeamAndSeason(teamId, seasonId);
 
@@ -239,46 +144,44 @@ describe('DrizzleTeamStatsRepository', () => {
       const { teamIds, seasonId } = await seedTestData(db);
       const teamId = teamIds[0]!;
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-          {
-            teamId: teamIds[2]!,
-            seasonId,
-            wins: 11,
-            losses: 5,
-            ties: 0,
-            pointsFor: 380,
-            pointsAgainst: 290,
-          },
-          {
-            teamId: teamIds[3]!,
-            seasonId,
-            wins: 8,
-            losses: 8,
-            ties: 0,
-            pointsFor: 320,
-            pointsAgainst: 330,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+        {
+          teamId: teamIds[2]!,
+          seasonId,
+          wins: 11,
+          losses: 5,
+          ties: 0,
+          pointsFor: 380,
+          pointsAgainst: 290,
+        },
+        {
+          teamId: teamIds[3]!,
+          seasonId,
+          wins: 8,
+          losses: 8,
+          ties: 0,
+          pointsFor: 320,
+          pointsAgainst: 330,
+        },
+      ]);
 
       const result = await repository.findBySeason(seasonId);
 
@@ -297,37 +200,33 @@ describe('DrizzleTeamStatsRepository', () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
       // Insert additional season
-      db.insert(seasons)
-        .values({
-          id: 'season-2023',
-          year: 2023,
-          name: '2023 NFL Season',
-          status: 'completed',
-        })
-        .run();
+      await db.insert(seasons).values({
+        id: 'season-2023',
+        year: 2023,
+        name: '2023 NFL Season',
+        status: 'completed',
+      });
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[0]!,
-            seasonId: 'season-2023',
-            wins: 8,
-            losses: 8,
-            ties: 0,
-            pointsFor: 320,
-            pointsAgainst: 320,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[0]!,
+          seasonId: 'season-2023',
+          wins: 8,
+          losses: 8,
+          ties: 0,
+          pointsFor: 320,
+          pointsAgainst: 320,
+        },
+      ]);
 
       const teamId = teamIds[0]!;
       const result = await repository.findByTeam(teamId);
@@ -383,7 +282,7 @@ describe('DrizzleTeamStatsRepository', () => {
         pointsAgainst: 150,
       };
 
-      db.insert(teamStats).values(initialStats).run();
+      await db.insert(teamStats).values(initialStats);
 
       // Upsert with updated values
       const updatedStats: NewTeamStats[] = [
@@ -416,46 +315,44 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return teams ordered by wins, then losses, then points for', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-          {
-            teamId: teamIds[2]!,
-            seasonId,
-            wins: 11,
-            losses: 5,
-            ties: 0,
-            pointsFor: 380,
-            pointsAgainst: 290,
-          },
-          {
-            teamId: teamIds[3]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 370,
-            pointsAgainst: 290,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+        {
+          teamId: teamIds[2]!,
+          seasonId,
+          wins: 11,
+          losses: 5,
+          ties: 0,
+          pointsFor: 380,
+          pointsAgainst: 290,
+        },
+        {
+          teamId: teamIds[3]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 370,
+          pointsAgainst: 290,
+        },
+      ]);
 
       const result = await repository.getLeagueRankings(seasonId);
 
@@ -477,46 +374,44 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return AFC East standings', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-          {
-            teamId: teamIds[2]!,
-            seasonId,
-            wins: 11,
-            losses: 5,
-            ties: 0,
-            pointsFor: 380,
-            pointsAgainst: 290,
-          },
-          {
-            teamId: teamIds[3]!,
-            seasonId,
-            wins: 8,
-            losses: 8,
-            ties: 0,
-            pointsFor: 320,
-            pointsAgainst: 330,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+        {
+          teamId: teamIds[2]!,
+          seasonId,
+          wins: 11,
+          losses: 5,
+          ties: 0,
+          pointsFor: 380,
+          pointsAgainst: 290,
+        },
+        {
+          teamId: teamIds[3]!,
+          seasonId,
+          wins: 8,
+          losses: 8,
+          ties: 0,
+          pointsFor: 320,
+          pointsAgainst: 330,
+        },
+      ]);
       const result = await repository.getDivisionStandings(seasonId, 'AFC', 'East');
 
       expect(result).toHaveLength(2);
@@ -527,46 +422,44 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return AFC North standings', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-          {
-            teamId: teamIds[2]!,
-            seasonId,
-            wins: 11,
-            losses: 5,
-            ties: 0,
-            pointsFor: 380,
-            pointsAgainst: 290,
-          },
-          {
-            teamId: teamIds[3]!,
-            seasonId,
-            wins: 8,
-            losses: 8,
-            ties: 0,
-            pointsFor: 320,
-            pointsAgainst: 330,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+        {
+          teamId: teamIds[2]!,
+          seasonId,
+          wins: 11,
+          losses: 5,
+          ties: 0,
+          pointsFor: 380,
+          pointsAgainst: 290,
+        },
+        {
+          teamId: teamIds[3]!,
+          seasonId,
+          wins: 8,
+          losses: 8,
+          ties: 0,
+          pointsFor: 320,
+          pointsAgainst: 330,
+        },
+      ]);
       const result = await repository.getDivisionStandings(seasonId, 'AFC', 'North');
 
       expect(result).toHaveLength(2);
@@ -577,46 +470,44 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should return empty array for division with no teams', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-          {
-            teamId: teamIds[2]!,
-            seasonId,
-            wins: 11,
-            losses: 5,
-            ties: 0,
-            pointsFor: 380,
-            pointsAgainst: 290,
-          },
-          {
-            teamId: teamIds[3]!,
-            seasonId,
-            wins: 8,
-            losses: 8,
-            ties: 0,
-            pointsFor: 320,
-            pointsAgainst: 330,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+        {
+          teamId: teamIds[2]!,
+          seasonId,
+          wins: 11,
+          losses: 5,
+          ties: 0,
+          pointsFor: 380,
+          pointsAgainst: 290,
+        },
+        {
+          teamId: teamIds[3]!,
+          seasonId,
+          wins: 8,
+          losses: 8,
+          ties: 0,
+          pointsFor: 320,
+          pointsAgainst: 330,
+        },
+      ]);
       const result = await repository.getDivisionStandings(seasonId, 'NFC', 'East');
 
       expect(result).toHaveLength(0);
@@ -627,28 +518,26 @@ describe('DrizzleTeamStatsRepository', () => {
     it('should delete all stats for a season', async () => {
       const { teamIds, seasonId } = await seedTestData(db);
 
-      db.insert(teamStats)
-        .values([
-          {
-            teamId: teamIds[0]!,
-            seasonId,
-            wins: 10,
-            losses: 6,
-            ties: 0,
-            pointsFor: 350,
-            pointsAgainst: 300,
-          },
-          {
-            teamId: teamIds[1]!,
-            seasonId,
-            wins: 9,
-            losses: 7,
-            ties: 0,
-            pointsFor: 340,
-            pointsAgainst: 310,
-          },
-        ])
-        .run();
+      await db.insert(teamStats).values([
+        {
+          teamId: teamIds[0]!,
+          seasonId,
+          wins: 10,
+          losses: 6,
+          ties: 0,
+          pointsFor: 350,
+          pointsAgainst: 300,
+        },
+        {
+          teamId: teamIds[1]!,
+          seasonId,
+          wins: 9,
+          losses: 7,
+          ties: 0,
+          pointsFor: 340,
+          pointsAgainst: 310,
+        },
+      ]);
 
       await repository.deleteBySeason(seasonId);
 

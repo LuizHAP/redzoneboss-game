@@ -126,6 +126,7 @@ describe('LiveGameStatsService', () => {
   const mockPlays = [
     {
       id: 'play1',
+      sequence: 1,
       gameId: 'game1',
       quarter: 1,
       time: '10:00',
@@ -144,6 +145,7 @@ describe('LiveGameStatsService', () => {
     },
     {
       id: 'play2',
+      sequence: 2,
       gameId: 'game1',
       quarter: 1,
       time: '09:30',
@@ -161,6 +163,7 @@ describe('LiveGameStatsService', () => {
     },
     {
       id: 'play3',
+      sequence: 3,
       gameId: 'game1',
       quarter: 2,
       time: '05:00',
@@ -243,6 +246,7 @@ describe('LiveGameStatsService', () => {
       const playsWithoutPlayerId: Play[] = [
         {
           id: 'play1',
+          sequence: 1,
           gameId: 'game1',
           quarter: 1,
           time: '10:00',
@@ -281,6 +285,7 @@ describe('LiveGameStatsService', () => {
       const touchdownPlays: Play[] = [
         {
           id: 'play1',
+          sequence: 1,
           gameId: 'game1',
           quarter: 1,
           time: '10:00',
@@ -330,6 +335,7 @@ describe('LiveGameStatsService', () => {
       const interceptionPlays: Play[] = [
         {
           id: 'play1',
+          sequence: 1,
           gameId: 'game1',
           quarter: 1,
           time: '10:00',
@@ -375,6 +381,7 @@ describe('LiveGameStatsService', () => {
   describe('lost fumbles on pass plays', () => {
     const fumble = (overrides: Partial<Play>): Play => ({
       id: 'play1',
+      sequence: 1,
       gameId: 'game1',
       quarter: 1,
       time: '10:00',

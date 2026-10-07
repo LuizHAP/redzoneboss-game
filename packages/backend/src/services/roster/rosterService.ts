@@ -14,10 +14,9 @@ import { SalaryCapService } from './salaryCapService';
 import type { RosterOptions, LineupUpdate, TeamRosterResult } from './types';
 
 import { ApiError } from '@/middleware/errorHandler';
+import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 import type { ITeamRepository } from '@/repositories/team/iTeamRepository';
-
-const SALARY_CAP = { TEAM_CAP: 255400000 };
 
 export class RosterValidationError extends ApiError {
   constructor(message: string) {
@@ -40,21 +39,27 @@ export class RosterService {
     private readonly playerRepo: IPlayerRepository,
     private readonly teamRepo: ITeamRepository,
     private readonly salaryCapService: SalaryCapService,
-    private readonly rosterValidationService: RosterValidationService
+    private readonly rosterValidationService: RosterValidationService,
+    private readonly leagueRulesRepository: ILeagueRulesRepository
   ) {}
 
   async getTeamRoster(options: RosterOptions): Promise<TeamRosterResult> {
     const { teamId, includeSalary = true, includeCounts = true } = options;
     const team = formatTeam(await this.teamRepo.findById(teamId));
     const roster = await this.playerRepo.findByTeamId(teamId);
+    const rules = await this.leagueRulesRepository.getRules();
 
     if (!roster?.length) {
-      const result: TeamRosterResult = { team, roster: emptyRoster, rosterCounts: emptyCounts };
+      const result: TeamRosterResult = {
+        team,
+        roster: emptyRoster,
+        rosterCounts: emptyCounts(rules),
+      };
       if (includeSalary) {
         result.salaryCap = {
-          teamCap: SALARY_CAP.TEAM_CAP,
+          teamCap: rules.salaryCap,
           totalSalary: 0,
-          capSpace: SALARY_CAP.TEAM_CAP,
+          capSpace: rules.salaryCap,
           capUsagePercent: '0.00',
         };
       }
@@ -62,9 +67,9 @@ export class RosterService {
     }
 
     const result: TeamRosterResult = { team, roster: groupPlayersByStatus(roster) };
-    if (includeCounts) result.rosterCounts = calculateRosterCounts(roster);
+    if (includeCounts) result.rosterCounts = calculateRosterCounts(roster, rules);
     if (includeSalary) {
-      result.salaryCap = { teamCap: SALARY_CAP.TEAM_CAP, ...calculateSalaryInfo(roster) };
+      result.salaryCap = { teamCap: rules.salaryCap, ...calculateSalaryInfo(roster, rules) };
     }
     return result;
   }

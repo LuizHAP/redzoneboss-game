@@ -1,10 +1,8 @@
 import { eq, and, desc, sql } from 'drizzle-orm';
 
+import type { Database } from '@/db/connection';
 import { teamStats, teams, type TeamStats, type NewTeamStats } from '@/db/schema/schema';
 import { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
-
-// Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
 
 /**
  * Drizzle implementation of team stats repository
@@ -54,7 +52,7 @@ export class DrizzleTeamStatsRepository implements ITeamStatsRepository {
           pointsAgainst: sql`excluded.points_against`,
           divisionRank: sql`excluded.division_rank`,
           conferenceRank: sql`excluded.conference_rank`,
-          updatedAt: sql`CURRENT_TIMESTAMP`,
+          updatedAt: sql`now()::text`,
         },
       });
   }

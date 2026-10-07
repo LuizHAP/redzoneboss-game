@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { recordGameResult } from './recordGameResult';
 import type { RecordGameResultDeps, RecordGameResultInput } from './types';
 
-function createDeps(status: string | null) {
+function createDeps(status: string | null, claimed = true) {
   const gameStore = {
     getStatus: vi.fn(async () => (status === null ? null : { status })),
-    markCompleted: vi.fn(async () => undefined),
+    markCompleted: vi.fn(async () => claimed),
   };
   const recordStore = {
     applyTeamRecordDelta: vi.fn(async () => undefined),
@@ -45,6 +45,18 @@ describe('recordGameResult', () => {
 
     expect(outcome).toEqual({ recorded: false, reason: 'already_completed' });
     expect(gameStore.markCompleted).not.toHaveBeenCalled();
+    expect(recordStore.applyTeamRecordDelta).not.toHaveBeenCalled();
+    expect(playerStatsStore.incrementGamesPlayed).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing more when another caller completes the game first', async () => {
+    const { deps, recordStore, playerStatsStore } = createDeps('in_progress', false);
+    const outcome = await recordGameResult(deps, {
+      ...baseInput,
+      playerSeasonUpdates: [{ playerId: 'qb', updates: { passingYards: 300 } }],
+    });
+
+    expect(outcome).toEqual({ recorded: false, reason: 'already_completed' });
     expect(recordStore.applyTeamRecordDelta).not.toHaveBeenCalled();
     expect(playerStatsStore.incrementGamesPlayed).not.toHaveBeenCalled();
   });

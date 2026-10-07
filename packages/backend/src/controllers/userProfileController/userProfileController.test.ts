@@ -59,7 +59,13 @@ describe('UserProfileController', () => {
 
     (ensureLocalUser as Mock).mockResolvedValue({
       success: true,
-      user: { id: 'user-123', username: 'test' },
+      user: {
+        id: 'user-123',
+        username: 'test',
+        createdAt: '2026-10-07 13:17:36.123456+00',
+        updatedAt: '2026-10-07 13:17:36.123456+00',
+        lastLoginAt: null,
+      },
       created: false,
     });
 
@@ -74,11 +80,21 @@ describe('UserProfileController', () => {
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
-        { id: 'user-123', username: 'test' },
+        {
+          id: 'user-123',
+          username: 'test',
+          createdAt: '2026-10-07 13:17:36.123456+00',
+          updatedAt: '2026-10-07 13:17:36.123456+00',
+          lastLoginAt: null,
+        },
       ]);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ theme: 'dark' }]);
 
       await getProfile(req, res);
+
+      expect((res._json as { data: { user: { createdAt: string } } }).data.user.createdAt).toBe(
+        '2026-10-07T13:17:36.123Z'
+      );
 
       expect(res._json).toBeDefined();
       expect((res._json as { success: boolean }).success).toBe(true);
@@ -94,7 +110,12 @@ describe('UserProfileController', () => {
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
-        { id: 'user-123', displayName: 'New Name' },
+        {
+          id: 'user-123',
+          displayName: 'New Name',
+          createdAt: '2026-10-07 13:17:36.123456+00',
+          updatedAt: '2026-10-07 13:17:36.123456+00',
+        },
       ]);
 
       await updateProfile(req, res);

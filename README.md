@@ -2,7 +2,7 @@
 
 Endzone Simulator is an NFL football manager simulation game built as an Electron desktop application. Players manage a franchise, call plays in real time, and compete through seasons.
 
-**Tech Stack:** React 18 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + SQLite (better-sqlite3), Electron, Zod schemas (shared), Supabase Auth.
+**Tech Stack:** React 18 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Electron, Zod schemas (shared), Supabase Auth.
 
 **Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/frontend` packages.
 
@@ -13,6 +13,7 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 - [Features](#features)
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
+- [Local database](#local-database)
 - [Development](#development)
 - [Testing](#testing)
 - [Documentation](#documentation)
@@ -32,7 +33,8 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 - Node.js 24.18.0 — the exact version is pinned in `.nvmrc` (`nvm use`)
 - Yarn 4 — do not install it; run `corepack enable` and the version pinned by
   `packageManager` in `package.json` is resolved automatically
-- Docker (for local Postgres database)
+- Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development) (the local
+  auth service and Postgres database)
 
 ## Installation
 
@@ -44,6 +46,37 @@ cd endzone-simulator
 # Install dependencies
 yarn install
 ```
+
+## Local database
+
+The game data lives in Supabase Postgres, and development runs only against a local Supabase:
+
+```bash
+yarn db:start     # start the local Supabase (Docker), on ports 544xx
+supabase status   # prints the local URLs and keys
+```
+
+Put the local values in `.env.development.local` at the repository root. Git ignores it, and it
+wins over `.env` in development:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54422/postgres
+SUPABASE_URL=http://127.0.0.1:54421
+SUPABASE_ANON_KEY=<anon key from supabase status>
+SUPABASE_SERVICE_ROLE_KEY=<service role key from supabase status>
+VITE_SUPABASE_URL=http://127.0.0.1:54421
+VITE_SUPABASE_ANON_KEY=<anon key from supabase status>
+```
+
+Then build the database and its test data, a regular season at week 1:
+
+```bash
+yarn db:reset
+```
+
+Sign up in the app with any e-mail; there is no confirmation step. `yarn db:studio` opens
+Supabase Studio. Run one dev stack at a time, and restart the backend after a reset. The desktop
+app is retired and no longer opens; RED-34 removes it.
 
 ## Development
 

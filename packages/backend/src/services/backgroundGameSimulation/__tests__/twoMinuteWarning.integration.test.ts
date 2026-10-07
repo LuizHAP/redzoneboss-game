@@ -3,8 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 interface PlayRow {
@@ -44,15 +43,18 @@ describe('the two-minute warning in background games', () => {
     }
 
     for (const game of weekGames.slice(1)) {
-      const rows = getSqlite()!
-        .prepare('SELECT quarter, time, play_type FROM plays WHERE game_id = ? ORDER BY rowid')
-        .all(game.id) as PlayRow[];
+      const rows: PlayRow[] = await db
+        .select({ quarter: plays.quarter, time: plays.time, play_type: plays.playType })
+        .from(plays)
+        .where(eq(plays.gameId, game.id))
+        .orderBy(plays.sequence);
       rows.slice(0, -1).forEach((row, i) => {
         const next = rows[i + 1]!;
         if (!isSnap(row) || !isSnap(next) || next.quarter !== row.quarter) return;
         if ((row.quarter !== 2 && row.quarter !== 4) || seconds(row.time) <= 120) return;
         snapsBeforeTheWarning++;
-        if (seconds(next.time) < 120) runPastTheWarning.push(`Q${row.quarter} ${row.time} -> ${next.time}`);
+        if (seconds(next.time) < 120)
+          runPastTheWarning.push(`Q${row.quarter} ${row.time} -> ${next.time}`);
       });
     }
   });

@@ -1,43 +1,71 @@
 /**
  * Test database helper
  *
- * Provides a hermetic, fully-migrated in-memory database for test suites.
- * It runs the real migration files (via runMigrations) instead of hard-coding
- * migration filenames or relying on a pre-existing file DB, so it stays correct
- * when migrations are added or renamed and never depends on the working
- * directory.
+ * Builds a fresh in-memory Postgres (PGlite) from the same supabase/migrations files the real
+ * database gets, so tests need no database server and always run against the current schema.
  */
-import { initDatabase, getDatabase, closeDatabase } from '@/db/connection';
-import { runMigrations } from '@/db/migrations/migrate';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+
+import { closeDatabase, initDatabase, type Database } from '@/db/connection';
+import * as schema from '@/db/schema/schema';
+import { players, stadiums, teams } from '@/db/schema/schema';
 import { seedDatabase } from '@/db/seed';
 
-type Database = NonNullable<ReturnType<typeof getDatabase>>;
+const MIGRATIONS_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../../supabase/migrations'
+);
+
+let client: PGlite | null = null;
+let migrations: string[] | null = null;
+
+function readMigrations(): string[] {
+  migrations ??= fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
+    .map((name) => fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8'));
+  return migrations;
+}
 
 /**
- * Creates a fresh in-memory database with the full schema applied.
+ * Creates a fresh database with every migration applied.
  *
- * @param options.seed - When true (default), also loads the standard seed data
- *   (stadiums, teams, players, seasons). Set to false when a suite inserts its
- *   own fixtures.
- * @returns the initialized Drizzle database instance.
+ * @param options.seed - When true (default), also loads the local test data (seasons, schedule).
+ *   Set to false when a suite inserts its own fixtures.
+ * @param options.referenceData - Keeps the teams, stadiums and players the migrations bring.
+ *   Defaults to `seed`, so an unseeded database is empty and a suite's own teams don't collide.
  */
-export async function initTestDatabase(options: { seed?: boolean } = {}): Promise<Database> {
-  const { seed = true } = options;
+export async function initTestDatabase(
+  options: { seed?: boolean; referenceData?: boolean } = {}
+): Promise<Database> {
+  const { seed = true, referenceData = seed } = options;
 
-  // Start from a clean singleton so we never inherit another suite's connection.
-  closeDatabase();
-  initDatabase({ inMemory: true });
+  await closeDatabase();
+  await client?.close();
 
-  // Apply the real migrations to build the schema.
-  await runMigrations();
+  client = new PGlite();
+  for (const migration of readMigrations()) {
+    await client.exec(migration);
+  }
+
+  const db = drizzle(client, { schema });
+  initDatabase({ client: db });
+
+  if (!referenceData) {
+    await db.delete(players);
+    await db.delete(teams);
+    await db.delete(stadiums);
+  }
 
   if (seed) {
     await seedDatabase();
   }
 
-  const db = getDatabase();
-  if (!db) {
-    throw new Error('Test database failed to initialize');
-  }
   return db;
 }

@@ -10,19 +10,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { backgroundGameSimulation } from './backgroundGameSimulation/backgroundGameSimulation';
 
-import { getDatabase, initDatabase, closeDatabase } from '@/db/connection';
-import { runMigrations } from '@/db/migrations/migrate';
 import { games, teams, seasons, stadiums } from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
 
 async function setupTestDatabase() {
-  closeDatabase();
   const timestamp = Date.now();
-  initDatabase({ inMemory: true });
-  const db = getDatabase();
-  if (!db) throw new Error('Database not initialized');
-
-  // Apply the real migrations (resilient to migration file renames/additions).
-  await runMigrations();
+  const db = await initTestDatabase({ seed: false });
 
   await db.insert(stadiums).values({
     id: `test-stadium-${timestamp}`,

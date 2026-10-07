@@ -6,31 +6,28 @@ The Endzone Simulator project is configured to run continuously in a production 
 
 ## Database Verification
 
-To verify, query, or manipulate data in the SQLite database, use command-line tools directly, without needing to run the project:
-
-### Using SQLite CLI
+To verify, query, or change data in the local database, use Supabase Studio or `psql` directly, without needing to run the project:
 
 ```bash
-sqlite3 packages/backend/db/database.db
+yarn db:studio   # Supabase Studio at http://localhost:54423
+psql postgresql://postgres:postgres@127.0.0.1:54422/postgres
 ```
 
 ### SQL Command Examples
 
-After connecting to the database:
+After connecting with `psql`:
 
 ```sql
-.schema  -- View table structure
+\d teams                       -- View table structure
 SELECT * FROM teams LIMIT 10;  -- Query data
-.quit  -- Exit
+\q                             -- Exit
 ```
 
 ### Using project scripts
 
-If there are specific scripts for migrations or seeds, run them directly:
-
 ```bash
-yarn db:migrate
-yarn db:seed
+yarn db:reset   # Rebuild from supabase/migrations, then seed
+yarn db:seed    # Seed only the local test data
 ```
 
-Avoid running the backend just to access the database. Always use direct access via SQLite for inspections and modifications.
+Avoid running the backend just to access the database. Use Studio or `psql` for inspections and changes.

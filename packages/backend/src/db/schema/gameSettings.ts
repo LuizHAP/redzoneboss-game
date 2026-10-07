@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, boolean } from 'drizzle-orm/pg-core';
 
 import { seasons } from './seasons';
 import { teams } from './teams';
@@ -13,7 +14,7 @@ import { teams } from './teams';
  * Unlike user_settings which requires authentication, this table stores
  * settings that persist for the local application (e.g., Electron app).
  */
-export const gameSettings = sqliteTable('game_settings', {
+export const gameSettings = pgTable('game_settings', {
   // Use a fixed ID 'default' for singleton pattern
   id: text('id').primaryKey().default('default'),
 
@@ -28,14 +29,16 @@ export const gameSettings = sqliteTable('game_settings', {
   currentSeasonId: text('current_season_id').references(() => seasons.id),
 
   // Flag to track if localStorage data has been migrated
-  localStorageMigrated: integer('local_storage_migrated', { mode: 'boolean' })
-    .notNull()
-    .default(false),
+  localStorageMigrated: boolean('local_storage_migrated').notNull().default(false),
 
   // Timestamps
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-});
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`now()::text`),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`now()::text`),
+}).enableRLS();
 
 export type GameSettings = typeof gameSettings.$inferSelect;
 export type NewGameSettings = typeof gameSettings.$inferInsert;

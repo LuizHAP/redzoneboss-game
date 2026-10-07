@@ -1,18 +1,19 @@
+import './config/loadEnvironmentOnImport';
+
 import fs from 'node:fs';
 import net from 'node:net';
 
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
 
+import { assertLocalServices } from './config/assertLocalServices';
+import { assertDatabaseReachable } from './db/assertDatabaseReachable';
 import { initDatabase } from './db/connection';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/logger';
 import routes from './routes/routes';
-
-dotenv.config();
 
 const app = express();
 const DEFAULT_PORT = 3001;
@@ -209,11 +210,13 @@ app.use(errorHandler);
 
 // Initialize and start server
 async function startServer(): Promise<void> {
+  assertLocalServices();
+  const db = initDatabase();
+  await assertDatabaseReachable(db, process.env.DATABASE_URL ?? '');
+  console.log('[Database] Initialized successfully');
+
   SERVER_PORT = await initializePort();
   savePortToFile(SERVER_PORT);
-
-  initDatabase();
-  console.log('[Database] Initialized successfully');
 
   process.on('exit', cleanupPortFile);
   process.on('SIGINT', () => {

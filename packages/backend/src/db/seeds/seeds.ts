@@ -5,7 +5,7 @@
  * for development and testing environments.
  *
  * Usage:
- *   import { seedAll, seedStadiums, seedTeams, seedPlayers } from './seeds';
+ *   import { seedLocalFixtures } from './seeds';
  *
  * CLI:
  *   npm run db:seed          - Seed all data
@@ -14,14 +14,10 @@
  */
 
 export {
-  seedAll,
-  seedStadiums,
-  seedTeams,
-  seedPlayers,
+  seedLocalFixtures,
   seedSeasons,
   seedTeamStats,
   clearAllData,
-  verifySeedData,
   type SeederOptions,
   type SeederResult,
 } from './seeder';

@@ -1,105 +1,55 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 
 import * as schema from './schema/schema';
 
-const DEFAULT_DB_PATH = path.join(process.cwd(), 'data', 'endzone.db');
-
-let db: ReturnType<typeof drizzle> | null = null;
-let sqlite: Database.Database | null = null;
+// The shared base of the postgres-js and PGlite drivers, so tests can inject PGlite and every
+// repository accepts a transaction too.
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export interface DatabaseConfig {
-  dbPath?: string;
-  inMemory?: boolean;
-  isElectron?: boolean;
+  url?: string;
+  client?: Database;
 }
 
-function getElectronUserDataPath(): string | null {
-  try {
-    const electronApp = require('electron').app;
-    if (electronApp && process.env.ELECTRON_ENV === 'production') {
-      return electronApp.getPath('userData');
-    }
-  } catch {
-    // Electron not available in non-Electron environments
-  }
-  return null;
-}
+let db: Database | null = null;
+let sqlClient: postgres.Sql | null = null;
 
-function resolveDbPath(config: DatabaseConfig = {}): string {
-  if (config.dbPath) {
-    return config.dbPath;
-  }
-
-  if (process.env.DATABASE_PATH) {
-    return process.env.DATABASE_PATH;
-  }
-
-  if (config.isElectron || process.env.ELECTRON_ENV === 'production') {
-    const electronPath = getElectronUserDataPath();
-    if (electronPath) {
-      return path.join(electronPath, 'database', 'endzone.db');
-    }
-  }
-
-  return DEFAULT_DB_PATH;
-}
-
-export function initDatabase(config: DatabaseConfig = {}): ReturnType<typeof drizzle> {
+export function initDatabase(config: DatabaseConfig = {}): Database {
   if (db) {
     return db;
   }
 
-  const dbPath = resolveDbPath(config);
-
-  if (!config.inMemory) {
-    const dataDir = path.dirname(dbPath);
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
+  if (config.client) {
+    db = config.client;
+    return db;
   }
 
-  sqlite = config.inMemory ? new Database(':memory:') : new Database(dbPath);
-
-  sqlite.pragma('foreign_keys = ON');
-
-  if (!config.inMemory) {
-    sqlite.pragma('journal_mode = WAL');
+  const url = config.url ?? process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL is not set. Set the local value in .env.development.local.');
   }
 
-  db = drizzle(sqlite, { schema });
+  sqlClient = postgres(url, { max: 10, connect_timeout: 5, onnotice: () => {} });
+  db = drizzle(sqlClient, { schema });
 
-  console.log(`[Database] Connected to ${config.inMemory ? 'in-memory database' : dbPath}`);
+  console.log(`[Database] Connected to ${new URL(url).host}`);
 
   return db;
 }
 
-export function getDatabase(): ReturnType<typeof drizzle> | null {
+export function getDatabase(): Database | null {
   return db;
 }
 
-export function getSqlite(): Database.Database | null {
-  return sqlite;
-}
+export async function closeDatabase(): Promise<void> {
+  const client = sqlClient;
+  db = null;
+  sqlClient = null;
 
-export function closeDatabase(): void {
-  if (sqlite) {
-    sqlite.close();
-    sqlite = null;
-    db = null;
+  if (client) {
+    await client.end();
     console.log('[Database] Connection closed');
   }
 }
-
-export function executeRaw(sql: string): void {
-  if (!sqlite) {
-    throw new Error('Database not initialized. Call initDatabase() first.');
-  }
-  sqlite.exec(sql);
-}
-
-export { db };
-export type { Database };

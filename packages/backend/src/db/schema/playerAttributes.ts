@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, integer } from 'drizzle-orm/pg-core';
 
 import { players } from './players';
 
@@ -6,7 +7,7 @@ import { players } from './players';
  * Player attributes table - stores position-specific attributes
  * Attributes are rated 40-99 to match OVR scale
  */
-export const playerAttributes = sqliteTable('player_attributes', {
+export const playerAttributes = pgTable('player_attributes', {
   playerId: text('player_id')
     .primaryKey()
     .references(() => players.id, { onDelete: 'cascade' }),
@@ -63,9 +64,13 @@ export const playerAttributes = sqliteTable('player_attributes', {
   clutch: integer('clutch'),
   hangTime: integer('hang_time'),
 
-  createdAt: text('created_at').notNull().default('CURRENT_TIMESTAMP'),
-  updatedAt: text('updated_at').notNull().default('CURRENT_TIMESTAMP'),
-});
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`now()::text`),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`now()::text`),
+}).enableRLS();
 
 export type PlayerAttributes = typeof playerAttributes.$inferSelect;
 export type NewPlayerAttributes = typeof playerAttributes.$inferInsert;

@@ -8,48 +8,39 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { createGameCompletionStore, createSeasonRecordStore } from './drizzleSeasonStores';
 
-import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { games, teamStats } from '@/db/schema/schema';
-
-function createSchema(): void {
-  executeRaw(`
-    CREATE TABLE games (
-      id TEXT PRIMARY KEY,
-      home_team_id TEXT NOT NULL,
-      away_team_id TEXT NOT NULL,
-      stadium_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      scheduled_date TEXT NOT NULL,
-      week INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'scheduled',
-      home_score INTEGER NOT NULL DEFAULT 0,
-      away_score INTEGER NOT NULL DEFAULT 0,
-      quarter INTEGER NOT NULL DEFAULT 0,
-      time_remaining TEXT DEFAULT '15:00',
-      possession TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE team_stats (
-      team_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      wins INTEGER NOT NULL DEFAULT 0,
-      losses INTEGER NOT NULL DEFAULT 0,
-      ties INTEGER NOT NULL DEFAULT 0,
-      points_for INTEGER NOT NULL DEFAULT 0,
-      points_against INTEGER NOT NULL DEFAULT 0,
-      division_rank INTEGER,
-      conference_rank INTEGER,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (team_id, season_id)
-    );
-  `);
-}
+import { getDatabase, closeDatabase } from '@/db/connection';
+import { games, seasons, stadiums, teams, teamStats } from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
 
 const SEASON = 'season-1';
 
 type GameStatus = 'scheduled' | 'in_progress' | 'completed' | 'postponed';
+
+async function seedLeague(): Promise<void> {
+  const db = getDatabase()!;
+  await db.insert(stadiums).values({
+    id: 'stadium-1',
+    name: 'Stadium 1',
+    city: 'City',
+    state: 'ST',
+    capacity: 60000,
+    surfaceType: 'grass',
+    roofType: 'open',
+  });
+  const team = (id: string, abbreviation: string) => ({
+    id,
+    name: id,
+    city: 'City',
+    abbreviation,
+    conference: 'AFC' as const,
+    division: 'North' as const,
+    primaryColor: '#000000',
+    secondaryColor: '#FFFFFF',
+    stadiumId: 'stadium-1',
+  });
+  await db.insert(teams).values([team('home', 'HOM'), team('away', 'AWY')]);
+  await db.insert(seasons).values({ id: SEASON, year: 2026, name: '2026 Season' });
+}
 
 async function seedGame(gameId: string, status: GameStatus, home = 0, away = 0): Promise<void> {
   const db = getDatabase()!;
@@ -68,14 +59,13 @@ async function seedGame(gameId: string, status: GameStatus, home = 0, away = 0):
 }
 
 describe('drizzleSeasonStores', () => {
-  beforeEach(() => {
-    closeDatabase();
-    initDatabase({ inMemory: true });
-    createSchema();
+  beforeEach(async () => {
+    await initTestDatabase({ seed: false });
+    await seedLeague();
   });
 
-  afterEach(() => {
-    closeDatabase();
+  afterEach(async () => {
+    await closeDatabase();
   });
 
   describe('game completion store', () => {

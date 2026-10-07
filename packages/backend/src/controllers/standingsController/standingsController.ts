@@ -275,18 +275,24 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   // Join with games table to filter by seasonId
   const gameStatsQuery = db
     .select({
-      totalYards: sql<number>`COALESCE(SUM(${teamGameStats.totalYards}), 0)`,
-      passingYards: sql<number>`COALESCE(SUM(${teamGameStats.passingYards}), 0)`,
-      rushingYards: sql<number>`COALESCE(SUM(${teamGameStats.rushingYards}), 0)`,
-      fieldGoalsMade: sql<number>`COALESCE(SUM(${teamGameStats.fieldGoalsMade}), 0)`,
-      fieldGoalsAttempted: sql<number>`COALESCE(SUM(${teamGameStats.fieldGoalsAttempted}), 0)`,
-      turnovers: sql<number>`COALESCE(SUM(${teamGameStats.turnovers}), 0)`,
-      firstDowns: sql<number>`COALESCE(SUM(${teamGameStats.firstDowns}), 0)`,
-      thirdDownConversions: sql<number>`COALESCE(SUM(${teamGameStats.thirdDownConversions}), 0)`,
-      thirdDownAttempts: sql<number>`COALESCE(SUM(${teamGameStats.thirdDownAttempts}), 0)`,
-      penalties: sql<number>`COALESCE(SUM(${teamGameStats.penalties}), 0)`,
-      penaltyYards: sql<number>`COALESCE(SUM(${teamGameStats.penaltyYards}), 0)`,
-      gamesPlayed: sql<number>`COUNT(DISTINCT ${teamGameStats.gameId})`,
+      totalYards: sql<number>`COALESCE(SUM(${teamGameStats.totalYards}), 0)`.mapWith(Number),
+      passingYards: sql<number>`COALESCE(SUM(${teamGameStats.passingYards}), 0)`.mapWith(Number),
+      rushingYards: sql<number>`COALESCE(SUM(${teamGameStats.rushingYards}), 0)`.mapWith(Number),
+      fieldGoalsMade: sql<number>`COALESCE(SUM(${teamGameStats.fieldGoalsMade}), 0)`.mapWith(
+        Number
+      ),
+      fieldGoalsAttempted:
+        sql<number>`COALESCE(SUM(${teamGameStats.fieldGoalsAttempted}), 0)`.mapWith(Number),
+      turnovers: sql<number>`COALESCE(SUM(${teamGameStats.turnovers}), 0)`.mapWith(Number),
+      firstDowns: sql<number>`COALESCE(SUM(${teamGameStats.firstDowns}), 0)`.mapWith(Number),
+      thirdDownConversions:
+        sql<number>`COALESCE(SUM(${teamGameStats.thirdDownConversions}), 0)`.mapWith(Number),
+      thirdDownAttempts: sql<number>`COALESCE(SUM(${teamGameStats.thirdDownAttempts}), 0)`.mapWith(
+        Number
+      ),
+      penalties: sql<number>`COALESCE(SUM(${teamGameStats.penalties}), 0)`.mapWith(Number),
+      penaltyYards: sql<number>`COALESCE(SUM(${teamGameStats.penaltyYards}), 0)`.mapWith(Number),
+      gamesPlayed: sql<number>`COUNT(DISTINCT ${teamGameStats.gameId})`.mapWith(Number),
     })
     .from(teamGameStats)
     .innerJoin(games, eq(teamGameStats.gameId, games.id))
@@ -316,7 +322,7 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   // Check if there are completed games but no stats
   const completedGamesForSeason = targetSeasonId
     ? await db
-        .select({ count: sql<number>`COUNT(*)` })
+        .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
         .from(games)
         .where(
           and(
@@ -386,7 +392,7 @@ export async function getGamePlays(req: Request, res: Response): Promise<void> {
     .from(plays)
     .where(eq(plays.gameId, gameId))
     // Plays are saved in game order; the clock text ("9:59" < "14:37") cannot sort them
-    .orderBy(sql`rowid`);
+    .orderBy(plays.sequence);
 
   res.json({
     success: true,
@@ -441,7 +447,7 @@ export async function getTeamGames(req: Request, res: Response): Promise<void> {
   const gamesWithPlays = await Promise.all(
     gamesData.map(async (game) => {
       const playCount = await db
-        .select({ count: sql<number>`COUNT(*)` })
+        .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
         .from(plays)
         .where(eq(plays.gameId, game.id));
 

@@ -2,15 +2,12 @@ import { eq, and, or } from 'drizzle-orm';
 
 import type { IGameRepository } from './iGameRepository';
 
+import type { Database } from '@/db/connection';
 import type { Game, NewGame } from '@/db/schema/games';
 import { games } from '@/db/schema/games';
 
-// Import the Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
-
 /**
  * Drizzle ORM implementation of IGameRepository.
- * Uses better-sqlite3 driver with Drizzle ORM.
  */
 export class DrizzleGameRepository implements IGameRepository {
   constructor(private readonly db: Database) {}
@@ -37,10 +34,8 @@ export class DrizzleGameRepository implements IGameRepository {
   }
 
   async createMany(gamesData: NewGame[]): Promise<void> {
-    // better-sqlite3 doesn't support async transactions
-    // Insert games one by one (could be optimized with batch insert in future)
     for (const game of gamesData) {
-      this.db.insert(games).values(game).run();
+      await this.db.insert(games).values(game);
     }
   }
 
@@ -71,10 +66,7 @@ export class DrizzleGameRepository implements IGameRepository {
   async transaction<T>(
     callback: (tx: Parameters<Parameters<Database['transaction']>[0]>[0]) => Promise<T>
   ): Promise<T> {
-    // Use Drizzle's transaction API
-    // better-sqlite3 requires the callback to be synchronous
-    // but we can still return the promise result
-    return this.db.transaction((tx) => callback(tx));
+    return this.db.transaction(async (tx) => callback(tx));
   }
 
   async findHeadToHeadGames(teamId1: string, teamId2: string, seasonId: string): Promise<Game[]> {

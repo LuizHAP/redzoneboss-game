@@ -1,3 +1,4 @@
+import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 
 // Type for player status
@@ -9,12 +10,6 @@ type PlayerStatus =
   | 'free_agent'
   | 'suspended';
 
-const ROSTER_LIMITS = {
-  ACTIVE_ROSTER: 53,
-  PRACTICE_SQUAD: 16,
-  INJURED_RESERVE: 999,
-};
-
 export interface RosterValidationResult {
   isValid: boolean;
   errors: string[];
@@ -25,11 +20,14 @@ export interface RosterValidationResult {
  * RosterValidationService - Handles roster limit and eligibility validation
  *
  * Business logic for:
- * - Validating active roster (53) and practice squad (16) limits
+ * - Validating active roster and practice squad limits (from the league rules)
  * - Checking player eligibility for status changes
  */
 export class RosterValidationService {
-  constructor(private readonly playerRepository: IPlayerRepository) {}
+  constructor(
+    private readonly playerRepository: IPlayerRepository,
+    private readonly leagueRulesRepository: ILeagueRulesRepository
+  ) {}
 
   /**
    * Validate roster limits for active roster and practice squad
@@ -38,16 +36,17 @@ export class RosterValidationService {
     const errors: string[] = [];
     const warnings: string[] = [];
 
+    const rules = await this.leagueRulesRepository.getRules();
     const players = await this.playerRepository.findByTeamId(teamId);
     const activeCount = players.filter((p) => p.status === 'active').length;
     const psCount = players.filter((p) => p.status === 'practice_squad').length;
 
-    if (activeCount > ROSTER_LIMITS.ACTIVE_ROSTER) {
-      errors.push(`Active roster exceeds limit: ${activeCount}/${ROSTER_LIMITS.ACTIVE_ROSTER}`);
+    if (activeCount > rules.activeRosterLimit) {
+      errors.push(`Active roster exceeds limit: ${activeCount}/${rules.activeRosterLimit}`);
     }
 
-    if (psCount > ROSTER_LIMITS.PRACTICE_SQUAD) {
-      errors.push(`Practice squad exceeds limit: ${psCount}/${ROSTER_LIMITS.PRACTICE_SQUAD}`);
+    if (psCount > rules.practiceSquadLimit) {
+      errors.push(`Practice squad exceeds limit: ${psCount}/${rules.practiceSquadLimit}`);
     }
 
     return { isValid: errors.length === 0, errors, warnings };
@@ -84,14 +83,16 @@ export class RosterValidationService {
       return { isValid: false, errors, warnings };
     }
 
+    const rules = await this.leagueRulesRepository.getRules();
+
     if (newStatus === 'active') {
       const activeCount = await this.playerRepository.countByTeamIdAndStatusExcluding(
         teamId,
         'active',
         playerId
       );
-      if (activeCount >= ROSTER_LIMITS.ACTIVE_ROSTER) {
-        errors.push(`Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`);
+      if (activeCount >= rules.activeRosterLimit) {
+        errors.push(`Active roster limit (${rules.activeRosterLimit}) reached.`);
       }
     }
 
@@ -101,8 +102,8 @@ export class RosterValidationService {
         'practice_squad',
         playerId
       );
-      if (psCount >= ROSTER_LIMITS.PRACTICE_SQUAD) {
-        errors.push(`Practice squad limit (${ROSTER_LIMITS.PRACTICE_SQUAD}) reached.`);
+      if (psCount >= rules.practiceSquadLimit) {
+        errors.push(`Practice squad limit (${rules.practiceSquadLimit}) reached.`);
       }
     }
 

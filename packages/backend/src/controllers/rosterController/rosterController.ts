@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { BadRequestError } from '@/middleware/errorHandler';
+import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
 import { RosterService, RosterTransactionService } from '@/services/roster/roster';
@@ -19,10 +20,17 @@ function getRosterService(): RosterService {
 
   const playerRepo = new DrizzlePlayerRepository(db);
   const teamRepo = new DrizzleTeamRepository(db);
-  const salaryCapService = new SalaryCapService(playerRepo);
-  const rosterValidationService = new RosterValidationService(playerRepo);
+  const leagueRulesRepo = new DrizzleLeagueRulesRepository(db);
+  const salaryCapService = new SalaryCapService(playerRepo, leagueRulesRepo);
+  const rosterValidationService = new RosterValidationService(playerRepo, leagueRulesRepo);
 
-  return new RosterService(playerRepo, teamRepo, salaryCapService, rosterValidationService);
+  return new RosterService(
+    playerRepo,
+    teamRepo,
+    salaryCapService,
+    rosterValidationService,
+    leagueRulesRepo
+  );
 }
 
 /**
@@ -34,14 +42,16 @@ function getRosterTransactionService(): RosterTransactionService {
 
   const playerRepo = new DrizzlePlayerRepository(db);
   const teamRepo = new DrizzleTeamRepository(db);
-  const tradeValidationService = new TradeValidationService(playerRepo, teamRepo);
+  const leagueRulesRepo = new DrizzleLeagueRulesRepository(db);
+  const tradeValidationService = new TradeValidationService(playerRepo, teamRepo, leagueRulesRepo);
   const transactionExecutionService = new TransactionExecutionService(playerRepo);
 
   return new RosterTransactionService(
     playerRepo,
     teamRepo,
     tradeValidationService,
-    transactionExecutionService
+    transactionExecutionService,
+    leagueRulesRepo
   );
 }
 

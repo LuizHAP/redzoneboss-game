@@ -1,9 +1,9 @@
 import type { PositionValue } from '@endzone/shared/schemas/player';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 
 import type { PlayerSeasonStats, TopStatLeaders, StatImpact, StatType } from './types';
 
-import { getDatabase } from '@/db/connection';
+import { getDatabase, type Database } from '@/db/connection';
 import { playerStats, players, teams } from '@/db/schema/schema';
 
 /**
@@ -61,9 +61,9 @@ export class PlayerStatsTrackerService {
   async batchUpdateStats(
     playerId: string,
     seasonId: string,
-    updates: Partial<Record<StatType, number>>
+    updates: Partial<Record<StatType, number>>,
+    db: Database | null = getDatabase()
   ): Promise<void> {
-    const db = getDatabase();
     if (!db) throw new Error('Database not initialized');
 
     // Ensure the row exists with all stats at 0, then apply the increments below.
@@ -75,15 +75,15 @@ export class PlayerStatsTrackerService {
       gamesPlayed: 0,
     };
 
-    db.insert(playerStats)
+    await db
+      .insert(playerStats)
       .values(insertValues)
       .onConflictDoUpdate({
         target: [playerStats.playerId, playerStats.seasonId],
         set: {
           updatedAt: new Date().toISOString(),
         },
-      })
-      .run();
+      });
 
     // Now update with increments for the actual stats we want to add
     if (Object.keys(updates).length > 0) {
@@ -109,14 +109,18 @@ export class PlayerStatsTrackerService {
    * Increment games played for a player
    * Uses upsert to handle race conditions from concurrent game simulations
    */
-  async incrementGamesPlayed(playerId: string, seasonId: string): Promise<void> {
-    const db = getDatabase();
+  async incrementGamesPlayed(
+    playerId: string,
+    seasonId: string,
+    db: Database | null = getDatabase()
+  ): Promise<void> {
     if (!db) throw new Error('Database not initialized');
 
     // Insert counting this game, or increment if the row already exists.
     // The inserted value must be 1 (not 0): a brand-new row takes the insert
     // path, where the conflict increment does not run.
-    db.insert(playerStats)
+    await db
+      .insert(playerStats)
       .values({
         playerId,
         seasonId,
@@ -128,8 +132,7 @@ export class PlayerStatsTrackerService {
           gamesPlayed: sql`${playerStats.gamesPlayed} + 1`,
           updatedAt: new Date().toISOString(),
         },
-      })
-      .run();
+      });
   }
 
   /**
@@ -190,7 +193,7 @@ export class PlayerStatsTrackerService {
         )
         .leftJoin(teams, eq(players.teamId, teams.id))
         .where(positionFilter ? eq(players.position, positionFilter) : undefined)
-        .orderBy(desc(sql.raw(statColumn)))
+        .orderBy(sql.raw(`${statColumn} DESC NULLS LAST`))
         .limit(fetchLimit);
 
       // Custom sorting for field goals with proper tiebreaker

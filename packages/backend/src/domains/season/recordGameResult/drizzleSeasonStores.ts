@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 
 import type {
   GameCompletionStore,
@@ -26,7 +26,7 @@ export function createGameCompletionStore(db: Db): GameCompletionStore {
       return rows[0] ?? null;
     },
     async markCompleted(gameId: string, score: GameFinalScore, extraFields = {}) {
-      await db
+      const claimed = await db
         .update(games)
         .set({
           status: 'completed',
@@ -35,7 +35,9 @@ export function createGameCompletionStore(db: Db): GameCompletionStore {
           updatedAt: new Date().toISOString(),
           ...extraFields,
         })
-        .where(eq(games.id, gameId));
+        .where(and(eq(games.id, gameId), ne(games.status, 'completed')))
+        .returning({ id: games.id });
+      return claimed.length > 0;
     },
   };
 }
@@ -93,11 +95,11 @@ export function createSeasonRecordStore(db: Db): SeasonRecordStore {
 }
 
 /** Accumulates player season stats via the shared tracker service. */
-export function createPlayerSeasonStatsStore(): PlayerSeasonStatsStore {
+export function createPlayerSeasonStatsStore(db: Db): PlayerSeasonStatsStore {
   return {
     incrementGamesPlayed: (playerId, seasonId) =>
-      playerStatsTrackerService.incrementGamesPlayed(playerId, seasonId),
+      playerStatsTrackerService.incrementGamesPlayed(playerId, seasonId, db),
     addSeasonStats: (playerId, seasonId, updates) =>
-      playerStatsTrackerService.batchUpdateStats(playerId, seasonId, updates),
+      playerStatsTrackerService.batchUpdateStats(playerId, seasonId, updates, db),
   };
 }

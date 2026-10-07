@@ -7,7 +7,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
 
 - **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
-- **Backend**: Express.js + Drizzle ORM + SQLite
+- **Backend**: Express.js + Drizzle ORM + Supabase Postgres (local Supabase in development)
 - **Shared**: TypeScript types and Zod schemas
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
 
@@ -34,15 +34,20 @@ yarn test:coverage    # Coverage report
 yarn test:e2e         # Playwright E2E tests
 ```
 
-### Database (Drizzle + SQLite)
+### Database (Drizzle + Supabase Postgres)
 
 ```bash
-yarn db:migrate       # Apply migrations
-yarn db:generate      # Generate from schema changes
-yarn db:seed          # Seed with initial data
-yarn db:seed:fresh    # Clear and reseed
-yarn db:studio        # Open Drizzle Studio
+yarn db:start              # Start the local Supabase (Docker), on ports 544xx
+yarn db:stop               # Stop it
+yarn db:reset              # Rebuild the local database from supabase/migrations, then seed
+yarn db:seed               # Seed only the local test data (seasons, schedule)
+yarn db:generate           # Write a new migration in supabase/migrations from schema changes
+yarn db:reference-data     # Export teams, stadiums and players into a new migration
+yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 ```
+
+Development uses only the local Supabase; tests use PGlite and need no Docker. See the
+"Local Supabase" section of `CLAUDE.md`.
 
 ### Code Quality
 
@@ -224,7 +229,7 @@ Located in `packages/backend/src/simulation/`:
 - `docs/FILE_STRUCTURE.md` - File organization
 - `docs/TESTING.md` - Testing strategies
 - `docs/clean-code.md` - Clean code principles
-- `docs/DATABASE_MIGRATIONS.md` - Database guidelines
+- `CLAUDE.md` (Local Supabase) - Local database and migrations
 - `docs/GAME_GENERATION_PROCESSES.md` - Game generation and simulation processes
 - `docs/BUG_FIX_SCORING_INFLATION.md` - Bug fix for scoring inflation in background games
 - `docs/PLAYER_STATS_SYSTEM.md` - Player statistics system documentation

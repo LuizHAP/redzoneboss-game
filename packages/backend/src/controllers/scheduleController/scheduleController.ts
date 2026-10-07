@@ -2,7 +2,7 @@ import { eq, and, desc, sql, or, ne } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
-import { getDatabase, initDatabase } from '@/db/connection';
+import { getDatabase, initDatabase, type Database } from '@/db/connection';
 import {
   games,
   teams,
@@ -30,8 +30,7 @@ import { SeasonManagementService } from '@/services/season/seasonManagementServi
 import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/simulationService';
 
 // Helper function to get schedule generator service instance
-function getScheduleGeneratorService() {
-  const db = getDatabase();
+function getScheduleGeneratorService(db: Database | null = getDatabase()) {
   if (!db) {
     throw new Error('Database not initialized');
   }
@@ -53,8 +52,7 @@ function getPlayoffService() {
 }
 
 // Helper function to get season management service instance
-function getSeasonManagementService(): SeasonManagementService {
-  const db = getDatabase();
+function getSeasonManagementService(db: Database | null = getDatabase()): SeasonManagementService {
   if (!db) {
     throw new Error('Database not initialized');
   }
@@ -1163,55 +1161,55 @@ export async function advanceWeek(req: Request, res: Response) {
   // Stop background simulation for the current week and complete any in-progress games
   await backgroundGameSimulation.stopWeekSimulation(currentWeek);
 
-  // Recalculate season stats to ensure everything is up-to-date before advancing
-  // This catches any stats that weren't updated during background simulation
-  await recalculateSeasonStats(targetSeasonId);
+  // Worker scores (when a background worker was mid-game) take priority. Read before the
+  // transaction: it goes through the shared connection, which the transaction holds.
+  const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
 
-  // Create season management service
-  const seasonManagementService = getSeasonManagementService();
+  const result = await db.transaction(async (tx) => {
+    // Recalculate season stats to ensure everything is up-to-date before advancing
+    // This catches any stats that weren't updated during background simulation
+    await recalculateSeasonStats(targetSeasonId, tx);
 
-  // Complete in-progress games function (passed to service)
-  const completeGamesFn = async (
-    gamesToComplete: Array<{
-      id: string;
-      homeTeamId: string;
-      awayTeamId: string;
-      homeScore: number;
-      awayScore: number;
-      status: string;
-    }>
-  ) => {
-    // Worker scores (when a background worker was mid-game) take priority
-    const workerStatus = await backgroundGameSimulation.getSimulationStatus(currentWeek);
+    // Create season management service
+    const seasonManagementService = getSeasonManagementService(tx);
 
-    for (const game of gamesToComplete) {
-      const worker = workerStatus.find((w) => w.gameId === game.id);
+    // Complete in-progress games function (passed to service)
+    const completeGamesFn = async (
+      gamesToComplete: Array<{
+        id: string;
+        homeTeamId: string;
+        awayTeamId: string;
+        homeScore: number;
+        awayScore: number;
+        status: string;
+      }>
+    ) => {
+      for (const game of gamesToComplete) {
+        const worker = workerStatus.find((w) => w.gameId === game.id);
 
-      await db
-        .update(games)
-        .set({
-          quarter: 4,
-          timeRemaining: '00:00',
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(games.id, game.id));
+        await tx
+          .update(games)
+          .set({
+            quarter: 4,
+            timeRemaining: '00:00',
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(games.id, game.id));
 
-      // finalizeGame marks the game completed, updates both teams' season
-      // records and aggregates player stats from the saved plays. Idempotent,
-      // so games the workers already finalized are skipped automatically.
-      await finalizeGame(
-        game.id,
-        worker ? { home: worker.homeScore, away: worker.awayScore } : undefined
-      );
-    }
-  };
+        // finalizeGame marks the game completed, updates both teams' season
+        // records and aggregates player stats from the saved plays. Idempotent,
+        // so games the workers already finalized are skipped automatically.
+        await finalizeGame(
+          game.id,
+          worker ? { home: worker.homeScore, away: worker.awayScore } : undefined,
+          tx
+        );
+      }
+    };
 
-  // Delegate to service
-  const result = await seasonManagementService.advanceWeek(
-    targetSeasonId,
-    currentWeek,
-    completeGamesFn
-  );
+    // Delegate to service
+    return seasonManagementService.advanceWeek(targetSeasonId, currentWeek, completeGamesFn);
+  });
 
   res.json({
     success: true,
@@ -1253,77 +1251,81 @@ export async function resetSeason(req: Request, res: Response) {
   // Background games still running would keep writing plays for the games deleted below.
   await backgroundGameSimulation.stopAll();
 
-  // Create season management service
-  const seasonManagementService = getSeasonManagementService();
+  const result = await db.transaction(async (tx) => {
+    // Create season management service
+    const seasonManagementService = getSeasonManagementService(tx);
 
-  // Delete games function (passed to service)
-  const deleteGamesFn = async (sid: string) => {
-    // Get all game IDs for this season first
-    const seasonGames = await db
-      .select({ id: games.id })
-      .from(games)
-      .where(eq(games.seasonId, sid));
+    // Delete games function (passed to service)
+    const deleteGamesFn = async (sid: string) => {
+      // Get all game IDs for this season first
+      const seasonGames = await tx
+        .select({ id: games.id })
+        .from(games)
+        .where(eq(games.seasonId, sid));
 
-    const gameIds = seasonGames.map((g) => g.id);
+      const gameIds = seasonGames.map((g) => g.id);
 
-    // Delete in correct order to avoid FOREIGN KEY constraint errors
-    // 1. Delete plays that reference games
-    if (gameIds.length > 0) {
-      for (const gameId of gameIds) {
-        await db.delete(plays).where(eq(plays.gameId, gameId));
+      // Delete in correct order to avoid FOREIGN KEY constraint errors
+      // 1. Delete plays that reference games
+      if (gameIds.length > 0) {
+        for (const gameId of gameIds) {
+          await tx.delete(plays).where(eq(plays.gameId, gameId));
+        }
       }
-    }
 
-    // 2. Delete teamGameStats that reference games
-    if (gameIds.length > 0) {
-      for (const gameId of gameIds) {
-        await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+      // 2. Delete teamGameStats that reference games
+      if (gameIds.length > 0) {
+        for (const gameId of gameIds) {
+          await tx.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+        }
       }
-    }
 
-    // 3. Delete all games for this season
-    await db.delete(games).where(eq(games.seasonId, sid));
+      // 3. Delete all games for this season
+      await tx.delete(games).where(eq(games.seasonId, sid));
 
-    // 4. Delete team stats for this season
-    await db.delete(teamStats).where(eq(teamStats.seasonId, sid));
+      // 4. Delete team stats for this season
+      await tx.delete(teamStats).where(eq(teamStats.seasonId, sid));
 
-    // 5. Delete player stats for this season
-    await db.delete(playerStats).where(eq(playerStats.seasonId, sid));
-  };
+      // 5. Delete player stats for this season
+      await tx.delete(playerStats).where(eq(playerStats.seasonId, sid));
+    };
 
-  // Insert team stats function (passed to service)
-  const insertTeamStatsFn = async (stats: (typeof teamStats.$inferInsert)[]) => {
-    await db.insert(teamStats).values(stats).onConflictDoNothing();
-  };
+    // Insert team stats function (passed to service)
+    const insertTeamStatsFn = async (stats: (typeof teamStats.$inferInsert)[]) => {
+      await tx.insert(teamStats).values(stats).onConflictDoNothing();
+    };
 
-  // Regenerate schedule function (passed to service)
-  const regenerateScheduleFn = async (sid: string, seasonYear: number) => {
-    const service = getScheduleGeneratorService();
-    const scheduleResult = await service.generate({
-      seasonId: sid,
-      startDate: seasonRowReset.startDate || new Date(seasonYear, 8, 8).toISOString(), // Default: Sep 8
-    });
-    return scheduleResult;
-  };
+    // Regenerate schedule function (passed to service)
+    const regenerateScheduleFn = async (sid: string, seasonYear: number) => {
+      const service = getScheduleGeneratorService(tx);
+      const scheduleResult = await service.generate({
+        seasonId: sid,
+        startDate: seasonRowReset.startDate || new Date(seasonYear, 8, 8).toISOString(), // Default: Sep 8
+      });
+      return scheduleResult;
+    };
 
-  // Delegate to service
-  const result = await seasonManagementService.resetSeason(
-    targetSeasonId,
-    seasonRowReset.year,
-    deleteGamesFn,
-    insertTeamStatsFn,
-    regenerateScheduleFn
-  );
+    // Delegate to service
+    const reset = await seasonManagementService.resetSeason(
+      targetSeasonId,
+      seasonRowReset.year,
+      deleteGamesFn,
+      insertTeamStatsFn,
+      regenerateScheduleFn
+    );
 
-  // Update season status to regular season week 1
-  await db
-    .update(seasons)
-    .set({
-      status: 'regular',
-      currentWeek: 1,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(seasons.id, targetSeasonId));
+    // Update season status to regular season week 1
+    await tx
+      .update(seasons)
+      .set({
+        status: 'regular',
+        currentWeek: 1,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(seasons.id, targetSeasonId));
+
+    return reset;
+  });
 
   res.json({
     success: true,

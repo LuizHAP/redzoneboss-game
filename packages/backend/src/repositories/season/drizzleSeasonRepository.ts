@@ -2,16 +2,13 @@ import { eq, and, desc } from 'drizzle-orm';
 
 import type { ISeasonRepository, TeamWithStats } from './iSeasonRepository';
 
+import type { Database } from '@/db/connection';
 import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
 import { seasons, teamStats } from '@/db/schema/seasons';
 import { teams } from '@/db/schema/teams';
 
-// Import the Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
-
 /**
  * Drizzle ORM implementation of ISeasonRepository.
- * Uses better-sqlite3 driver with Drizzle ORM.
  */
 export class DrizzleSeasonRepository implements ISeasonRepository {
   constructor(private readonly db: Database) {}

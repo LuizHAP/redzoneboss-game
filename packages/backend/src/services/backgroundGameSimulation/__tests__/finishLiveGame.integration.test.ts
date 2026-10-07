@@ -1,10 +1,9 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
@@ -43,9 +42,7 @@ describe('finishing a live game on the server', () => {
       homeScore: final.homeScore,
       awayScore: final.awayScore,
     });
-    const { n } = getSqlite()!
-      .prepare('SELECT COUNT(*) AS n FROM plays WHERE game_id = ?')
-      .get(gameId) as { n: number };
+    const { n } = (await db.select({ n: count() }).from(plays).where(eq(plays.gameId, gameId)))[0]!;
     expect(n).toBeGreaterThan(100);
   });
 

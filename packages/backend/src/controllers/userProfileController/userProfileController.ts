@@ -23,6 +23,12 @@ function generateId(): string {
  * Get user profile with settings
  * @route GET /api/users/:userId/profile
  */
+// users keeps its dates as timestamptz, which Postgres prints as '2026-10-07 13:17:36+00'; the
+// profile has always answered with ISO strings, which every browser parses.
+function toIsoDate(value: string): string {
+  return new Date(value).toISOString();
+}
+
 export async function getProfile(req: Request, res: Response): Promise<void> {
   initDatabase();
   const db = getDatabase();
@@ -99,9 +105,9 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
         email: userRow.email,
         displayName: userRow.displayName,
         avatarUrl: userRow.avatarUrl,
-        createdAt: userRow.createdAt,
-        updatedAt: userRow.updatedAt,
-        lastLoginAt: userRow.lastLoginAt,
+        createdAt: toIsoDate(userRow.createdAt),
+        updatedAt: toIsoDate(userRow.updatedAt),
+        lastLoginAt: userRow.lastLoginAt === null ? null : toIsoDate(userRow.lastLoginAt),
       },
       favoriteTeam,
       settings: settingsRow
@@ -180,8 +186,8 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
         email: updatedRow.email,
         displayName: updatedRow.displayName,
         avatarUrl: updatedRow.avatarUrl,
-        createdAt: updatedRow.createdAt,
-        updatedAt: updatedRow.updatedAt,
+        createdAt: toIsoDate(updatedRow.createdAt),
+        updatedAt: toIsoDate(updatedRow.updatedAt),
       },
     },
   });

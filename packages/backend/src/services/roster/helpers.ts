@@ -1,12 +1,9 @@
 import type { Player, Team } from '@endzone/shared';
 
-import type { GroupedRoster, RosterCounts } from './types';
+import type { GroupedRoster, RosterCounts, RosterRules } from './types';
 
 import type { Team as DbTeam } from '@/db/schema/teams';
 import { NotFoundError } from '@/middleware/errorHandler';
-
-const SALARY_CAP = { TEAM_CAP: 255400000 };
-const ROSTER_LIMITS = { ACTIVE_ROSTER: 53, PRACTICE_SQUAD: 16 };
 
 export const emptyRoster: GroupedRoster = {
   all: [],
@@ -16,15 +13,17 @@ export const emptyRoster: GroupedRoster = {
   practiceSquad: [],
 };
 
-export const emptyCounts: RosterCounts = {
-  total: 0,
-  active: 0,
-  inactive: 0,
-  injuredReserve: 0,
-  practiceSquad: 0,
-  maxActive: ROSTER_LIMITS.ACTIVE_ROSTER,
-  maxPracticeSquad: ROSTER_LIMITS.PRACTICE_SQUAD,
-};
+export function emptyCounts(rules: RosterRules): RosterCounts {
+  return {
+    total: 0,
+    active: 0,
+    inactive: 0,
+    injuredReserve: 0,
+    practiceSquad: 0,
+    maxActive: rules.activeRosterLimit,
+    maxPracticeSquad: rules.practiceSquadLimit,
+  };
+}
 
 export function groupPlayersByStatus(players: Player[]): GroupedRoster {
   return {
@@ -36,7 +35,7 @@ export function groupPlayersByStatus(players: Player[]): GroupedRoster {
   };
 }
 
-export function calculateRosterCounts(players: Player[]): RosterCounts {
+export function calculateRosterCounts(players: Player[], rules: RosterRules): RosterCounts {
   const grouped = groupPlayersByStatus(players);
   return {
     total: players.length,
@@ -44,17 +43,17 @@ export function calculateRosterCounts(players: Player[]): RosterCounts {
     inactive: grouped.inactive.length,
     injuredReserve: grouped.injuredReserve.length,
     practiceSquad: grouped.practiceSquad.length,
-    maxActive: ROSTER_LIMITS.ACTIVE_ROSTER,
-    maxPracticeSquad: ROSTER_LIMITS.PRACTICE_SQUAD,
+    maxActive: rules.activeRosterLimit,
+    maxPracticeSquad: rules.practiceSquadLimit,
   };
 }
 
-export function calculateSalaryInfo(roster: Player[]) {
+export function calculateSalaryInfo(roster: Player[], rules: RosterRules) {
   const totalSalary = roster.reduce((sum, p) => sum + (p.salary ?? 0), 0);
   return {
     totalSalary,
-    capSpace: SALARY_CAP.TEAM_CAP - totalSalary,
-    capUsagePercent: ((totalSalary / SALARY_CAP.TEAM_CAP) * 100).toFixed(2),
+    capSpace: rules.salaryCap - totalSalary,
+    capUsagePercent: ((totalSalary / rules.salaryCap) * 100).toFixed(2),
   };
 }
 

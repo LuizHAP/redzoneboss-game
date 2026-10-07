@@ -1,9 +1,9 @@
 /**
  * User Sync Service
  *
- * Handles synchronization between Supabase auth users and local SQLite database.
+ * Handles synchronization between Supabase auth users and the game database.
  * User data is stored in Supabase as the source of truth, but a local reference
- * is maintained in SQLite for game-related queries and relationships.
+ * is maintained in the game database for game-related queries and relationships.
  */
 
 import crypto from 'crypto';
@@ -131,6 +131,17 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
     const email = supabaseUserData?.email ?? null;
     const metadata = supabaseUserData?.user_metadata;
 
+    // The users table requires an email, so an account the Supabase admin API cannot describe is
+    // not created half-filled.
+    if (email === null) {
+      return {
+        success: false,
+        user: null,
+        created: false,
+        error: `Supabase user '${supabaseUserId}' has no email`,
+      };
+    }
+
     // Generate a unique username
     let username = generateUsername(email, metadata?.username);
 
@@ -179,14 +190,7 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
  * Ensure a user exists locally, creating if necessary
  * This is used for profile endpoints to handle missing users gracefully
  */
-export async function ensureLocalUser(
-  userId: string,
-  options?: {
-    username?: string;
-    email?: string;
-    displayName?: string;
-  }
-): Promise<UserSyncResult> {
+export async function ensureLocalUser(userId: string): Promise<UserSyncResult> {
   try {
     initDatabase();
     const db = getDatabase();
@@ -218,39 +222,12 @@ export async function ensureLocalUser(
       return await syncUserFromSupabase(userId);
     }
 
-    // Create a local user with provided options
-    const now = new Date().toISOString();
-    let username = options?.username || generateUsername(options?.email);
-
-    // Check if username already exists and make it unique if needed
-    const usernameExists = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.username, username))
-      .limit(1);
-
-    if (usernameExists.length > 0) {
-      username = `${username}_${generateId().substring(0, 6)}`;
-    }
-
-    await db.insert(users).values({
-      id: userId,
-      username,
-      email: options?.email ?? null,
-      displayName: options?.displayName ?? null,
-      avatarUrl: null,
-      favoriteTeamId: null,
-      createdAt: now,
-      updatedAt: now,
-      lastLoginAt: now,
-    });
-
-    const newUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-
+    // users.id is the Supabase auth id (a uuid); any other id has no account to sync from.
     return {
-      success: true,
-      user: newUser[0] as LocalUserData,
-      created: true,
+      success: false,
+      user: null,
+      created: false,
+      error: `'${userId}' is not a Supabase user id`,
     };
   } catch (error) {
     console.error('[UserSync] Error ensuring local user:', error);

@@ -2,11 +2,9 @@ import { TradeValidationService } from './tradeValidationService';
 import { TransactionExecutionService } from './transactionExecutionService';
 
 import { ApiError } from '@/middleware/errorHandler';
+import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 import type { ITeamRepository } from '@/repositories/team/iTeamRepository';
-
-const SALARY_CAP = { TEAM_CAP: 255400000 };
-const ROSTER_LIMITS = { ACTIVE_ROSTER: 53 };
 
 export interface SignPlayerRequest {
   playerId: string;
@@ -39,7 +37,8 @@ export class RosterTransactionService {
     private readonly playerRepo: IPlayerRepository,
     private readonly teamRepo: ITeamRepository,
     private readonly tradeValidationService: TradeValidationService,
-    private readonly transactionExecutionService: TransactionExecutionService
+    private readonly transactionExecutionService: TransactionExecutionService,
+    private readonly leagueRulesRepository: ILeagueRulesRepository
   ) {}
 
   async signPlayer(teamId: string, request: SignPlayerRequest) {
@@ -57,21 +56,22 @@ export class RosterTransactionService {
       );
     }
 
+    const rules = await this.leagueRulesRepository.getRules();
     const { currentSalary } = await this.transactionExecutionService.calculateSalaryImpact(teamId);
     const newTotalSalary = currentSalary + salary;
 
-    if (newTotalSalary > SALARY_CAP.TEAM_CAP) {
-      const overage = newTotalSalary - SALARY_CAP.TEAM_CAP;
+    if (newTotalSalary > rules.salaryCap) {
+      const overage = newTotalSalary - rules.salaryCap;
       throw new RosterTransactionError(
         `Signing this player would exceed salary cap by $${overage.toLocaleString()}. ` +
-          `Current cap space: $${(SALARY_CAP.TEAM_CAP - currentSalary).toLocaleString()}`
+          `Current cap space: $${(rules.salaryCap - currentSalary).toLocaleString()}`
       );
     }
 
     const activePlayers = await this.playerRepo.findByTeamIdAndStatus(teamId, 'active');
-    if (activePlayers.length >= ROSTER_LIMITS.ACTIVE_ROSTER) {
+    if (activePlayers.length >= rules.activeRosterLimit) {
       throw new RosterTransactionError(
-        `Cannot sign player. Active roster limit (${ROSTER_LIMITS.ACTIVE_ROSTER}) reached.`
+        `Cannot sign player. Active roster limit (${rules.activeRosterLimit}) reached.`
       );
     }
 
@@ -87,8 +87,8 @@ export class RosterTransactionService {
       team,
       contract: { salary, years: contractYears, totalValue: salary * contractYears },
       salaryCap: {
-        previousCapSpace: SALARY_CAP.TEAM_CAP - currentSalary,
-        newCapSpace: SALARY_CAP.TEAM_CAP - newTotalSalary,
+        previousCapSpace: rules.salaryCap - currentSalary,
+        newCapSpace: rules.salaryCap - newTotalSalary,
         capUsed: newTotalSalary,
       },
     };
@@ -108,6 +108,7 @@ export class RosterTransactionService {
     const releasedSalary = player.salary || 0;
     await this.transactionExecutionService.executeRelease(playerId);
 
+    const rules = await this.leagueRulesRepository.getRules();
     const { currentSalary: newTotalSalary } =
       await this.transactionExecutionService.calculateSalaryImpact(teamId);
 
@@ -119,7 +120,7 @@ export class RosterTransactionService {
       },
       salaryCap: {
         salaryFreed: releasedSalary,
-        newCapSpace: SALARY_CAP.TEAM_CAP - newTotalSalary,
+        newCapSpace: rules.salaryCap - newTotalSalary,
         capUsed: newTotalSalary,
       },
     };
@@ -136,6 +137,7 @@ export class RosterTransactionService {
 
     const { sourceTeam, targetTeam, outgoingPlayers, incomingPlayers } = validationResult;
 
+    const rules = await this.leagueRulesRepository.getRules();
     const outgoingSalary = outgoingPlayers.reduce((sum, p) => sum + (p.salary || 0), 0);
     const incomingSalary = incomingPlayers.reduce((sum, p) => sum + (p.salary || 0), 0);
 
@@ -171,12 +173,12 @@ export class RosterTransactionService {
         source: {
           previousCapUsed: outgoingSalary,
           newCapUsed: incomingSalary,
-          capSpace: SALARY_CAP.TEAM_CAP - incomingSalary,
+          capSpace: rules.salaryCap - incomingSalary,
         },
         target: {
           previousCapUsed: incomingSalary,
           newCapUsed: outgoingSalary,
-          capSpace: SALARY_CAP.TEAM_CAP - outgoingSalary,
+          capSpace: rules.salaryCap - outgoingSalary,
         },
       },
     };

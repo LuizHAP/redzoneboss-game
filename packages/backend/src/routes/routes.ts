@@ -1,6 +1,5 @@
 import { Router } from 'express';
 
-import { databaseRouter } from './database';
 import { franchisesRouter } from './franchises';
 import { gamesRouter } from './games';
 import { gameSettingsRouter } from './gameSettings';
@@ -19,7 +18,6 @@ const router = Router();
 
 // Mount routes
 router.use('/health', healthRouter);
-router.use('/database', databaseRouter);
 router.use('/franchises', franchisesRouter);
 router.use('/stadiums', stadiumsRouter);
 router.use('/users', usersRouter);

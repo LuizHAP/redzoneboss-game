@@ -153,14 +153,6 @@ POST /api/schedule/game/{gameId}/simulate
 
 4. **Atualize a página** para recarregar os dados
 
-### Erro "Module did not self-register" (better-sqlite3)
-
-Execute:
-
-```bash
-yarn rebuild better-sqlite3
-```
-
 ---
 
 ## Resumo das Alterações

@@ -7,21 +7,15 @@ import type { LiveGameService } from '../liveGameService';
 import type { BackgroundGameWorker } from '../types';
 import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
-import { getSqlite } from '@/db/connection';
-import { games, seasons } from '@/db/schema/schema';
+import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
-interface PlayRow {
-  quarter: number;
-  time: string;
-  play_type: string;
-}
-
+let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOne: string[];
 let facade: BackgroundGameSimulationFacade;
 
 beforeAll(async () => {
-  const db = await initTestDatabase();
+  db = await initTestDatabase();
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
@@ -44,9 +38,11 @@ afterAll(async () => {
 });
 
 const rowsOf = (gameId: string) =>
-  getSqlite()!
-    .prepare('SELECT quarter, time, play_type FROM plays WHERE game_id = ? ORDER BY rowid')
-    .all(gameId) as PlayRow[];
+  db
+    .select({ quarter: plays.quarter, time: plays.time, play_type: plays.playType })
+    .from(plays)
+    .where(eq(plays.gameId, gameId))
+    .orderBy(plays.sequence);
 
 // Reaching into the worker is the only way to put a game on a given play. Long shots fail and
 // likely rolls succeed, so a 4th-and-10 at the 10 is a field goal, and it is good.
@@ -60,9 +56,9 @@ async function kickFieldGoal(
   const worker = workerOf(gameId);
   vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
   Object.assign(worker, { possession: 'home', down: 4, distance: 10, yardLine: 90, ...state });
-  const before = rowsOf(gameId).length;
+  const before = (await rowsOf(gameId)).length;
   await play(gameId);
-  return { worker, rows: rowsOf(gameId).slice(before) };
+  return { worker, rows: (await rowsOf(gameId)).slice(before) };
 }
 
 const kickInBackgroundGame = (game: number, state: Partial<BackgroundGameWorker>) =>

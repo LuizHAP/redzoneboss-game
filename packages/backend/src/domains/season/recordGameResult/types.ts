@@ -65,14 +65,17 @@ export interface RecordGameResultOutcome {
 
 // ── Ports ─────────────────────────────────────────────────────────────────
 
-/** Reads a game's completion status and marks it completed with its final score. */
+/**
+ * Reads a game's completion status and marks it completed with its final score. `markCompleted`
+ * returns false when the game was already completed, so only one of two racing callers records it.
+ */
 export interface GameCompletionStore {
   getStatus(gameId: string): Promise<{ status: string } | null>;
   markCompleted(
     gameId: string,
     score: GameFinalScore,
     extraFields?: Record<string, unknown>
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 /** Applies/resets team season records (the standings source). */

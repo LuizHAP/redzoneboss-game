@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type { FinalScore, FinalizeGameResult } from './types';
 
-import { getDatabase } from '@/db/connection';
+import { getDatabase, type Database } from '@/db/connection';
 import { games, players, plays, teamGameStats } from '@/db/schema/schema';
 import {
   createGameCompletionStore,
@@ -35,16 +35,24 @@ import { computeTeamGameStatsFromPlays } from '@/services/stats/teamGameStatsCal
  * whatever the frontend happens to still have in memory.
  *
  * Games already completed are skipped, which makes retries safe and prevents
- * double counting. The instant-sim path (MatchEngine) reaches the same
+ * double counting. Everything runs in one transaction, so a failure leaves the
+ * game as it was. The instant-sim path (MatchEngine) reaches the same
  * `recordGameResult` writer directly from `SimulationService`.
  */
 export async function finalizeGame(
   gameId: string,
+  finalScore?: FinalScore,
+  database: Database | null = getDatabase()
+): Promise<FinalizeGameResult> {
+  if (!database) throw new Error('Database not initialized');
+  return database.transaction((tx) => finalizeInTransaction(tx, gameId, finalScore));
+}
+
+async function finalizeInTransaction(
+  db: Database,
+  gameId: string,
   finalScore?: FinalScore
 ): Promise<FinalizeGameResult> {
-  const db = getDatabase();
-  if (!db) throw new Error('Database not initialized');
-
   const gameRows = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
   const game = gameRows[0];
   if (!game) return { finalized: false, reason: 'not_found' };
@@ -53,11 +61,11 @@ export async function finalizeGame(
   const homeScore = finalScore?.home ?? game.homeScore;
   const awayScore = finalScore?.away ?? game.awayScore;
 
-  await recordGameResult(
+  const recorded = await recordGameResult(
     {
       gameStore: createGameCompletionStore(db),
       recordStore: createSeasonRecordStore(db),
-      playerStatsStore: createPlayerSeasonStatsStore(),
+      playerStatsStore: createPlayerSeasonStatsStore(db),
     },
     {
       gameId,
@@ -67,6 +75,9 @@ export async function finalizeGame(
       finalScore: { home: homeScore, away: awayScore },
     }
   );
+  // Another finalization completed the game between the read above and the claim.
+  if (!recorded.recorded)
+    return { finalized: false, reason: recorded.reason ?? 'already_completed' };
 
   const gamePlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
   if (gamePlays.length > 0) {

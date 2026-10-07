@@ -2,15 +2,12 @@ import { eq, and } from 'drizzle-orm';
 
 import type { ITeamRepository, Conference, Division } from './iTeamRepository';
 
+import type { Database } from '@/db/connection';
 import type { Team } from '@/db/schema/teams';
 import { teams } from '@/db/schema/teams';
 
-// Import the Database type from drizzle-orm
-type Database = ReturnType<typeof import('drizzle-orm/better-sqlite3').drizzle>;
-
 /**
  * Drizzle ORM implementation of ITeamRepository.
- * Uses better-sqlite3 driver with Drizzle ORM.
  */
 export class DrizzleTeamRepository implements ITeamRepository {
   constructor(private readonly db: Database) {}

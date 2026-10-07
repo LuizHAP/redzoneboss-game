@@ -3,6 +3,7 @@
  */
 
 import type { GameStateService } from './gameStateService';
+import { InFlightPlays } from './inFlightPlays';
 import type { PlayExecutionService } from './playExecutionService';
 import type { BackgroundGameWorker, BackgroundGameStatus, SimulationSpeed } from './types';
 import { createWorker, getIntervalForSpeed } from './workerUtils';
@@ -19,6 +20,7 @@ function logPlayFailure(gameId: string, error: unknown): void {
 export class WorkerOrchestrationService {
   private workers: Map<string, BackgroundGameWorker> = new Map();
   private weekSims: Map<number, Set<string>> = new Map();
+  private inFlight = new InFlightPlays();
   private playCb?: PlayCallback;
 
   constructor(
@@ -67,14 +69,20 @@ export class WorkerOrchestrationService {
   resumeGame(id: string, speed: SimulationSpeed): void {
     const w = this.workers.get(id);
     if (w === undefined || w === null || w.intervalId !== null || w.isCompleted) return;
-    w.intervalId = setInterval(() => {
-      if (this.playCb !== undefined) this.playCb(id).catch((e: unknown) => logPlayFailure(id, e));
-    }, getIntervalForSpeed(speed));
+    w.intervalId = setInterval(() => this.tick(id), getIntervalForSpeed(speed));
   }
 
-  stopWeekSimulation(week: number): void {
-    this.weekSims.get(week)?.forEach((id) => this.stopGame(id));
+  async stopWeekSimulation(week: number): Promise<void> {
+    const ids = [...(this.weekSims.get(week) ?? [])];
+    ids.forEach((id) => this.stopGame(id));
     this.weekSims.delete(week);
+    await this.inFlight.settle(ids);
+  }
+
+  async stopAll(): Promise<void> {
+    const ids = [...this.workers.keys()];
+    ids.forEach((id) => this.stopGame(id));
+    await this.inFlight.settle(ids);
   }
 
   getGameStatus(id: string): BackgroundGameStatus | null {
@@ -143,15 +151,21 @@ export class WorkerOrchestrationService {
     const interval = getIntervalForSpeed(speed);
     const worker = createWorker(id, homeId, awayId, seasonId, week);
 
-    worker.intervalId = setInterval(() => {
-      if (this.playCb) {
-        this.playCb(id).catch((e: unknown) => logPlayFailure(id, e));
-      } else {
-        console.error(`[WorkerOrchestrationService] No play callback set for game ${id}!`);
-      }
-    }, interval);
+    worker.intervalId = setInterval(() => this.tick(id), interval);
 
     this.workers.set(id, worker);
+  }
+
+  private tick(id: string): void {
+    if (this.inFlight.has(id)) return;
+    if (this.playCb === undefined) {
+      console.error(`[WorkerOrchestrationService] No play callback set for game ${id}!`);
+      return;
+    }
+    this.inFlight.track(
+      id,
+      this.playCb(id).catch((e: unknown) => logPlayFailure(id, e))
+    );
   }
 
   private stopGame(id: string): void {

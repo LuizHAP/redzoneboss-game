@@ -50,6 +50,7 @@ import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeo
 import { getDatabase } from '@/db/connection';
 import { games, plays, teamStats, players } from '@/db/schema/schema';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
+import { withGameLock } from '@/services/gameLock/gameLock';
 import { ovrModifierService } from '@/services/ovrModifiers/ovrModifiers';
 import { clockAfter } from '@/simulation/gameState/helpers';
 import { resolveKickoff } from '@/simulation/kickoff/kickoff';
@@ -106,7 +107,7 @@ export class BackgroundGameSimulationFacade {
    * Delegates to WorkerOrchestrationService
    */
   async stopWeekSimulation(week: number): Promise<void> {
-    this.workerOrchestrationService.stopWeekSimulation(week);
+    await this.workerOrchestrationService.stopWeekSimulation(week);
   }
 
   /**
@@ -303,6 +304,10 @@ export class BackgroundGameSimulationFacade {
    * This is called by the WorkerOrchestrationService interval callback
    */
   async executeBackgroundPlay(gameId: string): Promise<void> {
+    return withGameLock(gameId, () => this.playBackgroundPlay(gameId));
+  }
+
+  private async playBackgroundPlay(gameId: string): Promise<void> {
     const worker = this.workerOrchestrationService.getWorker(gameId);
     if (!worker || worker.isCompleted) return;
 
@@ -437,6 +442,14 @@ export class BackgroundGameSimulationFacade {
       | 'kneel'
       | 'spike'
       | 'auto',
+    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
+  ): Promise<ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']>> {
+    return withGameLock(gameId, () => this.playLivePlay(gameId, playType, tacticalDecision));
+  }
+
+  private async playLivePlay(
+    gameId: string,
+    playType: Parameters<BackgroundGameSimulationFacade['executeLivePlay']>[1],
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
   ): Promise<ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']>> {
     const db = getDatabase();
@@ -724,6 +737,13 @@ export class BackgroundGameSimulationFacade {
 
   /** Kicks off a live game to the team the coin toss gave the ball, before its first snap. */
   async executeLiveOpeningKickoff(
+    gameId: string,
+    receivingTeam: 'home' | 'away'
+  ): Promise<{ kickoff: LiveKickoff; gameState: LiveGameStateView }> {
+    return withGameLock(gameId, () => this.playLiveOpeningKickoff(gameId, receivingTeam));
+  }
+
+  private async playLiveOpeningKickoff(
     gameId: string,
     receivingTeam: 'home' | 'away'
   ): Promise<{ kickoff: LiveKickoff; gameState: LiveGameStateView }> {
@@ -1636,21 +1656,6 @@ export class BackgroundGameSimulationFacade {
    */
   async stopAll(): Promise<void> {
     console.log('[BackgroundSim] Stopping all simulations');
-
-    const workers = this.workerOrchestrationService.getAllWorkers();
-    const completionPromises: Promise<void>[] = [];
-
-    for (const gameId of workers.keys()) {
-      const worker = workers.get(gameId);
-      if (worker !== undefined && !worker.isCompleted) {
-        console.log(`[BackgroundSim] Auto-completing in-progress game ${gameId}`);
-        // TODO: Implement completeGame method or delegate to appropriate service
-        // For now, just stop the worker
-      }
-      this.workerOrchestrationService.pauseGame(gameId);
-      this.workerOrchestrationService.deleteWorker(gameId);
-    }
-
-    await Promise.all(completionPromises);
+    await this.workerOrchestrationService.stopAll();
   }
 }

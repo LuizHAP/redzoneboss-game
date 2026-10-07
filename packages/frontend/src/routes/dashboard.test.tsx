@@ -62,6 +62,9 @@ function mockDashboardApis() {
     http.get(`${API_BASE_URL}/schedule/season/current`, () =>
       HttpResponse.json({ success: true, data: { season: null } })
     ),
+    http.get(`${API_BASE_URL}/rosters/team-1/salary-cap`, () =>
+      HttpResponse.json({ success: true, data: { salaryCap: { teamCap: 300_000_000 } } })
+    ),
     http.post(`${API_BASE_URL}/schedule/reset-season`, () => {
       resetCalls += 1;
       return HttpResponse.json({ success: true });
@@ -118,6 +121,16 @@ describe('franchise guard', () => {
 
     expect(await screen.findByTestId('dashboard-page')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('salary cap card', () => {
+  it('shows the cap the league rules set, as the server reports it', async () => {
+    selectFranchise();
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText('Cap: $300.0M')).toBeInTheDocument();
   });
 });
 

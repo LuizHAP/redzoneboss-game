@@ -12,42 +12,28 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { playerStatsTrackerService } from './playerStatsTracker';
 
-import { getDatabase, initDatabase, executeRaw, closeDatabase } from '@/db/connection';
-import { playerStats } from '@/db/schema/schema';
+import { getDatabase, closeDatabase } from '@/db/connection';
+import { players, playerStats, seasons } from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
 
-function createSchema(): void {
-  executeRaw(`
-    CREATE TABLE player_stats (
-      player_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      games_played INTEGER NOT NULL DEFAULT 0,
-      passing_yards INTEGER DEFAULT 0,
-      passing_touchdowns INTEGER DEFAULT 0,
-      interceptions INTEGER DEFAULT 0,
-      completions INTEGER DEFAULT 0,
-      attempts INTEGER DEFAULT 0,
-      rushing_yards INTEGER DEFAULT 0,
-      rushing_touchdowns INTEGER DEFAULT 0,
-      carries INTEGER DEFAULT 0,
-      receiving_yards INTEGER DEFAULT 0,
-      receiving_touchdowns INTEGER DEFAULT 0,
-      receptions INTEGER DEFAULT 0,
-      targets INTEGER DEFAULT 0,
-      tackles INTEGER DEFAULT 0,
-      sacks INTEGER DEFAULT 0,
-      forced_fumbles INTEGER DEFAULT 0,
-      defensive_interceptions INTEGER DEFAULT 0,
-      field_goals_made INTEGER DEFAULT 0,
-      field_goals_attempted INTEGER DEFAULT 0,
-      extra_points_made INTEGER DEFAULT 0,
-      extra_points_attempted INTEGER DEFAULT 0,
-      punts INTEGER DEFAULT 0,
-      punt_yards INTEGER DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (player_id, season_id)
-    );
-  `);
+async function seedPlayersAndSeason(): Promise<void> {
+  const db = getDatabase()!;
+  const player = (id: string, position: 'QB' | 'RB') => ({
+    id,
+    firstName: 'First',
+    lastName: id,
+    position,
+    number: 12,
+    age: 26,
+    height: 74,
+    weight: 220,
+    college: 'State',
+    overallRating: 75,
+    salary: 1000000,
+    contractYears: 3,
+  });
+  await db.insert(players).values([player('qb-1', 'QB'), player('rb-1', 'RB')]);
+  await db.insert(seasons).values({ id: 'season-1', year: 2026, name: '2026 Season' });
 }
 
 async function getStats(playerId: string, seasonId: string) {
@@ -60,14 +46,13 @@ async function getStats(playerId: string, seasonId: string) {
 }
 
 describe('PlayerStatsTrackerService (database)', () => {
-  beforeEach(() => {
-    closeDatabase();
-    initDatabase({ inMemory: true });
-    createSchema();
+  beforeEach(async () => {
+    await initTestDatabase({ seed: false });
+    await seedPlayersAndSeason();
   });
 
-  afterEach(() => {
-    closeDatabase();
+  afterEach(async () => {
+    await closeDatabase();
   });
 
   describe('batchUpdateStats', () => {

@@ -21,7 +21,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 
 /**
  * Sync user to backend after Supabase authentication
- * This creates a local user record in SQLite that references the Supabase user
+ * This creates a user record in the game database that references the Supabase user
  */
 async function syncUserToBackend(userId: string): Promise<boolean> {
   try {

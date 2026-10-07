@@ -19,7 +19,7 @@ nunca no `npm run lint` da raiz que o CI executa.
 - [x] 2. Criar `tsconfig.eslint.json` cobrindo os 19 arquivos órfãos (configs, electron, tests/)
 - [x] 3. 0 parse errors; baseline re-medida
 - [x] 4. Corrigir os 139 erros reais:
-     - 78 `await-thenable` — `await` em chamadas sincronas do better-sqlite3 (`.run()`/`.all()`)
+     - 78 `await-thenable` — `await` em chamadas síncronas do driver de banco da época (`.run()`/`.all()`)
      - 30 `no-floating-promises` — `void` em fire-and-forget + `.catch()` no init do Supabase
      - 31 `no-misused-promises` — handlers async em props que esperam `void`;
        `stadiums.ts` era o único router sem `asyncHandler` (bug real, coberto por teste)

@@ -1,9 +1,9 @@
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { count, eq, gt } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { ScheduleGeneratorService } from './scheduleGeneratorService';
 
+import type { Database } from '@/db/connection';
 import { games } from '@/db/schema/games';
 import { seasons } from '@/db/schema/seasons';
 import { stadiums } from '@/db/schema/stadiums';
@@ -11,119 +11,27 @@ import { teams } from '@/db/schema/teams';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
-
-/**
- * Helper function to create in-memory test database
- */
-function createTestDatabase() {
-  const sqlite = new Database(':memory:');
-  // Enable foreign keys
-  sqlite.pragma('foreign_keys = ON');
-  return { db: drizzle(sqlite), sqlite };
-}
-
-/**
- * Helper function to create schema for tests
- */
-function createSchema(sqlite: Database.Database): void {
-  // Create stadiums table
-  sqlite.exec(`
-    CREATE TABLE stadiums (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      city TEXT NOT NULL,
-      state TEXT NOT NULL,
-      capacity INTEGER NOT NULL,
-      surface_type TEXT NOT NULL,
-      roof_type TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Create teams table
-  sqlite.exec(`
-    CREATE TABLE teams (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      city TEXT NOT NULL,
-      abbreviation TEXT NOT NULL UNIQUE,
-      conference TEXT NOT NULL,
-      division TEXT NOT NULL,
-      logo_url TEXT,
-      primary_color TEXT NOT NULL,
-      secondary_color TEXT NOT NULL,
-      stadium_id TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (stadium_id) REFERENCES stadiums(id)
-    );
-  `);
-
-  // Create seasons table
-  sqlite.exec(`
-    CREATE TABLE seasons (
-      id TEXT PRIMARY KEY,
-      year INTEGER NOT NULL UNIQUE,
-      name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'upcoming',
-      start_date TEXT,
-      end_date TEXT,
-      current_week INTEGER DEFAULT 0,
-      total_weeks INTEGER NOT NULL DEFAULT 18,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Create games table
-  sqlite.exec(`
-    CREATE TABLE games (
-      id TEXT PRIMARY KEY,
-      home_team_id TEXT NOT NULL,
-      away_team_id TEXT NOT NULL,
-      stadium_id TEXT NOT NULL,
-      season_id TEXT NOT NULL,
-      scheduled_date TEXT NOT NULL,
-      week INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'scheduled',
-      home_score INTEGER NOT NULL DEFAULT 0,
-      away_score INTEGER NOT NULL DEFAULT 0,
-      quarter INTEGER NOT NULL DEFAULT 0,
-      time_remaining TEXT DEFAULT '15:00',
-      possession TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (home_team_id) REFERENCES teams(id),
-      FOREIGN KEY (away_team_id) REFERENCES teams(id),
-      FOREIGN KEY (stadium_id) REFERENCES stadiums(id),
-      FOREIGN KEY (season_id) REFERENCES seasons(id),
-      FOREIGN KEY (possession) REFERENCES teams(id)
-    );
-  `);
-}
+import { initTestDatabase } from '@/tests/testDatabase';
 
 /**
  * Helper function to seed 32 teams and 1 season
  */
-async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
+async function seedTestData(db: Database): Promise<{
   seasonId: string;
 }> {
   const seasonId = 'season-2024';
 
   // Insert 32 stadiums (one per team)
   for (let i = 1; i <= 32; i++) {
-    db.insert(stadiums)
-      .values({
-        id: `stadium-${i}`,
-        name: `Stadium ${i}`,
-        city: `City ${i}`,
-        state: 'ST',
-        capacity: 50000,
-        surfaceType: 'grass',
-        roofType: 'open',
-      })
-      .run();
+    await db.insert(stadiums).values({
+      id: `stadium-${i}`,
+      name: `Stadium ${i}`,
+      city: `City ${i}`,
+      state: 'ST',
+      capacity: 50000,
+      surfaceType: 'grass',
+      roofType: 'open',
+    });
   }
 
   // Insert 32 teams (8 per conference, 4 per division)
@@ -134,44 +42,39 @@ async function seedTestData(db: ReturnType<typeof drizzle>): Promise<{
   for (const conference of conferences) {
     for (const division of divisions) {
       for (let i = 0; i < 4; i++) {
-        db.insert(teams)
-          .values({
-            id: `team-${teamIndex}`,
-            name: `Team ${teamIndex}`,
-            city: `City ${teamIndex}`,
-            abbreviation: `T${teamIndex.toString().padStart(2, '0')}`,
-            conference,
-            division,
-            primaryColor: '#FF0000',
-            secondaryColor: '#0000FF',
-            stadiumId: `stadium-${teamIndex}`,
-          })
-          .run();
+        await db.insert(teams).values({
+          id: `team-${teamIndex}`,
+          name: `Team ${teamIndex}`,
+          city: `City ${teamIndex}`,
+          abbreviation: `T${teamIndex.toString().padStart(2, '0')}`,
+          conference,
+          division,
+          primaryColor: '#FF0000',
+          secondaryColor: '#0000FF',
+          stadiumId: `stadium-${teamIndex}`,
+        });
         teamIndex++;
       }
     }
   }
 
   // Insert season
-  db.insert(seasons)
-    .values({
-      id: seasonId,
-      year: 2024,
-      name: '2024 Season',
-      status: 'upcoming',
-      startDate: '2024-09-01',
-      endDate: '2025-01-01',
-      currentWeek: 0,
-      totalWeeks: 18,
-    })
-    .run();
+  await db.insert(seasons).values({
+    id: seasonId,
+    year: 2024,
+    name: '2024 Season',
+    status: 'upcoming',
+    startDate: '2024-09-01',
+    endDate: '2025-01-01',
+    currentWeek: 0,
+    totalWeeks: 18,
+  });
 
   return { seasonId };
 }
 
 describe('ScheduleGeneratorService', () => {
-  let db: ReturnType<typeof drizzle>;
-  let sqlite: Database.Database;
+  let db: Database;
   let gameRepo: DrizzleGameRepository;
   let teamRepo: DrizzleTeamRepository;
   let seasonRepo: DrizzleSeasonRepository;
@@ -179,13 +82,7 @@ describe('ScheduleGeneratorService', () => {
   let seasonId: string;
 
   beforeAll(async () => {
-    // Create test database
-    const testDb = createTestDatabase();
-    db = testDb.db;
-    sqlite = testDb.sqlite;
-
-    // Create schema
-    createSchema(sqlite);
+    db = await initTestDatabase({ seed: false });
 
     // Seed test data
     const testData = await seedTestData(db);
@@ -203,7 +100,7 @@ describe('ScheduleGeneratorService', () => {
   describe('schedule generation', () => {
     beforeEach(async () => {
       // Clear games table before each test to ensure isolation
-      sqlite.exec('DELETE FROM games');
+      await db.delete(games);
     });
 
     it('should generate complete 17-week schedule for 32 teams', async () => {
@@ -225,15 +122,16 @@ describe('ScheduleGeneratorService', () => {
       const allTeams = await teamRepo.findAll();
 
       for (const team of allTeams) {
-        // Use raw SQL to count home and away games
-        const homeCount = sqlite
-          .prepare('SELECT COUNT(*) as count FROM games WHERE home_team_id = ?')
-          .get(team.id) as { count: number };
-        const awayCount = sqlite
-          .prepare('SELECT COUNT(*) as count FROM games WHERE away_team_id = ?')
-          .get(team.id) as { count: number };
+        const [homeCount] = await db
+          .select({ count: count() })
+          .from(games)
+          .where(eq(games.homeTeamId, team.id));
+        const [awayCount] = await db
+          .select({ count: count() })
+          .from(games)
+          .where(eq(games.awayTeamId, team.id));
 
-        const totalGames = homeCount.count + awayCount.count;
+        const totalGames = homeCount!.count + awayCount!.count;
         expect(totalGames).toBe(16);
       }
     });
@@ -244,24 +142,25 @@ describe('ScheduleGeneratorService', () => {
       const allTeams = await teamRepo.findAll();
 
       for (const team of allTeams) {
-        // Use raw SQL to count home and away games
-        const homeCount = sqlite
-          .prepare('SELECT COUNT(*) as count FROM games WHERE home_team_id = ?')
-          .get(team.id) as { count: number };
-        const awayCount = sqlite
-          .prepare('SELECT COUNT(*) as count FROM games WHERE away_team_id = ?')
-          .get(team.id) as { count: number };
+        const [homeCount] = await db
+          .select({ count: count() })
+          .from(games)
+          .where(eq(games.homeTeamId, team.id));
+        const [awayCount] = await db
+          .select({ count: count() })
+          .from(games)
+          .where(eq(games.awayTeamId, team.id));
 
         // Home/away balance should be approximately balanced (allowing for variation due to random shuffle)
         // The key requirement is that no team plays multiple times in the same week
         // Home/away balance is a secondary goal
-        expect(homeCount.count).toBeGreaterThanOrEqual(5);
-        expect(homeCount.count).toBeLessThanOrEqual(11);
-        expect(awayCount.count).toBeGreaterThanOrEqual(5);
-        expect(awayCount.count).toBeLessThanOrEqual(11);
+        expect(homeCount!.count).toBeGreaterThanOrEqual(5);
+        expect(homeCount!.count).toBeLessThanOrEqual(11);
+        expect(awayCount!.count).toBeGreaterThanOrEqual(5);
+        expect(awayCount!.count).toBeLessThanOrEqual(11);
 
         // Total should still be 16
-        expect(homeCount.count + awayCount.count).toBe(16);
+        expect(homeCount!.count + awayCount!.count).toBe(16);
       }
     });
 
@@ -269,24 +168,20 @@ describe('ScheduleGeneratorService', () => {
       await service.generate({ seasonId });
 
       const allTeams = await teamRepo.findAll();
+      const teamWeeks = db
+        .select({ teamId: games.homeTeamId, week: games.week })
+        .from(games)
+        .unionAll(db.select({ teamId: games.awayTeamId, week: games.week }).from(games))
+        .as('team_weeks');
 
       for (const team of allTeams) {
         // Query to check if team plays multiple times in any week
-        const violations = sqlite
-          .prepare(
-            `
-            SELECT week, COUNT(*) as game_count
-            FROM (
-              SELECT home_team_id as team_id, week FROM games
-              UNION ALL
-              SELECT away_team_id as team_id, week FROM games
-            )
-            WHERE team_id = ?
-            GROUP BY week
-            HAVING COUNT(*) > 1
-          `
-          )
-          .all(team.id) as Array<{ week: number; game_count: number }>;
+        const violations = await db
+          .select({ week: teamWeeks.week, gameCount: count() })
+          .from(teamWeeks)
+          .where(eq(teamWeeks.teamId, team.id))
+          .groupBy(teamWeeks.week)
+          .having(gt(count(), 1));
 
         // Should have no violations
         expect(violations).toHaveLength(0);
@@ -297,9 +192,11 @@ describe('ScheduleGeneratorService', () => {
       await service.generate({ seasonId });
 
       // Check each week has 16 games (weeks with games)
-      const weeklyCounts = sqlite
-        .prepare('SELECT week, COUNT(*) as game_count FROM games GROUP BY week ORDER BY week')
-        .all() as Array<{ week: number; game_count: number }>;
+      const weeklyCounts = await db
+        .select({ week: games.week, gameCount: count() })
+        .from(games)
+        .groupBy(games.week)
+        .orderBy(games.week);
 
       // We should have games in weeks 1-16
       expect(weeklyCounts.length).toBeGreaterThanOrEqual(16);
@@ -307,7 +204,7 @@ describe('ScheduleGeneratorService', () => {
 
       for (const weekData of weeklyCounts) {
         // Each week with games should have 16 games
-        expect(weekData.game_count).toBe(16);
+        expect(weekData.gameCount).toBe(16);
       }
     });
   });
@@ -327,25 +224,21 @@ describe('ScheduleGeneratorService', () => {
     });
 
     it('should fail when not 32 teams', async () => {
-      // Create a new test database with only 31 teams
-      const testDb = createTestDatabase();
-      const db2 = testDb.db;
-      createSchema(testDb.sqlite);
+      // Create a new test database with only 31 teams. It replaces the suite's database, so this
+      // test has to stay the last one in the file.
+      const db2 = await initTestDatabase({ seed: false });
 
       // Seed 31 teams
       for (let i = 1; i <= 31; i++) {
-        db2
-          .insert(stadiums)
-          .values({
-            id: `stadium-${i}`,
-            name: `Stadium ${i}`,
-            city: `City ${i}`,
-            state: 'ST',
-            capacity: 50000,
-            surfaceType: 'grass',
-            roofType: 'open',
-          })
-          .run();
+        await db2.insert(stadiums).values({
+          id: `stadium-${i}`,
+          name: `Stadium ${i}`,
+          city: `City ${i}`,
+          state: 'ST',
+          capacity: 50000,
+          surfaceType: 'grass',
+          roofType: 'open',
+        });
       }
 
       const conferences = ['AFC', 'NFC'] as const;
@@ -356,37 +249,31 @@ describe('ScheduleGeneratorService', () => {
         for (const division of divisions) {
           for (let i = 0; i < 4; i++) {
             if (teamIndex > 31) break;
-            db2
-              .insert(teams)
-              .values({
-                id: `team-${teamIndex}`,
-                name: `Team ${teamIndex}`,
-                city: `City ${teamIndex}`,
-                abbreviation: `T${teamIndex.toString().padStart(2, '0')}`,
-                conference,
-                division,
-                primaryColor: '#FF0000',
-                secondaryColor: '#0000FF',
-                stadiumId: `stadium-${teamIndex}`,
-              })
-              .run();
+            await db2.insert(teams).values({
+              id: `team-${teamIndex}`,
+              name: `Team ${teamIndex}`,
+              city: `City ${teamIndex}`,
+              abbreviation: `T${teamIndex.toString().padStart(2, '0')}`,
+              conference,
+              division,
+              primaryColor: '#FF0000',
+              secondaryColor: '#0000FF',
+              stadiumId: `stadium-${teamIndex}`,
+            });
             teamIndex++;
           }
         }
       }
 
       // Insert season
-      db2
-        .insert(seasons)
-        .values({
-          id: 'season-2024',
-          year: 2024,
-          name: '2024 Season',
-          status: 'upcoming',
-          currentWeek: 0,
-          totalWeeks: 18,
-        })
-        .run();
+      await db2.insert(seasons).values({
+        id: 'season-2024',
+        year: 2024,
+        name: '2024 Season',
+        status: 'upcoming',
+        currentWeek: 0,
+        totalWeeks: 18,
+      });
 
       const service2 = new ScheduleGeneratorService(
         new DrizzleGameRepository(db2),
