@@ -20,7 +20,7 @@ import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
 import { mergeLiveStatus } from './mergeLiveStatus';
-import type { TacticalPrompt } from './types';
+import type { FieldHighlight, TacticalPrompt } from './types';
 
 const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
   yardsToEndzone + 17 <= FIELD_GOAL.MAX_ATTEMPT_DISTANCE;
@@ -34,7 +34,11 @@ export interface EnginePlayContext {
   executeBackendPlay?: typeof defaultExecuteBackendPlay;
 }
 
-export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
+// Resolves to the highlights of the play it ran, which the next snap waits for: state set here
+// only reaches stateRef on the next render, after the caller has already scheduled that snap.
+export async function executePlayAsync(
+  ctx: EnginePlayContext
+): Promise<FieldHighlight[] | undefined> {
   const {
     setState,
     stateRef,
@@ -356,4 +360,6 @@ export async function executePlayAsync(ctx: EnginePlayContext): Promise<void> {
     tacticalPrompt,
     isPaused: shouldShowPrompt ? true : prev.isPaused,
   }));
+
+  return highlights;
 }

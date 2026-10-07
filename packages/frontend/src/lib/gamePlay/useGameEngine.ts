@@ -51,7 +51,7 @@ import { replayPause } from './fieldHighlights';
 import { finishLiveGame } from './finishLiveGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import { scoreFromServer } from './scoreFromServer';
-import type { GameActionsValue, SimulationSpeed, TeamInfo } from './types';
+import type { FieldHighlight, GameActionsValue, SimulationSpeed, TeamInfo } from './types';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -367,42 +367,48 @@ export function useGameEngine(): GameEngine {
       playIntervalRef,
       playCountRef,
     });
-    playInFlightRef.current = play.catch(() => undefined);
-    await play;
+    playInFlightRef.current = play.then(
+      () => undefined,
+      () => undefined
+    );
+    return play;
   }, []);
 
   /**
    * Schedule next play (recursive scheduling for async execution)
    */
-  const scheduleNextPlay = useCallback(() => {
-    const currentState = stateRef.current;
+  const scheduleNextPlay = useCallback(
+    (lastHighlights?: FieldHighlight[]) => {
+      const currentState = stateRef.current;
 
-    // Don't schedule if game is paused, awaiting decision, or over
-    if (
-      currentState.isPaused ||
-      currentState.isAwaitingDecision ||
-      currentState.gameState?.phase === 'game_over'
-    ) {
-      return;
-    }
+      // Don't schedule if game is paused, awaiting decision, or over
+      if (
+        currentState.isPaused ||
+        currentState.isAwaitingDecision ||
+        currentState.gameState?.phase === 'game_over'
+      ) {
+        return;
+      }
 
-    const delay =
-      getPlayDelay(currentState.speed) +
-      replayPause(currentState.speed, currentState.fieldHighlights);
+      const delay =
+        getPlayDelay(currentState.speed) +
+        replayPause(currentState.speed, lastHighlights ?? currentState.fieldHighlights);
 
-    if (delay > 0) {
-      playIntervalRef.current = setTimeout(() => {
+      if (delay > 0) {
+        playIntervalRef.current = setTimeout(() => {
+          executePlayAsync()
+            .then((highlights) => scheduleNextPlay(highlights))
+            .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
+        }, delay) as unknown as NodeJS.Timeout;
+      } else {
+        // Instant mode - execute plays as fast as possible
         executePlayAsync()
-          .then(() => scheduleNextPlay())
+          .then((highlights) => scheduleNextPlay(highlights))
           .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
-      }, delay) as unknown as NodeJS.Timeout;
-    } else {
-      // Instant mode - execute plays as fast as possible
-      executePlayAsync()
-        .then(() => scheduleNextPlay())
-        .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
-    }
-  }, [executePlayAsync, getPlayDelay]);
+      }
+    },
+    [executePlayAsync, getPlayDelay]
+  );
 
   /**
    * Start the game simulation (shows coin toss modal first)
