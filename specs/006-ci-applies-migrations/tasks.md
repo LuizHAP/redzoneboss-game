@@ -99,6 +99,12 @@ Supabase's GitHub integration, with no credential in GitHub.
     the history to `supabase_migrations.schema_migrations_backup_20261008` and deleted the 10 rows
     (`remaining = 0`), the same as `supabase migration repair --status reverted`.
 
+  First deployment, after the push of `28aebee` to main at 13:04:59 UTC on 2026-10-08: the real
+  project's history lists `20261007112601_initial_schema`, `20261007122718_reference_data`,
+  `20261007125153_league_rules` and `20261007210000_remote_schema`. Counts read by the user right
+  after: `users = 2` (as before), `users` with a `favorite_team_id` = 0, `newsletter_signups = 2`
+  (as before), `teams = 32`, `players = 1792`, `league_rules = 1` (SC-001, SC-005).
+
 **Checkpoint**: nothing reaches the real project until the integration is connected and main
 receives a push.
 
@@ -304,7 +310,7 @@ game's, and `realProjectTables.test.ts` still passes.
 - [ ] T020 With the user's approval, run quickstart step 5 on a throwaway branch and draft pull
       request: one commit per case, each check failing with the contract's message. Record the run
       links in this file, then close the draft and delete the branch.
-- [ ] T021 Record the evidence of steps 4 to 6 in the pull request's description, plus what stays
+- [x] T021 Record the evidence of steps 4 to 6 in the pull request's description, plus what stays
       for after the merge: quickstart steps 7 and 8, which the user watches, and the counts from
       step 1 to compare.
 
