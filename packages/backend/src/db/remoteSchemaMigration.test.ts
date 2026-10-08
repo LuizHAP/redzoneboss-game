@@ -42,9 +42,10 @@ describe('the real project schema migration', () => {
   it('changes nothing on a database that already has it, as the real project does', async () => {
     client = new PGlite();
     await client.exec(SUPABASE_PLATFORM_STUBS);
+    // Later migrations may replace what this one defines; the real project never runs it again.
     const names = fs
       .readdirSync(MIGRATIONS_DIR)
-      .filter((name) => name.endsWith('.sql'))
+      .filter((name) => name.endsWith('.sql') && name <= REMOTE_SCHEMA)
       .sort();
     for (const name of names) {
       await client.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8'));

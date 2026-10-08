@@ -77,8 +77,11 @@ brings all of them to every other database, from a read-only dump taken on 2026-
 project it changes nothing. So local, tests and CI run on the same schema as the real project, and
 any later change to those objects is a new migration, like any other.
 
-Two of those rules reach the game: a username has 3 to 20 letters, digits or underscores, and every
-`users` row needs a matching `auth.users` row (the Supabase account).
+Three of those reach the game. A username has 3 to 20 letters, digits or underscores. Every
+`users` row needs a matching `auth.users` row (the Supabase account). And signing up creates the
+`users` row through the `on_auth_user_created` trigger on `auth.users`, whose function makes a
+valid, unique username from the email or the sign-up metadata; a username the table refused used
+to fail the whole sign-up.
 
 ## When a deployment fails
 
