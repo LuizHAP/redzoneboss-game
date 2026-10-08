@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "db:check-migrations": "tsx src/db/migrationChanges/checkMigrationChanges.ts",
     "db:generate": "drizzle-kit generate",
     "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts",
     "db:seed": "tsx src/db/seeds/run-seed.ts"

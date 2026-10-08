@@ -5,31 +5,66 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SUPABASE_PLATFORM_STUBS } from '@/tests/supabasePlatformStubs';
+
 const MIGRATIONS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../../../supabase/migrations'
 );
 
-// The real project already holds these tables (checked on 2026-10-07, spec FR-014). Its users table
-// becomes the game's: the migrations must apply on top of it and keep its rows.
+// The real project's users and newsletter tables as its schema dump showed them on 2026-10-07. Its
+// users table becomes the game's: the migrations must apply on top of all this and keep its rows.
 const REAL_PROJECT_TABLES = `
+  create function public.update_updated_at_column() returns trigger language plpgsql as $$
+  begin new.updated_at = now(); return new; end $$;
   create table public.users (
-    id uuid primary key,
+    id uuid not null,
     email text not null,
     username text not null,
     avatar_url text,
     favorite_team_id uuid,
-    created_at timestamptz not null default now(),
-    updated_at timestamptz not null default now(),
-    phone_number varchar,
-    profile_picture_url varchar,
+    created_at timestamptz default now() not null,
+    updated_at timestamptz default now() not null,
+    phone_number varchar(20),
+    profile_picture_url varchar(500),
     date_of_birth date,
-    last_login_at timestamptz
+    last_login_at timestamptz,
+    constraint users_pkey primary key (id),
+    constraint users_email_key unique (email),
+    constraint users_username_key unique (username),
+    constraint username_format check (username ~ '^[a-zA-Z0-9_]+$'),
+    constraint username_length check (char_length(username) >= 3 and char_length(username) <= 20),
+    constraint users_id_fkey foreign key (id) references auth.users (id) on delete cascade
   );
+  create index idx_users_favorite_team on public.users using btree (favorite_team_id);
+  create trigger trigger_users_updated_at before update on public.users
+    for each row execute function public.update_updated_at_column();
+  alter table public.users enable row level security;
+  create policy users_select_public on public.users for select using (true);
+  create policy users_update_own on public.users for update
+    using (auth.uid() = id) with check (auth.uid() = id);
+  insert into auth.users (id) values
+    ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
   insert into public.users (id, email, username, favorite_team_id) values
     ('00000000-0000-0000-0000-000000000001', 'first@example.test', 'first', '00000000-0000-0000-0000-0000000000aa'),
     ('00000000-0000-0000-0000-000000000002', 'second@example.test', 'second', null);
-  create table public.newsletter_signups (id uuid primary key, email text not null);
+  create table public.newsletter_signups (
+    id uuid default gen_random_uuid() not null,
+    email text not null,
+    name text not null,
+    language text not null,
+    created_at timestamptz default now(),
+    updated_at timestamptz default now(),
+    ip_address text,
+    user_agent text,
+    source text default 'website',
+    constraint newsletter_signups_pkey primary key (id),
+    constraint newsletter_signups_email_key unique (email)
+  );
+  insert into public.newsletter_signups (email, name, language) values ('fan@example.test', 'Fan', 'pt-BR');
+  create view public.newsletter_signups_analytics as
+    select date(created_at) as signup_date, language, count(*) as total_signups
+    from public.newsletter_signups group by date(created_at), language;
 `;
 
 describe('the migrations on the real project', () => {
@@ -41,6 +76,7 @@ describe('the migrations on the real project', () => {
 
   it('take over its users table, keeping the rows and giving it the shape the game uses', async () => {
     client = new PGlite();
+    await client.exec(SUPABASE_PLATFORM_STUBS);
     await client.exec(REAL_PROJECT_TABLES);
 
     const migrations = fs
@@ -74,5 +110,9 @@ describe('the migrations on the real project', () => {
        where conname = 'user_settings_user_id_users_id_fk'`
     );
     expect(settingsTarget.rows[0]?.target).toBe('users');
+    const newsletter = await client.query<{ total: number }>(
+      'select count(*)::int as total from public.newsletter_signups'
+    );
+    expect(newsletter.rows[0]?.total).toBe(1);
   });
 });

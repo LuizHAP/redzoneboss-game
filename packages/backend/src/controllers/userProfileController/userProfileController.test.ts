@@ -135,6 +135,20 @@ describe('UserProfileController', () => {
 
       await expect(updateProfile(req, res)).rejects.toThrow('already taken');
     });
+
+    it('refuses a username the users table would reject', async () => {
+      const { req, res } = createMockContext({
+        params: { userId: 'user-123' },
+        body: { username: 'luiz.pansarini' },
+      });
+
+      (isUsernameAvailable as Mock).mockResolvedValue(true);
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
+
+      await expect(updateProfile(req, res)).rejects.toThrow(
+        'A username has 3 to 20 letters, digits or underscores'
+      );
+    });
   });
 
   describe('getSettings', () => {

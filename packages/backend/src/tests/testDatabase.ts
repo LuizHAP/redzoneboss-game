@@ -15,6 +15,7 @@ import { closeDatabase, initDatabase, type Database } from '@/db/connection';
 import * as schema from '@/db/schema/schema';
 import { players, stadiums, teams } from '@/db/schema/schema';
 import { seedDatabase } from '@/db/seed';
+import { SUPABASE_PLATFORM_STUBS } from '@/tests/supabasePlatformStubs';
 
 const MIGRATIONS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -50,6 +51,7 @@ export async function initTestDatabase(
   await client?.close();
 
   client = new PGlite();
+  await client.exec(SUPABASE_PLATFORM_STUBS);
   for (const migration of readMigrations()) {
     await client.exec(migration);
   }

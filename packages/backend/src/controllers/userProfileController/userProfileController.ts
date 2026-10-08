@@ -6,6 +6,7 @@ import { Request, Response } from 'express';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, userSettings, teams, stadiums } from '@/db/schema/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { isValidUsername, USERNAME_RULE } from '@/services/usernameRules/usernameRules';
 import {
   ensureLocalUser,
   ensureUserSettings,
@@ -153,6 +154,9 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
   }
 
   if (username) {
+    if (!isValidUsername(username)) {
+      throw BadRequestError(USERNAME_RULE);
+    }
     const available = await isUsernameAvailable(username, userId);
     if (!available) {
       throw BadRequestError(`Username '${username}' is already taken`);

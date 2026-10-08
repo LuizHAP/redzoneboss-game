@@ -110,12 +110,17 @@ describe('UserTeamController', () => {
   describe('createUser', () => {
     it('should create new user', async () => {
       const { req, res } = createMockContext({
-        body: { username: 'newuser', email: 'new@test.com' },
+        body: {
+          id: '6f1c2b3a-0000-4000-8000-000000000002',
+          username: 'newuser',
+          email: 'new@test.com',
+        },
       });
 
-      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]); // username
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]); // id
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
-        { id: 'user-456', username: 'newuser' },
+        { id: '6f1c2b3a-0000-4000-8000-000000000002', username: 'newuser' },
       ]);
 
       await createUser(req, res);
@@ -126,7 +131,11 @@ describe('UserTeamController', () => {
 
     it('should return existing user if username exists', async () => {
       const { req, res } = createMockContext({
-        body: { username: 'existing' },
+        body: {
+          id: '6f1c2b3a-0000-4000-8000-000000000003',
+          username: 'existing',
+          email: 'existing@test.com',
+        },
       });
 
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([

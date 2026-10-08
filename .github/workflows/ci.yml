@@ -56,3 +56,44 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       - run: yarn build
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      # The rules check compares a pull request's merge commit with its first parent, main's tip.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.117.0
+      - name: Schema matches its migrations
+        timeout-minutes: 3
+        run: |
+          yarn db:generate
+          changes=$(git status --porcelain -- supabase/migrations)
+          if [ -n "$changes" ]; then
+            echo "::error::The schema changed without its migration. Run \`yarn db:generate\` and commit the files below."
+            echo "$changes"
+            exit 1
+          fi
+      - name: Pull request keeps the migration rules
+        if: github.event_name == 'pull_request'
+        run: yarn workspace @endzone/backend run db:check-migrations
+      # An empty database first, so the whole chain goes through `db push`, one transaction per file
+      # as on a Supabase project; `db start` on the repository would apply it through another path.
+      - name: Migrations apply from zero
+        run: |
+          fresh="$RUNNER_TEMP/fresh/supabase"
+          mkdir -p "$fresh/migrations"
+          cp supabase/config.toml "$fresh/"
+          supabase db start --workdir "$RUNNER_TEMP/fresh"
+          supabase db push --db-url 'postgresql://postgres:postgres@127.0.0.1:54422/postgres?sslmode=disable' --yes

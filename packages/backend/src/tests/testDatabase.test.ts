@@ -30,7 +30,7 @@ describe('the test database', () => {
     expect(await second.select().from(stadiums)).toEqual([]);
   });
 
-  it('has every table of the schema, built from the migration files alone', async () => {
+  it("has every table of the schema and the real project's newsletter, from the migrations alone", async () => {
     const db = await initTestDatabase({ seed: false });
 
     const result = await db.execute<{ table_name: string }>(
@@ -38,6 +38,8 @@ describe('the test database', () => {
     );
     const rows = (result as unknown as { rows: { table_name: string }[] }).rows;
 
-    expect(rows.map((row) => row.table_name)).toEqual(schemaTables);
+    expect(rows.map((row) => row.table_name)).toEqual(
+      [...schemaTables, 'newsletter_signups', 'newsletter_signups_analytics'].sort()
+    );
   });
 });

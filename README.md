@@ -78,6 +78,9 @@ Sign up in the app with any e-mail; there is no confirmation step. `yarn db:stud
 Supabase Studio. Run one dev stack at a time, and restart the backend after a reset. The desktop
 app is retired and no longer opens; RED-34 removes it.
 
+Schema changes go through migrations, which Supabase applies to the real project on a push to main:
+see [Database migrations](docs/DATABASE_MIGRATIONS.md).
+
 ## Development
 
 ```bash

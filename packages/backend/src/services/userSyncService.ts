@@ -13,6 +13,7 @@ import { eq } from 'drizzle-orm';
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, userSettings } from '@/db/schema/schema';
 import { isSupabaseConfigured, getSupabaseAdminClient } from '@/lib/supabase';
+import { toUsername, withSuffix } from '@/services/usernameRules/usernameRules';
 
 export interface SupabaseUserData {
   id: string;
@@ -54,13 +55,9 @@ function generateId(): string {
  * Generate a default username from email or random string
  */
 function generateUsername(email?: string | null, existingUsername?: string): string {
-  if (existingUsername) return existingUsername;
-  if (email) {
-    const localPart = email.split('@')[0];
-    if (localPart === undefined) return `user_${generateId().substring(0, 8)}`;
-    // Clean the local part to only allow alphanumeric and underscores
-    return localPart.replace(/[^a-zA-Z0-9_]/g, '_').substring(0, 30);
-  }
+  if (existingUsername) return toUsername(existingUsername);
+  const localPart = email?.split('@')[0];
+  if (localPart !== undefined && localPart.length > 0) return toUsername(localPart);
   return `user_${generateId().substring(0, 8)}`;
 }
 
@@ -153,7 +150,7 @@ export async function syncUserFromSupabase(supabaseUserId: string): Promise<User
       .limit(1);
 
     if (usernameExists.length > 0) {
-      username = `${username}_${generateId().substring(0, 6)}`;
+      username = withSuffix(username, generateId().substring(0, 6));
     }
 
     await db.insert(users).values({

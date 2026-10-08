@@ -166,6 +166,23 @@ describe('UserSyncService', () => {
       expect(result.user).toBeDefined();
     });
 
+    it('makes a username the users table accepts from a long email with dots', async () => {
+      (isSupabaseConfigured as Mock).mockReturnValueOnce(true);
+      (getSupabaseAdminClient as Mock).mockReturnValueOnce(
+        supabaseAdminWith('luiz.henrique.pansarini@example.test')
+      );
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([]);
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'someone-else' }]);
+      (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([{ id: 'user-123' }]);
+
+      await syncUserFromSupabase('user-123');
+
+      const inserted = (mockDb as { values: Mock }).values.mock.calls[0]?.[0] as {
+        username: string;
+      };
+      expect(inserted.username).toMatch(/^luiz_henrique_[a-zA-Z0-9]{6}$/);
+    });
+
     it('refuses an account without an email, which the users table requires', async () => {
       (isSupabaseConfigured as Mock).mockReturnValueOnce(true);
       (getSupabaseAdminClient as Mock).mockReturnValueOnce(supabaseAdminWith(undefined));

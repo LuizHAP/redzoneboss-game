@@ -1,19 +1,11 @@
-import crypto from 'crypto';
-
 import { eq } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { users, teams, stadiums } from '@/db/schema/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { toUsername } from '@/services/usernameRules/usernameRules';
 import { ensureLocalUser, isUsernameAvailable } from '@/services/userSyncService';
-
-/**
- * Generate a unique ID using crypto
- */
-function generateId(): string {
-  return crypto.randomBytes(16).toString('hex');
-}
 
 /**
  * Get a user's favorite team
@@ -285,11 +277,26 @@ export async function createUser(req: Request, res: Response): Promise<void> {
     throw new Error('Database not initialized');
   }
 
-  const { username, email, displayName, favoriteTeamId, id: providedId } = req.body;
+  const {
+    username: requestedUsername,
+    email,
+    displayName,
+    favoriteTeamId,
+    id: providedId,
+  } = req.body;
 
-  if (!username) {
+  if (!requestedUsername) {
     throw BadRequestError('username is required');
   }
+  // users.id is the Supabase auth id and the table requires an email, so no user exists without both.
+  const isSupabaseId =
+    typeof providedId === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(providedId);
+  if (!isSupabaseId || !email) {
+    throw BadRequestError('id must be the Supabase user id, and email is required');
+  }
+  // The profile page sends the raw name before the email's @, which the users table may reject.
+  const username = toUsername(requestedUsername);
 
   // Check if username already exists
   const existingUser = await db.select().from(users).where(eq(users.username, username)).limit(1);
@@ -358,13 +365,13 @@ export async function createUser(req: Request, res: Response): Promise<void> {
   }
 
   // Use provided ID or generate a new one
-  const userId = providedId || `user-${generateId()}`;
+  const userId = providedId;
   const now = new Date().toISOString();
 
   await db.insert(users).values({
     id: userId,
     username,
-    email: email || null,
+    email,
     displayName: displayName || null,
     favoriteTeamId: favoriteTeamId || null,
     createdAt: now,
