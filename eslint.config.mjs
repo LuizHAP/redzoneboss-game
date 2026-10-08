@@ -17,6 +17,7 @@ export default [
       '**/routeTree.gen.ts',
       'docs/archive/**',
       '**/coverage/**',
+      '.worktrees/**',
     ],
   },
 

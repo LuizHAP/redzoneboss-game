@@ -86,6 +86,9 @@ componentName/
   issue from Linear.
 - Project rules: `.specify/memory/constitution.md`.
 - The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
+- Worktrees live inside the repo at `.worktrees/<issue>`, never next to it:
+  `git worktree add .worktrees/red-12 <branch>`. Git and the root ESLint config ignore that folder.
+  A new worktree needs its own `yarn install` and a copy of `.env` and `.env.development.local`.
 
 ## Project Overview
 
