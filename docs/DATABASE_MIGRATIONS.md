@@ -92,6 +92,12 @@ The deployment's log in the Supabase dashboard names the step and the migration 
   the same file until it is fixed. Check under Database → Migrations that its version is missing,
   then fix that file in a pull request. The rules check flags the change; merge it knowingly, since
   the file never reached the real project.
+- **`Remote migration versions not found in local migrations directory.`**: the real project's
+  history (`supabase_migrations.schema_migrations`) lists a version with no file here. The real
+  project had 10 such rows from older work, removed on 2026-10-08 (copy kept in
+  `supabase_migrations.schema_migrations_backup_20261008`). If it happens again, find out where the
+  version came from before deleting its row; deleting it is what `supabase migration repair
+--status reverted` does.
 - **`Found local migration files to be inserted before the last migration on remote database.`**:
   a migration merged after a newer one, usually because main moved after the pull request's checks
   ran. Rename it to a newer timestamp (`git mv`) in a pull request and merge it knowingly over the

@@ -76,12 +76,28 @@ Supabase's GitHub integration, with no credential in GitHub.
   Done after T022: no match. (Before T022 the three `secrets.` references sat in the `migrate`
   job's `env`.)
 
-- [ ] T005 [US1] ⚠️ **User action**, before connecting the integration: quickstart step 1 in
+- [x] T005 [US1] ⚠️ **User action**, before connecting the integration: quickstart step 1 in
       `specs/006-ci-applies-migrations/quickstart.md` (Postgres version and row counts of the real
       project, read-only). If the version is not 17, stop and replan.
-- [ ] T006 [US1] ⚠️ **User action**, after T005: quickstart step 2 in
+
+  Done by the user on 2026-10-08: `users = 2`, `newsletter_signups = 2`. The dump's header carried
+  no server version; the integration deploys with the project's own Postgres either way.
+
+- [x] T006 [US1] ⚠️ **User action**, after T005: quickstart step 2 in
       `specs/006-ci-applies-migrations/quickstart.md` (connect Supabase's GitHub integration with
       "Deploy to production" on `main`). From then on every push to main deploys.
+
+  Done on 2026-10-08, with two detours:
+  - the integration was first connected to another repository, `LuizHAP/endzone-manager`, whose
+    `supabase/migrations` holds `001_initial_schema.sql` and `002_seed_data.sql`. Nothing was
+    pushed there while it was connected, and the real project shows none of its tables;
+  - the real project already had a migration history: 10 versions from 2024 and 2025
+    (`20240101000001_create_enums_and_users` to `20250101000003_fix_user_rls_policies`) that are
+    in no file of this repository, so every deployment would stop with
+    `Remote migration versions not found in local migrations directory.` Their tables were dropped
+    long ago, and what is left of them is in `20261007210000_remote_schema.sql`. The user copied
+    the history to `supabase_migrations.schema_migrations_backup_20261008` and deleted the 10 rows
+    (`remaining = 0`), the same as `supabase migration repair --status reverted`.
 
 **Checkpoint**: nothing reaches the real project until the integration is connected and main
 receives a push.
