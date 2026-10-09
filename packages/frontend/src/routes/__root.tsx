@@ -2,7 +2,9 @@ import { createRootRoute, Outlet, Link } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/router-devtools';
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 
+import { CareerBar } from '@/components/career/careerBar/careerBar';
 import { ThemeSwitcher } from '@/components/themeSwitcher/themeSwitcher';
+import { CareerProvider } from '@/lib/career/careerProvider';
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -22,7 +24,10 @@ function RootLayout() {
           </div>
         </div>
       </header>
-      <Outlet />
+      <CareerProvider>
+        <CareerBar />
+        <Outlet />
+      </CareerProvider>
       {import.meta.env.DEV && <TanStackRouterDevtools />}
     </NuqsAdapter>
   );

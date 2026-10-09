@@ -1,26 +1,22 @@
 import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { render, screen, waitFor } from '@testing-library/react';
+import type { HubSnapshot } from '@endzone/shared/types/hub';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { Route } from './dashboard';
 
+import { makeHubSnapshot, weekEightGame, weekSevenGame } from '@/__tests__/mocks/hubSnapshot';
 import { server } from '@/__tests__/mocks/server';
-
-/**
- * Characterization tests for the dashboard route.
- *
- * Added alongside eleven fire-and-forget fixes here: `void navigate(...)` in the guard
- * effect and in every navigation handler, plus arrow wrappers around onResetSeason,
- * onStartSeason and the two Development Tools buttons. None of them changes what is
- * called, so every assertion below holds identically before and after.
- */
+import { CareerProvider } from '@/lib/career/careerProvider';
 
 const mockNavigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => mockNavigate,
+  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => string }) =>
+    select({ location: { pathname: '/dashboard' } }),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
   ),
@@ -38,7 +34,7 @@ const DashboardPage = (Route as unknown as { options: { component: () => JSX.Ele
 
 function selectFranchise() {
   franchise.selectedFranchise = {
-    id: 'team-1',
+    id: 'team-gb',
     name: 'Packers',
     city: 'Green Bay',
     abbreviation: 'GB',
@@ -49,57 +45,43 @@ function selectFranchise() {
   };
 }
 
-let resetCalls = 0;
+let requests: string[] = [];
 
-function mockDashboardApis() {
+function serveHub(snapshot: HubSnapshot) {
   server.use(
-    http.get(`${API_BASE_URL}/franchises/team-1/roster`, () =>
-      HttpResponse.json({ success: true, data: { roster: [] } })
-    ),
-    http.get(`${API_BASE_URL}/franchises/team-1`, () =>
-      HttpResponse.json({ success: true, data: { id: 'team-1', name: 'Packers' } })
-    ),
-    http.get(`${API_BASE_URL}/schedule/season/current`, () =>
-      HttpResponse.json({ success: true, data: { season: null } })
-    ),
-    http.get(`${API_BASE_URL}/rosters/team-1/salary-cap`, () =>
-      HttpResponse.json({ success: true, data: { salaryCap: { teamCap: 300_000_000 } } })
-    ),
-    http.post(`${API_BASE_URL}/schedule/reset-season`, () => {
-      resetCalls += 1;
-      return HttpResponse.json({ success: true });
-    })
+    http.get(`${API_BASE_URL}/hub/team-gb`, () =>
+      HttpResponse.json({ success: true, data: snapshot })
+    )
+  );
+}
+
+function renderHq() {
+  return render(
+    <CareerProvider>
+      <DashboardPage />
+    </CareerProvider>
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resetCalls = 0;
+  requests = [];
   franchise.selectedFranchise = null;
   franchise.isLoading = false;
   franchise.clearFranchise.mockResolvedValue(undefined);
-  mockDashboardApis();
-  // handleResetSeason gates on confirm() and reports via alert(); jsdom implements
-  // neither. window.location.reload is stubbed so a confirmed reset cannot navigate
-  // the test environment.
-  vi.stubGlobal(
-    'confirm',
-    vi.fn(() => true)
-  );
-  vi.stubGlobal('alert', vi.fn());
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    value: { ...window.location, reload: vi.fn() },
+  server.events.on('request:start', ({ request }) => {
+    requests.push(`${request.method} ${new URL(request.url).pathname}`);
   });
 });
 
 afterEach(() => {
+  server.events.removeAllListeners();
   vi.unstubAllGlobals();
 });
 
 describe('franchise guard', () => {
   it('redirects to franchise selection when none is selected', async () => {
-    render(<DashboardPage />);
+    renderHq();
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith({ to: '/franchise', search: {} });
@@ -109,88 +91,188 @@ describe('franchise guard', () => {
   it('does not redirect while the franchise is still loading', () => {
     franchise.isLoading = true;
 
-    render(<DashboardPage />);
+    renderHq();
 
     expect(mockNavigate).not.toHaveBeenCalled();
   });
-
-  it('renders the dashboard once a franchise is selected', async () => {
-    selectFranchise();
-
-    render(<DashboardPage />);
-
-    expect(await screen.findByTestId('dashboard-page')).toBeInTheDocument();
-    expect(mockNavigate).not.toHaveBeenCalled();
-  });
 });
 
-describe('salary cap card', () => {
-  it('shows the cap the league rules set, as the server reports it', async () => {
+describe("the week's game", () => {
+  it('shows the matchup and opens the game on Play', async () => {
     selectFranchise();
-
-    render(<DashboardPage />);
-
-    expect(await screen.findByText('Cap: $300.0M')).toBeInTheDocument();
-  });
-});
-
-describe('navigation actions', () => {
-  // QuickActions buttons carry a description alongside the label, so their accessible
-  // name is not the label alone — address them by testid.
-  it.each([
-    { action: 'roster', target: { to: '/roster' } },
-    { action: 'schedule', target: { to: '/schedule' } },
-    { action: 'standings', target: { to: '/standings' } },
-  ])('navigates via the $action action', async ({ action, target }) => {
-    selectFranchise();
+    serveHub(makeHubSnapshot());
     const user = userEvent.setup();
-    render(<DashboardPage />);
-    await screen.findByTestId('dashboard-page');
+    renderHq();
 
-    await user.click(await screen.findByTestId(`action-${action}`));
+    const card = await screen.findByTestId('week-game-card');
+    expect(within(card).getByText('Saints')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Play' }));
 
-    expect(mockNavigate).toHaveBeenCalledWith(target);
-  });
-});
-
-describe('development tools', () => {
-  it('clears the franchise and navigates with change: true', async () => {
-    selectFranchise();
-    const user = userEvent.setup();
-    render(<DashboardPage />);
-    await screen.findByTestId('dashboard-page');
-
-    await user.click(screen.getByRole('button', { name: /Change Team/i }));
-
-    await waitFor(() => expect(franchise.clearFranchise).toHaveBeenCalledTimes(1));
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith({ to: '/franchise', search: { change: true } });
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: '/game/$gameId',
+      params: { gameId: weekSevenGame.id },
     });
   });
 
-  it('posts the season reset once confirmed', async () => {
+  it('reopens the game in progress on Resume', async () => {
     selectFranchise();
+    serveHub(
+      makeHubSnapshot({
+        weekCard: {
+          state: 'inProgress',
+          game: { ...weekSevenGame, status: 'in_progress' },
+          nextGame: weekEightGame,
+          strength: { home: 74, away: 71 },
+        },
+      })
+    );
     const user = userEvent.setup();
-    render(<DashboardPage />);
-    await screen.findByTestId('dashboard-page');
+    renderHq();
 
-    await user.click(screen.getByRole('button', { name: /Reset Season/i }));
+    await user.click(await screen.findByRole('button', { name: 'Resume' }));
 
-    await waitFor(() => expect(resetCalls).toBe(1));
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: '/game/$gameId',
+      params: { gameId: weekSevenGame.id },
+    });
   });
 
-  it('does nothing when the reset is not confirmed', async () => {
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false)
-    );
+  it('loads all of HQ in one request', async () => {
     selectFranchise();
+    serveHub(makeHubSnapshot());
+    renderHq();
+
+    await screen.findByTestId('week-game-card');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    for (const title of ['Roster pulse', 'Around the league', 'Recent results', 'NFC North']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Lambeau Field')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Upcoming' })).toBeInTheDocument();
+    expect(requests).toEqual(['GET /api/hub/team-gb']);
+  });
+
+  it('links the blocks to their screens', async () => {
+    selectFranchise();
+    serveHub(makeHubSnapshot());
+    renderHq();
+    await screen.findByTestId('week-game-card');
+
+    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/roster');
+    expect(screen.getByRole('link', { name: 'Full schedule' })).toHaveAttribute(
+      'href',
+      '/schedule'
+    );
+    expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/standings');
+  });
+});
+
+describe('advancing the week', () => {
+  const season = makeHubSnapshot().season!;
+  const byeWeek = makeHubSnapshot({
+    weekCard: { state: 'weekDone', game: null, nextGame: weekEightGame, strength: null },
+  });
+  const weekEight = makeHubSnapshot({
+    season: { ...season, currentWeek: 8 },
+    weekCard: {
+      state: 'gameDay',
+      game: weekEightGame,
+      nextGame: null,
+      strength: { home: 70, away: 74 },
+    },
+  });
+
+  function serveWeekSeven(advance: () => Response) {
+    const advanceBodies: unknown[] = [];
+    let hubCalls = 0;
+    server.use(
+      http.get(`${API_BASE_URL}/hub/team-gb`, () => {
+        hubCalls += 1;
+        return HttpResponse.json({ success: true, data: hubCalls === 1 ? byeWeek : weekEight });
+      }),
+      http.get(`${API_BASE_URL}/schedule/week/7`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            games: [
+              { id: 'x', status: 'scheduled' },
+              { id: 'y', status: 'completed' },
+            ],
+          },
+        })
+      ),
+      http.post(`${API_BASE_URL}/schedule/game/:id/simulate`, () =>
+        HttpResponse.json({ success: true })
+      ),
+      http.post(`${API_BASE_URL}/schedule/week/7/accelerate-background-simulation`, () =>
+        HttpResponse.json({ success: true })
+      ),
+      http.post(`${API_BASE_URL}/schedule/advance-week`, async ({ request }) => {
+        advanceBodies.push(await request.json());
+        return advance();
+      })
+    );
+    return advanceBodies;
+  }
+
+  const advanced = () =>
+    HttpResponse.json({ success: true, data: { previousWeek: 7, currentWeek: 8 } });
+
+  it('plays the rest of a bye week, closes it and shows the next week', async () => {
+    selectFranchise();
+    const advanceBodies = serveWeekSeven(advanced);
     const user = userEvent.setup();
-    render(<DashboardPage />);
-    await screen.findByTestId('dashboard-page');
+    renderHq();
 
-    await user.click(screen.getByRole('button', { name: /Reset Season/i }));
+    await user.click(await screen.findByTestId('hq-advance-button'));
 
-    expect(resetCalls).toBe(0);
+    await waitFor(() =>
+      expect(screen.getByTestId('week-game-card')).toHaveAttribute('data-state', 'gameDay')
+    );
+    expect(within(screen.getByTestId('week-game-card')).getByText('Bears')).toBeVisible();
+    expect(advanceBodies).toEqual([{ week: 7 }]);
+    expect(requests).toEqual([
+      'GET /api/hub/team-gb',
+      'GET /api/schedule/week/7',
+      'POST /api/schedule/game/x/simulate',
+      'POST /api/schedule/week/7/accelerate-background-simulation',
+      'POST /api/schedule/advance-week',
+      'GET /api/hub/team-gb',
+    ]);
+  });
+
+  it('advances once on a double press', async () => {
+    selectFranchise();
+    const advanceBodies = serveWeekSeven(advanced);
+    const user = userEvent.setup();
+    renderHq();
+
+    await user.dblClick(await screen.findByTestId('hq-advance-button'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('week-game-card')).toHaveAttribute('data-state', 'gameDay')
+    );
+    expect(advanceBodies).toHaveLength(1);
+    expect(requests.filter((r) => r === 'GET /api/schedule/week/7')).toHaveLength(1);
+  });
+
+  it('says the week did not advance and keeps HQ usable', async () => {
+    selectFranchise();
+    serveWeekSeven(() =>
+      HttpResponse.json(
+        { success: false, error: { message: 'Database down', statusCode: 500 } },
+        { status: 500 }
+      )
+    );
+    const user = userEvent.setup();
+    renderHq();
+
+    await user.click(await screen.findByTestId('hq-advance-button'));
+
+    expect(await screen.findByText('The week did not advance.')).toBeInTheDocument();
+    expect(screen.getByText('Database down')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
   });
 });

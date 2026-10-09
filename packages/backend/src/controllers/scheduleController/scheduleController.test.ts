@@ -585,21 +585,13 @@ describe('ScheduleController', () => {
         where: vi.fn().mockResolvedValue([]), // where() returns Promise directly
       };
 
-      const completedGamesQueryBuilder = {
+      const seasonGamesQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
-        where: vi.fn().mockReturnThis(),
-        orderBy: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue([]),
-      };
-
-      // Additional query builder for 5th select call (scheduled games with select arg)
-      const scheduledGamesQueryBuilder = {
-        select: vi.fn().mockReturnThis(),
-        from: vi.fn().mockReturnThis(),
-        where: vi.fn().mockReturnThis(),
-        orderBy: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue([{ week: 1 }]),
+        where: vi.fn().mockResolvedValue([
+          { week: 1, status: 'scheduled' },
+          { week: 2, status: 'scheduled' },
+        ]),
       };
 
       // Configure select to return appropriate query builders
@@ -618,13 +610,9 @@ describe('ScheduleController', () => {
         if (selectCallCount === 3) {
           return teamStatsQueryBuilder;
         }
-        // Fourth call: scheduledGames
+        // Fourth call: the season's games
         if (selectCallCount === 4) {
-          return scheduledGamesQueryBuilder;
-        }
-        // Fifth call: completedGames (may not be reached if scheduledGames returns data)
-        if (selectCallCount === 5) {
-          return completedGamesQueryBuilder;
+          return seasonGamesQueryBuilder;
         }
         // Default: return mockDb for chaining
         return mockDb;

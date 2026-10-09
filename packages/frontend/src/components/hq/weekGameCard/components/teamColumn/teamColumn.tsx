@@ -1,0 +1,20 @@
+import type { TeamColumnProps } from './types';
+
+import { TeamMark } from '@/components/team/teamMark/teamMark';
+import { recordLabel } from '@/lib/career/recordLabel';
+
+export function TeamColumn({ side, label }: TeamColumnProps) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
+      <TeamMark team={side.team} size="lg" className="mb-2" />
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <span className="text-xs text-muted-foreground">{side.team.city}</span>
+      <span className="max-w-full truncate font-display text-lg font-bold uppercase leading-tight sm:text-3xl">
+        {side.team.name}
+      </span>
+      <span className="text-xs text-muted-foreground">{recordLabel(side.record)}</span>
+    </div>
+  );
+}

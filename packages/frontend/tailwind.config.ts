@@ -68,7 +68,9 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       fontFamily: {
+        display: ['Oswald', 'Arial Narrow', 'sans-serif'],
         sans: [
+          'Barlow',
           '-apple-system',
           'BlinkMacSystemFont',
           'Segoe UI',

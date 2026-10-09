@@ -1,0 +1,55 @@
+import type { TeamCardProps } from './types';
+
+import { TeamMark } from '@/components/team/teamMark/teamMark';
+import { TEAM_TINT_CLASS, teamTint } from '@/components/team/teamMark/teamTint';
+import { Card } from '@/components/ui/card/card';
+import { recordLabel } from '@/lib/career/recordLabel';
+import { getOrdinalSuffix } from '@/lib/gamePlay/getOrdinalSuffix';
+
+const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
+
+export function TeamCard({ team, record }: TeamCardProps) {
+  const position = record.divisionPosition;
+
+  return (
+    <Card className="overflow-hidden border-t-2 border-t-primary">
+      <div
+        className={`flex items-center gap-3 border-b p-4 ${TEAM_TINT_CLASS}`}
+        style={{ backgroundImage: teamTint(team.primaryColor) }}
+      >
+        <TeamMark team={team} size="md" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {team.city}
+          </p>
+          <p className="truncate font-display text-3xl font-bold uppercase leading-none">
+            {team.name}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{`${team.conference} · ${team.division} Division`}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 divide-x border-b">
+        <div className="p-4">
+          <p className={LABEL}>Record</p>
+          <p className="font-display text-3xl font-bold">{recordLabel(record)}</p>
+        </div>
+        {position !== null && (
+          <div className="p-4">
+            <p className={LABEL}>Division</p>
+            <p className="font-display text-xl font-bold text-primary">{`${position}${getOrdinalSuffix(position)}`}</p>
+            <p className="text-xs text-muted-foreground">{`in ${team.conference} ${team.division}`}</p>
+          </div>
+        )}
+      </div>
+      {team.stadium && (
+        <div className="flex items-start justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className={LABEL}>Stadium</p>
+            <p className="truncate text-sm font-semibold">{team.stadium.name}</p>
+          </div>
+          <p className="text-xs text-muted-foreground">{`${team.stadium.capacity.toLocaleString('en-US')} seats`}</p>
+        </div>
+      )}
+    </Card>
+  );
+}

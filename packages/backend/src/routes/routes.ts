@@ -4,6 +4,7 @@ import { franchisesRouter } from './franchises';
 import { gamesRouter } from './games';
 import { gameSettingsRouter } from './gameSettings';
 import { healthRouter } from './health';
+import { hubRouter } from './hub';
 import { ovrRouter } from './ovr';
 import { playerDevelopmentRouter } from './playerDevelopment';
 import { playerStatsRouter } from './playerStats';
@@ -27,6 +28,7 @@ router.use('/standings', standingsRouter);
 router.use('/schedule', scheduleRouter);
 router.use('/seasons', scheduleRouter); // Alias for dashboard compatibility
 router.use('/games', gamesRouter);
+router.use('/hub', hubRouter);
 router.use('/simulation', simulationRouter);
 router.use('/ovr', ovrRouter);
 router.use('/player-stats', playerStatsRouter);

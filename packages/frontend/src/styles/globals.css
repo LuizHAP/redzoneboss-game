@@ -92,7 +92,7 @@
 
   html,
   body {
-    @apply max-w-[100vw] overflow-x-hidden font-sans antialiased;
+    @apply max-w-[100vw] overflow-x-clip font-sans antialiased;
   }
 
   body {
@@ -104,6 +104,12 @@
 
   #root {
     @apply min-h-screen flex flex-col;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
   }
 }
 

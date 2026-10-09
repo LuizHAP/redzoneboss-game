@@ -1,55 +1,59 @@
 /**
- * Step 3 of the post-game flow: roll the season to the next week.
- *
- * The user is returned to the dashboard either way — a failed advance still
- * navigates back rather than stranding them on the final screen.
+ * Last step of the advance flow: close the week by its number, so a repeated call cannot advance
+ * the season twice.
  */
+
+import type { AdvanceWeekResult } from './types';
 
 export interface AdvanceSeasonWeekParams {
   apiUrl: string;
+  week: number;
   setMessage: (message: string) => void;
-  goToDashboard: () => void;
+}
+
+interface AdvanceWeekEnvelope {
+  success?: boolean;
+  data?: { currentWeek?: number };
+  error?: { message?: string };
+  message?: string;
 }
 
 export async function advanceSeasonWeek({
   apiUrl,
+  week,
   setMessage,
-  goToDashboard,
-}: AdvanceSeasonWeekParams): Promise<void> {
+}: AdvanceSeasonWeekParams): Promise<AdvanceWeekResult> {
   setMessage('Advancing to next week...');
   console.log('[LiveGame] Calling advance-week endpoint...');
   const advanceResponse = await fetch(`${apiUrl}/schedule/advance-week`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ week }),
   });
 
   console.log('[LiveGame] Advance-week response status:', advanceResponse.status);
+  const advanceData = (await advanceResponse
+    .json()
+    .catch(() => null)) as AdvanceWeekEnvelope | null;
+
+  if (advanceResponse.ok && advanceData?.success === true) {
+    const newWeek = advanceData.data?.currentWeek ?? week + 1;
+    console.log('[LiveGame] Successfully advanced to week:', newWeek);
+    setMessage(`Advanced to Week ${newWeek}!`);
+    return { ok: true, week: newWeek };
+  }
 
   if (advanceResponse.ok) {
-    const advanceData = await advanceResponse.json();
-    console.log('[LiveGame] Advance-week response data:', advanceData);
-
-    if (advanceData.success) {
-      const newWeek = advanceData.data?.currentWeek || advanceData.data?.season?.currentWeek;
-      console.log('[LiveGame] Successfully advanced to week:', newWeek);
-      setMessage(`Advanced to Week ${newWeek}!`);
-    } else {
-      console.error('[LiveGame] Advance-week returned error:', advanceData.message);
-      setMessage('Failed to advance week');
-    }
+    console.error('[LiveGame] Advance-week returned error:', advanceData?.message);
+    setMessage('Failed to advance week');
   } else {
-    const errorText = await advanceResponse.text();
     console.error(
       '[LiveGame] Failed to advance week. Status:',
       advanceResponse.status,
       'Error:',
-      errorText
+      advanceData
     );
     setMessage('Error advancing week');
   }
-
-  // Navigate back to dashboard after a short delay (even if the advance failed)
-  setTimeout(() => {
-    goToDashboard();
-  }, 1000);
+  return { ok: false, message: advanceData?.error?.message ?? 'Error advancing week' };
 }

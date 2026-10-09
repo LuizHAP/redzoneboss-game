@@ -226,3 +226,31 @@ describe('week filter', () => {
     });
   });
 });
+
+describe('division order', () => {
+  it('breaks equal wins by point differential, whatever order the server sends', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/standings`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            standings: {
+              NFC: {
+                North: [
+                  { ...standing('team-1', 'Packers'), pointsFor: 300, pointsAgainst: 320 },
+                  { ...standing('team-2', 'Bears'), pointsFor: 410, pointsAgainst: 300 },
+                ],
+              },
+            },
+          },
+        })
+      )
+    );
+    renderStandings();
+
+    const bears = await screen.findByText('Bears');
+    const packers = screen.getByText('Packers');
+
+    expect(bears.compareDocumentPosition(packers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

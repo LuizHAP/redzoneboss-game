@@ -12,7 +12,7 @@ import type { WeekGameSummary } from '@/lib/parseWeekGamesResponse';
 export interface SimulateRemainingGamesParams {
   apiUrl: string;
   /** The game the user just played — excluded from the simulation sweep. */
-  gameId: string;
+  gameId?: string | undefined;
   weekGames: WeekGameSummary[];
   setMessage: (message: string) => void;
 }

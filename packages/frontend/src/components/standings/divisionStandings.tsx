@@ -1,3 +1,4 @@
+import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder';
 import { Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/card';
@@ -105,13 +106,7 @@ export function DivisionStandings({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {divisions.map((division) => {
               const divisionTeams = standings[conference]?.[division] ?? [];
-              const sortedTeams = [...divisionTeams].sort((a, b) => {
-                // Sort by wins first, then by point differential
-                const winsA = a.wins ?? 0;
-                const winsB = b.wins ?? 0;
-                if (winsB !== winsA) return winsB - winsA;
-                return getPointDiff(b) - getPointDiff(a);
-              });
+              const sortedTeams = [...divisionTeams].sort(divisionOrder);
 
               return (
                 <Card key={`${conference}-${division}`}>

@@ -14,6 +14,7 @@ import {
   teamGameStats,
   playerStats,
 } from '@/db/schema/schema';
+import { findCurrentWeek } from '@/domains/season/findCurrentWeek/findCurrentWeek';
 import { NotFoundError, BadRequestError, ConflictError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
@@ -762,32 +763,12 @@ export async function getCurrentSeason(_req: Request, res: Response) {
     .from(teamStats)
     .where(eq(teamStats.seasonId, currentSeason.id));
 
-  // Get current week - the earliest week with an unfinished game. Games still being simulated in
-  // the background count: skipping them reports the next week while this one is being played.
-  const scheduledGames = await db
-    .select({ week: games.week })
+  const seasonGames = await db
+    .select({ week: games.week, status: games.status })
     .from(games)
-    .where(and(eq(games.seasonId, currentSeason.id), ne(games.status, 'completed')))
-    .orderBy(games.week)
-    .limit(1);
+    .where(eq(games.seasonId, currentSeason.id));
 
-  let currentWeek = 1;
-  const firstScheduled = scheduledGames[0];
-  if (firstScheduled) {
-    currentWeek = firstScheduled.week;
-  } else {
-    const completedGames = await db
-      .select({ week: games.week })
-      .from(games)
-      .where(and(eq(games.seasonId, currentSeason.id), eq(games.status, 'completed')))
-      .orderBy(desc(games.week))
-      .limit(1);
-
-    const lastCompleted = completedGames[0];
-    if (lastCompleted) {
-      currentWeek = lastCompleted.week + 1;
-    }
-  }
+  const currentWeek = findCurrentWeek(seasonGames);
 
   // Override the season's currentWeek with the calculated value
   // The database value may be stale, so we use the calculated value
@@ -1104,6 +1085,12 @@ export async function simulateGame(req: Request, res: Response) {
   });
 }
 
+function parseRequestedWeek(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return value;
+  throw BadRequestError('week must be a positive integer');
+}
+
 /**
  * Advance season to next week
  * @route POST /api/schedule/advance-week
@@ -1117,6 +1104,7 @@ export async function advanceWeek(req: Request, res: Response) {
   }
 
   const { seasonId } = req.body;
+  const requestedWeek = parseRequestedWeek(req.body.week);
 
   const targetSeasonId = await resolveTargetSeasonId(seasonId);
 
@@ -1134,7 +1122,28 @@ export async function advanceWeek(req: Request, res: Response) {
   if (!seasonRow) {
     throw NotFoundError('Season not found');
   }
-  const currentWeek = seasonRow.currentWeek || 1;
+  // The stored week goes stale when the background games finish a week, so a caller that names
+  // the week it closes is trusted instead, and sending it twice cannot advance two weeks.
+  const currentWeek = requestedWeek ?? (seasonRow.currentWeek || 1);
+
+  if (requestedWeek !== undefined) {
+    const unfinishedGames = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(
+        and(
+          eq(games.seasonId, targetSeasonId),
+          eq(games.week, currentWeek),
+          ne(games.status, 'completed')
+        )
+      );
+
+    if (unfinishedGames.length > 0) {
+      throw ConflictError(
+        `Cannot advance past week ${currentWeek}: ${unfinishedGames.length} game(s) of that week are not completed.`
+      );
+    }
+  }
 
   // [GR-WEEK-1] You cannot advance to the next week while any game of the
   // current week is still being simulated. The user's live game and the

@@ -18,12 +18,18 @@ export function usePostGameAdvance({
   goToDashboard,
   setHasViewedStatus,
 }: UsePostGameAdvanceParams) {
-  const { advance, isAdvancing, advanceMessage } = useAdvanceToNextWeek({ gameId, goToDashboard });
+  const { advance, isAdvancing, advanceMessage } = useAdvanceToNextWeek();
+  // The final screen stays busy from the press until it leaves, as it did before the flow
+  // started reporting its end.
+  const [isLeaving, setIsLeaving] = React.useState(false);
 
   const handleViewStatusComplete = React.useCallback(async () => {
     setHasViewedStatus(true);
-    await advance();
-  }, [setHasViewedStatus, advance]);
+    setIsLeaving(true);
+    const result = await advance({ gameId });
+    if (result === null) return;
+    setTimeout(goToDashboard, 1000);
+  }, [setHasViewedStatus, advance, gameId, goToDashboard]);
 
-  return { isAdvancing, advanceMessage, handleViewStatusComplete };
+  return { isAdvancing: isAdvancing || isLeaving, advanceMessage, handleViewStatusComplete };
 }
