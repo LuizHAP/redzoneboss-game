@@ -17,7 +17,7 @@ The codebase currently uses the following organization:
 // Import from barrel exports
 import { Button, Card, Input } from '@/components/ui';
 import { PlayerCard, RosterFilters } from '@/components/roster';
-import { useAuth, useFranchise, useElectronAPI } from '@/hooks';
+import { useAuth, useFranchise } from '@/hooks';
 import { cn, env, AuthProvider, FranchiseProvider } from '@/lib';
 import { Team, Player, ROSTER_LIMITS } from '@endzone/shared';
 ```
@@ -50,7 +50,7 @@ This project uses a modular folder-based organization pattern where related file
 ```
 endzone-simulator/
 ├── packages/
-│   ├── frontend/          # React Vite application with Electron support
+│   ├── frontend/          # React Vite application
 │   │   └── src/
 │   │       ├── components/    # UI and feature components
 │   │       ├── hooks/         # Custom React hooks

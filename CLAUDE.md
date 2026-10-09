@@ -92,13 +92,12 @@ componentName/
 
 ## Project Overview
 
-Endzone Simulator is an NFL football manager simulation game built as an Electron desktop app. Players can manage a franchise, call plays in real-time games, and compete through seasons.
+Endzone Simulator is an NFL football manager simulation game played in the browser. Players can manage a franchise, call plays in real-time games, and compete through seasons.
 
 ## Tech Stack
 
 - **Frontend**: React 18 + Vite + TanStack Router + Tailwind CSS + Radix UI
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres
-- **Desktop**: Electron with cross-platform builds (Mac, Windows, Linux)
 - **Shared**: Zod schemas and TypeScript types shared between frontend/backend
 - **Auth**: Supabase
 
@@ -109,7 +108,6 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 yarn dev              # Run frontend + backend concurrently
 yarn dev:frontend     # Frontend only (Vite on :5173)
 yarn dev:backend      # Backend only (Express on :3001)
-yarn dev:desktop      # Run as Electron app
 
 # Testing
 yarn test             # Run all workspace tests (Vitest)
@@ -157,13 +155,12 @@ Supabase; the real project is never reached from a developer machine.
 - **One stack at a time**: the main checkout and a worktree share the local database, and the
   background games of one stack are invisible to the other. Restart the backend after
   `yarn db:reset`.
-- **Desktop**: retired. `yarn dev:desktop` no longer opens, and RED-34 removes the Electron app.
 
 ## Architecture
 
 ### Monorepo Structure (Yarn workspaces)
 
-- `packages/frontend` (@endzone/frontend) - React UI and Electron shell
+- `packages/frontend` (@endzone/frontend) - React UI
 - `packages/backend` (@endzone/backend) - REST API and simulation engine
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
 

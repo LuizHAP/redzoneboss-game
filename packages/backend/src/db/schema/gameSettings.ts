@@ -12,7 +12,7 @@ import { teams } from './teams';
  * settings record exists for the application instance.
  *
  * Unlike user_settings which requires authentication, this table stores
- * settings that persist for the local application (e.g., Electron app).
+ * settings that persist for the whole application.
  */
 export const gameSettings = pgTable('game_settings', {
   // Use a fixed ID 'default' for singleton pattern

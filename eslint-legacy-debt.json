@@ -20,7 +20,6 @@
       "packages/backend/src/controllers/userProfileController/userProfileController.ts",
       "packages/backend/src/controllers/userTeamController/userTeamController.ts",
       "packages/backend/src/db/connection.ts",
-      "packages/backend/src/db/electron-db-init.ts",
       "packages/backend/src/db/migrations/migrate.ts",
       "packages/backend/src/db/migrations/schema-check.ts",
       "packages/backend/src/db/seeds/data/players.ts",
@@ -63,7 +62,6 @@
       "packages/backend/src/simulation/simulationService.ts",
       "packages/backend/src/simulation/statsTracker/statsTracker.ts",
       "packages/backend/src/tests/setup.ts",
-      "packages/frontend/electron/main.ts",
       "packages/frontend/src/components/franchise/teamCard.tsx",
       "packages/frontend/src/components/franchise/teamDetailsModal.tsx",
       "packages/frontend/src/components/liveGameUi/gameCeremonyModals/gameCeremonyModals.tsx",
@@ -89,7 +87,6 @@
       "packages/frontend/src/hooks/useAdvanceToNextWeek/advanceSeasonWeek.ts",
       "packages/frontend/src/hooks/useAdvanceToNextWeek/advanceWeekFlow.ts",
       "packages/frontend/src/hooks/useAdvanceToNextWeek/saveGameResult.ts",
-      "packages/frontend/src/hooks/useElectron.ts",
       "packages/frontend/src/hooks/useLiveGameBroadcast/usePostGameAdvance.ts",
       "packages/frontend/src/lib/__tests__/onboarding.test.tsx",
       "packages/frontend/src/lib/__tests__/utils.test.ts",
@@ -153,7 +150,6 @@
     "react-hooks/set-state-in-effect": [
       "packages/frontend/src/components/liveGameUi/weekScoreboard/weekScoreboard.tsx",
       "packages/frontend/src/components/themeProvider/themeProvider.tsx",
-      "packages/frontend/src/hooks/useElectron.ts",
       "packages/frontend/src/lib/auth.tsx",
       "packages/frontend/src/lib/franchise.tsx",
       "packages/frontend/src/lib/onboarding.tsx"

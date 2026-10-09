@@ -9,7 +9,6 @@ Endzone Simulator uses an intelligent port management system that:
 1. Automatically detects if required ports are available
 2. Finds the next available port if default ports are in use
 3. Persists the chosen port for subsequent runs
-4. Works seamlessly across web and desktop (Electron) modes
 
 ## Port Configuration
 
@@ -75,21 +74,7 @@ yarn launch:web
 yarn dev:web
 ```
 
-### 2. Desktop (Electron) Mode
-
-Launch as a native desktop application with embedded backend server.
-
-**Commands:**
-
-```bash
-# Using launcher (recommended)
-yarn launch:electron
-
-# Or manually
-yarn dev:desktop
-```
-
-### 3. Interactive Launcher
+### 2. Interactive Launcher
 
 The `start-endzone.sh` script provides an interactive TUI for selecting launch mode:
 
@@ -100,7 +85,6 @@ The `start-endzone.sh` script provides an interactive TUI for selecting launch m
 Features:
 
 - Automatic port checking and selection
-- Detects running Electron instances
 - Keyboard navigation (Up/Down arrows, Enter)
 - Colorful terminal UI
 - Remembers last selection
@@ -168,7 +152,6 @@ yarn launch:prod
 
 # Or manually
 yarn build
-yarn electron:dist
 ```
 
 ## Cross-Platform Support
@@ -218,24 +201,6 @@ const dynamicUrl = await getDynamicApiUrl();
 const healthUrl = await getDynamicApiEndpointUrl('/health');
 ```
 
-## Electron Integration
-
-When running in Electron mode:
-
-1. Electron main process starts the backend server
-2. Waits for server to be ready
-3. Reads the assigned port from `.endzone-port`
-4. Passes port to frontend via environment variables
-5. Frontend connects to the discovered backend URL
-
-### Backend Server Management
-
-```typescript
-// In electron/main.ts
-const serverPort = await startBackendServer();
-console.log(`Backend running on port ${serverPort}`);
-```
-
 ## Troubleshooting
 
 ### Port Conflicts
@@ -272,15 +237,6 @@ The backend automatically allows:
 - All private network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
 
 For production deployments, set `CORS_ORIGIN` explicitly.
-
-## Installation Package
-
-For end users, the installation package (via Electron Builder) handles all port management automatically:
-
-1. Checks for available ports
-2. Starts backend on available port
-3. Launches Electron with correct configuration
-4. No user intervention required
 
 ## Best Practices
 

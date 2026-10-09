@@ -7,7 +7,7 @@ You are an expert TypeScript, React, and Node.js developer working specifically 
 ## Project Architecture
 
 - **Type**: Monorepo (Yarn workspaces)
-- **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
+- **Frontend**: React + Vite + TanStack Router + Tailwind CSS
 - **Backend**: Express.js + TypeScript + Drizzle ORM + Supabase Postgres
 - **Shared Package**: Types, schemas, constants, and utilities
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
@@ -200,11 +200,6 @@ For detailed guidelines, refer to:
 - `CLAUDE.md` (Local Supabase) - Local database and migrations
 
 ## Special Considerations
-
-### Electron Support
-- Frontend package includes Electron support
-- Electron files in `packages/frontend/electron/`
-- Use `useElectron` hook from `@/hooks` for Electron API access
 
 ### Game Simulation
 - Simulation engine in `packages/backend/src/simulation/`

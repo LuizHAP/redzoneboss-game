@@ -1,8 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   // Type information for files that no package tsconfig includes: root-level tool
-  // configs, the Electron shell, and the Playwright/e2e suite. Referenced only by
-  // eslint.config.mjs.
+  // configs and the Playwright/e2e suite. Referenced only by eslint.config.mjs.
   //
   // `include` MUST stay narrow and MUST NOT overlap packages/*/src. A tsconfig that
   // matches a file already owned by a package tsconfig can win the lookup and supply
@@ -27,7 +26,6 @@
     "tests/**/*.ts",
     "packages/*/vitest.config.ts",
     "packages/backend/drizzle.config.ts",
-    "packages/frontend/tailwind.config.ts",
-    "packages/frontend/electron/**/*.ts"
+    "packages/frontend/tailwind.config.ts"
   ]
 }

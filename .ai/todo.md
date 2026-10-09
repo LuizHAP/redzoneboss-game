@@ -16,7 +16,7 @@ nunca no `npm run lint` da raiz que o CI executa.
 ## Fase 1 — CONCLUÍDA
 
 - [x] 1. Remover `tsconfig.base.json` do `project`
-- [x] 2. Criar `tsconfig.eslint.json` cobrindo os 19 arquivos órfãos (configs, electron, tests/)
+- [x] 2. Criar `tsconfig.eslint.json` cobrindo os 19 arquivos órfãos (configs, tests/)
 - [x] 3. 0 parse errors; baseline re-medida
 - [x] 4. Corrigir os 139 erros reais:
      - 78 `await-thenable` — `await` em chamadas síncronas do driver de banco da época (`.run()`/`.all()`)

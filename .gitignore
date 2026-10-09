@@ -56,12 +56,6 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 
-# Electron
-release/
-*.dmg
-*.exe
-*.AppImage
-
 # Database files (adicionar se não existir)
 *.db
 *.db-wal
@@ -70,9 +64,6 @@ release/
 # Database directories
 /data/
 packages/backend/data/
-
-# Electron user data (contains database in production)
-# Note: This is auto-generated, DO NOT add to git
 
 # Playwright
 playwright-report/

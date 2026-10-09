@@ -12,7 +12,7 @@
 
 O jogador é o **General Manager + Head Coach** de uma franquia: monta elenco, define esquema tático, e durante os jogos toma decisões em tempo real (chama jogadas, faz substituições, gerencia tempo) enquanto a partida é simulada jogada a jogada.
 
-Plataforma: **Electron desktop app** (Mac/Windows/Linux), também roda no navegador (Vite + React).
+Plataforma: **navegador** (Vite + React).
 Modo: **single-player** (offline / local).
 
 ---

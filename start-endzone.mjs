@@ -113,7 +113,6 @@ function runBashScript() {
       console.error('');
       console.error('Alternatively, you can run these commands directly:');
       console.error('  yarn dev:web       - Web browser mode');
-      console.error('  yarn dev:electron  - Desktop app mode');
       process.exit(1);
     }
 

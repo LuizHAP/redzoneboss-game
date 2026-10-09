@@ -1,8 +1,8 @@
 # Endzone Simulator
 
-Endzone Simulator is an NFL football manager simulation game built as an Electron desktop application. Players manage a franchise, call plays in real time, and compete through seasons.
+Endzone Simulator is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
 
-**Tech Stack:** React 18 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Electron, Zod schemas (shared), Supabase Auth.
+**Tech Stack:** React 18 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
 
 **Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/frontend` packages.
 
@@ -25,7 +25,7 @@ Endzone Simulator is an NFL football manager simulation game built as an Electro
 - Franchise management: draft, trade, roster building, and scouting
 - Real-time play calling with detailed outcomes from the simulation engine
 - Season and game simulation with comprehensive statistics and standings
-- Responsive Web client and Electron desktop app
+- Responsive web client
 - Headless RL environment for AI agent training
 
 ## Prerequisites
@@ -77,7 +77,7 @@ yarn db:reset
 To have every reset create your account, add `LOCAL_ACCOUNT_EMAIL` and `LOCAL_ACCOUNT_PASSWORD` to
 `.env.development.local`. Otherwise sign up in the app with any e-mail; there is no confirmation
 step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the backend
-after a reset. The desktop app is retired and no longer opens; RED-34 removes it.
+after a reset.
 
 Schema changes go through migrations, which Supabase applies to the real project on a push to main:
 see [Database migrations](docs/DATABASE_MIGRATIONS.md).
@@ -92,7 +92,6 @@ yarn dev
 yarn dev:shared    # Shared package only
 yarn dev:backend   # Backend only
 yarn dev:frontend  # Frontend only
-yarn dev:desktop   # Electron desktop app
 ```
 
 - Frontend: http://localhost:5173

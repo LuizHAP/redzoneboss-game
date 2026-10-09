@@ -1,6 +1,6 @@
 #!/bin/bash
 # Endzone Simulator TUI Launcher - Interactive menu for launching the application
-# Supports: Web Browser, Desktop (Electron)
+# Supports: Web Browser
 # Platforms: Linux, macOS, Windows (Git Bash, WSL, MSYS2, Cygwin)
 # Features: Automatic port management, pre-flight checks, TUI interface
 
@@ -20,7 +20,7 @@ MENU_INNER_WIDTH=58
 LOGO_WIDTH=48
 INPUT_TIMEOUT=30
 SELECTED_OPTION=1
-MAX_OPTIONS=3
+MAX_OPTIONS=2
 
 # Platform detection
 IS_WINDOWS=false
@@ -104,7 +104,6 @@ USAGE:
 
 MODES:
   web       Launch in web browser (localhost:5173)
-  electron  Launch as desktop app (Electron)
 
 OPTIONS:
   --help          Show this help message
@@ -118,13 +117,12 @@ EXAMPLES:
   start-endzone.sh              # Interactive menu (development)
   start-endzone.sh --production # Interactive menu (production)
   start-endzone.sh web          # Launch web mode directly
-  start-endzone.sh electron     # Launch desktop app directly
   start-endzone.sh --version    # Show version
 
 KEYBOARD SHORTCUTS (in menu):
   Up/Down arrows   Navigate between options
   Enter            Select highlighted option
-  1-3              Jump to and select mode
+  1-2              Jump to and select mode
   Q                Exit
 
 HISTORY:
@@ -168,7 +166,7 @@ parse_args() {
             --production)
                 PRODUCTION_MODE=true
                 ;;
-            web|electron)
+            web)
                 MODE="$1"
                 ;;
             *)
@@ -215,77 +213,6 @@ check_required_commands() {
         done
         exit 1
     fi
-}
-
-check_running_electron() {
-    local electron_pids=""
-
-    if [ "$IS_WINDOWS" = true ]; then
-        electron_pids=$(tasklist 2>/dev/null | grep -iE "electron|endzone|redzone" | awk '{print $2}' | tr '\n' ' ' || true)
-    else
-        electron_pids=$(pgrep -f "electron.*endzone|electron.*redzone|Endzone|Redzone" 2>/dev/null | tr '\n' ' ' || true)
-    fi
-
-    if [ -n "$electron_pids" ] && [ "$electron_pids" != " " ]; then
-        get_term_size
-        echo ""
-        center_print "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" "$C_GRAY"
-        center_print "Running Electron App Detected" "$C_YELLOW"
-        center_print "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" "$C_GRAY"
-        echo ""
-        center_print "Electron process(es): $electron_pids" "$C_MUTE"
-        echo ""
-        center_print "What would you like to do?" "$C_WHITE"
-        echo ""
-        center_print "[K] Kill Electron and continue" "$C_GREEN"
-        center_print "[I] Ignore and continue anyway" "$C_MUTE"
-        center_print "[C] Cancel" "$C_RED"
-        echo ""
-
-        while true; do
-            local choice_pad=$(( (TERM_COLS - 20) / 2 ))
-            printf "%${choice_pad}s" ""
-            read -r -p "Choice: " choice
-
-            case "$choice" in
-                [kK]|[kK][iI][lL][lL])
-                    echo ""
-                    center_print "Killing Electron processes..." "$C_YELLOW"
-                    if [ "$IS_WINDOWS" = true ]; then
-                        taskkill //F //IM "electron.exe" 2>/dev/null || true
-                        taskkill //F //IM "Endzone.exe" 2>/dev/null || true
-                        taskkill //F //IM "Redzone.exe" 2>/dev/null || true
-                    else
-                        pkill -f "electron.*endzone" 2>/dev/null || true
-                        pkill -f "electron.*redzone" 2>/dev/null || true
-                        pkill -f "Endzone" 2>/dev/null || true
-                        pkill -f "Redzone" 2>/dev/null || true
-                    fi
-                    sleep 1
-                    center_print "✓ Electron stopped" "$C_GREEN"
-                    echo ""
-                    return 0
-                    ;;
-                [iI]|[iI][gG][nN][oO][rR][eE])
-                    echo ""
-                    center_print "Continuing without stopping Electron..." "$C_MUTE"
-                    echo ""
-                    return 0
-                    ;;
-                [cC]|[cC][aA][nN][cC][eE][lL])
-                    echo ""
-                    center_print "Cancelled." "$C_MUTE"
-                    echo ""
-                    exit 0
-                    ;;
-                *)
-                    center_print "Invalid choice. Please enter K, I, or C." "$C_RED"
-                    ;;
-            esac
-        done
-    fi
-
-    return 0
 }
 
 check_dependencies() {
@@ -546,22 +473,19 @@ show_menu() {
     draw_line "─" "$C_GRAY" "$MENU_INNER_WIDTH"
     printf "╮${RESET}\n"
 
-    local sel1="" sel2="" sel3=""
-    local txt1="${C_MUTE}" txt2="${C_MUTE}" txt3="${C_MUTE}"
+    local sel1="" sel2=""
+    local txt1="${C_MUTE}" txt2="${C_MUTE}"
 
     case $SELECTED_OPTION in
         1) sel1="${C_ACC}▸${RESET} ${C_PRI}"; txt1="${C_WHITE}" ;;
         2) sel2="${C_ACC}▸${RESET} ${C_PRI}"; txt2="${C_WHITE}" ;;
-        3) sel3="${C_ACC}▸${RESET} ${C_PRI}"; txt3="${C_WHITE}" ;;
     esac
 
     [[ -z "$sel1" ]] && sel1="  ${C_MUTE}"
     [[ -z "$sel2" ]] && sel2="  ${C_MUTE}"
-    [[ -z "$sel3" ]] && sel3="  ${C_MUTE}"
 
     printf "%s${border}${sel1}[1]${RESET} 🌐  ${txt1}Web App${RESET}           ${C_MUTE}Browser at localhost:$WEB_PORT${RESET}   ${border}\n" "$pad"
-    printf "%s${border}${sel2}[2]${RESET} 🖥   ${txt2}Desktop App${RESET}       ${C_MUTE}Electron (embedded backend)${RESET}   ${border}\n" "$pad"
-    printf "%s${border}${sel3}[3]${RESET} 📦  ${txt3}Production Build${RESET}   ${C_MUTE}Package for distribution${RESET}       ${border}\n" "$pad"
+    printf "%s${border}${sel2}[2]${RESET} 📦  ${txt2}Production Build${RESET}   ${C_MUTE}Build every workspace${RESET}          ${border}\n" "$pad"
 
     printf "%s${C_GRAY}├" "$pad"
     draw_line "─" "$C_GRAY" "$MENU_INNER_WIDTH"
@@ -574,7 +498,7 @@ show_menu() {
     printf "╯${RESET}\n"
 
     echo ""
-    local footer_text="[↑↓] Navigate  [Enter] Select  [1-3] Quick Select  [Q] Exit"
+    local footer_text="[↑↓] Navigate  [Enter] Select  [1-2] Quick Select  [Q] Exit"
     local f_pad=$(( (TERM_COLS - ${#footer_text}) / 2 ))
     printf "%${f_pad}s" ""
     echo -e "${DIM}${footer_text}${RESET}"
@@ -636,7 +560,7 @@ launch_sequence() {
 
     echo ""
 
-    if [[ "$MODE" == "web" || "$MODE" == "electron" ]]; then
+    if [[ "$MODE" == "web" ]]; then
         center_print "Checking ports ${DEFAULT_WEB_PORT} and ${DEFAULT_SERVER_PORT}..." "$C_MUTE"
         check_ports
         echo ""
@@ -788,13 +712,11 @@ if [ -z "$MODE" ]; then
                 [ $SELECTED_OPTION -gt $MAX_OPTIONS ] && SELECTED_OPTION=1
                 ;;
             1) SELECTED_OPTION=1; MODE="web"; break ;;
-            2) SELECTED_OPTION=2; MODE="electron"; break ;;
-            3) SELECTED_OPTION=3; MODE="build"; break ;;
+            2) SELECTED_OPTION=2; MODE="build"; break ;;
             ""|$'\n'|$'\r')
                 case $SELECTED_OPTION in
                     1) MODE="web" ;;
-                    2) MODE="electron" ;;
-                    3) MODE="build" ;;
+                    2) MODE="build" ;;
                 esac
                 break
                 ;;
@@ -811,16 +733,13 @@ fi
 
 case $MODE in
     web) MODE_NAME="Web Browser" ;;
-    electron) MODE_NAME="Desktop App" ;;
     build) MODE_NAME="Production Build" ;;
     *)
         echo "${C_RED}Error:${RESET} Invalid mode '$MODE'"
-        echo "Valid modes: web, electron, build"
+        echo "Valid modes: web, build"
         exit 1
         ;;
 esac
-
-check_running_electron
 
 save_mode_to_history "$MODE"
 
@@ -915,29 +834,12 @@ case $MODE in
             npm run _dev:frontend
         fi
         ;;
-    electron)
-        export PORT="$SERVER_PORT"
-        export VITE_SERVER_URL="http://localhost:$SERVER_PORT"
-        export CORS_ORIGIN="http://localhost:$WEB_PORT,http://127.0.0.1:$WEB_PORT"
-        export VITE_APP_MODE="2"
-
-        if [ "$PRODUCTION_MODE" = true ]; then
-            center_print "Note: For production Electron, use the packaged app" "$C_YELLOW"
-            center_print "Running with production-built packages..." "$C_MUTE"
-            echo ""
-        fi
-
-        center_print "Launching Desktop Application..." "$C_YELLOW"
-        center_print "(Electron will start its own backend server)" "$C_MUTE"
-        echo ""
-        npm run electron:dev --workspace=@endzone/frontend
-        ;;
     build)
         center_print "Production build complete!" "$C_GREEN"
         echo ""
         center_print "To run the production build:" "$C_MUTE"
         echo ""
-        center_print "  npm run electron:start --workspace=@endzone/frontend" "$C_PRI"
+        center_print "  ./start-endzone.sh --production web" "$C_PRI"
         echo ""
         ;;
 esac

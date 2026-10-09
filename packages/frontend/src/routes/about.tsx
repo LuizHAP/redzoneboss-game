@@ -47,14 +47,7 @@ function AboutPage() {
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-primary font-medium shrink-0">Built with:</span>
                 <div className="flex flex-wrap gap-2">
-                  {[
-                    'React',
-                    'Vite',
-                    'TanStack Router',
-                    'Electron',
-                    'Tailwind CSS',
-                    'Shadcn/UI',
-                  ].map((tech) => (
+                  {['React', 'Vite', 'TanStack Router', 'Tailwind CSS', 'Shadcn/UI'].map((tech) => (
                     <span
                       key={tech}
                       className="px-2 py-1 text-xs rounded-full bg-secondary text-secondary-foreground"

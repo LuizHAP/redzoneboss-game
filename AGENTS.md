@@ -6,7 +6,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
 
-- **Frontend**: React + Vite + TanStack Router + Tailwind CSS + Electron
+- **Frontend**: React + Vite + TanStack Router + Tailwind CSS
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres (local Supabase in development)
 - **Shared**: TypeScript types and Zod schemas
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
@@ -19,7 +19,6 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 yarn dev              # Start both frontend (:5173) and backend (:3001)
 yarn dev:frontend     # Frontend only
 yarn dev:backend      # Backend only
-yarn dev:desktop      # Run as Electron app
 ```
 
 ### Testing
