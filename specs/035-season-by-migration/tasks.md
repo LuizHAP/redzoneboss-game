@@ -235,11 +235,17 @@ same counts and fingerprint as T008 (SC-002).
       `select (select count(*) from public.seasons), (select count(*) from public.games), (select count(*) from public.team_stats);`
       and confirm all three are 0 (spec assumption, research R6). Any row there would make
       `ON CONFLICT DO NOTHING` skip part of the migration: stop and report instead of merging.
-- [ ] T015 [US2] After the merge and the deployment, hand the user the quickstart step 5 query
+
+  Done on 2026-10-09: the user ran it in the real project's SQL Editor; all three counts are 0.
+
+- [x] T015 [US2] After the merge and the deployment, hand the user the quickstart step 5 query
       and the T008 fingerprint; record their result here (SC-002, SC-003). The agent never runs it
       (constitution V).
 
-  Done on 2026-10-09: the user ran it in the real project's SQL Editor; all three counts are 0.
+  Done on 2026-10-09: PR #11 merged as `0b62c0d`, and Supabase's deployment check passed at 11:26
+  UTC. The user ran the step 2 query in the real project's SQL Editor: `season-2026:regular:w1`,
+  32 standings, 256 games, fingerprint `76fce0d4fb3611ae1f5a6336722aa4fb`, the same as the local
+  resets, and no other season.
 
 ---
 
