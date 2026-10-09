@@ -1,5 +1,7 @@
 import { z, ZodError, ZodSchema } from 'zod';
 
+import { partialWithoutDefaults } from '../schemas/partialWithoutDefaults';
+
 /**
  * Result type for validation operations
  */
@@ -29,7 +31,7 @@ export function validate<T>(schema: ZodSchema<T>, data: unknown): ValidationResu
     return { success: true, data: validData, errors: null };
   } catch (error) {
     if (error instanceof ZodError) {
-      const errors: ValidationError[] = error.errors.map((err) => ({
+      const errors: ValidationError[] = error.issues.map((err) => ({
         field: err.path.join('.'),
         message: err.message,
         code: err.code,
@@ -95,7 +97,7 @@ export function getValidationErrors<T>(
   }
 
   const errors: Record<string, string> = {};
-  for (const error of result.error.errors) {
+  for (const error of result.error.issues) {
     const field = error.path.join('.');
     // Only keep the first error for each field
     if (!errors[field]) {
@@ -116,8 +118,8 @@ export function getValidationErrors<T>(
 export function validatePartial<T extends z.ZodRawShape>(
   schema: z.ZodObject<T>,
   data: unknown
-): ValidationResult<Partial<z.infer<z.ZodObject<T>>>> {
-  return validate(schema.partial(), data);
+): ValidationResult<z.infer<ReturnType<typeof partialWithoutDefaults<T>>>> {
+  return validate(partialWithoutDefaults(schema), data);
 }
 
 /**

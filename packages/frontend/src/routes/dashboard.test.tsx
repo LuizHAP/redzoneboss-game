@@ -3,6 +3,7 @@ import type { HubSnapshot } from '@endzone/shared/types/hub';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import type { JSX } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { Route } from './dashboard';

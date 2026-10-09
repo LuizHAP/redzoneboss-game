@@ -50,15 +50,15 @@ export const updateUserSchema = userSchema.partial().omit({ id: true });
 export const userSettingsSchema = z.object({
   id: z.string().min(1, 'Settings ID is required'),
   userId: z.string().min(1, 'User ID is required'),
-  theme: z.enum(themes, { errorMap: () => ({ message: 'Theme must be light, dark, or system' }) }),
+  theme: z.enum(themes, { error: 'Theme must be light, dark, or system' }),
   soundEnabled: z.boolean(),
   notificationsEnabled: z.boolean(),
   autoSaveEnabled: z.boolean(),
   difficultyLevel: z.enum(difficultyLevels, {
-    errorMap: () => ({ message: 'Invalid difficulty level' }),
+    error: 'Invalid difficulty level',
   }),
   gameSpeed: z.enum(gameSpeeds, {
-    errorMap: () => ({ message: 'Game speed must be slow, normal, or fast' }),
+    error: 'Game speed must be slow, normal, or fast',
   }),
 });
 

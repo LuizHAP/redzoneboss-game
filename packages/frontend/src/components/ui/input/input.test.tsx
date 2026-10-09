@@ -211,7 +211,7 @@ describe('Input Component', () => {
     });
 
     it('should allow accessing input methods through ref', () => {
-      let ref: React.RefObject<HTMLInputElement> | null = null;
+      let ref: React.RefObject<HTMLInputElement | null> | null = null;
       ref = React.createRef<HTMLInputElement>();
 
       render(<Input ref={ref} defaultValue="test" />);

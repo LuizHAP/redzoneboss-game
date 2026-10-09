@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@endzone/shared": "*",
-    "@supabase/supabase-js": "^2.45.0",
+    "@supabase/supabase-js": "2.90.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "drizzle-orm": "^0.36.4",

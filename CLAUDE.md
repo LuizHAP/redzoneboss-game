@@ -97,7 +97,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ## Tech Stack
 
-- **Frontend**: React 18 + Vite + TanStack Router + Tailwind CSS + Radix UI
+- **Frontend**: React 19 + Vite + TanStack Router + Tailwind CSS + Radix UI
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres
 - **Shared**: Zod schemas and TypeScript types shared between frontend/backend
 - **Auth**: Supabase
@@ -166,9 +166,8 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/frontend` (@endzone/frontend) - React UI
 - `packages/backend` (@endzone/backend) - REST API and simulation engine
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
-- `packages/website` (@endzone/website) - Landing page at redzoneboss.com (Next.js, React 19); its
-  dependencies stay in its own `node_modules` (`hoistingLimits`), and the App Router names under
-  `app/` are a style guide exception
+- `packages/website` (@endzone/website) - Landing page at redzoneboss.com (Next.js, React 19); the
+  App Router names under `app/` are a style guide exception
 
 ### Simulation Engine (`packages/backend/src/simulation/`)
 

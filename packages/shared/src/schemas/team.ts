@@ -33,10 +33,10 @@ export const stadiumSchema = z.object({
     .min(1000, 'Capacity must be at least 1,000')
     .max(150000, 'Capacity must be 150,000 or less'),
   surfaceType: z.enum(surfaceTypes, {
-    errorMap: () => ({ message: 'Surface type must be grass or turf' }),
+    error: 'Surface type must be grass or turf',
   }),
   roofType: z.enum(roofTypes, {
-    errorMap: () => ({ message: 'Roof type must be open, dome, or retractable' }),
+    error: 'Roof type must be open, dome, or retractable',
   }),
 });
 
@@ -62,10 +62,10 @@ export const teamSchema = z.object({
   city: z.string().min(1, 'City is required').max(50, 'City must be 50 characters or less'),
   abbreviation: z.string().length(3, 'Abbreviation must be exactly 3 characters').toUpperCase(),
   conference: z.enum(conferences, {
-    errorMap: () => ({ message: 'Conference must be AFC or NFC' }),
+    error: 'Conference must be AFC or NFC',
   }),
   division: z.enum(divisions, {
-    errorMap: () => ({ message: 'Division must be North, South, East, or West' }),
+    error: 'Division must be North, South, East, or West',
   }),
   logoUrl: z.string().url('Logo URL must be a valid URL').optional().nullable(),
   primaryColor: z

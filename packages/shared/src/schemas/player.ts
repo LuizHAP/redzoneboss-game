@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { partialWithoutDefaults } from './partialWithoutDefaults';
+
 // NFL positions constant array - using different name to avoid conflict with types/player.ts
 export const positionValues = [
   'QB',
@@ -48,7 +50,7 @@ export const playerSchema = z.object({
     .string()
     .min(1, 'Last name is required')
     .max(50, 'Last name must be 50 characters or less'),
-  position: z.enum(positionValues, { errorMap: () => ({ message: 'Invalid position' }) }),
+  position: z.enum(positionValues, { error: 'Invalid position' }),
   teamId: z.string().min(1).optional().nullable(),
   number: z
     .number()
@@ -170,9 +172,10 @@ export const createPlayerStatsSchema = playerStatsSchema;
 /**
  * Player stats update schema (all fields optional except keys)
  */
-export const updatePlayerStatsSchema = playerStatsBaseSchema
-  .partial()
-  .required({ playerId: true, seasonId: true });
+export const updatePlayerStatsSchema = partialWithoutDefaults(playerStatsBaseSchema).required({
+  playerId: true,
+  seasonId: true,
+});
 
 /**
  * Player rating attributes schema (for detailed player ratings)

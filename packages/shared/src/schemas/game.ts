@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { partialWithoutDefaults } from './partialWithoutDefaults';
+
 // Game status enum values
 export const gameStatuses = ['scheduled', 'in_progress', 'completed', 'postponed'] as const;
 export type GameStatus = (typeof gameStatuses)[number];
@@ -49,7 +51,7 @@ const seasonBaseSchema = z.object({
     .string()
     .min(1, 'Season name is required')
     .max(100, 'Season name must be 100 characters or less'),
-  status: z.enum(seasonStatuses, { errorMap: () => ({ message: 'Invalid season status' }) }),
+  status: z.enum(seasonStatuses, { error: 'Invalid season status' }),
   startDate: z
     .string()
     .datetime({ message: 'Start date must be a valid ISO date string' })
@@ -110,7 +112,7 @@ const gameBaseSchema = z.object({
   seasonId: z.string().min(1, 'Season ID is required'),
   scheduledDate: z.string().min(1, 'Scheduled date is required'), // ISO date string
   week: z.number().int().min(1, 'Week must be at least 1').max(22, 'Week cannot exceed 22'),
-  status: z.enum(gameStatuses, { errorMap: () => ({ message: 'Invalid game status' }) }),
+  status: z.enum(gameStatuses, { error: 'Invalid game status' }),
   homeScore: z.number().int().min(0, 'Home score cannot be negative'),
   awayScore: z.number().int().min(0, 'Away score cannot be negative'),
   quarter: z
@@ -166,7 +168,7 @@ export const playSchema = z.object({
     .int()
     .min(0, 'Yard line cannot be negative')
     .max(100, 'Yard line cannot exceed 100'),
-  playType: z.enum(playTypeValues, { errorMap: () => ({ message: 'Invalid play type' }) }),
+  playType: z.enum(playTypeValues, { error: 'Invalid play type' }),
   result: z.string().min(1, 'Result is required').max(500, 'Result must be 500 characters or less'),
   yardsGained: z
     .number()
@@ -234,7 +236,9 @@ export const createTeamGameStatsSchema = teamGameStatsBaseSchema.omit({ id: true
 /**
  * Team game stats update schema (all fields optional except keys)
  */
-export const updateTeamGameStatsSchema = teamGameStatsBaseSchema.partial().required({ id: true });
+export const updateTeamGameStatsSchema = partialWithoutDefaults(teamGameStatsBaseSchema).required({
+  id: true,
+});
 
 /**
  * Game summary validation schema (composite)

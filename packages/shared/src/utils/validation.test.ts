@@ -286,6 +286,19 @@ describe('Validation Utilities', () => {
       expect(result.success).toBe(true);
       expect(result.data).toEqual({});
     });
+
+    it('should not fill in defaults for missing fields', () => {
+      const statsSchema = z.object({
+        name: z.string(),
+        wins: z.number().int().default(0),
+        losses: z.number().int().optional().default(0),
+      });
+
+      const result = validatePartial(statsSchema, { name: 'Partial Update' });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual({ name: 'Partial Update' });
+    });
   });
 
   describe('idSchema', () => {

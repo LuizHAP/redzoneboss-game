@@ -3,9 +3,6 @@
   "version": "1.0.0",
   "description": "Landing page for Redzone Boss (redzoneboss.com)",
   "private": true,
-  "installConfig": {
-    "hoistingLimits": "workspaces"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

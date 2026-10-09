@@ -2,7 +2,7 @@
 
 Endzone Simulator is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
 
-**Tech Stack:** React 18 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
+**Tech Stack:** React 19 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
 
 **Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/frontend` packages.
 
@@ -109,7 +109,8 @@ backend at `VITE_API_URL`, so it can use one running elsewhere
 ## Website
 
 The landing page at redzoneboss.com lives in `packages/website` (`@endzone/website`), a Next.js
-app with its own React 19. `yarn dev` starts it with the rest; `yarn dev:website` starts it alone.
+app on the same dependencies as the rest of the repository. `yarn dev` starts it with the rest;
+`yarn dev:website` starts it alone.
 It reads the root env files: put `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the local URL and anon key) in `.env.development.local`. In
 development it refuses to start when they point anywhere but this machine. The newsletter form
