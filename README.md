@@ -68,15 +68,16 @@ VITE_SUPABASE_URL=http://127.0.0.1:54421
 VITE_SUPABASE_ANON_KEY=<anon key from supabase status>
 ```
 
-Then build the database and its test data, a regular season at week 1:
+Then build the database from the migrations, which bring the 2026 season at week 1:
 
 ```bash
 yarn db:reset
 ```
 
-Sign up in the app with any e-mail; there is no confirmation step. `yarn db:studio` opens
-Supabase Studio. Run one dev stack at a time, and restart the backend after a reset. The desktop
-app is retired and no longer opens; RED-34 removes it.
+To have every reset create your account, add `LOCAL_ACCOUNT_EMAIL` and `LOCAL_ACCOUNT_PASSWORD` to
+`.env.development.local`. Otherwise sign up in the app with any e-mail; there is no confirmation
+step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the backend
+after a reset. The desktop app is retired and no longer opens; RED-34 removes it.
 
 Schema changes go through migrations, which Supabase applies to the real project on a push to main:
 see [Database migrations](docs/DATABASE_MIGRATIONS.md).

@@ -21,9 +21,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:check-migrations": "tsx src/db/migrationChanges/checkMigrationChanges.ts",
+    "db:current-season": "TZ=UTC tsx src/db/currentSeason/exportCurrentSeason.ts",
     "db:generate": "drizzle-kit generate",
-    "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts",
-    "db:seed": "tsx src/db/seeds/run-seed.ts"
+    "db:local-account": "tsx src/db/localAccount/setUpLocalAccount.ts",
+    "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts"
   },
   "dependencies": {
     "@endzone/shared": "*",

@@ -39,8 +39,7 @@ yarn test:e2e         # Playwright E2E tests
 ```bash
 yarn db:start              # Start the local Supabase (Docker), on ports 544xx
 yarn db:stop               # Stop it
-yarn db:reset              # Rebuild the local database from supabase/migrations, then seed
-yarn db:seed               # Seed only the local test data (seasons, schedule)
+yarn db:reset              # Rebuild the local database from supabase/migrations, then the local account
 yarn db:generate           # Write a new migration in supabase/migrations from schema changes
 yarn db:reference-data     # Export teams, stadiums and players into a new migration
 yarn db:studio             # Open Supabase Studio (http://localhost:54423)

@@ -13,8 +13,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 
 import { closeDatabase, initDatabase, type Database } from '@/db/connection';
 import * as schema from '@/db/schema/schema';
-import { players, stadiums, teams } from '@/db/schema/schema';
-import { seedDatabase } from '@/db/seed';
+import { games, players, seasons, stadiums, teamStats, teams } from '@/db/schema/schema';
 import { SUPABASE_PLATFORM_STUBS } from '@/tests/supabasePlatformStubs';
 
 const MIGRATIONS_DIR = path.resolve(
@@ -37,8 +36,8 @@ function readMigrations(): string[] {
 /**
  * Creates a fresh database with every migration applied.
  *
- * @param options.seed - When true (default), also loads the local test data (seasons, schedule).
- *   Set to false when a suite inserts its own fixtures.
+ * @param options.seed - When true (default), keeps the season, standings and schedule the
+ *   migrations bring. Set to false when a suite inserts its own fixtures.
  * @param options.referenceData - Keeps the teams, stadiums and players the migrations bring.
  *   Defaults to `seed`, so an unseeded database is empty and a suite's own teams don't collide.
  */
@@ -59,14 +58,16 @@ export async function initTestDatabase(
   const db = drizzle(client, { schema });
   initDatabase({ client: db });
 
+  if (!seed) {
+    await db.delete(games);
+    await db.delete(teamStats);
+    await db.delete(seasons);
+  }
+
   if (!referenceData) {
     await db.delete(players);
     await db.delete(teams);
     await db.delete(stadiums);
-  }
-
-  if (seed) {
-    await seedDatabase();
   }
 
   return db;

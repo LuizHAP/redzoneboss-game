@@ -29,7 +29,7 @@ Run `yarn db:reset` afterwards to apply the whole chain locally.
    `REINDEX … CONCURRENTLY`, `VACUUM`, `ALTER SYSTEM` and `CLUSTER`. Each migration is applied in a
    single transaction, so a failure leaves nothing behind; these statements break that.
 4. **No developer machine applies migrations to the real project.** Only Supabase's deployment
-   does, on a push to main. The backend and the seeder refuse to start against anything but the local Supabase.
+   does, on a push to main. The backend refuses to start against anything but the local Supabase.
 
 ## What CI checks
 

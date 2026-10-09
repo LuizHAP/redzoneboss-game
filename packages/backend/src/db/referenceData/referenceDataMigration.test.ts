@@ -6,8 +6,8 @@ import { games, players, plays, seasons, stadiums, teams, teamStats } from '@/db
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('the migrations alone', () => {
-  it('bring the reference data and none of the local test data', async () => {
-    const db = await initTestDatabase({ seed: false, referenceData: true });
+  it('bring the reference data and the 2026 season, with nothing played', async () => {
+    const db = await initTestDatabase();
     const rows = async (table: PgTable) =>
       (await db.select({ rows: count() }).from(table))[0]!.rows;
 
@@ -15,9 +15,9 @@ describe('the migrations alone', () => {
     expect(await rows(teams)).toBe(32);
     expect(await rows(players)).toBe(1792);
 
-    expect(await rows(seasons)).toBe(0);
-    expect(await rows(games)).toBe(0);
+    expect(await db.select({ id: seasons.id }).from(seasons)).toEqual([{ id: 'season-2026' }]);
+    expect(await rows(games)).toBe(256);
+    expect(await rows(teamStats)).toBe(32);
     expect(await rows(plays)).toBe(0);
-    expect(await rows(teamStats)).toBe(0);
   });
 });

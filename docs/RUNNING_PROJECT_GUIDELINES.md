@@ -26,8 +26,7 @@ SELECT * FROM teams LIMIT 10;  -- Query data
 ### Using project scripts
 
 ```bash
-yarn db:reset   # Rebuild from supabase/migrations, then seed
-yarn db:seed    # Seed only the local test data
+yarn db:reset   # Rebuild from supabase/migrations
 ```
 
 Avoid running the backend just to access the database. Use Studio or `psql` for inspections and changes.

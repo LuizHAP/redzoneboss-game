@@ -3,4 +3,3 @@
 
 export * from './connection';
 export * from './schema/schema';
-export * from './seeds/seeds';

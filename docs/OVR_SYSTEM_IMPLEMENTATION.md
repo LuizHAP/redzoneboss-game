@@ -398,8 +398,8 @@ packages/frontend/src/
 ### Como Iniciar
 
 ```bash
-# 1. Reseed o banco com novos dados OVR
-yarn workspace @endzone/backend run db:seed:fresh
+# 1. Recrie o banco local a partir das migrations
+yarn db:reset
 
 # 2. Inicie o backend
 yarn dev:backend

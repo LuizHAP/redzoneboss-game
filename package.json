@@ -59,11 +59,10 @@
     "typecheck": "yarn workspaces foreach --all --topological-dev --exclude redzone-boss run typecheck",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset && yarn db:seed",
+    "db:reset": "supabase db reset && yarn workspace @endzone/backend run db:local-account",
     "db:generate": "yarn workspace @endzone/backend run db:generate",
     "db:reference-data": "yarn workspace @endzone/backend run db:reference-data",
     "db:studio": "open http://localhost:54423",
-    "db:seed": "yarn workspace @endzone/backend run db:seed",
     "hooks:install": "bash scripts/hooks/install-hooks.sh",
     "postinstall": "bash scripts/hooks/install-hooks.sh 2>/dev/null || true",
     "prepare": "husky"
