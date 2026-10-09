@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { loadEnvironment } from './loadEnvironment';
+import { findRepositoryRoot, loadEnvironment } from './loadEnvironment';
 
 const KEYS = ['ENDZONE_ONLY_SHARED', 'ENDZONE_BOTH', 'ENDZONE_FROM_SHELL'];
 const originalNodeEnv = process.env.NODE_ENV;
@@ -80,5 +81,17 @@ describe('loadEnvironment', () => {
     loadEnvironment(rootDir);
 
     expect(process.env.ENDZONE_ONLY_SHARED).toBeUndefined();
+  });
+});
+
+describe('findRepositoryRoot', () => {
+  const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const repositoryRoot = path.resolve(backendRoot, '../..');
+
+  it.each([
+    ['the source', 'src/config'],
+    ['the bundled server', 'dist'],
+  ])('finds the repository from %s', (_where, folder) => {
+    expect(findRepositoryRoot(path.join(backendRoot, folder))).toBe(repositoryRoot);
   });
 });

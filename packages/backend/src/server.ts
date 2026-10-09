@@ -9,6 +9,7 @@ import express from 'express';
 import helmet from 'helmet';
 
 import { assertLocalServices } from './config/assertLocalServices';
+import { corsOrigin } from './config/corsOrigin';
 import { assertDatabaseReachable } from './db/assertDatabaseReachable';
 import { initDatabase } from './db/connection';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -105,57 +106,9 @@ async function initializePort(): Promise<number> {
 // Security middleware
 app.use(helmet());
 
-// CORS configuration
-const isLocalhostOrigin = (origin: string | undefined): boolean => {
-  if (!origin) return false;
-
-  try {
-    const url = new URL(origin);
-    const hostname = url.hostname;
-
-    return (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname === '::1' ||
-      hostname === '0.0.0.0' ||
-      hostname.startsWith('192.168.') ||
-      hostname.startsWith('10.') ||
-      hostname.startsWith('172.')
-    );
-  } catch {
-    return false;
-  }
-};
-
-const getCorsOrigin = (
-  origin: string | undefined,
-  callback: (err: Error | null, allow?: boolean) => void
-): void => {
-  if (process.env.CORS_ORIGIN) {
-    const allowedOrigins = process.env.CORS_ORIGIN.split(',').map((o) => o.trim());
-    if (allowedOrigins.includes(origin || '')) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'), false);
-    }
-    return;
-  }
-
-  if (process.env.NODE_ENV === 'development') {
-    if (isLocalhostOrigin(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'), false);
-    }
-    return;
-  }
-
-  callback(null, true);
-};
-
 app.use(
   cors({
-    origin: getCorsOrigin,
+    origin: corsOrigin,
     credentials: true,
   })
 );

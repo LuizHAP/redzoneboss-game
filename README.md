@@ -16,6 +16,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 - [Local database](#local-database)
 - [Development](#development)
 - [Website](#website)
+- [Deployment](#deployment)
 - [Testing](#testing)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
@@ -86,18 +87,24 @@ see [Database migrations](docs/DATABASE_MIGRATIONS.md).
 ## Development
 
 ```bash
-# Run frontend, backend, and shared workspace concurrently
+# Run shared, backend, frontend and website concurrently
 yarn dev
 
 # Or run individual workspaces:
 yarn dev:shared    # Shared package only
 yarn dev:backend   # Backend only
 yarn dev:frontend  # Frontend only
+yarn dev:website   # Website only
 ```
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:3001
 - Website: http://localhost:3000
+
+Each side also runs alone. `yarn dev:backend` needs nothing else. `yarn dev:frontend` talks to the
+backend at `VITE_API_URL`, so it can use one running elsewhere
+(`VITE_API_URL=https://api.example.com/api yarn dev:frontend`) as long as that backend's
+`CORS_ORIGIN` includes `http://localhost:5173`.
 
 ## Website
 
@@ -124,6 +131,51 @@ Moving that project from `endzone-manager/website` to this repository, once:
    Preview.
 5. Redeploy `main`, then open redzoneboss.com and sign up. If it fails, use Instant Rollback.
 6. Archive `endzone-manager/website` on GitHub.
+
+## Deployment
+
+Each part is published on its own: the website (see [Website](#website)) and the game's frontend
+on Vercel, in the account that holds redzoneboss.com, and the backend on any Node 24 host.
+
+### Game frontend on Vercel
+
+`packages/frontend/vercel.json` holds the install and build commands, the output folder and the
+rewrite that serves the app on every route. The game gets its own Vercel project from this
+repository, next to the site's:
+
+- **Root Directory**: `packages/frontend`.
+- **Node.js version**: 24.x.
+- **Environment variables** (Preview and Production):
+  - `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel installs with the Yarn 4 that `packageManager`
+    names instead of Yarn 1;
+  - `VITE_API_URL`, the backend's API address, such as `https://api.example.com/api`;
+  - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the Supabase project's URL and anon key.
+
+The `VITE_*` values are read at build time; change them and redeploy. Without `VITE_API_URL` the
+build calls `http://localhost:3001/api`.
+
+### Backend on a Node host
+
+```bash
+yarn install --immutable
+yarn build:backend    # type check, then one bundled file: packages/backend/dist/server.js
+yarn start:backend    # node dist/server.js
+```
+
+It reads only environment variables:
+
+| Variable                                                         | Value                                                                  |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `NODE_ENV`                                                       | `production`                                                           |
+| `PORT`                                                           | the port the host gives it                                             |
+| `CORS_ORIGIN`                                                    | the game's origins, comma-separated, such as `https://redzoneboss.com` |
+| `DATABASE_URL`                                                   | the Supabase Postgres connection string                                |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the Supabase project's URL and keys                                    |
+
+The host's health check calls `GET /api/health` (also `/api/health/ready` and `/api/health/live`).
+In production mode the backend also reads a `.env` at the repository root when there is one. On a
+developer machine that file points to the real project, so a local run of the production build
+sets the local values in the shell, which win over the file.
 
 ## Testing
 
