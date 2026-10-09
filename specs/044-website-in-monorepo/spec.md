@@ -61,6 +61,16 @@ Vercel steps):
 > - O site usa React 19 e o jogo usa React 18: duas versões no mesmo monorepo.
 > - Vem depois da RED-34, que remove o Electron e revê o `nodeLinker` do `.yarnrc.yml`.
 
+## Clarifications
+
+### Session 2026-10-09 (after the merge of #14)
+
+- Q: The repository is private and belongs to the `endzone-manager` organization, and Vercel's
+  Hobby plan cannot deploy such a repository through Git (the old `website` repository is public,
+  which is why it worked). Connect it, make it public, or deploy another way? → A: The user keeps
+  the repository private and the Vercel project unconnected; the site is published by hand with
+  the Vercel CLI, from a clean copy of `origin/main`.
+
 ## User Scenarios & Testing _(mandatory)_
 
 The people involved are the visitor of redzoneboss.com, who reads the landing page and signs up for
@@ -109,19 +119,22 @@ start.
 
 ### User Story 3 - redzoneboss.com is published from this repository (Priority: P1)
 
-After the merge, the developer points the existing Vercel project to this repository, and
-redzoneboss.com keeps serving the site, now built from here; the old repository is archived.
+After the merge, the developer publishes the site from this repository by hand, into the existing
+Vercel project, which stays unconnected to Git; redzoneboss.com keeps serving the site, now built
+from here, and the old repository is archived.
 
 **Why this priority**: it is the goal of the issue: one repository.
 
-**Independent Test**: the user's Vercel steps, a redeploy of main, then a visit to
+**Independent Test**: the user's Vercel steps, a manual deploy of main, then a visit to
 redzoneboss.com and a signup.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Vercel project switched to this repository with the site's folder as its root,
-   **When** main is deployed, **Then** redzoneboss.com serves the same site and the signup works.
-2. **Given** a failed deploy, **When** the user rolls back, **Then** the previous site is back.
+1. **Given** the Vercel project set to the site's folder as its root and disconnected from the old
+   repository, **When** the developer deploys main by hand, **Then** redzoneboss.com serves the
+   same site and the signup works.
+2. **Given** CI on main not green, **When** the developer starts a deploy, **Then** it refuses.
+3. **Given** a failed deploy, **When** the user rolls back, **Then** the previous site is back.
 
 ---
 
@@ -200,8 +213,9 @@ README and CLAUDE.md say the site lives in this repository, how to run it and ho
 
 **Publishing and docs**
 
-- **FR-008**: The repository MUST carry the site's Vercel configuration, and the docs MUST list the
-  user's steps to switch the Vercel project.
+- **FR-008**: The repository MUST carry the site's Vercel configuration and one command that
+  publishes a clean copy of `origin/main` to the site's Vercel project, refusing when CI on that
+  commit is not green; the docs MUST list the user's one-time steps.
 - **FR-009**: README and CLAUDE.md MUST describe the site in this repository.
 
 ## Success Criteria _(mandatory)_
@@ -214,8 +228,8 @@ README and CLAUDE.md say the site lives in this repository, how to run it and ho
   non-local Supabase settings refuses to start.
 - **SC-003**: The repository's install, lint, format check, type check, tests and build pass with
   the site, with no lint exemption added.
-- **SC-004**: After the user's Vercel steps, redzoneboss.com serves the site built from this
-  repository, and a signup there succeeds (the user's step).
+- **SC-004**: After the user's Vercel steps and a manual deploy, redzoneboss.com serves the site
+  built from this repository, and a signup there succeeds (the user's step).
 
 ## Assumptions
 

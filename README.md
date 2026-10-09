@@ -115,22 +115,39 @@ It reads the root env files: put `NEXT_PUBLIC_SUPABASE_URL` and
 development it refuses to start when they point anywhere but this machine. The newsletter form
 writes to `newsletter_signups`.
 
-The site's Vercel project, in the account that holds redzoneboss.com, builds it from this
-repository: Root Directory `packages/website`, Node.js 24.x and `ENABLE_EXPERIMENTAL_COREPACK=1`;
-`packages/website/vercel.json` holds the install and build commands. Its production variables
-(Supabase URL and keys, `NEXT_PUBLIC_SITE_URL`, PostHog, GA and GTM IDs) stay in that project.
+The site's Vercel project, in the account that holds redzoneboss.com, is **not connected to Git**:
+this repository is private and belongs to a GitHub organization, which Vercel's Hobby plan cannot
+deploy through Git. Publishing is manual, from a clean copy of `origin/main`:
 
-Moving that project from `endzone-manager/website` to this repository, once:
+```bash
+yarn deploy:website            # publishes origin/main to redzoneboss.com
+yarn deploy:website --dry-run  # shows what would be uploaded, without deploying
+```
 
-1. In the `endzone-manager` GitHub organization, Settings → GitHub Apps → Vercel: give it access to
-   `endzone-simulator`.
-2. In the Vercel project, Settings → Git: disconnect the old repository and connect
-   `endzone-manager/endzone-simulator`.
-3. Settings → Build and Deployment: Root Directory `packages/website`, Node.js 24.x.
-4. Settings → Environment Variables: add `ENABLE_EXPERIMENTAL_COREPACK=1` for Production and
-   Preview.
-5. Redeploy `main`, then open redzoneboss.com and sign up. If it fails, use Instant Rollback.
-6. Archive `endzone-manager/website` on GitHub.
+The script refuses when CI on `origin/main` is not green, uploads only the files git tracks (no
+`.env`, no `node_modules`, no local changes), and Vercel builds them with the project's settings
+and variables. `packages/website/vercel.json` holds the install and build commands.
+
+Once per machine, log in and link the project (the link stays in the git-ignored
+`packages/website/.vercel/`):
+
+```bash
+cd packages/website
+yarn dlx vercel@60.1.3 login
+yarn dlx vercel@60.1.3 link     # pick the existing redzoneboss.com project
+```
+
+Once in the Vercel project (moving it off `endzone-manager/website`):
+
+1. Settings → Git: disconnect `endzone-manager/website`, and connect nothing.
+2. Settings → Build and Deployment: Root Directory `packages/website`, Node.js 24.x, no command
+   overrides.
+3. Settings → Environment Variables: add `ENABLE_EXPERIMENTAL_COREPACK=1` for Production and
+   Preview; keep the Supabase URL and keys, `NEXT_PUBLIC_SITE_URL` (`https://redzoneboss.com`),
+   PostHog, GA and GTM values.
+4. Run `yarn deploy:website`, then open redzoneboss.com and sign up. If it fails, use Instant
+   Rollback on the previous deployment.
+5. Archive `endzone-manager/website` on GitHub.
 
 ## Deployment
 

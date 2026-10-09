@@ -142,6 +142,28 @@ workspaces`, scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test` (resea
 
 ---
 
+## Phase 8: Manual deploy (spec Clarifications, after the merge)
+
+- [x] T019 [US3] `scripts/deployWebsite.sh` and the root script `deploy:website`: refuse without
+      the project link (`packages/website/.vercel/project.json`, git-ignored), refuse when CI on
+      `origin/main` is not green, extract `origin/main` with `git archive` into a temporary folder,
+      add the link, and run `vercel deploy --prod` (CLI pinned at 60.1.3) from it; `--dry-run`
+      stops before the upload.
+
+  Done: `bash -n` passes. Without a link the script exits 1 with the `login` and `link` commands.
+  With a fake link, `--dry-run` reports `origin/main 7691aea`, lists the clean copy (no `.env`,
+  no `node_modules`, 10.7 MB in 1,576 files) and removes it. The CI query returns 0 of 8 checks
+  not green for `7691aea` and 1 of 5 for `3949b6f`, whose Prettier check failed, so the script
+  would refuse that one.
+
+- [x] T020 [US3] README (Website section: why the project is unconnected, the commands, the
+      one-time link and Vercel settings) and CLAUDE.md (`yarn deploy:website`).
+- [ ] T021 [US3] The user links the project, applies the Vercel settings, runs
+      `yarn deploy:website`, checks redzoneboss.com and a signup, then archives
+      `endzone-manager/website` (SC-004).
+
+---
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003; T004 → T005 → T006; T007 and T010 both edit `next.config.ts` (in that

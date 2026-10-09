@@ -130,6 +130,7 @@ yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
 yarn build            # Build all workspaces
+yarn deploy:website   # Publish origin/main to redzoneboss.com (manual; Vercel is not connected to Git)
 yarn typecheck        # Type check all workspaces
 yarn lint             # Lint all workspaces
 ```

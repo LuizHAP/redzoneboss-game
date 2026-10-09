@@ -35,6 +35,7 @@
     "build:backend": "yarn workspace @endzone/backend run build",
     "build:shared": "yarn workspace @endzone/shared run build",
     "build:website": "yarn workspace @endzone/website run build",
+    "deploy:website": "bash scripts/deployWebsite.sh",
     "preview": "yarn workspace @endzone/frontend run preview",
     "start:backend": "yarn workspace @endzone/backend run start",
     "lint": "eslint . --max-warnings 0",
