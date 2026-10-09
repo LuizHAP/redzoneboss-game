@@ -1,6 +1,6 @@
 ---
 name: finish-issue
-description: Close out a Linear issue whose work has merged into main. Checks the merge and that the spec holds the original issue, then deletes the issue from Linear. Use when the user types /finish-issue RED-n.
+description: Close out a Linear issue whose work has merged into main. Checks the merge and that the spec holds the original issue, deletes the issue from Linear, then removes the issue's worktree and local branch. Use when the user types /finish-issue RED-n.
 argument-hint: 'RED-12'
 user-invocable: true
 ---
@@ -35,8 +35,8 @@ The first token is the Linear identifier (`RED-12`).
 
    If neither holds, stop: the work has not landed.
 
-5. **Confirm with the user.** Show the issue title, its URL and the spec path, and wait for a
-   clear yes before deleting.
+5. **Confirm with the user.** Show the issue title, its URL, the spec path, and the worktree and
+   local branch that step 7 will remove, and wait for a clear yes before deleting anything.
 
 6. **Delete the issue.** The Linear MCP server has no tool for this (checked 2026-10-06), so use
    the GraphQL API with the user's personal key.
@@ -48,4 +48,21 @@ The first token is the Linear identifier (`RED-12`).
      personal API key from Linear (Settings → Security & access) set as `LINEAR_API_KEY` enables
      it.
 
-7. **Report** what happened to the issue, and the spec path that now holds its record.
+7. **Remove the worktree and the local branch.** Worktrees live at `.worktrees/<issue>`
+   (`.worktrees/red-12`); `git worktree list` shows the one on the issue's branch. Run every
+   command from the main checkout, never from inside the worktree.
+   - The user's `yarn dev` may run from that worktree. If `lsof -iTCP:5173 -sTCP:LISTEN` or
+     `lsof -iTCP:3001 -sTCP:LISTEN` points to a process whose working directory is inside it, ask
+     the user to stop it. Never stop their servers yourself.
+   - Stop if `git -C <worktree> status --porcelain --untracked-files=no` lists anything, or if the
+     branch has commits its remote does not; show them to the user.
+   - Untracked files block `git worktree remove`. When they are only tool output (`.claude-flow/`,
+     `.swarm/`, `agentdb.rvf*`, `.claude/proven-config*`), use `git worktree remove --force`;
+     otherwise show them and ask. Ignored files (`node_modules`, the `.env` copies) go with it.
+   - Then `git worktree prune` and `git branch -D <branch>`. Pull requests here are squash-merged,
+     so `git branch -d` refuses a merged branch; step 4 is what proves the merge.
+   - Leave the remote branch alone unless the user asks.
+   - Fast-forward the main checkout (`git pull --ff-only` on `main`).
+
+8. **Report** what happened to the issue, the worktree and the branch, and the spec path that now
+   holds the issue's record.

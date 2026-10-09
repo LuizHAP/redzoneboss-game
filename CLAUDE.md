@@ -83,7 +83,7 @@ componentName/
   `specs/012-slug`).
 - Start with `/start-issue RED-n`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
   Title the PR `RED-n: <title>`. After the merge into main, `/finish-issue RED-n` deletes the
-  issue from Linear.
+  issue from Linear and removes its worktree and local branch.
 - Project rules: `.specify/memory/constitution.md`.
 - The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
 - Worktrees live inside the repo at `.worktrees/<issue>`, never next to it:
