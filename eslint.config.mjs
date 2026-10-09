@@ -15,6 +15,8 @@ export default [
       '**/dist/**',
       '**/*.d.ts',
       '**/routeTree.gen.ts',
+      '**/.next/**',
+      '**/next-env.d.ts',
       'docs/archive/**',
       '**/coverage/**',
       '.worktrees/**',
@@ -90,11 +92,11 @@ export default [
     },
   },
 
-  // Frontend-only: React hooks + a11y. Previously lived in
+  // React hooks + a11y for the React workspaces. Previously lived in
   // packages/frontend/eslint.config.js, which meant the root `npm run lint` that CI
   // runs never applied them.
   {
-    files: ['packages/frontend/**/*.{ts,tsx}'],
+    files: ['packages/frontend/**/*.{ts,tsx}', 'packages/website/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,

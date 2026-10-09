@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3001
+- Website: http://localhost:3000
 
 Do not run `yarn dev`, `yarn dev:frontend`, or `yarn dev:backend`. Only test endpoints and UI directly.
 
@@ -105,9 +106,10 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ```bash
 # Development
-yarn dev              # Run frontend + backend concurrently
+yarn dev              # Run shared, backend, frontend and website concurrently
 yarn dev:frontend     # Frontend only (Vite on :5173)
 yarn dev:backend      # Backend only (Express on :3001)
+yarn dev:website      # Website only (Next.js on :3000)
 
 # Testing
 yarn test             # Run all workspace tests (Vitest)
@@ -163,6 +165,9 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/frontend` (@endzone/frontend) - React UI
 - `packages/backend` (@endzone/backend) - REST API and simulation engine
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
+- `packages/website` (@endzone/website) - Landing page at redzoneboss.com (Next.js, React 19); its
+  dependencies stay in its own `node_modules` (`hoistingLimits`), and the App Router names under
+  `app/` are a style guide exception
 
 ### Simulation Engine (`packages/backend/src/simulation/`)
 

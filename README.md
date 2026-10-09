@@ -15,6 +15,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 - [Installation](#installation)
 - [Local database](#local-database)
 - [Development](#development)
+- [Website](#website)
 - [Testing](#testing)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
@@ -96,6 +97,33 @@ yarn dev:frontend  # Frontend only
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:3001
+- Website: http://localhost:3000
+
+## Website
+
+The landing page at redzoneboss.com lives in `packages/website` (`@endzone/website`), a Next.js
+app with its own React 19. `yarn dev` starts it with the rest; `yarn dev:website` starts it alone.
+It reads the root env files: put `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the local URL and anon key) in `.env.development.local`. In
+development it refuses to start when they point anywhere but this machine. The newsletter form
+writes to `newsletter_signups`.
+
+The site's Vercel project, in the account that holds redzoneboss.com, builds it from this
+repository: Root Directory `packages/website`, Node.js 24.x and `ENABLE_EXPERIMENTAL_COREPACK=1`;
+`packages/website/vercel.json` holds the install and build commands. Its production variables
+(Supabase URL and keys, `NEXT_PUBLIC_SITE_URL`, PostHog, GA and GTM IDs) stay in that project.
+
+Moving that project from `endzone-manager/website` to this repository, once:
+
+1. In the `endzone-manager` GitHub organization, Settings → GitHub Apps → Vercel: give it access to
+   `endzone-simulator`.
+2. In the Vercel project, Settings → Git: disconnect the old repository and connect
+   `endzone-manager/endzone-simulator`.
+3. Settings → Build and Deployment: Root Directory `packages/website`, Node.js 24.x.
+4. Settings → Environment Variables: add `ENABLE_EXPERIMENTAL_COREPACK=1` for Production and
+   Preview.
+5. Redeploy `main`, then open redzoneboss.com and sign up. If it fails, use Instant Rollback.
+6. Archive `endzone-manager/website` on GitHub.
 
 ## Testing
 

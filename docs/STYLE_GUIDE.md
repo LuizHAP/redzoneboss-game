@@ -47,6 +47,10 @@ These three rules govern every folder and file in the repo:
 - **Published package entrypoints referenced by `package.json`** — `packages/shared/src/index.ts`
   (its `main`/`types`/`exports "."`) and `packages/shared/src/schemas/index.ts` (its `./schemas`
   export). These are the package's public door, not barrels.
+- **Next.js App Router files in the website** — the `packages/website/app/**` tree. Next owns
+  `page.tsx`, `layout.tsx`, `route.ts`, `globals.css` and `favicon.ico`, and every folder there is
+  a URL segment (`api/rate-limit/clear`), so those names follow Next and the URLs, not the
+  camelCase rule. Everything outside `app/` follows this guide.
 
 Everything else uses a descriptive filename. The backend server entry is `server.ts`
 (referenced by `package.json` scripts + `main`), not `index.ts`.
