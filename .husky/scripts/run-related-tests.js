@@ -89,7 +89,7 @@ function runTests(testFiles) {
   // Run tests from the appropriate workspace
   // Detect which workspace the test files belong to
   const backendTests = testFiles.filter((f) => f.includes('packages/backend'));
-  const frontendTests = testFiles.filter((f) => f.includes('packages/frontend'));
+  const websiteTests = testFiles.filter((f) => f.includes('packages/website'));
   const sharedTests = testFiles.filter((f) => f.includes('packages/shared'));
 
   const runForWorkspace = (workspace, files) => {
@@ -111,8 +111,8 @@ function runTests(testFiles) {
   if (backendTests.length > 0) {
     exitCode = runForWorkspace('backend', backendTests) || exitCode;
   }
-  if (frontendTests.length > 0) {
-    exitCode = runForWorkspace('frontend', frontendTests) || exitCode;
+  if (websiteTests.length > 0) {
+    exitCode = runForWorkspace('website', websiteTests) || exitCode;
   }
   if (sharedTests.length > 0) {
     exitCode = runForWorkspace('shared', sharedTests) || exitCode;

@@ -44,17 +44,17 @@ else
 fi
 
 echo ""
-echo "Generating dependency graph for frontend..."
+echo "Generating dependency graph for the game (packages/website/game)..."
 if command -v dot &> /dev/null; then
-  yarn madge --image docs/deps-frontend.png \
+  yarn madge --image docs/deps-game.png \
     --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
-    packages/frontend/src
-  echo "✅ Graph saved to docs/deps-frontend.png"
+    packages/website/game
+  echo "✅ Graph saved to docs/deps-game.png"
 else
   yarn madge --extensions ts,tsx \
     --exclude node_modules,dist,\.test\. \
-    packages/frontend/src | head -50
+    packages/website/game | head -50
   echo "✅ Dependency tree shown above (Graphviz not installed for PNG)"
 fi
 

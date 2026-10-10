@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 
+import { GameButton } from '@/components/gameButton/gameButton';
 import { Logo } from '@/components/logo/logo';
 import { ThemeSwitcher } from '@/components/themeSwitcher/themeSwitcher';
 import { WrapperLink } from '@/components/wrapperLink/wrapperLink';
@@ -29,6 +30,7 @@ export async function Header({ lang }: HeaderProps = {}) {
           </h1>
         </div>
         <nav className="flex items-center gap-4">
+          <GameButton lang={detectedLang} size="sm" />
           <WrapperLink
             href={`mailto:${SITE_CONFIG.email}`}
             className="text-sm font-medium hover:underline text-muted-foreground hover:text-foreground transition-colors"

@@ -1,0 +1,123 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { LoginScreen } from './loginScreen';
+
+import { resetNavigation, router, setSearchParams } from '@game/__tests__/mocks/nextNavigation';
+
+/**
+ * Characterization tests for the login route's redirect handling.
+ *
+ * Added alongside putting `void` in front of both `navigate({ to: getRedirectUrl() })`
+ * calls. The redirect target — including the open-redirect guard that rejects anything
+ * not starting with '/' — must be unchanged, so every assertion here holds identically
+ * before and after.
+ */
+
+vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
+
+const auth = {
+  signIn: vi.fn(),
+  isLoading: false,
+  error: null as { message: string } | null,
+  clearError: vi.fn(),
+  isConfigured: true,
+  user: null as { id: string } | null,
+};
+
+vi.mock('@game/lib/auth', () => ({
+  useAuth: () => auth,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetNavigation();
+  auth.user = null;
+  auth.error = null;
+  auth.isLoading = false;
+  auth.isConfigured = true;
+  auth.signIn.mockResolvedValue({ error: null });
+});
+
+describe('redirect when already authenticated', () => {
+  it('goes to the game entry by default', () => {
+    auth.user = { id: 'user-1' };
+
+    render(<LoginScreen />);
+
+    expect(router.push).toHaveBeenCalledWith('/jogar');
+  });
+
+  it('honors an internal returnUrl', () => {
+    auth.user = { id: 'user-1' };
+    setSearchParams('returnUrl=/jogar/roster');
+
+    render(<LoginScreen />);
+
+    expect(router.push).toHaveBeenCalledWith('/jogar/roster');
+  });
+
+  it('refuses an external returnUrl and falls back to the game entry', () => {
+    auth.user = { id: 'user-1' };
+    setSearchParams('returnUrl=https://evil.example.com');
+
+    render(<LoginScreen />);
+
+    expect(router.push).toHaveBeenCalledWith('/jogar');
+  });
+
+  it('renders nothing while redirecting', () => {
+    auth.user = { id: 'user-1' };
+
+    const { container } = render(<LoginScreen />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('redirects when the session arrives while the form is open', () => {
+    setSearchParams('returnUrl=/jogar/roster');
+    const { rerender, container } = render(<LoginScreen />);
+
+    auth.user = { id: 'user-1' };
+    rerender(<LoginScreen />);
+
+    expect(router.push).toHaveBeenCalledWith('/jogar/roster');
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('successful sign-in', () => {
+  it('redirects to the resolved url after signIn succeeds', async () => {
+    setSearchParams('returnUrl=/jogar/standings');
+    const user = userEvent.setup();
+    render(<LoginScreen />);
+
+    await user.type(screen.getByLabelText(/^Email/i), 'coach@example.com');
+    await user.type(screen.getByLabelText(/^Password/i), 'secret123');
+    await user.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(auth.signIn).toHaveBeenCalledWith('coach@example.com', 'secret123');
+    });
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith('/jogar/standings');
+    });
+  });
+
+  it('does not redirect when signIn returns an error', async () => {
+    auth.signIn.mockResolvedValue({ error: { message: 'Invalid credentials' } });
+    const user = userEvent.setup();
+    render(<LoginScreen />);
+
+    await user.type(screen.getByLabelText(/^Email/i), 'coach@example.com');
+    await user.type(screen.getByLabelText(/^Password/i), 'wrong');
+    await user.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(auth.signIn).toHaveBeenCalled();
+    });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});

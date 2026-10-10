@@ -75,3 +75,363 @@
     background-size: 20px 20px;
   }
 }
+
+/* The game under /jogar keeps its own tokens, fonts and classes inside .game-shell, so none of
+   it reaches the site. :where() keeps the specificity the rules had when they were global. */
+@layer base {
+  :root:not(.dark) .game-shell {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 98%;
+
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 9%;
+
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 40%;
+
+    --accent: 0 0% 90%;
+    --accent-foreground: 0 0% 9%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 0 0% 86%;
+    --input: 0 0% 86%;
+    --ring: 0 72% 51%;
+
+    --radius: 0.5rem;
+
+    --chart-1: 0 72% 51%;
+    --chart-2: 25 95% 53%;
+    --chart-3: 142 71% 45%;
+    --chart-4: 220 70% 50%;
+    --chart-5: 280 65% 60%;
+  }
+
+  :where(.game-shell) {
+    @apply max-w-[100vw] overflow-x-clip antialiased bg-background text-foreground min-h-screen flex flex-col;
+    font-family:
+      var(--font-game-sans),
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      Oxygen,
+      Ubuntu,
+      Cantarell,
+      'Fira Sans',
+      'Droid Sans',
+      'Helvetica Neue',
+      sans-serif;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
+  }
+
+  :where(.game-shell) :is(h1, h2, h3) {
+    @apply font-display;
+  }
+  :where(.game-shell) [role='dialog'] button:focus-visible,
+  :where(.game-shell) [role='tooltip'] button:focus-visible,
+  :where(.game-shell) [role='status'] button:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  :where(.game-shell) [role='dialog'] a:focus-visible,
+  :where(.game-shell) [role='dialog'] [tabindex]:not([tabindex='-1']):focus-visible,
+  :where(.game-shell) [role='tooltip'] a:focus-visible,
+  :where(.game-shell) [role='tooltip'] [tabindex]:not([tabindex='-1']):focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  :where(.game-shell) .sr-only {
+    @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  :where(.game-shell) .sr-only-focusable:focus {
+    @apply static w-auto h-auto p-4 m-0 overflow-visible whitespace-normal;
+    clip: auto;
+  }
+}
+
+@layer components {
+  :where(.game-shell) .container {
+    max-width: none;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+
+  @media (min-width: 1400px) {
+    :where(.game-shell) .container {
+      max-width: 1400px;
+    }
+  }
+
+  :where(.game-shell) .main-container {
+    @apply flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 md:p-8;
+  }
+
+  :where(.game-shell) .hero {
+    @apply text-center max-w-[900px] w-full;
+  }
+
+  :where(.game-shell) .title {
+    @apply text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-2;
+    background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  :where(.game-shell) .version {
+    @apply text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6;
+  }
+
+  :where(.game-shell) .description {
+    @apply text-base sm:text-lg md:text-xl text-muted-foreground leading-relaxed mb-8 sm:mb-12;
+  }
+
+  :where(.game-shell) .features {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-6 sm:mt-8;
+  }
+
+  :where(.game-shell) .feature-card {
+    @apply bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 transition-all duration-200;
+    @apply hover:-translate-y-1 hover:bg-white/10 hover:border-white/20;
+  }
+
+  :where(.game-shell) .feature-card h3 {
+    @apply text-base sm:text-lg font-semibold mb-2 text-primary;
+  }
+
+  :where(.game-shell) .feature-card p {
+    @apply text-sm text-muted-foreground;
+  }
+
+  :where(.game-shell) .nav {
+    @apply flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-8;
+  }
+
+  :where(.game-shell) .nav-link {
+    @apply inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-semibold text-sm sm:text-base;
+    @apply bg-gradient-to-r from-primary to-accent text-primary-foreground;
+    @apply no-underline transition-all duration-200;
+    @apply hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/40;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  }
+
+  :where(.game-shell) .page {
+    @apply flex-1 flex flex-col min-h-screen;
+  }
+
+  :where(.game-shell) .page-header {
+    @apply px-4 sm:px-6 md:px-8 py-4 sm:py-6 bg-black/20 border-b border-white/10;
+  }
+
+  :where(.game-shell) .page-title {
+    @apply text-xl sm:text-2xl font-bold text-primary;
+  }
+
+  :where(.game-shell) .page-content {
+    @apply flex-1 p-4 sm:p-6 md:p-8;
+  }
+
+  :where(.game-shell) .loading {
+    @apply flex items-center justify-center min-h-[200px];
+  }
+
+  :where(.game-shell) .spinner {
+    @apply w-8 h-8 sm:w-10 sm:h-10 border-[3px] border-primary/20 border-t-primary rounded-full animate-spin;
+  }
+
+  :where(.game-shell) .error {
+    @apply text-destructive p-3 sm:p-4 bg-destructive/10 border border-destructive/30 rounded-lg text-sm sm:text-base;
+  }
+
+  :where(.game-shell) .success {
+    @apply text-accent p-3 sm:p-4 bg-accent/10 border border-accent/30 rounded-lg text-sm sm:text-base;
+  }
+}
+
+@layer utilities {
+  :where(.game-shell) .gradient-text {
+    background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  :where(.game-shell) .gradient-bg {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--background)) 0%,
+      hsl(var(--secondary)) 50%,
+      hsl(var(--muted)) 100%
+    );
+  }
+
+  :where(.game-shell) .glass {
+    @apply bg-white/5 backdrop-blur-md border border-white/10;
+  }
+
+  :where(.game-shell) .glass-hover {
+    @apply hover:bg-white/10 hover:border-white/20;
+  }
+
+  @keyframes tutorial-overlay-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes tutorial-overlay-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tutorial-spotlight-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 20px 5px hsl(var(--primary) / 0.5);
+    }
+    50% {
+      box-shadow: 0 0 30px 8px hsl(var(--primary) / 0.7);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-top {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-bottom {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes tutorial-tooltip-zoom-center {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes tutorial-contextual-bounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  :where(.game-shell) .tutorial-overlay-enter {
+    animation: tutorial-overlay-fade-in 300ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-overlay-exit {
+    animation: tutorial-overlay-fade-out 300ms ease-in;
+  }
+
+  :where(.game-shell) .tutorial-spotlight-pulse {
+    animation: tutorial-spotlight-pulse 2s ease-in-out infinite;
+  }
+
+  :where(.game-shell) .tutorial-tooltip-slide-top {
+    animation: tutorial-tooltip-slide-from-top 250ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-tooltip-slide-bottom {
+    animation: tutorial-tooltip-slide-from-bottom 250ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-tooltip-slide-left {
+    animation: tutorial-tooltip-slide-from-left 250ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-tooltip-slide-right {
+    animation: tutorial-tooltip-slide-from-right 250ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-tooltip-zoom-center {
+    animation: tutorial-tooltip-zoom-center 250ms ease-out;
+  }
+
+  :where(.game-shell) .tutorial-contextual-bounce {
+    animation: tutorial-contextual-bounce 0.5s ease-in-out;
+  }
+
+  :where(.game-shell) .tutorial-transition-all {
+    transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  :where(.game-shell) .tutorial-transition-fast {
+    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  :where(.game-shell) .tutorial-transition-slow {
+    transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  :where(.game-shell) .tutorial-spotlight-move {
+    transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}

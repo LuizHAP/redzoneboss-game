@@ -80,7 +80,7 @@ export function getClientIdentifier(request: Request): string {
   const cfConnectingIp = request.headers.get('cf-connecting-ip'); // Cloudflare
 
   if (isPresent(forwarded)) {
-    return forwarded.split(',')[0].trim();
+    return (forwarded.split(',')[0] ?? '').trim();
   }
 
   if (isPresent(realIp)) {

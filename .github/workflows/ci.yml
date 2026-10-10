@@ -31,7 +31,7 @@ jobs:
     needs: lint
     strategy:
       matrix:
-        workspace: ['@endzone/shared', '@endzone/backend', '@endzone/frontend', '@endzone/website']
+        workspace: ['@endzone/shared', '@endzone/backend', '@endzone/website']
     steps:
       - uses: actions/checkout@v4
       - run: corepack enable

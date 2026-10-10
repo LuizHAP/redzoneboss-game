@@ -11,7 +11,7 @@ Run this skill after making code changes to validate that all tests pass.
 1. **Check git status** to see modified files
 2. **Find test files** for each modified source file
 3. **Run relevant tests** based on what was modified:
-   - For frontend changes: `npm run test:frontend -- <test-file>`
+   - For site or game changes: `npm run test:website -- <test-file>`
    - For backend changes: `npm run test:backend -- <test-file>`
    - For shared package changes: `npm run test --workspace=@endzone/shared -- <test-file>`
    - If no specific test found, run the full test suite for that workspace
@@ -28,8 +28,8 @@ Run this skill after making code changes to validate that all tests pass.
 ## Example
 
 ```bash
-# After modifying packages/frontend/src/components/Alert/index.tsx
-npm run test:frontend -- src/components/Alert/index.test.tsx
+# After modifying packages/website/game/components/career/careerBar/careerBar.tsx
+npm run test:website -- game/components/career/careerBar/careerBar.test.tsx
 
 # After modifying packages/backend/src/services/playerGenerator.ts
 npm run test:backend -- src/services/playerGenerator/index.test.ts

@@ -29,8 +29,9 @@ endzone-simulator/
 │   │   │       └── *.test.ts        # Middleware tests
 │   │   └── vitest.config.ts
 │   │
-│   ├── frontend/
-│   │   ├── src/
+│   ├── website/
+│   │   ├── app/, components/, lib/  # Site tests (Vitest project "site")
+│   │   ├── game/                    # Game tests (Vitest project "game", with app/jogar/)
 │   │   │   ├── __tests__/           # Test setup
 │   │   │   │   ├── setup.tsx        # Test environment setup
 │   │   │   │   ├── mocks/           # MSW handlers
@@ -64,8 +65,8 @@ yarn test
 # Run backend tests only
 yarn test:backend
 
-# Run frontend tests only
-yarn test:frontend
+# Run the site's and the game's tests only
+yarn test:website
 
 # Run shared package tests
 yarn test:shared
@@ -169,10 +170,10 @@ import { mockTeams, mockPlayers, mockStadiums } from '../__tests__/helpers';
 
 ### Frontend Mocks (MSW)
 
-MSW handlers for frontend tests are in `packages/frontend/src/__tests__/mocks/handlers.ts`:
+MSW handlers for the game's tests are in `packages/website/game/__tests__/mocks/handlers.ts`:
 
 ```typescript
-import { handlers, mockTeams, mockPlayers } from '@/__tests__/mocks';
+import { server } from '@game/__tests__/mocks/server';
 ```
 
 ### E2E Mocks

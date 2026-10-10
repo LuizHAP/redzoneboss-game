@@ -1,8 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.0.1 (PATCH: a note that no longer applies is removed; no rule changes)
-- Modified principles: V. Isolated Environments and Versioned Data (the "Transition" note about
-  the move to Supabase Postgres is removed, because RED-5, specs/005-supabase-postgres, lands it)
+- Version change: 1.0.1 → 1.0.2 (PATCH: wording follows the game's move into the site app; no rule
+  changes)
+- Modified principles: III. Code Organization (the index-file exception names Next's App Router
+  files instead of TanStack Router route files)
+- Modified sections: Quality Gates (the website's typecheck covers the game's tests, so the extra
+  `npx tsc --noEmit -p .` in `packages/frontend` goes; the UI check is at `localhost:3000/jogar`)
 - Sections added: none
 - Sections removed: none
 - Templates checked: plan-template.md, spec-template.md and tasks-template.md read this file at
@@ -48,7 +51,8 @@ assertion breaks on harmless reseeding.
 Code MUST follow `docs/STYLE_GUIDE.md`:
 
 - folders are `camelCase`, and files are `camelCase` and named for what they do;
-- no `index` files, except TanStack Router route files and the published package entrypoints;
+- no `index` files, except Next's App Router files under `app/**` (`page.tsx`, `layout.tsx`,
+  `route.ts`) and the published package entrypoints;
 - no barrel re-exports;
 - size limits: components 200 lines, services 150, hooks 100;
 - types live in their own file;
@@ -83,11 +87,10 @@ review rounds; that history belongs in commit messages and specs.
 Before a pull request is opened, all of these MUST pass:
 
 - the full test suite of every touched workspace;
-- `yarn typecheck`, plus `npx tsc --noEmit -p .` in `packages/frontend`, because
-  `yarn typecheck` skips the frontend test files;
+- `yarn typecheck`, whose website check covers the game's test files;
 - `yarn lint` and `yarn prettier --check .`;
-- for UI changes, a check in the running app at `localhost:5173`. The frontend and backend dev
-  servers are always running, so they MUST NOT be started by an agent.
+- for UI changes, a check in the running app at `localhost:3000/jogar`. The site app and backend
+  dev servers are always running, so they MUST NOT be started by an agent.
 
 ## Development Workflow
 
@@ -115,4 +118,4 @@ Before a pull request is opened, all of these MUST pass:
 - Every plan's Constitution Check and every review MUST verify compliance. A justified
   deviation is recorded in the plan's Complexity Tracking table.
 
-**Version**: 1.0.1 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-07
+**Version**: 1.0.2 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-09

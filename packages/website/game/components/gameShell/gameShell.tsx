@@ -1,0 +1,49 @@
+'use client';
+
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { useSyncExternalStore, type ReactNode } from 'react';
+
+import { GameHeader } from './components/gameHeader/gameHeader';
+import { GameSessionGuard } from './components/gameSessionGuard/gameSessionGuard';
+
+import { CareerBar } from '@game/components/career/careerBar/careerBar';
+import { AuthProvider } from '@game/lib/auth';
+import { CareerProvider } from '@game/lib/career/careerProvider';
+import { FranchiseProvider } from '@game/lib/franchise';
+import { OnboardingProvider } from '@game/lib/onboarding';
+
+const subscribeToNothing = () => () => {};
+
+// The game reads the session, localStorage and the browser's APIs as it renders, so it renders
+// only in the browser; on the server the shell is an empty frame.
+function useIsMounted(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+}
+
+export function GameShell({ children }: { children: ReactNode }) {
+  const isMounted = useIsMounted();
+
+  if (!isMounted) {
+    return null;
+  }
+
+  return (
+    <AuthProvider>
+      <FranchiseProvider>
+        <OnboardingProvider>
+          <NuqsAdapter>
+            <GameHeader />
+            <CareerProvider>
+              <CareerBar />
+              <GameSessionGuard>{children}</GameSessionGuard>
+            </CareerProvider>
+          </NuqsAdapter>
+        </OnboardingProvider>
+      </FranchiseProvider>
+    </AuthProvider>
+  );
+}

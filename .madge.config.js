@@ -13,5 +13,5 @@ module.exports = {
   exclude: [/node_modules/, /dist/, /\.test\./],
   // TypeScript files
   extensions: ['.ts', '.tsx'],
-  tsConfig: ['packages/frontend/tsconfig.json', 'packages/backend/tsconfig.json'],
+  tsConfig: ['packages/website/tsconfig.json', 'packages/backend/tsconfig.json'],
 };

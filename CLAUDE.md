@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **NEVER attempt to start the frontend or backend servers.** They are always running during development:
 
-- Frontend: http://localhost:5173
+- Game: http://localhost:3000/jogar
 - Backend: http://localhost:3001
 - Website: http://localhost:3000
 
-Do not run `yarn dev`, `yarn dev:frontend`, or `yarn dev:backend`. Only test endpoints and UI directly.
+Do not run `yarn dev`, `yarn dev:website`, or `yarn dev:backend`. Only test endpoints and UI directly.
 
 ### ⚠️ Hot Reload for Shared Package
 
@@ -41,9 +41,10 @@ Key rules that MUST be followed:
    does (SRP): `recordGameResult.ts`, `simulationService.ts`. No `PascalCase`/`kebab-case`
    filenames. The exported symbol keeps its natural casing (`export function GameCard`).
 3. **NO `index.ts`/`index.tsx`** - A unit's main file is named after the unit
-   (`componentName/componentName.tsx`), never `index`. Only two exceptions: TanStack Router
-   route files under `routes/**` + `routeTree.gen.ts`, and published package entrypoints
-   (`shared/src/index.ts`, `shared/src/schemas/index.ts`). Backend entry is `server.ts`.
+   (`componentName/componentName.tsx`), never `index`. Only two exceptions: Next's App Router
+   names under `packages/website/app/**` (`page.tsx`, `layout.tsx`, URL-segment folders), and
+   published package entrypoints (`shared/src/index.ts`, `shared/src/schemas/index.ts`). Backend
+   entry is `server.ts`.
 4. **NO BARREL RE-EXPORTS** - Never create a file that re-exports multiple modules.
 5. **FILE SIZE LIMITS** - Components max 200 lines, services max 150 lines.
 6. **SOLID PRINCIPLES** - Single responsibility per file/function.
@@ -97,7 +98,8 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ## Tech Stack
 
-- **Frontend**: React 19 + Vite + TanStack Router + Tailwind CSS + Radix UI
+- **Game and site**: React 19 + Next.js App Router (the game under `/jogar` in the site's app) +
+  Tailwind CSS + Radix UI
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres
 - **Shared**: Zod schemas and TypeScript types shared between frontend/backend
 - **Auth**: Supabase
@@ -106,15 +108,14 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ```bash
 # Development
-yarn dev              # Run shared, backend, frontend and website concurrently
-yarn dev:frontend     # Frontend only (Vite on :5173)
+yarn dev              # Run shared, backend and website concurrently
 yarn dev:backend      # Backend only (Express on :3001)
-yarn dev:website      # Website only (Next.js on :3000)
+yarn dev:website      # Site and game only (Next.js on :3000, the game under /jogar)
 
 # Testing
 yarn test             # Run all workspace tests (Vitest)
 yarn test:backend     # Backend tests only
-yarn test:frontend    # Frontend tests only
+yarn test:website     # Site and game tests (Vitest projects site and game)
 yarn test:e2e         # Playwright E2E tests
 
 # Run specific test file
@@ -130,8 +131,8 @@ yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
 yarn build            # Build all workspaces
-yarn deploy:website   # Publish origin/main to redzoneboss.com (manual; Vercel is not connected to Git)
-yarn typecheck        # Type check all workspaces
+yarn deploy:website   # Publish origin/main (site and game) to redzoneboss.com (manual; Vercel is not connected to Git)
+yarn typecheck        # Type check all workspaces (the website's covers the game's tests)
 yarn lint             # Lint all workspaces
 ```
 
@@ -158,16 +159,22 @@ Supabase; the real project is never reached from a developer machine.
 - **One stack at a time**: the main checkout and a worktree share the local database, and the
   background games of one stack are invisible to the other. Restart the backend after
   `yarn db:reset`.
+- **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:3000/jogar/**`. After a
+  change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
+- **The game's release flag**: the `game` row of `feature_flags` starts off, as in the real
+  project, so every `/jogar` address answers 404 and the site shows no game button. To work on the
+  game locally: `psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`
+  (or Supabase Studio). Every `yarn db:reset` turns it off again; the site keeps the answer for 15
+  seconds.
 
 ## Architecture
 
 ### Monorepo Structure (Yarn workspaces)
 
-- `packages/frontend` (@endzone/frontend) - React UI
 - `packages/backend` (@endzone/backend) - REST API and simulation engine
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
-- `packages/website` (@endzone/website) - Landing page at redzoneboss.com (Next.js, React 19); the
-  App Router names under `app/` are a style guide exception
+- `packages/website` (@endzone/website) - Landing page at redzoneboss.com and the game under
+  `/jogar` (Next.js, React 19); the App Router names under `app/` are a style guide exception
 
 ### Simulation Engine (`packages/backend/src/simulation/`)
 
@@ -182,21 +189,29 @@ The core game logic is a decoupled, testable simulation engine:
 
 The engine uses factory functions (preferred) with class-based APIs for backward compatibility.
 
-### Frontend State Management
+### Game State Management (`packages/website/game/lib/`)
 
-- **FranchiseContext** (`lib/franchise.tsx`) - Selected team persistence per user
-- **GamePlayContext** (`lib/gamePlay.tsx`) - Real-time game state, play events, tactical decisions
-- **AuthContext** (`lib/auth.tsx`) - Supabase authentication
-- **OnboardingContext** (`lib/onboarding.tsx`) - Tutorial and new user flow
+- **FranchiseContext** (`franchise.tsx`) - Selected team persistence per user
+- **GamePlayContext** (`gamePlay/gamePlayProvider.tsx`) - Real-time game state, play events, tactical decisions
+- **AuthContext** (`auth.tsx`) - Supabase authentication
+- **OnboardingContext** (`onboarding.tsx`) - Tutorial and new user flow
 
 ### Database Schema (`packages/backend/src/db/schema/`)
 
 Drizzle schemas: users, teams, players, playerStats, games, seasons, stadiums, gameSettings,
 leagueRules. Migrations live in `supabase/migrations`.
 
-### TanStack Router
+### Game pages (Next.js App Router)
 
-File-based routing in `packages/frontend/src/routes/`. Route tree auto-generated to `routeTree.gen.ts`.
+Each game screen is a page under `packages/website/app/jogar/` (`roster/page.tsx`,
+`game/[gameId]/page.tsx`) that renders a screen from `packages/website/game/screens/<name>Screen/`.
+The game's code lives in `packages/website/game/` (alias `@game/*`); `game/navigation/gamePaths.ts`
+holds its addresses. The site's landing page is in `app/(site)/`.
+
+The session lives in cookies (`@supabase/ssr`), shared by the site and the game. `/jogar` sends a
+visitor without a session to `/jogar/login`, a player without a franchise to `/jogar/franchise`, and
+everyone else to `/jogar/dashboard` (the Central). Every screen but the entry, login and signup
+requires a session. Signing out lands on the site's `/`.
 
 ## Key Patterns
 

@@ -10,16 +10,16 @@ module.exports = {
         circular: true,
       },
     },
-    /* No backend-to-frontend dependencies */
+    /* No backend-to-site dependencies (the site app holds the game) */
     {
       name: 'no-backend-to-frontend',
       severity: 'error',
-      comment: 'Backend cannot depend on frontend',
+      comment: 'Backend cannot depend on the site app',
       from: {
         path: 'packages/backend',
       },
       to: {
-        path: 'packages/frontend',
+        path: 'packages/website',
       },
     },
   ],

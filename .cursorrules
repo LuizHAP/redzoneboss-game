@@ -7,13 +7,14 @@ You are an expert TypeScript, React, and Node.js developer working specifically 
 ## Project Architecture
 
 - **Type**: Monorepo (Yarn workspaces)
-- **Frontend**: React + Vite + TanStack Router + Tailwind CSS
+- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/jogar` in the site's app)
 - **Backend**: Express.js + TypeScript + Drizzle ORM + Supabase Postgres
 - **Shared Package**: Types, schemas, constants, and utilities
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
 - **Styling**: Tailwind CSS with shadcn/ui components
 - **Import Aliases**: 
-  - Frontend: `@/*` maps to `packages/frontend/src/*`
+  - Game: `@game/*` maps to `packages/website/game/*`
+  - Site: `@/*` maps to `packages/website/*`
   - Backend/Shared: `@endzone/shared` for shared package imports
 
 ## Objective
@@ -150,12 +151,15 @@ Generate code that seamlessly integrates with existing project conventions and a
 ```
 endzone-simulator/
 ├── packages/
-│   ├── frontend/          # React + Vite + TanStack Router
-│   │   └── src/
+│   ├── website/           # Next.js: the site and the game
+│   │   ├── app/
+│   │   │   ├── (site)/        # The site's landing page
+│   │   │   └── jogar/         # The game's pages (App Router)
+│   │   └── game/              # The game's code (@game/*)
 │   │       ├── components/    # UI and feature components
 │   │       ├── hooks/         # Custom React hooks
 │   │       ├── lib/           # Utilities, contexts, configs
-│   │       ├── routes/        # TanStack Router pages
+│   │       ├── screens/       # The screen each page under app/jogar renders
 │   │       └── __tests__/     # Test setup and mocks
 │   ├── backend/           # Express.js API
 │   │   └── src/
@@ -203,7 +207,7 @@ For detailed guidelines, refer to:
 
 ### Game Simulation
 - Simulation engine in `packages/backend/src/simulation/`
-- Game state management in `packages/frontend/src/lib/gamePlay.tsx`
+- Game state management in `packages/website/game/lib/gamePlay/`
 - Follow simulation patterns established in codebase
 
 ### Database Operations
@@ -213,7 +217,7 @@ For detailed guidelines, refer to:
 
 ### Authentication & Authorization
 - Supabase integration for authentication
-- Use `useAuth` hook from `@/lib/auth`
+- Use `useAuth` hook from `@game/lib/auth`
 - Protected routes using `ProtectedRoute` component
 
 ---

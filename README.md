@@ -2,9 +2,9 @@
 
 Endzone Simulator is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
 
-**Tech Stack:** React 19 (Vite, TanStack Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
+**Tech Stack:** React 19 (Next.js App Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
 
-**Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/frontend` packages.
+**Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/website` (the site and the game) packages.
 
 ---
 
@@ -66,8 +66,8 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54422/postgres
 SUPABASE_URL=http://127.0.0.1:54421
 SUPABASE_ANON_KEY=<anon key from supabase status>
 SUPABASE_SERVICE_ROLE_KEY=<service role key from supabase status>
-VITE_SUPABASE_URL=http://127.0.0.1:54421
-VITE_SUPABASE_ANON_KEY=<anon key from supabase status>
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54421
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<anon key from supabase status>
 ```
 
 Then build the database from the migrations, which bring the 2026 season at week 1:
@@ -79,7 +79,8 @@ yarn db:reset
 To have every reset create your account, add `LOCAL_ACCOUNT_EMAIL` and `LOCAL_ACCOUNT_PASSWORD` to
 `.env.development.local`. Otherwise sign up in the app with any e-mail; there is no confirmation
 step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the backend
-after a reset.
+after a reset. `supabase/config.toml` sends sign-in links back to `http://localhost:3000/jogar`;
+after a change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 
 Schema changes go through migrations, which Supabase applies to the real project on a push to main:
 see [Database migrations](docs/DATABASE_MIGRATIONS.md).
@@ -87,41 +88,48 @@ see [Database migrations](docs/DATABASE_MIGRATIONS.md).
 ## Development
 
 ```bash
-# Run shared, backend, frontend and website concurrently
+# Run shared, backend and website (the site and the game) concurrently
 yarn dev
 
 # Or run individual workspaces:
 yarn dev:shared    # Shared package only
 yarn dev:backend   # Backend only
-yarn dev:frontend  # Frontend only
-yarn dev:website   # Website only
+yarn dev:website   # Site and game only
 ```
 
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:3001
+- Game: http://localhost:3000/jogar
 - Website: http://localhost:3000
+- Backend API: http://localhost:3001
 
-Each side also runs alone. `yarn dev:backend` needs nothing else. `yarn dev:frontend` talks to the
-backend at `VITE_API_URL`, so it can use one running elsewhere
-(`VITE_API_URL=https://api.example.com/api yarn dev:frontend`) as long as that backend's
-`CORS_ORIGIN` includes `http://localhost:5173`.
+Each side also runs alone. `yarn dev:backend` needs nothing else. `yarn dev:website` serves the game
+against the backend at `NEXT_PUBLIC_API_URL` (default `http://localhost:3001/api`), so it can use one
+running elsewhere (`NEXT_PUBLIC_API_URL=https://api.example.com/api yarn dev:website`) as long as
+that backend's `CORS_ORIGIN` includes `http://localhost:3000`.
 
 ## Website
 
-The landing page at redzoneboss.com lives in `packages/website` (`@endzone/website`), a Next.js
-app on the same dependencies as the rest of the repository. `yarn dev` starts it with the rest;
-`yarn dev:website` starts it alone.
-It reads the root env files: put `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the local URL and anon key) in `.env.development.local`. In
-development it refuses to start when they point anywhere but this machine. The newsletter form
-writes to `newsletter_signups`.
+The landing page at redzoneboss.com and the game under `/jogar` live in `packages/website`
+(`@endzone/website`), one Next.js app on the same dependencies as the rest of the repository. The
+site's pages are in `app/(site)/`, the game's pages in `app/jogar/` and the game's code in `game/`
+(alias `@game/*`). `yarn dev` starts it with the rest; `yarn dev:website` starts it alone.
+It reads the root env files, with the `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` above in `.env.development.local`. In development it refuses
+to start when they point anywhere but this machine. The site and the game share the Supabase
+session, kept in cookies; the site's header and hero link to `/jogar` ("Jogar", or "Continuar" with
+a session). The newsletter form writes to `newsletter_signups`.
+
+The game is not released yet: the `game` row of the `feature_flags` table keeps every `/jogar`
+address closed (404) and the site's button hidden while it is off, which is how every database
+starts. Locally, turn it on with
+`psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`;
+`yarn db:reset` turns it off again.
 
 The site's Vercel project, in the account that holds redzoneboss.com, is **not connected to Git**:
 this repository is private and belongs to a GitHub organization, which Vercel's Hobby plan cannot
 deploy through Git. Publishing is manual, from a clean copy of `origin/main`:
 
 ```bash
-yarn deploy:website            # publishes origin/main to redzoneboss.com
+yarn deploy:website            # publishes origin/main (site and game) to redzoneboss.com
 yarn deploy:website --dry-run  # shows what would be uploaded, without deploying
 ```
 
@@ -152,25 +160,21 @@ Once in the Vercel project (moving it off `endzone-manager/website`):
 
 ## Deployment
 
-Each part is published on its own: the website (see [Website](#website)) and the game's frontend
-on Vercel, in the account that holds redzoneboss.com, and the backend on any Node 24 host.
+Two parts are published: the site and the game together, as one Vercel project in the account that
+holds redzoneboss.com (see [Website](#website)), and the backend on any Node 24 host.
 
-### Game frontend on Vercel
+### The game on Vercel
 
-`packages/frontend/vercel.json` holds the install and build commands, the output folder and the
-rewrite that serves the app on every route. The game gets its own Vercel project from this
-repository, next to the site's:
+`yarn deploy:website` publishes the game with the site. For the game, that project also needs:
 
-- **Root Directory**: `packages/frontend`.
-- **Node.js version**: 24.x.
-- **Environment variables** (Preview and Production):
-  - `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel installs with the Yarn 4 that `packageManager`
-    names instead of Yarn 1;
-  - `VITE_API_URL`, the backend's API address, such as `https://api.example.com/api`;
-  - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the Supabase project's URL and anon key.
+- `NEXT_PUBLIC_API_URL` (Preview and Production), the backend's API address, such as
+  `https://api.example.com/api`. It is read at build time; change it and redeploy. Without it the
+  build calls `http://localhost:3001/api`.
+- `https://redzoneboss.com/jogar/**` among the real Supabase project's redirect URLs.
 
-The `VITE_*` values are read at build time; change them and redeploy. Without `VITE_API_URL` the
-build calls `http://localhost:3001/api`.
+The game goes live only once its backend is hosted (RED-18). Releasing it is then one change in
+the real project's SQL Editor, with no deploy:
+`update feature_flags set enabled = true, updated_at = now()::text where key = 'game'`.
 
 ### Backend on a Node host
 
@@ -203,7 +207,7 @@ yarn test
 
 # Run workspace-specific tests
 yarn test:backend
-yarn test:frontend
+yarn test:website   # the site's and the game's tests
 yarn test:e2e
 ```
 

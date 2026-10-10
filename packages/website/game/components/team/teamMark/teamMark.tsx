@@ -1,0 +1,45 @@
+import type { TeamMarkProps, TeamMarkSize } from './types';
+
+import { cn } from '@game/lib/utils';
+
+const SIZE_CLASSES: Record<TeamMarkSize, string> = {
+  xs: 'h-3.5 w-3.5 border-2',
+  sm: 'h-9 w-9 border-2 text-xs',
+  md: 'h-14 w-14 border-2 text-lg',
+  lg: 'h-[4.5rem] w-[4.5rem] border-[3px] text-2xl',
+};
+
+export function TeamMark({ team, size = 'md', className }: TeamMarkProps) {
+  const label = `${team.city} ${team.name}`;
+  const sizeClass = SIZE_CLASSES[size];
+
+  if (team.logoUrl !== null && team.logoUrl !== '') {
+    return (
+      <img
+        src={team.logoUrl}
+        alt={label}
+        className={cn('shrink-0 rounded-md border-0 object-contain', sizeClass, className)}
+      />
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-md font-display font-bold',
+        size === 'xs' && 'rounded-[3px]',
+        sizeClass,
+        className
+      )}
+      style={{
+        backgroundColor: team.primaryColor,
+        borderColor: team.secondaryColor,
+        color: team.secondaryColor,
+      }}
+    >
+      {size !== 'xs' && team.abbreviation}
+    </div>
+  );
+}

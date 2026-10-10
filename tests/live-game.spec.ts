@@ -46,7 +46,7 @@ test.describe('Live game', () => {
     const gameId = await findOrCreateGameId(request);
     expect(gameId, 'a playable game should exist or be creatable').toBeTruthy();
 
-    await page.goto(`/game/${gameId}`);
+    await page.goto(`/jogar/game/${gameId}`);
     await expect(page.getByTestId('live-game-broadcast')).toBeVisible({ timeout: 20000 });
   });
 

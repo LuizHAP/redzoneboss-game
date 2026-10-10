@@ -41,16 +41,14 @@ These three rules govern every folder and file in the repo:
 
 `index` is permitted **only** where a tool or published contract owns the filename:
 
-- **TanStack Router file-based routes** — the entire `packages/frontend/src/routes/**` tree
-  (`index.tsx` is the `/` route, `__root.tsx`, `game.$gameId.tsx`, …) and the generated
-  `routeTree.gen.ts`. The router treats these filenames as route paths; do not rename them.
 - **Published package entrypoints referenced by `package.json`** — `packages/shared/src/index.ts`
   (its `main`/`types`/`exports "."`) and `packages/shared/src/schemas/index.ts` (its `./schemas`
   export). These are the package's public door, not barrels.
-- **Next.js App Router files in the website** — the `packages/website/app/**` tree. Next owns
-  `page.tsx`, `layout.tsx`, `route.ts`, `globals.css` and `favicon.ico`, and every folder there is
-  a URL segment (`api/rate-limit/clear`), so those names follow Next and the URLs, not the
-  camelCase rule. Everything outside `app/` follows this guide.
+- **Next.js App Router files in the website** — the `packages/website/app/**` tree, the site's
+  pages and the game's under `app/jogar/`. Next owns `page.tsx`, `layout.tsx`, `route.ts`,
+  `globals.css` and `favicon.ico`, and every folder there is a URL segment (`api/rate-limit/clear`,
+  `jogar/game/[gameId]`), so those names follow Next and the URLs, not the camelCase rule.
+  Everything outside `app/` follows this guide.
 
 Everything else uses a descriptive filename. The backend server entry is `server.ts`
 (referenced by `package.json` scripts + `main`), not `index.ts`.
@@ -59,7 +57,7 @@ Everything else uses a descriptive filename. The backend server entry is `server
 
 ```
 packages/
-├── frontend/src/
+├── website/game/                             # The game's code; its pages are in website/app/jogar/
 │   ├── components/
 │   │   └── [feature]/
 │   │       └── componentName/
@@ -89,9 +87,10 @@ packages/
 │   │   └── [serviceName]/
 │   │       ├── [serviceName].ts              # Service (same name as folder)
 │   │       └── types.ts                      # Service types
-│   ├── routes/                               # EXCEPTION: TanStack owns these names
-│   └── types/
-│       └── [domain].ts                       # Shared frontend types
+│   └── screens/
+│       └── [name]Screen/
+│           ├── [name]Screen.tsx              # The screen a page under app/jogar/ renders
+│           └── [name]Screen.test.tsx         # Tests
 │
 ├── backend/src/
 │   ├── domains/
@@ -213,7 +212,7 @@ Organize imports in this order, separated by blank lines:
 ```typescript
 // 1. React and framework imports
 import * as React from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useRouter } from 'next/navigation';
 
 // 2. External library imports
 import { z } from 'zod';
@@ -236,8 +235,9 @@ import type { TeamInfo } from '@/types/team.types';
 Use path aliases for cleaner imports:
 
 ```typescript
-// Frontend
-'@/' → 'packages/frontend/src/'
+// Site and game (packages/website)
+'@/' → 'packages/website/'
+'@game/' → 'packages/website/game/'
 
 // Backend
 '@/' → 'packages/backend/src/'
@@ -625,7 +625,7 @@ export function useGameScore() {
 
 ```typescript
 // services/gameApi.ts
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 export const gameApi = {
   async getGame(id: string): Promise<Game> {
@@ -824,7 +824,7 @@ Before committing code, verify:
 
 - [ ] All folders are `camelCase`
 - [ ] All files are `camelCase` and named for exactly what they do (SRP)
-- [ ] No `index.ts`/`index.tsx` files (except TanStack routes + package entrypoints)
+- [ ] No `index.ts`/`index.tsx` files (except package entrypoints)
 - [ ] No barrel imports / re-exports
 - [ ] All files under line limits
 - [ ] Direct imports only, by explicit file path (no `from '@/components'`)

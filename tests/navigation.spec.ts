@@ -12,36 +12,36 @@ test.describe('Authenticated navigation', () => {
   });
 
   test('dashboard renders', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/jogar/dashboard');
     await expect(page.getByTestId('dashboard-page')).toBeVisible();
   });
 
   test('roster renders', async ({ page }) => {
-    await page.goto('/roster');
+    await page.goto('/jogar/roster');
     await expect(page.getByTestId('roster-page')).toBeVisible();
   });
 
   test('schedule renders', async ({ page }) => {
-    await page.goto('/schedule');
+    await page.goto('/jogar/schedule');
     await expect(page.getByTestId('schedule-page')).toBeVisible();
   });
 
   test('standings renders', async ({ page }) => {
-    await page.goto('/standings');
+    await page.goto('/jogar/standings');
     await expect(page.getByTestId('standings-page')).toBeVisible();
   });
 
   test('profile renders', async ({ page }) => {
-    await page.goto('/profile');
+    await page.goto('/jogar/profile');
     await expect(page.getByTestId('profile-page')).toBeVisible();
   });
 
   test('about and help render', async ({ page }) => {
-    await page.goto('/about');
+    await page.goto('/jogar/about');
     await expect(
       page.getByRole('heading', { level: 1, name: /About Redzone Boss/i })
     ).toBeVisible();
-    await page.goto('/help');
+    await page.goto('/jogar/help');
     await expect(
       page.getByRole('heading', { level: 1, name: /Help & Quick Start Guide/i })
     ).toBeVisible();

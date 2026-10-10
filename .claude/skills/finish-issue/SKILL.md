@@ -51,7 +51,7 @@ The first token is the Linear identifier (`RED-12`).
 7. **Remove the worktree and the local branch.** Worktrees live at `.worktrees/<issue>`
    (`.worktrees/red-12`); `git worktree list` shows the one on the issue's branch. Run every
    command from the main checkout, never from inside the worktree.
-   - The user's `yarn dev` may run from that worktree. If `lsof -iTCP:5173 -sTCP:LISTEN` or
+   - The user's `yarn dev` may run from that worktree. If `lsof -iTCP:3000 -sTCP:LISTEN` or
      `lsof -iTCP:3001 -sTCP:LISTEN` points to a process whose working directory is inside it, ask
      the user to stop it. Never stop their servers yourself.
    - Stop if `git -C <worktree> status --porcelain --untracked-files=no` lists anything, or if the

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import Image from 'next/image';
 
+import { GameButton } from '@/components/gameButton/gameButton';
 import { SignupForm } from '@/components/signupForm/signupForm';
 import { WrapperLink } from '@/components/wrapperLink/wrapperLink';
 import { SITE_CONFIG } from '@/lib/constants';
@@ -25,6 +26,9 @@ export async function LandingHero({ lang }: LandingHeroProps = {}) {
       <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-12">
         {t.description}
       </p>
+      <div className="mb-12">
+        <GameButton lang={detectedLang} />
+      </div>
 
       <div className="mb-20">
         <SignupForm lang={detectedLang} />

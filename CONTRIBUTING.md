@@ -37,7 +37,8 @@ docker compose up -d postgres
 yarn dev
 ```
 
-- Frontend UI: http://localhost:5173
+- Game: http://localhost:3000/jogar
+- Website: http://localhost:3000
 - Backend API: http://localhost:3001
 
 ## Branching & Commits
@@ -49,7 +50,7 @@ yarn dev
 ## Testing & Quality
 
 - **Run all tests:** `yarn test`
-- **Workspace tests:** `yarn test:backend`, `yarn test:frontend`, `yarn test:e2e`
+- **Workspace tests:** `yarn test:backend`, `yarn test:website`, `yarn test:e2e`
 - **Lint code:** `yarn lint`
 - **Format code:** `yarn prettier --write .`
 - **Build:** `yarn build`

@@ -24,6 +24,7 @@ export default function nextConfig(phase: string): NextConfig {
       qualities: [75, 90],
     },
     outputFileTracingRoot: repositoryRoot,
+    transpilePackages: ['@endzone/shared'],
     turbopack: {
       root: repositoryRoot,
     },

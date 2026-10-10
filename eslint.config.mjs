@@ -43,6 +43,10 @@ export default [
       '@typescript-eslint': tseslint,
       import: importPlugin,
     },
+    settings: {
+      // `@game/*` is the site app's alias for the game's code; without this it reads as an npm scope.
+      'import/internal-regex': '^@game/',
+    },
     rules: {
       // TypeScript-specific rules
       '@typescript-eslint/no-explicit-any': 'error',
@@ -96,7 +100,7 @@ export default [
   // packages/frontend/eslint.config.js, which meant the root `npm run lint` that CI
   // runs never applied them.
   {
-    files: ['packages/frontend/**/*.{ts,tsx}', 'packages/website/**/*.{ts,tsx}'],
+    files: ['packages/website/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,

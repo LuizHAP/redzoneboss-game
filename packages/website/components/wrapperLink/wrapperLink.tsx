@@ -6,7 +6,7 @@ import { usePostHog } from 'posthog-js/react';
 
 import { cn } from '@/lib/utils';
 
-interface WrapperLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+interface WrapperLinkProps extends Omit<React.ComponentProps<typeof Link>, 'href'> {
   children: React.ReactNode;
   href: string;
   eventName?: string;

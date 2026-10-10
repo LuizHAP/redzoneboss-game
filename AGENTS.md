@@ -6,7 +6,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
 
-- **Frontend**: React + Vite + TanStack Router + Tailwind CSS
+- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/jogar` in the site's app)
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres (local Supabase in development)
 - **Shared**: TypeScript types and Zod schemas
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
@@ -16,8 +16,8 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 ### Development
 
 ```bash
-yarn dev              # Start both frontend (:5173) and backend (:3001)
-yarn dev:frontend     # Frontend only
+yarn dev              # Start the site and the game (:3000, game at /jogar) and the backend (:3001)
+yarn dev:website      # Site and game only
 yarn dev:backend      # Backend only
 ```
 
@@ -25,7 +25,7 @@ yarn dev:backend      # Backend only
 
 ```bash
 yarn test             # Run all workspace tests
-yarn test:frontend    # Frontend tests only
+yarn test:website     # Site and game tests only
 yarn test:backend     # Backend tests only
 yarn workspace @endzone/backend run test path/to/specific.test.ts
 yarn test:watch       # Watch mode
@@ -60,8 +60,8 @@ yarn build            # Build all workspaces
 ### File Structure Rules
 
 - **camelCase folders + files**, named for exactly what they do (SRP): `componentName/componentName.tsx`
-- **NO `index.ts`/`index.tsx`** — main file named after the unit. Exceptions: TanStack routes
-  under `routes/**` + `routeTree.gen.ts`, and package entrypoints (`shared/src/index.ts`,
+- **NO `index.ts`/`index.tsx`** — main file named after the unit. Exceptions: Next's App Router
+  names under `packages/website/app/**`, and package entrypoints (`shared/src/index.ts`,
   `shared/src/schemas/index.ts`). Backend entry is `server.ts`.
 - **NO BARREL RE-EXPORTS** - Never create a file that re-exports multiple modules
 - **Max file sizes**: Components 200 lines, Services 150 lines, Hooks 100 lines
@@ -71,9 +71,9 @@ yarn build            # Build all workspaces
 ### Import Conventions
 
 ```typescript
-// Frontend - Use @ alias, import by explicit file path
-import { Button } from '@/components/ui/button/button';
-import { useAuth } from '@/lib/auth/auth';
+// Game - Use the @game alias, import by explicit file path
+import { Button } from '@game/components/ui/button/button';
+import { useAuth } from '@game/lib/auth';
 
 // Shared package
 import { Team, Player } from '@endzone/shared';
@@ -88,7 +88,7 @@ import { getDatabase } from '../db/connection';
 
 1. React/framework imports
 2. External libraries (zod, drizzle, etc.)
-3. Internal absolute imports (@/)
+3. Internal absolute imports (@/, @game/)
 4. Internal relative imports
 5. Type-only imports (last)
 
@@ -173,7 +173,8 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 ## Path Aliases
 
-- Frontend: `@/` → `packages/frontend/src/`
+- Site: `@/` → `packages/website/`
+- Game: `@game/` → `packages/website/game/`
 - Backend: `@/` → `packages/backend/src/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
 
@@ -181,7 +182,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 ```
 packages/
-├── frontend/     # React + Vite + TanStack Router
+├── website/      # Next.js: the site (app/(site)), the game's pages (app/jogar) and code (game/)
 ├── backend/      # Express.js API + Simulation
 └── shared/       # Types, schemas, constants
 ```

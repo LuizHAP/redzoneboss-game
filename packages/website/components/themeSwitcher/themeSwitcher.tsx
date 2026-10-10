@@ -50,7 +50,10 @@ export function ThemeSwitcher() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
-        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value)}>
+        <DropdownMenuRadioGroup
+          {...(theme !== undefined ? { value: theme } : {})}
+          onValueChange={(value) => setTheme(value)}
+        >
           <DropdownMenuRadioItem className="flex items-center gap-2" value="light">
             <Sun size={ICON_SIZE} className="text-muted-foreground" />
             <span>Light</span>

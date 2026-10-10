@@ -14,14 +14,16 @@ Endzone Simulator uses an intelligent port management system that:
 
 ### Default Ports
 
-| Service         | Default Port | Range     |
-| --------------- | ------------ | --------- |
-| Frontend (Vite) | 5173         | 5173-5199 |
-| Backend (API)   | 3001         | 3001-3200 |
+| Service                 | Default Port | Range     |
+| ----------------------- | ------------ | --------- |
+| Site and game (Next.js) | 3000         | —         |
+| Backend (API)           | 3001         | 3001-3200 |
+
+The game is served by the site's app under `/jogar`. Only the backend searches for a free port.
 
 ### How Ports Are Selected
 
-1. **First Attempt**: Use the default port (5173 for frontend, 3001 for backend)
+1. **First Attempt**: Use the backend's default port, 3001
 2. **Check Availability**: Verify if the port is already in use
 3. **Auto-Search**: If busy, increment port number and check again (up to 100 attempts)
 4. **Persistence**: Save chosen port to `.endzone-port` file for future reference
@@ -62,32 +64,13 @@ Response:
 
 ### 1. Web Browser Mode
 
-Access the application via web browser at `http://localhost:5173` (or the discovered port).
+Open the game at `http://localhost:3000/jogar` and the site at `http://localhost:3000`.
 
 **Commands:**
 
 ```bash
-# Using launcher (recommended)
-yarn launch:web
-
-# Or manually
-yarn dev:web
+yarn dev
 ```
-
-### 2. Interactive Launcher
-
-The `start-endzone.sh` script provides an interactive TUI for selecting launch mode:
-
-```bash
-./start-endzone.sh
-```
-
-Features:
-
-- Automatic port checking and selection
-- Keyboard navigation (Up/Down arrows, Enter)
-- Colorful terminal UI
-- Remembers last selection
 
 ## Port Management Utilities
 
@@ -116,12 +99,11 @@ console.log(portInfo.apiUrl); // e.g., "http://localhost:3001/api"
 
 ### Environment Variables
 
-| Variable        | Description               | Default       |
-| --------------- | ------------------------- | ------------- |
-| `PORT`          | Backend server port       | Auto-detected |
-| `VITE_API_URL`  | Frontend API URL override | Auto-detected |
-| `VITE_HOSTNAME` | Hostname for URLs         | `localhost`   |
-| `CORS_ORIGIN`   | CORS allowed origins      | Dynamic       |
+| Variable              | Description          | Default                     |
+| --------------------- | -------------------- | --------------------------- |
+| `PORT`                | Backend server port  | Auto-detected               |
+| `NEXT_PUBLIC_API_URL` | The game's API URL   | `http://localhost:3001/api` |
+| `CORS_ORIGIN`         | CORS allowed origins | Dynamic                     |
 
 ## Development Workflow
 
@@ -130,9 +112,6 @@ console.log(portInfo.apiUrl); // e.g., "http://localhost:3001/api"
 ```bash
 # Start everything with automatic port management
 yarn dev
-
-# Or use the interactive launcher
-./start-endzone.sh
 ```
 
 ### When Ports Are Busy
@@ -142,63 +121,28 @@ The system automatically handles busy ports:
 1. Detects the conflict
 2. Finds the next available port
 3. Updates `.endzone-port`
-4. Configures all services to use the new port
+4. The game keeps calling `NEXT_PUBLIC_API_URL`; point it at the new port
 
 ### Production Build
 
 ```bash
-# Using launcher with production flag
-yarn launch:prod
-
-# Or manually
 yarn build
 ```
 
-## Cross-Platform Support
+## Game Integration
 
-### Windows
+### API URL Resolution
 
-- Uses `netstat` to check port availability
-- Uses `tasklist` and `taskkill` for process management
-- Supports Git Bash, WSL, MSYS2, and Cygwin
-
-### macOS/Linux
-
-- Uses `lsof` to check port availability
-- Uses `pgrep` and `kill` for process management
-
-### Shell Compatibility
-
-The launcher works on:
-
-- Bash 3.2+ (macOS default)
-- Bash 4+ (Linux)
-- Zsh
-- Git Bash (Windows)
-- WSL (Windows Subsystem for Linux)
-
-## Frontend Integration
-
-### Dynamic API URL Resolution
-
-The frontend automatically discovers the backend URL:
-
-1. First checks `VITE_API_URL` environment variable
-2. Then checks `.endzone-port` file
-3. Falls back to `http://localhost:3001/api`
-4. In development, makes an HTTP request to `/api/port` for auto-discovery
+The game reads the backend URL from `NEXT_PUBLIC_API_URL` and falls back to
+`http://localhost:3001/api`. It does not read `.endzone-port` or call `/api/port`.
 
 ### React Components
 
 ```typescript
-import { env, getDynamicApiUrl, getDynamicApiEndpointUrl } from '@/lib/env';
+import { env, getApiUrlSync } from '@game/lib/env';
 
-// Sync access (uses cached/default value)
 const apiUrl = env.apiUrl;
-
-// Async access (discovers port if needed)
-const dynamicUrl = await getDynamicApiUrl();
-const healthUrl = await getDynamicApiEndpointUrl('/health');
+const healthUrl = getApiUrlSync('/health');
 ```
 
 ## Troubleshooting
@@ -240,10 +184,9 @@ For production deployments, set `CORS_ORIGIN` explicitly.
 
 ## Best Practices
 
-1. **Use the launcher**: `./start-endzone.sh` for automatic port management
-2. **Don't hardcode ports**: Always use the discovery utilities
-3. **Clean up**: Let the server shut down gracefully to remove `.endzone-port`
-4. **Check logs**: Server logs show which port was selected
+1. **Don't hardcode ports**: Always use the discovery utilities
+2. **Clean up**: Let the server shut down gracefully to remove `.endzone-port`
+3. **Check logs**: Server logs show which port was selected
 
 ## References
 

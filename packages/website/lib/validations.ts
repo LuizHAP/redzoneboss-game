@@ -41,5 +41,5 @@ export const signupSchema = createSignupSchema('en-US');
 export type SignupFormData = {
   name: string;
   email: string;
-  website?: string;
+  website?: string | undefined;
 };

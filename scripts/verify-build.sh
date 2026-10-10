@@ -34,14 +34,14 @@ fi
 echo "✅ Backend package built successfully"
 echo ""
 
-# Check frontend builds
-echo "4. Frontend Package Build..."
-yarn workspace @endzone/frontend run build
+# Check the site app (site and game) builds
+echo "4. Website Package Build..."
+yarn workspace @endzone/website run build
 if [ $? -ne 0 ]; then
-  echo "❌ Frontend package build failed"
+  echo "❌ Website package build failed"
   exit 1
 fi
-echo "✅ Frontend package built successfully"
+echo "✅ Website package built successfully"
 echo ""
 
 # Verify hot-reload scripts exist

@@ -1,25 +1,25 @@
 /**
  * Shared E2E helpers.
  *
- * The app runs with VITE_E2E_AUTH=1 (see playwright.config.ts), so the login
+ * The app runs with NEXT_PUBLIC_E2E_AUTH=1 (see playwright.config.ts), so the login
  * form accepts any credentials and logs in a fixed test user whose id matches
  * E2E_USER_ID below. That lets us also seed user-scoped state (the selected
  * franchise) directly through the backend API for deterministic setup.
  */
 import { expect, type Page, type APIRequestContext } from '@playwright/test';
 
-/** Must match E2E_USER_ID in packages/frontend/src/lib/auth.tsx. */
+/** Must match E2E_USER_ID in packages/website/game/lib/auth.tsx. */
 export const E2E_USER_ID = 'e2e00000-0000-4000-8000-000000000001';
 
 export const API_BASE = 'http://localhost:3001/api';
 
 /** Logs in through the real login UI (mock auth accepts any credentials). */
 export async function login(page: Page): Promise<void> {
-  await page.goto('/login');
+  await page.goto('/jogar/login');
   await page.getByTestId('login-email').fill('e2e@test.local');
   await page.getByTestId('login-password').fill('e2e-password');
   await page.getByTestId('login-submit').click();
-  // The app redirects away from /login on success (to /dashboard or /franchise).
+  // The app redirects away from /login on success (to /jogar/dashboard or /jogar/franchise).
   await expect(page).not.toHaveURL(/\/login/);
 }
 

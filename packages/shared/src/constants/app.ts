@@ -17,28 +17,11 @@ export function getApiUrl(): string {
     return cachedApiUrl;
   }
 
-  const viteEnv = (import.meta as { env?: Record<string, string> }).env;
-  if (viteEnv?.VITE_API_URL) {
-    cachedApiUrl = viteEnv.VITE_API_URL;
+  // Next inlines a NEXT_PUBLIC_ variable into the browser bundle only where it is written out in full.
+  const publicApiUrl = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_API_URL : undefined;
+  if (publicApiUrl) {
+    cachedApiUrl = publicApiUrl;
     return cachedApiUrl;
-  }
-
-  if (typeof require !== 'undefined') {
-    try {
-      const fs = require('node:fs');
-      const path = require('node:path');
-      const portFilePath = path.resolve('.endzone-port');
-      if (fs.existsSync(portFilePath)) {
-        const content = fs.readFileSync(portFilePath, 'utf-8').trim();
-        const port = Number.parseInt(content, 10);
-        if (!Number.isNaN(port)) {
-          cachedApiUrl = `http://localhost:${port}/api`;
-          return cachedApiUrl;
-        }
-      }
-    } catch {
-      // Ignore errors
-    }
   }
 
   cachedApiUrl = `http://localhost:${DEFAULT_API_PORT}/api`;
