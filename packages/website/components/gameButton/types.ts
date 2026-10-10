@@ -1,6 +1,10 @@
 import type { Language } from '@/lib/i18n';
 
-export interface GameButtonProps {
+export interface GameButtonState {
+  hasSession: boolean;
+}
+
+export interface GameButtonProps extends GameButtonState {
   lang: Language;
-  size?: 'sm' | 'lg';
+  placement: 'header' | 'top';
 }

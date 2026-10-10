@@ -5,20 +5,25 @@ import type { GameButtonProps } from './types';
 
 import { gamePaths } from '@game/navigation/gamePaths';
 
-import { Button } from '@/components/ui/button/button';
-import { isGameOpen } from '@/lib/gameAvailability';
-import { readGameSession } from '@/lib/readGameSession';
+import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
+import { cn } from '@/lib/utils';
 
-export async function GameButton({ lang, size = 'lg' }: GameButtonProps) {
-  if (!(await isGameOpen())) {
-    return null;
-  }
+const PLACEMENT = {
+  header: 'h-[38px] px-4 font-semibold',
+  top: 'h-[52px] px-[22px] text-[17px] font-medium tracking-[0.12em]',
+} as const;
 
-  const hasSession = await readGameSession();
-
+export function GameButton({ lang, hasSession, placement }: GameButtonProps) {
   return (
-    <Button asChild size={size}>
-      <Link href={gamePaths.entry}>{gameButtonLabel(lang, hasSession)}</Link>
-    </Button>
+    <Link
+      href={gamePaths.entry}
+      className={cn(
+        siteButtonVariants({ tone: 'outline' }),
+        'font-display uppercase',
+        PLACEMENT[placement]
+      )}
+    >
+      {gameButtonLabel(lang, hasSession)}
+    </Link>
   );
 }

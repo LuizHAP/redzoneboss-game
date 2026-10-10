@@ -1,41 +1,38 @@
-import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { GameButton } from './gameButton';
 
-let open = false;
-let hasSession = false;
-
-vi.mock('@/lib/gameAvailability', () => ({
-  isGameOpen: () => Promise.resolve(open),
-}));
-
-vi.mock('@/lib/readGameSession', () => ({
-  readGameSession: () => Promise.resolve(hasSession),
-}));
-
-type LinkElement = ReactElement<{ href: string; children: string }>;
+afterEach(cleanup);
 
 describe('GameButton', () => {
-  beforeEach(() => {
-    open = false;
-    hasSession = false;
+  it('invites a visitor without a session to play the game', () => {
+    render(<GameButton lang="pt-BR" hasSession={false} placement="top" />);
+
+    expect(screen.getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/jogar');
   });
 
-  it('shows nothing while the game is closed', async () => {
-    hasSession = true;
+  it('invites a player with a session to continue, in English too', () => {
+    render(<GameButton lang="en-US" hasSession placement="header" />);
 
-    await expect(GameButton({ lang: 'pt-BR' })).resolves.toBeNull();
+    expect(screen.getByRole('link', { name: 'Continue' }).getAttribute('href')).toBe('/jogar');
   });
 
-  it('links to the game with the label for the session while the game is open', async () => {
-    open = true;
-    hasSession = true;
+  it('takes the outline look, taller in the top section than in the header', () => {
+    render(
+      <>
+        <GameButton lang="pt-BR" hasSession={false} placement="top" />
+        <GameButton lang="en-US" hasSession={false} placement="header" />
+      </>
+    );
 
-    const button = (await GameButton({ lang: 'pt-BR' })) as ReactElement<{ children: LinkElement }>;
-    const link = button.props.children;
+    const top = screen.getByRole('link', { name: 'Jogar' }).className;
+    const header = screen.getByRole('link', { name: 'Play' }).className;
 
-    expect(link.props.href).toBe('/jogar');
-    expect(link.props.children).toBe('Continuar');
+    expect(top).toContain('border-site-outline');
+    expect(top).toContain('h-[52px]');
+    expect(header).toContain('border-site-outline');
+    expect(header).toContain('h-[38px]');
   });
 });

@@ -59,6 +59,29 @@ export default {
           darker: '#0f0505',
           darkest: '#7f1d1d',
         },
+        site: {
+          page: '#0f0505',
+          surface: '#1a0a0a',
+          band: '#140707',
+          field: '#120707',
+          footer: '#0a0303',
+          header: 'rgba(10, 3, 3, 0.94)',
+          rule: '#2a1313',
+          divider: '#2e1717',
+          edge: '#3a1c1c',
+          outline: '#4a2a2a',
+          text: '#f3eaea',
+          lede: '#d6c6c6',
+          body: '#c4b2b2',
+          muted: '#a89494',
+          placeholder: '#7d6767',
+          red: '#dc2626',
+          'red-hover': '#b91c1c',
+          amber: '#fbbf24',
+          'amber-light': '#fde68a',
+          error: '#f87171',
+          'error-edge': '#ef4444',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -67,6 +90,7 @@ export default {
       },
       fontFamily: {
         display: ['var(--font-display)', 'Arial Narrow', 'sans-serif'],
+        site: ['var(--font-site-sans)', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         'accordion-down': {

@@ -1,5 +1,6 @@
 import { GoogleTagManager, GoogleAnalytics } from '@next/third-parties/google';
 import type { Metadata } from 'next';
+import { Barlow, Oswald } from 'next/font/google';
 import { Suspense } from 'react';
 
 import { PostHogPageView, PostHogProvider } from '@/components/postHogProvider/postHogProvider';
@@ -7,9 +8,8 @@ import { StructuredData } from '@/components/structuredData/structuredData';
 import { SITE_CONFIG } from '@/lib/constants';
 import { isPresent } from '@/lib/isPresent';
 
+// Title, description, Open Graph and Twitter follow the visitor's language: app/(site)/page.tsx
 export const metadata: Metadata = {
-  title: `${SITE_CONFIG.name} - The Gridiron Strategy Simulator`,
-  description: SITE_CONFIG.description['en-US'],
   keywords: [
     'redzone boss',
     'american football',
@@ -25,20 +25,6 @@ export const metadata: Metadata = {
   formatDetection: {
     email: true,
     telephone: false,
-  },
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    alternateLocale: 'pt_BR',
-    url: SITE_CONFIG.url,
-    siteName: SITE_CONFIG.name,
-    title: `${SITE_CONFIG.name} - The Gridiron Strategy Simulator`,
-    description: SITE_CONFIG.description['en-US'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${SITE_CONFIG.name} - The Gridiron Strategy Simulator`,
-    description: SITE_CONFIG.description['en-US'],
   },
   other: {
     'contact:email': SITE_CONFIG.email,
@@ -65,6 +51,20 @@ const IS_PRODUCTION =
 const GTMID = process.env.NEXT_PUBLIC_GTM_ID;
 const GA_TRACKINGID = process.env.NEXT_PUBLIC_GA_TRACKINGID;
 
+const barlow = Barlow({
+  weight: ['400', '600'],
+  subsets: ['latin'],
+  variable: '--font-site-sans',
+  display: 'swap',
+});
+
+const oswald = Oswald({
+  weight: ['500', '600', '700'],
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
 export default function SiteLayout({
   children,
 }: Readonly<{
@@ -90,7 +90,11 @@ export default function SiteLayout({
         <Suspense>
           <PostHogPageView />
         </Suspense>
-        {children}
+        <div
+          className={`site-shell ${barlow.variable} ${oswald.variable} min-h-screen bg-site-page font-site text-base leading-normal text-site-text [color-scheme:dark]`}
+        >
+          {children}
+        </div>
       </PostHogProvider>
     </>
   );

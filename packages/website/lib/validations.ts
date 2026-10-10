@@ -7,14 +7,14 @@ export function createSignupSchema(lang: 'pt-BR' | 'en-US' = 'en-US') {
       nameMin: 'O nome deve ter pelo menos 2 caracteres',
       nameMax: 'O nome deve ter menos de 100 caracteres',
       nameRegex: 'O nome pode conter apenas letras e espaços',
-      emailInvalid: 'Endereço de email inválido',
+      emailInvalid: 'Digite um email válido.',
       emailMax: 'O email deve ter menos de 255 caracteres',
     },
     'en-US': {
       nameMin: 'Name must be at least 2 characters',
       nameMax: 'Name must be less than 100 characters',
       nameRegex: 'Name can only contain letters and spaces',
-      emailInvalid: 'Invalid email address',
+      emailInvalid: 'Enter a valid email address.',
       emailMax: 'Email must be less than 255 characters',
     },
   };

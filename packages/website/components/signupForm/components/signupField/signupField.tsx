@@ -1,7 +1,6 @@
 import type { FieldError, UseFormRegisterReturn } from 'react-hook-form';
 
-import { Input } from '@/components/ui/input/input';
-import { Label } from '@/components/ui/label/label';
+import { cn } from '@/lib/utils';
 
 interface SignupFieldProps {
   id: string;
@@ -22,20 +21,31 @@ export function SignupField({
   error,
   registration,
 }: SignupFieldProps) {
+  const errorId = `${id}-error`;
+
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id} className="text-sm font-medium">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-semibold tracking-[0.1em] text-site-muted">
         {label}
-      </Label>
-      <Input
+      </label>
+      <input
         id={id}
         type={type}
         placeholder={placeholder}
         disabled={disabled}
-        className="h-11"
+        aria-invalid={error !== undefined}
+        aria-describedby={error !== undefined ? errorId : undefined}
+        className={cn(
+          'h-12 rounded-lg border bg-site-field px-3.5 font-site text-base text-white outline-none transition-colors placeholder:text-site-placeholder focus:border-site-amber disabled:opacity-70',
+          error !== undefined ? 'border-site-error-edge' : 'border-site-edge'
+        )}
         {...registration}
       />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error.message}</p>}
+      {error !== undefined && (
+        <p id={errorId} className="m-0 text-sm text-site-error">
+          {error.message}
+        </p>
+      )}
     </div>
   );
 }

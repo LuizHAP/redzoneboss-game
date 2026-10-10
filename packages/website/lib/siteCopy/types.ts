@@ -1,0 +1,55 @@
+export interface SiteFeature {
+  title: string;
+  body: string;
+}
+
+export interface SiteQuestion {
+  question: string;
+  answer: string;
+}
+
+export interface SiteCopy {
+  navPreview: string;
+  navFeatures: string;
+  navCta: string;
+  langSwitch: string;
+  playGame: string;
+  continueGame: string;
+  eyebrow: string;
+  h1a: string;
+  h1b: string;
+  lede: string;
+  ctaJoin: string;
+  ctaSee: string;
+  suTitle: string;
+  suSub: string;
+  suName: string;
+  suEmail: string;
+  suErr: string;
+  suBtn: string;
+  suSending: string;
+  suLegal: string;
+  okEyebrow: string;
+  okTitle: string;
+  okBody: string;
+  pvEyebrow: string;
+  pvTitle: string;
+  pvBody: string;
+  pvAlt: string;
+  pvNote: string;
+  viEyebrow: string;
+  viTitle: string;
+  vi1: string;
+  vi2: string;
+  ftEyebrow: string;
+  ftTitle: string;
+  features: readonly SiteFeature[];
+  faqTitle: string;
+  faq: readonly SiteQuestion[];
+  joEyebrow: string;
+  joTitle: string;
+  joBody: string;
+  joInstagram: string;
+  foot: string;
+  metaTitle: string;
+}

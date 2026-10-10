@@ -1,10 +1,12 @@
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
-import { detectLanguageFromHeaders, type Language } from '@/lib/i18n';
+import type { Language } from '@/lib/i18n';
+import { resolveLanguage, SITE_LANGUAGE_COOKIE } from '@/lib/resolveLanguage';
 
-// This function detects the language once and can be reused
-// This avoids multiple headers() calls across components
-export async function getLanguageFromHeaders(): Promise<Language> {
-  const headersList = await headers();
-  return detectLanguageFromHeaders(headersList);
+export async function getSiteLanguage(): Promise<Language> {
+  const [cookieStore, headersList] = await Promise.all([cookies(), headers()]);
+  return resolveLanguage(
+    cookieStore.get(SITE_LANGUAGE_COOKIE)?.value,
+    headersList.get('accept-language') ?? ''
+  );
 }

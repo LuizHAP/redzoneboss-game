@@ -1,45 +1,43 @@
-import { cache, Suspense } from 'react';
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { Footer } from '@/components/footer/footer';
-import { Header } from '@/components/header/header';
-import { LandingHero } from '@/components/landingHero/landingHero';
-import { FooterSkeleton } from '@/components/skeletons/footerSkeleton';
-import { HeaderSkeleton } from '@/components/skeletons/headerSkeleton';
-import { LandingHeroSkeleton } from '@/components/skeletons/landingHeroSkeleton';
-import { getLanguageFromHeaders } from '@/lib/i18nContext';
+import { SiteContent } from '@/components/sitePage/siteContent';
+import { SiteSkeleton } from '@/components/skeletons/siteSkeleton';
+import { SITE_CONFIG } from '@/lib/constants';
+import { getCachedSiteLanguage } from '@/lib/getCachedSiteLanguage';
+import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-// Cache language detection to avoid multiple calls
-// Note: Using headers() automatically makes this route dynamic with cacheComponents enabled
-const getCachedLanguage = cache(getLanguageFromHeaders);
+const OPEN_GRAPH_LOCALE = { 'pt-BR': 'pt_BR', 'en-US': 'en_US' } as const;
 
-// Wrapper components that get the language and pass it as prop
-async function HeaderWithLang() {
-  const lang = await getCachedLanguage();
-  return <Header lang={lang} />;
-}
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getCachedSiteLanguage();
+  const title = getSiteCopy(lang).metaTitle;
+  const description = SITE_CONFIG.description[lang];
 
-async function LandingHeroWithLang() {
-  const lang = await getCachedLanguage();
-  return <LandingHero lang={lang} />;
-}
-
-async function FooterWithLang() {
-  const lang = await getCachedLanguage();
-  return <Footer lang={lang} />;
+  return {
+    title,
+    description,
+    openGraph: {
+      type: 'website',
+      locale: OPEN_GRAPH_LOCALE[lang],
+      alternateLocale: OPEN_GRAPH_LOCALE[lang === 'pt-BR' ? 'en-US' : 'pt-BR'],
+      url: SITE_CONFIG.url,
+      siteName: SITE_CONFIG.name,
+      title,
+      description,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
 }
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col">
-      <Suspense fallback={<HeaderSkeleton />}>
-        <HeaderWithLang />
-      </Suspense>
-      <Suspense fallback={<LandingHeroSkeleton />}>
-        <LandingHeroWithLang />
-      </Suspense>
-      <Suspense fallback={<FooterSkeleton />}>
-        <FooterWithLang />
-      </Suspense>
-    </main>
+    <Suspense fallback={<SiteSkeleton />}>
+      <SiteContent />
+    </Suspense>
   );
 }

@@ -67,6 +67,17 @@
   }
 }
 
+/* The site is dark whatever theme the visitor saved; the theme belongs to the game. */
+@layer base {
+  body:has(.site-shell) {
+    background-color: theme('colors.site.page');
+  }
+
+  .site-shell [id] {
+    scroll-margin-top: 68px;
+  }
+}
+
 @layer utilities {
   .bg-grid-pattern {
     background-image:
