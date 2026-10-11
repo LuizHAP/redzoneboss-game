@@ -168,10 +168,30 @@ shown to fail with its change reverted (research R12).
 
 - [ ] T015 With the user's ok, push and open the PR
       `RED-55: SEO do site (redzoneboss.com): skills de SEO no projeto e correções técnicas`.
-- [ ] T016 After the merge and the user's deploy:
+- [x] T016 After the merge and the user's deploy:
   - run quickstart step 5 on the live site (Rich Results, link preview, Lighthouse SEO);
   - the user submits the sitemap to Search Console and Bing;
   - then `/finish-issue RED-55`.
+
+  Done on 2026-10-11, against redzoneboss.com after the user's `yarn deploy:website` of `d1c85b4`:
+  - Step 3 holds live: `robots.txt` and `sitemap.xml` match the crawl contract; `/jogar`,
+    `/jogar/login` and `/nao-existe` answer 404 with "Página não encontrada"; the home head has the
+    contract's title, description, canonical, `pt-BR`, robots, Open Graph and Twitter tags with
+    `share-pt.png` (1200×630), two JSON-LD scripts (Organization with the logo, WebSite) and the
+    48/512/180 px icons, with no `/logo.png`. The head is the same for no headers, Googlebot,
+    WhatsApp, `Accept-Language: en-US` and the `site-lang=en-US` cookie, and there is no EN switch.
+  - Link preview: Facebook, X, WhatsApp and Telegram user agents get `og:image` and
+    `summary_large_image`, and the image answers 200 to each. The live favicon is byte-identical to
+    `app/favicon.ico`.
+  - Schema Markup Validator: 2 items (Organization, WebSite), 0 errors, 0 warnings. Google's Rich
+    Results Test asks for a Google sign-in and a reCAPTCHA, so it is the user's to run.
+  - Lighthouse 13.4 (Chrome DevTools): SEO, Accessibility and Best Practices 100 on mobile and
+    desktop. The only flag is `label-content-name-mismatch` (weight 0): the logo link's
+    `aria-label="Redzone Boss"` against its visible "REDZONE BOSS" on two lines.
+  - Mobile LCP, Lighthouse 12.8 with simulated throttling, three runs: 1.5 s, 2.7 s and 2.9 s
+    (performance 97, 94, 94), against the audit's 7.1 s. PageSpeed Insights' anonymous daily quota
+    was used up, so these ran locally.
+  - Still the user's: the Rich Results Test, and submitting the sitemap to Search Console and Bing.
 
 ---
 

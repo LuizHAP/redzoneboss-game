@@ -131,7 +131,7 @@ yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
 yarn build            # Build all workspaces
-yarn deploy:website   # Publish origin/main (site and game) to redzoneboss.com (manual; Vercel is not connected to Git)
+yarn deploy:website   # Manual fallback: publish origin/main to redzoneboss.com (a green main publishes by itself)
 yarn typecheck        # Type check all workspaces (the website's covers the game's tests)
 yarn lint             # Lint all workspaces
 ```

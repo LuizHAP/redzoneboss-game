@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Publishes redzoneboss.com: uploads a clean copy of origin/main to the site's Vercel project, which
+# Publishes redzoneboss.com: uploads a clean copy of a main commit to the site's Vercel project, which
 # builds it with its own settings and variables.
 #
 # The repository is private and in a GitHub organization, and Vercel's Hobby plan cannot deploy
 # such a repository through Git, so the project stays unconnected and this is how the site goes out.
+# The "Publish site" job in ci.yml runs it after a green main; a maintainer runs it as the fallback.
 #
 # Usage: yarn deploy:website [--dry-run]
 set -euo pipefail
@@ -13,36 +14,113 @@ ROOT="$(git rev-parse --show-toplevel)"
 LINK="$ROOT/packages/website/.vercel/project.json"
 DRY_RUN=false
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=true
+IN_CI=false
+[[ "${GITHUB_ACTIONS:-}" == "true" ]] && IN_CI=true
 
-if [[ ! -f "$LINK" ]]; then
-  echo "The site's Vercel project is not linked on this machine. Link it once:" >&2
-  echo "  cd packages/website && yarn dlx $VERCEL_CLI login && yarn dlx $VERCEL_CLI link" >&2
+refuse() {
+  if $IN_CI; then echo "::error::$1"; else echo "$1" >&2; fi
+  shift
+  if [[ $# -gt 0 ]]; then printf '%s\n' "$@" >&2; fi
   exit 1
+}
+
+# A slower CI run on an older commit can finish after a newer one; publishing it would roll the
+# site back.
+skip_unless_newest() {
+  local head
+  head="$(cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/main" --jq .sha)"
+  if [[ "$head" != "$SHA" ]]; then
+    echo "::notice::Not publishing ${SHA:0:7}: it is not main's newest commit (${head:0:7}), which publishes itself."
+    exit 0
+  fi
+}
+
+# The Supabase check is the production migration; the site must not go out ahead of its schema.
+guard_checks() {
+  local deadline=$((SECONDS + 600)) runs failed pending
+  while true; do
+    runs="$(cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/$SHA/check-runs?per_page=100" \
+      --jq '.check_runs[] | select(.name != "Publish site") | [.name, .status, (.conclusion // "")] | @tsv')"
+    if [[ -z "$runs" ]]; then
+      refuse "No CI checks on ${SHA:0:7} yet. Wait for CI, or fix main first."
+    fi
+    failed="$(awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" && $3 != "neutral" { print "  " $1 " (" $3 ")" }' <<<"$runs")"
+    if [[ -n "$failed" ]]; then
+      refuse "CI on ${SHA:0:7} failed:" "$failed"
+    fi
+    if ! grep -q $'^Supabase Preview\t' <<<"$runs"; then
+      refuse "Supabase has not reported on ${SHA:0:7}; check the GitHub integration (docs/DATABASE_MIGRATIONS.md)."
+    fi
+    pending="$(awk -F'\t' '$2 != "completed" { print "  " $1 " (" $2 ")" }' <<<"$runs")"
+    if [[ -z "$pending" ]]; then
+      echo "CI on ${SHA:0:7} is green: $(wc -l <<<"$runs" | tr -d ' ') checks, Supabase Preview included."
+      return
+    fi
+    if ! $IN_CI; then
+      refuse "CI on ${SHA:0:7} is not finished yet. Wait for it:" "$pending"
+    fi
+    if ((SECONDS >= deadline)); then
+      refuse "CI on ${SHA:0:7} was still pending after 10 minutes:" "$pending"
+    fi
+    echo "Waiting for checks on ${SHA:0:7}:"
+    echo "$pending"
+    sleep 15
+  done
+}
+
+if $IN_CI; then
+  SHA="$GITHUB_SHA"
+  skip_unless_newest
+  missing=()
+  for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+    [[ -n "${!name:-}" ]] || missing+=("$name")
+  done
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    refuse "Missing ${missing[*]}. VERCEL_TOKEN is a repository secret (README, Deployment)."
+  fi
+else
+  if [[ ! -f "$LINK" ]]; then
+    refuse "The site's Vercel project is not linked on this machine. Link it once:" \
+      "  cd packages/website && yarn dlx $VERCEL_CLI login && yarn dlx $VERCEL_CLI link"
+  fi
+  git -C "$ROOT" fetch origin main --quiet
+  SHA="$(git -C "$ROOT" rev-parse origin/main)"
 fi
 
-git -C "$ROOT" fetch origin main --quiet
-SHA="$(git -C "$ROOT" rev-parse origin/main)"
-
-CHECKS="$(cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/$SHA/check-runs" \
-  --jq '([.check_runs[] | select(.conclusion != "success" and .conclusion != "skipped")] | length), (.check_runs | length)')"
-NOT_GREEN="$(echo "$CHECKS" | sed -n 1p)"
-TOTAL="$(echo "$CHECKS" | sed -n 2p)"
-if [[ "$TOTAL" == "0" || "$NOT_GREEN" != "0" ]]; then
-  echo "CI on origin/main (${SHA:0:7}) is not green yet ($NOT_GREEN of $TOTAL checks pending or failed)." >&2
-  echo "Wait for it, or fix main first." >&2
-  exit 1
-fi
+guard_checks
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 git -C "$ROOT" archive "$SHA" | tar -x -C "$WORK"
 mkdir -p "$WORK/.vercel"
-cp "$LINK" "$WORK/.vercel/project.json"
+if $IN_CI; then
+  printf '{"orgId":"%s","projectId":"%s"}\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" >"$WORK/.vercel/project.json"
+else
+  cp "$LINK" "$WORK/.vercel/project.json"
+fi
 
-echo "Deploying origin/main ${SHA:0:7} to production (redzoneboss.com)"
+DEPLOY=(deploy --prod --yes --cwd "$WORK")
+SHOWN="deploy --prod --yes --cwd <clean copy>"
+if $IN_CI; then
+  skip_unless_newest
+  DEPLOY+=(--token "$VERCEL_TOKEN")
+  SHOWN+=" --token ***"
+fi
+
+echo "Deploying ${SHA:0:7} to production (redzoneboss.com)"
 if $DRY_RUN; then
-  echo "Dry run: would run 'yarn dlx $VERCEL_CLI deploy --prod --yes --cwd <clean copy>' from:"
+  echo "Dry run: would run 'yarn dlx -q $VERCEL_CLI $SHOWN' from:"
   ls -A "$WORK"
+  echo "Project link: $(cat "$WORK/.vercel/project.json")"
   exit 0
 fi
-yarn dlx "$VERCEL_CLI" deploy --prod --yes --cwd "$WORK"
+
+URL="$(yarn dlx -q "$VERCEL_CLI" "${DEPLOY[@]}" | tail -n 1)"
+echo "Published ${SHA:0:7}: $URL"
+if $IN_CI; then
+  {
+    echo "published=true"
+    echo "url=$URL"
+  } >>"$GITHUB_OUTPUT"
+  echo "Published \`${SHA:0:7}\`: $URL" >>"$GITHUB_STEP_SUMMARY"
+fi

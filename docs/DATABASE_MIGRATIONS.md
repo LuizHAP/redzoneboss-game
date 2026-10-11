@@ -57,6 +57,13 @@ The deployment also publishes the Edge Functions and Storage buckets declared in
 `supabase/config.toml` (none today) and ignores its Auth, API and seed settings, which only shape
 the local stack.
 
+On GitHub, the deployment reports as the commit's `Supabase Preview` check, despite the name: it
+links to the real project, and its times match the dashboard's deployment history (compared on
+2026-10-11 for `28aebee` and `d1c85b4`). The "Publish site" job in "CI Pipeline" reads it before
+publishing redzoneboss.com: it waits while the check is pending, and does not publish when it failed
+or never appeared, so the site never goes out ahead of its schema. No deployment has failed since
+the integration was connected, so how a failure reports is expected, not yet seen.
+
 ### Setup (once, in the Supabase dashboard)
 
 Project Settings → Integrations → GitHub:
@@ -89,6 +96,9 @@ The deployment's log in the Supabase dashboard names the step and the migration 
 
 - **Nothing deployed after a merge**: check that the integration is still connected and "Deploy to
   production" is on.
+- **The site did not publish**: "Publish site" names the Supabase check that failed or never
+  appeared. Once that commit's deployment succeeds, "Re-run failed jobs" publishes it; when the fix
+  is a new migration, its own push publishes the site.
 - **The project is paused or unreachable**: the next deployment applies whatever is still pending.
 - **A migration fails on the real project**, often because real data breaks a new constraint: the
   log names the file, and nothing from it was applied or recorded. Every later deployment stops on

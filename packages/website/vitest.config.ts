@@ -28,7 +28,7 @@ export default defineConfig({
         test: {
           name: 'site',
           environment: 'node',
-          include: ['{app,components,lib}/**/*.test.{ts,tsx}', '*.test.ts'],
+          include: ['{app,components,lib}/**/*.test.{ts,tsx}', '*.test.ts', 'scripts/**/*.test.ts'],
           exclude: ['app/jogar/**', 'node_modules/**'],
         },
       },

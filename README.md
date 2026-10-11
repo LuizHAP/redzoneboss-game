@@ -126,16 +126,24 @@ starts. Locally, turn it on with
 
 The site's Vercel project, in the account that holds redzoneboss.com, is **not connected to Git**:
 this repository is private and belongs to a GitHub organization, which Vercel's Hobby plan cannot
-deploy through Git. Publishing is manual, from a clean copy of `origin/main`:
+deploy through Git. Instead, every push to `main` whose CI passes publishes that commit: the
+"Publish site" job in `.github/workflows/ci.yml` runs `scripts/deployWebsite.sh`, then checks four
+live answers on redzoneboss.com (`/`, `/robots.txt` and `/sitemap.xml` answer 200, `/nao-existe`
+404). The job waits for the commit's `Supabase Preview` check, so the site never goes out ahead of
+its migrations, and publishes only `main`'s newest commit. The run's summary shows the commit, the
+deployment address and the live answers.
+
+The same script is the manual fallback, from a clean copy of `origin/main`:
 
 ```bash
 yarn deploy:website            # publishes origin/main (site and game) to redzoneboss.com
 yarn deploy:website --dry-run  # shows what would be uploaded, without deploying
 ```
 
-The script refuses when CI on `origin/main` is not green, uploads only the files git tracks (no
-`.env`, no `node_modules`, no local changes), and Vercel builds them with the project's settings
-and variables. `packages/website/vercel.json` holds the install and build commands.
+The script refuses when CI on the commit is not green (a red "Publish site" does not count),
+uploads only the files git tracks (no `.env`, no `node_modules`, no local changes), and Vercel
+builds them with the project's settings and variables. `packages/website/vercel.json` holds the
+install and build commands.
 
 Once per machine, log in and link the project (the link stays in the git-ignored
 `packages/website/.vercel/`):
@@ -145,6 +153,14 @@ cd packages/website
 yarn dlx vercel@60.1.3 login
 yarn dlx vercel@60.1.3 link     # pick the existing redzoneboss.com project
 ```
+
+Once per repository, the job needs a Vercel token in the `VERCEL_TOKEN` repository secret; the team
+and project IDs are plain values in `ci.yml`:
+
+1. Vercel → Account Settings → Tokens → Create: scope the team that holds the site's project, and
+   set an expiration.
+2. GitHub → Settings → Secrets and variables → Actions → New repository secret `VERCEL_TOKEN`, or
+   `gh secret set VERCEL_TOKEN` in your own terminal, which asks for the value.
 
 Once in the Vercel project (moving it off `endzone-manager/website`):
 
@@ -163,9 +179,24 @@ Once in the Vercel project (moving it off `endzone-manager/website`):
 Two parts are published: the site and the game together, as one Vercel project in the account that
 holds redzoneboss.com (see [Website](#website)), and the backend on any Node 24 host.
 
+### Publishing the site again, or rolling it back
+
+- **Publish now**: Actions → CI Pipeline → Run workflow on `main`. It runs the whole CI on `main`'s
+  current commit and publishes it when every job passes.
+- **A red "Publish site"**: its log names what failed: a missing or expired `VERCEL_TOKEN` (create
+  a new token and replace the secret), the Supabase check (see
+  [`docs/DATABASE_MIGRATIONS.md`](docs/DATABASE_MIGRATIONS.md)), or the Vercel build. After the
+  fix, "Re-run failed jobs" publishes the same commit. `yarn deploy:website` works meanwhile.
+- **Roll back**: Vercel → the project → Deployments → the previous production deployment → Instant
+  Rollback, or `yarn dlx vercel@60.1.3 rollback` from a logged-in terminal. Hobby rolls back to the
+  immediately previous deployment only. After a rollback, Vercel stops moving production to new
+  deployments: the next publish builds, its live check passes against the rolled-back site, and it
+  does not go live until promoted (`yarn dlx vercel@60.1.3 promote <deployment address>`, or
+  Promote in the dashboard). The address is in the run's summary.
+
 ### The game on Vercel
 
-`yarn deploy:website` publishes the game with the site. For the game, that project also needs:
+Every publish of the site includes the game. For the game, that project also needs:
 
 - `NEXT_PUBLIC_API_URL` (Preview and Production), the backend's API address, such as
   `https://api.example.com/api`. It is read at build time; change it and redeploy. Without it the
