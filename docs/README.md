@@ -14,6 +14,7 @@ Esta pasta contém toda a documentação técnica e de processos do projeto Endz
 - **[GAME_GENERATION_PROCESSES.md](GAME_GENERATION_PROCESSES.md)** - Processos de geração e simulação de jogos
 - **[BACKGROUND_GAMES_SIMULATION.md](BACKGROUND_GAMES_SIMULATION.md)** - Simulação de jogos em segundo plano
 - **[SEASON_SETUP_GUIDE.md](SEASON_SETUP_GUIDE.md)** - Guia de configuração de temporada
+- **[SCORING_AND_STATS.md](SCORING_AND_STATS.md)** - Pontuação, stats e progressão semanal
 
 ### 👥 Sistema de Jogadores
 

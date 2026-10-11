@@ -14,7 +14,7 @@ computed and persisted scoring/stats differently. This caused:
 - Background (non-user) games silently missing player stats entirely.
 - Occasional pathological scores (one traced game hit 344-178).
 
-See `PLANO_PONTUACAO_E_STATS.md` at the repo root for the full diagnosis and
+See `archive/PLANO_PONTUACAO_E_STATS.md` for the full diagnosis and
 fix log. This document is the durable reference for how the system works now.
 
 ## The three simulation paths
@@ -28,7 +28,7 @@ fix log. This document is the durable reference for how the system works now.
 Live games and background workers share the same play-resolution engine
 (`backgroundGameSimulation/playExecution/nfl*Logic.ts`). The instant sim uses
 a separate, independently-seedable engine (`simulation/playGenerator/` +
-`simulation/GameState/`). Both engines now score identically (see below) —
+`simulation/gameState/`). Both engines now score identically (see below) —
 unifying them into one engine is a follow-up, not required for correctness.
 
 ## Scoring: one source of truth
@@ -45,9 +45,9 @@ export const SCORING = {
 };
 ```
 
-Every scoring code path — `GameState/helpers.ts`, `GameState/methods/scoring.ts`,
-`GameState/methods/playHandling.ts` (instant sim) and
-`BackgroundGameSimulationFacade.ts` + `playExecution/*` (live/background) —
+Every scoring code path — `gameState/helpers.ts`, `gameState/methods/scoring.ts`,
+`gameState/methods/playHandling.ts` (instant sim) and
+`backgroundGameSimulationFacade.ts` + `playExecution/*` (live/background) —
 imports from here. Never hardcode `6`/`3`/`1`/`2` for points again; add a new
 key to `SCORING` instead.
 
@@ -81,7 +81,7 @@ in a quarter.
 
 ## Player stats: accumulate, never overwrite
 
-`packages/backend/src/repositories/stats/DrizzlePlayerStatsRepository.ts`
+`packages/backend/src/repositories/stats/drizzlePlayerStatsRepository.ts`
 exposes two different write operations — using the wrong one is exactly what
 broke week-over-week progression before:
 
@@ -98,7 +98,7 @@ simulation paths, directly or via `finalizeGame`) uses `incrementMany`.
 
 ## Finalizing a game: one idempotent path
 
-`packages/backend/src/services/gameFinalization/index.ts` exports
+`packages/backend/src/services/gameFinalization/gameFinalization.ts` exports
 `finalizeGame(gameId, finalScore?)` — the single place a game transitions to
 `completed`. It:
 
@@ -156,7 +156,7 @@ defender IDs on the play, which neither engine produces yet.
   range, league-wide scoring average isn't a blowout, team yardage/play
   counts are plausible, QB/RB/WR stat lines are plausible, and the same seed
   reproduces the same game exactly (deterministic replay).
-- `packages/backend/src/services/gameFinalization/index.test.ts` — standings
+- `packages/backend/src/services/gameFinalization/gameFinalization.test.ts` — standings
   update correctly, player stats aggregate from plays (including screen
   passes and both engines' field-goal result strings), a second
   `finalizeGame` call on the same game is a no-op, and stats accumulate
@@ -164,7 +164,7 @@ defender IDs on the play, which neither engine produces yet.
 - `packages/backend/src/services/playerStatsTracker/dbTracking.test.ts` —
   regression coverage for the double-counting and off-by-one bugs in
   `batchUpdateStats`/`incrementGamesPlayed`.
-- `packages/backend/src/repositories/stats/DrizzlePlayerStatsRepository.test.ts`
+- `packages/backend/src/repositories/stats/drizzlePlayerStatsRepository.test.ts`
   — `incrementMany` sums deltas across multiple calls instead of replacing.
 - `packages/backend/src/services/backgroundGameSimulation/__tests__/teamStatsTracker.test.ts`
   — `screen`/`play_action` count as passing yards, `draw`/`qb_sneak` count as

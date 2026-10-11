@@ -2,7 +2,7 @@
   "//": "Per-rule allowlists of files that predate the rule being enforced. Every rule here is",
   "//2": "an error (or warn) everywhere else, so new and renamed files cannot join these lists.",
   "//3": "Clean a file -> delete its entry. Empty a list -> delete the key. No keys left -> delete",
-  "//4": "this file and the loop in eslint.config.mjs. See .ai/todo.md for the burn-down plan.",
+  "//4": "this file and the loop in eslint.config.mjs. The burn-down plan is Linear RED-25.",
   "rules": {
     "@typescript-eslint/strict-boolean-expressions": [
       "packages/backend/drizzle.config.ts",

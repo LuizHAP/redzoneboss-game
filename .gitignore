@@ -77,6 +77,16 @@ test-results/
 .auto-claude-status
 .claude_settings.json
 .worktrees/
+
+# Local agent tooling state (claude-flow, ruflo, Automaker, playwright-cli)
+.claude-flow/
+.swarm/
+agentdb.rvf
+agentdb.rvf.lock
+.automaker/
+.playwright-cli/
+.claude/proven-config.json
+.claude/.proven-config-version
 .security-key
 logs/security/
 
