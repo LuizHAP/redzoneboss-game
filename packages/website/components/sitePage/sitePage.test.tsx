@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { prerender } from 'react-dom/static';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SitePage } from './sitePage';
+
+import type { GameButtonState } from '@/components/gameButton/types';
+
+let game: GameButtonState | null = null;
+
+vi.mock('@/components/gameButton/readGameButtonState', () => ({
+  readGameButtonState: () => Promise.resolve(game),
+}));
 
 vi.mock('@/components/signupForm/signupForm', () => ({
   SignupForm: () => <form aria-label="signup form" />,
@@ -13,17 +22,25 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('posthog-js/react', () => ({ usePostHog: () => undefined }));
 
-afterEach(cleanup);
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+async function renderSitePage(state: GameButtonState | null = null): Promise<HTMLElement> {
+  game = state;
+  const { prelude } = await prerender(<SitePage />);
+  document.body.innerHTML = await new Response(prelude).text();
+  return document.body;
+}
 
 function hrefOf(name: string): string | null {
   return screen.getByRole('link', { name }).getAttribute('href');
 }
 
 describe('SitePage', () => {
-  it('opens with the header and the top section in Portuguese', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={null} />);
+  it('opens with the header and the top section in Portuguese', async () => {
+    await renderSitePage();
 
-    expect(container.firstElementChild?.getAttribute('lang')).toBe('pt-BR');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Chame as jogadas.Comande a franquia.'
     );
@@ -35,8 +52,8 @@ describe('SitePage', () => {
     expect(hrefOf('VER O JOGO')).toBe('#preview');
   });
 
-  it('holds the signup form in the #signup card of the #top section', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={null} />);
+  it('holds the signup form in the #signup card of the #top section', async () => {
+    const container = await renderSitePage();
 
     const top = container.querySelector('section#top');
     const card = top?.querySelector('#signup');
@@ -45,25 +62,22 @@ describe('SitePage', () => {
     expect(within(card as HTMLElement).getByRole('form', { name: 'signup form' })).toBeTruthy();
   });
 
-  it('speaks English when asked', () => {
-    const { container } = render(<SitePage lang="en-US" game={null} />);
+  it('offers no other language', async () => {
+    await renderSitePage();
 
-    expect(container.firstElementChild?.getAttribute('lang')).toBe('en-US');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Call the plays.Run the franchise.'
-    );
-    expect(hrefOf('GET UPDATES')).toBe('#signup');
-    expect(hrefOf('SEE THE GAME')).toBe('#preview');
+    expect(screen.queryByRole('group', { name: 'Idioma' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'EN' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'PT' })).toBeNull();
   });
 
-  it('links the wordmark to the top of the page', () => {
-    render(<SitePage lang="pt-BR" game={null} />);
+  it('links the wordmark to the top of the page', async () => {
+    await renderSitePage();
 
     expect(hrefOf('Redzone Boss')).toBe('#top');
   });
 
-  it('lays the sections out in the design’s order', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={null} />);
+  it('lays the sections out in the design’s order', async () => {
+    const container = await renderSitePage();
 
     const sections = [...container.querySelectorAll('main > section')];
 
@@ -84,15 +98,17 @@ describe('SitePage', () => {
     ]);
   });
 
-  it('shows the Central with its note in the preview', () => {
-    render(<SitePage lang="en-US" game={null} />);
+  it('shows the Central with its note in the preview', async () => {
+    await renderSitePage();
 
-    expect(screen.getByRole('img', { name: 'The Redzone Boss Central screen' })).toBeTruthy();
-    expect(screen.getByText('Career Mode screen in development. Details may change.')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Tela da Central do Redzone Boss' })).toBeTruthy();
+    expect(
+      screen.getByText('Tela do Modo Carreira em desenvolvimento. Detalhes podem mudar.')
+    ).toBeTruthy();
   });
 
-  it('numbers the four features', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={null} />);
+  it('numbers the four features', async () => {
+    const container = await renderSitePage();
 
     const tiles = [...container.querySelectorAll('#features h3')].map((title) => [
       title.previousElementSibling?.textContent,
@@ -107,8 +123,8 @@ describe('SitePage', () => {
     ]);
   });
 
-  it('keeps one FAQ answer open at a time, the first one to start', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={null} />);
+  it('keeps one FAQ answer open at a time, the first one to start', async () => {
+    const container = await renderSitePage();
 
     const items = [...container.querySelectorAll('#faq details')];
 
@@ -126,24 +142,24 @@ describe('SitePage', () => {
     );
   });
 
-  it('links the project’s email and Instagram in the community section', () => {
-    render(<SitePage lang="pt-BR" game={null} />);
+  it('links the project’s email and Instagram in the community section', async () => {
+    await renderSitePage();
 
     expect(hrefOf('redzonebossgame@gmail.com')).toBe('mailto:redzonebossgame@gmail.com');
     expect(hrefOf('INSTAGRAM')).toBe('https://www.instagram.com/redzoneboss.game/');
   });
 
-  it('ends with the footer', () => {
-    render(<SitePage lang="en-US" game={null} />);
+  it('ends with the footer', async () => {
+    await renderSitePage();
 
     const footer = screen.getByRole('contentinfo');
 
     expect(within(footer).getByRole('img', { name: 'Redzone Boss' })).toBeTruthy();
-    expect(within(footer).getByText('© 2026 Redzone Boss. Independent project.')).toBeTruthy();
+    expect(within(footer).getByText('© 2026 Redzone Boss. Projeto independente.')).toBeTruthy();
   });
 
-  it('shows no game button while the game is closed', () => {
-    render(<SitePage lang="pt-BR" game={null} />);
+  it('shows no game button while the game is closed', async () => {
+    await renderSitePage();
 
     expect(hrefOf('VER O JOGO')).toBe('#preview');
     expect(
@@ -151,8 +167,8 @@ describe('SitePage', () => {
     ).toHaveLength(0);
   });
 
-  it('puts the game button in the header and in place of “Ver o jogo” once the game is open', () => {
-    const { container } = render(<SitePage lang="pt-BR" game={{ hasSession: false }} />);
+  it('puts the game button in the header and in place of “Ver o jogo” once the game is open', async () => {
+    const container = await renderSitePage({ hasSession: false });
 
     const header = container.querySelector('header') as HTMLElement;
     const top = container.querySelector('section#top') as HTMLElement;
@@ -162,10 +178,10 @@ describe('SitePage', () => {
     expect(screen.queryByRole('link', { name: 'VER O JOGO' })).toBeNull();
   });
 
-  it('says “Continue” in both places to a player with a session', () => {
-    render(<SitePage lang="en-US" game={{ hasSession: true }} />);
+  it('says “Continuar” in both places to a player with a session', async () => {
+    await renderSitePage({ hasSession: true });
 
-    expect(screen.getAllByRole('link', { name: 'Continue' })).toHaveLength(2);
-    expect(screen.queryByRole('link', { name: 'SEE THE GAME' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Continuar' })).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'VER O JOGO' })).toBeNull();
   });
 });

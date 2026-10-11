@@ -1,11 +1,9 @@
-import type { VisionSectionProps } from './types';
-
 import { SectionHeading } from '@/components/sectionHeading/sectionHeading';
 import { SiteSection } from '@/components/siteSection/siteSection';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function VisionSection({ lang }: VisionSectionProps) {
-  const t = getSiteCopy(lang);
+export function VisionSection() {
+  const t = getSiteCopy();
 
   return (
     <SiteSection

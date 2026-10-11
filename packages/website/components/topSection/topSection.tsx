@@ -1,7 +1,7 @@
-import type { TopSectionProps } from './types';
+import { Suspense } from 'react';
 
 import { Eyebrow } from '@/components/eyebrow/eyebrow';
-import { GameButton } from '@/components/gameButton/gameButton';
+import { GameButtonSlot } from '@/components/gameButtonSlot/gameButtonSlot';
 import { SignupForm } from '@/components/signupForm/signupForm';
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
@@ -16,8 +16,16 @@ const TOP_BACKGROUND = {
 
 const CTA = 'h-[52px] font-display text-[17px] tracking-[0.12em]';
 
-export function TopSection({ lang, game }: TopSectionProps) {
-  const t = getSiteCopy(lang);
+export function TopSection() {
+  const t = getSiteCopy();
+  const seeGame = (
+    <a
+      href="#preview"
+      className={cn(siteButtonVariants({ tone: 'outline' }), CTA, 'px-[22px] font-medium')}
+    >
+      {t.ctaSee}
+    </a>
+  );
 
   return (
     <section
@@ -41,27 +49,16 @@ export function TopSection({ lang, game }: TopSectionProps) {
             >
               {t.ctaJoin}
             </a>
-            {game === null ? (
-              <a
-                href="#preview"
-                className={cn(
-                  siteButtonVariants({ tone: 'outline' }),
-                  CTA,
-                  'px-[22px] font-medium'
-                )}
-              >
-                {t.ctaSee}
-              </a>
-            ) : (
-              <GameButton lang={lang} hasSession={game.hasSession} placement="top" />
-            )}
+            <Suspense fallback={seeGame}>
+              <GameButtonSlot placement="top" closed={seeGame} />
+            </Suspense>
           </div>
         </div>
         <div
           id="signup"
           className="rounded-lg border border-t-[3px] border-site-edge border-t-site-amber bg-site-surface p-7 shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
         >
-          <SignupForm lang={lang} />
+          <SignupForm />
         </div>
       </div>
     </section>

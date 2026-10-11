@@ -12,7 +12,6 @@ export interface SiteCopy {
   navPreview: string;
   navFeatures: string;
   navCta: string;
-  langSwitch: string;
   playGame: string;
   continueGame: string;
   eyebrow: string;
@@ -52,4 +51,8 @@ export interface SiteCopy {
   joInstagram: string;
   foot: string;
   metaTitle: string;
+  nfEyebrow: string;
+  nfTitle: string;
+  nfBody: string;
+  nfBack: string;
 }

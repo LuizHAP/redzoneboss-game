@@ -1,7 +1,6 @@
-import type { SiteHeaderProps } from './types';
+import { Suspense } from 'react';
 
-import { GameButton } from '@/components/gameButton/gameButton';
-import { LanguageSwitch } from '@/components/languageSwitch/languageSwitch';
+import { GameButtonSlot } from '@/components/gameButtonSlot/gameButtonSlot';
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
 import { Wordmark } from '@/components/wordmark/wordmark';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
@@ -9,8 +8,8 @@ import { cn } from '@/lib/utils';
 
 const NAV_LINK = 'text-site-lede transition-colors hover:text-white';
 
-export function SiteHeader({ lang, game }: SiteHeaderProps) {
-  const t = getSiteCopy(lang);
+export function SiteHeader() {
+  const t = getSiteCopy();
 
   return (
     <header className="sticky top-0 z-10 border-b border-site-rule bg-site-header px-5">
@@ -30,12 +29,9 @@ export function SiteHeader({ lang, game }: SiteHeaderProps) {
               {t.faqTitle}
             </a>
           </div>
-          <LanguageSwitch lang={lang} />
-          {game !== null && (
-            <div className="hidden min-[760px]:flex">
-              <GameButton lang={lang} hasSession={game.hasSession} placement="header" />
-            </div>
-          )}
+          <Suspense>
+            <GameButtonSlot placement="header" />
+          </Suspense>
           <a
             href="#signup"
             className={cn(

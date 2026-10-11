@@ -4,10 +4,22 @@ import { readGameButtonState } from './readGameButtonState';
 
 let open = false;
 let hasSession = false;
+let finishConnection: () => void = () => undefined;
+let connectionDone = true;
+const readFlag = vi.fn(() => Promise.resolve(open));
 const readSession = vi.fn(() => Promise.resolve(hasSession));
 
+vi.mock('next/server', () => ({
+  connection: () =>
+    connectionDone
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          finishConnection = resolve;
+        }),
+}));
+
 vi.mock('@/lib/gameAvailability', () => ({
-  isGameOpen: () => Promise.resolve(open),
+  isGameOpen: () => readFlag(),
 }));
 
 vi.mock('@/lib/readGameSession', () => ({
@@ -18,6 +30,8 @@ describe('readGameButtonState', () => {
   beforeEach(() => {
     open = false;
     hasSession = false;
+    connectionDone = true;
+    readFlag.mockClear();
     readSession.mockClear();
   });
 
@@ -36,5 +50,19 @@ describe('readGameButtonState', () => {
     hasSession = true;
 
     await expect(readGameButtonState()).resolves.toEqual({ hasSession: true });
+  });
+
+  it('reads the game flag only after the request is known', async () => {
+    connectionDone = false;
+
+    const state = readGameButtonState();
+    await Promise.resolve();
+
+    expect(readFlag).not.toHaveBeenCalled();
+
+    finishConnection();
+
+    await expect(state).resolves.toBeNull();
+    expect(readFlag).toHaveBeenCalledOnce();
   });
 });

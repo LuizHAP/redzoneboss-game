@@ -1,7 +1,6 @@
-import type { Language } from '@/lib/i18n';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function gameButtonLabel(lang: Language, hasSession: boolean): string {
-  const t = getSiteCopy(lang);
+export function gameButtonLabel(hasSession: boolean): string {
+  const t = getSiteCopy();
   return hasSession ? t.continueGame : t.playGame;
 }

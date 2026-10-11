@@ -4,14 +4,11 @@ import { ThemeProvider } from 'next-themes';
 
 import { SITE_CONFIG } from '@/lib/constants';
 import './globals.css';
-import { isPresent } from '@/lib/isPresent';
 
-const defaultUrl = isPresent(process.env.VERCEL_URL)
-  ? `https://${process.env.VERCEL_URL}`
-  : SITE_CONFIG.url;
-
+// The production domain, not VERCEL_URL: that is each deployment's own *.vercel.app address, and
+// canonical and share-image URLs must point at the real site.
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
+  metadataBase: new URL(SITE_CONFIG.url),
 };
 
 const geistSans = Geist({

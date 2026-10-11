@@ -7,11 +7,9 @@ export const metadata: Metadata = {
   title: 'Redzone Boss',
   description:
     'Redzone Boss - The Gridiron Strategy Simulator. A deep-dive American Football management simulation built for the modern strategist.',
-  icons: { icon: '/logo.png' },
   openGraph: {
     title: 'Redzone Boss',
     description: 'The Gridiron Strategy Simulator - American Football management simulation',
-    images: ['/logo.png'],
   },
   robots: {
     index: false,

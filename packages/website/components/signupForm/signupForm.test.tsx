@@ -37,7 +37,7 @@ afterEach(() => {
 describe('SignupForm', () => {
   it('posts the name, the email and the empty bot trap, then confirms', async () => {
     answer(200, { success: true, message: 'Successfully signed up!' });
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
 
     await fillAndSend('Vince Lombardi', 'vince@example.com');
 
@@ -54,7 +54,7 @@ describe('SignupForm', () => {
   it('keeps the confirmation on screen', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     answer(200, { success: true });
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
 
     await user.type(screen.getByLabelText('NOME'), 'Vince Lombardi');
@@ -72,19 +72,16 @@ describe('SignupForm', () => {
 
   it('confirms a repeated email the same way', async () => {
     answer(200, { success: true, message: 'You are already signed up!' });
-    render(<SignupForm lang="en-US" />);
-    const user = userEvent.setup();
+    render(<SignupForm />);
 
-    await user.type(screen.getByLabelText('NAME'), 'Vince Lombardi');
-    await user.type(screen.getByLabelText('EMAIL'), 'vince@example.com');
-    await user.click(screen.getByRole('button', { name: 'SIGN UP' }));
+    await fillAndSend('Vince Lombardi', 'vince@example.com');
 
-    expect(await screen.findByText('Welcome to the roster')).toBeTruthy();
+    expect(await screen.findByText('Você está no elenco')).toBeTruthy();
     expect(screen.queryByText('You are already signed up!')).toBeNull();
   });
 
   it('asks for a valid email and sends nothing', async () => {
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
 
     await fillAndSend('Vince Lombardi', 'vince@');
 
@@ -95,7 +92,7 @@ describe('SignupForm', () => {
 
   it('says when there were too many attempts', async () => {
     answer(429, { error: 'Too many requests' });
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
 
     await fillAndSend('Vince Lombardi', 'vince@example.com');
 
@@ -108,7 +105,7 @@ describe('SignupForm', () => {
 
   it('keeps what was typed when the server fails', async () => {
     answer(500, {});
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
 
     await fillAndSend('Vince Lombardi', 'vince@example.com');
 
@@ -117,8 +114,18 @@ describe('SignupForm', () => {
     expect((screen.getByLabelText('EMAIL') as HTMLInputElement).value).toBe('vince@example.com');
   });
 
+  it('never shows the server’s English error text', async () => {
+    answer(500, { error: 'Failed to save signup. Please try again later.' });
+    render(<SignupForm />);
+
+    await fillAndSend('Vince Lombardi', 'vince@example.com');
+
+    expect(await screen.findByText('Erro ao cadastrar. Tente novamente.')).toBeTruthy();
+    expect(screen.queryByText(/Failed to save signup/)).toBeNull();
+  });
+
   it('puts the cursor in the name field when the page goes to #signup', async () => {
-    render(<SignupForm lang="pt-BR" />);
+    render(<SignupForm />);
 
     act(() => {
       window.location.hash = '#signup';

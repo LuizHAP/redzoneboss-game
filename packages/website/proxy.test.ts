@@ -28,6 +28,7 @@ describe('proxy', () => {
       const response = await proxy(requestTo(path));
 
       expect(response.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/404');
+      expect(response.status).toBe(404);
     }
   );
 

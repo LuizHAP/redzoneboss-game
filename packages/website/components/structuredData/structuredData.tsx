@@ -1,6 +1,7 @@
-import Script from 'next/script';
+import { serializeJsonLd } from './serializeJsonLd';
 
 import { SITE_CONFIG } from '@/lib/constants';
+import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
 export function StructuredData() {
   const organizationSchema = {
@@ -8,6 +9,7 @@ export function StructuredData() {
     '@type': 'Organization',
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
+    logo: `${SITE_CONFIG.url}/icon.png`,
     email: SITE_CONFIG.email,
     sameAs: [SITE_CONFIG.instagram],
     contactPoint: {
@@ -22,20 +24,19 @@ export function StructuredData() {
     '@type': 'WebSite',
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
-    description: SITE_CONFIG.description['en-US'],
+    inLanguage: 'pt-BR',
+    description: getSiteCopy().lede,
   };
 
   return (
     <>
-      <Script
-        id="organization-schema"
+      <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationSchema) }}
       />
-      <Script
-        id="website-schema"
+      <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteSchema) }}
       />
     </>
   );

@@ -1,13 +1,11 @@
 import Image from 'next/image';
 
-import type { PreviewSectionProps } from './types';
-
 import { SectionHeading } from '@/components/sectionHeading/sectionHeading';
 import { SiteSection } from '@/components/siteSection/siteSection';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function PreviewSection({ lang }: PreviewSectionProps) {
-  const t = getSiteCopy(lang);
+export function PreviewSection() {
+  const t = getSiteCopy();
 
   return (
     <SiteSection id="preview" innerClassName="flex flex-col gap-7">

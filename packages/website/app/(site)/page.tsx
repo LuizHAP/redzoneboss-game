@@ -1,43 +1,38 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 
-import { SiteContent } from '@/components/sitePage/siteContent';
-import { SiteSkeleton } from '@/components/skeletons/siteSkeleton';
+import { SitePage } from '@/components/sitePage/sitePage';
 import { SITE_CONFIG } from '@/lib/constants';
-import { getCachedSiteLanguage } from '@/lib/getCachedSiteLanguage';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-const OPEN_GRAPH_LOCALE = { 'pt-BR': 'pt_BR', 'en-US': 'en_US' } as const;
+const { metaTitle: title, lede: description, h1a, h1b } = getSiteCopy();
+const shareImage = {
+  url: '/brand/share-pt.png',
+  width: 1200,
+  height: 630,
+  alt: `${SITE_CONFIG.name}: ${h1a} ${h1b}`,
+};
 
-export async function generateMetadata(): Promise<Metadata> {
-  const lang = await getCachedSiteLanguage();
-  const title = getSiteCopy(lang).metaTitle;
-  const description = SITE_CONFIG.description[lang];
-
-  return {
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    url: SITE_CONFIG.url,
+    siteName: SITE_CONFIG.name,
     title,
     description,
-    openGraph: {
-      type: 'website',
-      locale: OPEN_GRAPH_LOCALE[lang],
-      alternateLocale: OPEN_GRAPH_LOCALE[lang === 'pt-BR' ? 'en-US' : 'pt-BR'],
-      url: SITE_CONFIG.url,
-      siteName: SITE_CONFIG.name,
-      title,
-      description,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
-  };
-}
+    images: [shareImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [shareImage],
+  },
+};
 
 export default function Home() {
-  return (
-    <Suspense fallback={<SiteSkeleton />}>
-      <SiteContent />
-    </Suspense>
-  );
+  return <SitePage />;
 }

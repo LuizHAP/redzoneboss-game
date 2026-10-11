@@ -11,28 +11,21 @@ import { SignupSuccess } from './components/signupSuccess/signupSuccess';
 import { postSignup } from './postSignup';
 
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
-import type { Language } from '@/lib/i18n';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 import { cn } from '@/lib/utils';
-import { createSignupSchema, type SignupFormData } from '@/lib/validations';
+import { signupSchema, type SignupFormData } from '@/lib/validations';
 
-interface SignupFormProps {
-  lang: Language;
-}
+const TOO_MANY_ATTEMPTS =
+  'Muitas tentativas. Por favor, aguarde alguns minutos antes de tentar novamente.';
+const SIGNUP_FAILED = 'Erro ao cadastrar. Tente novamente.';
 
-function withFallback(message: string | undefined, fallback: string): string {
-  return message !== undefined && message !== '' ? message : fallback;
-}
-
-export function SignupForm({ lang }: SignupFormProps) {
+export function SignupForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const posthog = usePostHog();
 
-  const t = getSiteCopy(lang);
-
-  const signupSchema = createSignupSchema(lang);
+  const t = getSiteCopy();
 
   const {
     register,
@@ -55,22 +48,7 @@ export function SignupForm({ lang }: SignupFormProps) {
       const response = await postSignup(data);
 
       if (!response.ok) {
-        if (response.status === 429) {
-          setSubmitError(
-            lang === 'pt-BR'
-              ? 'Muitas tentativas. Por favor, aguarde alguns minutos antes de tentar novamente.'
-              : withFallback(
-                  response.error,
-                  'Too many requests. Please wait a few minutes before trying again.'
-                )
-          );
-        } else {
-          setSubmitError(
-            lang === 'pt-BR'
-              ? withFallback(response.error, 'Erro ao cadastrar. Tente novamente.')
-              : withFallback(response.error, 'Error signing up. Please try again.')
-          );
-        }
+        setSubmitError(response.status === 429 ? TOO_MANY_ATTEMPTS : SIGNUP_FAILED);
         setIsSubmitting(false);
         return;
       }
@@ -81,23 +59,19 @@ export function SignupForm({ lang }: SignupFormProps) {
       posthog?.capture('newsletter_signup', {
         email: data.email,
         name: data.name,
-        language: lang,
+        language: 'pt-BR',
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error('Error signing up:', error);
-      setSubmitError(
-        lang === 'pt-BR'
-          ? 'Erro ao cadastrar. Tente novamente.'
-          : 'Error signing up. Please try again.'
-      );
+      setSubmitError(SIGNUP_FAILED);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   if (isSuccess) {
-    return <SignupSuccess lang={lang} />;
+    return <SignupSuccess />;
   }
 
   return (

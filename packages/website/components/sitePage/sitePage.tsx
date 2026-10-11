@@ -1,5 +1,3 @@
-import type { SitePageProps } from './types';
-
 import { CommunitySection } from '@/components/communitySection/communitySection';
 import { FaqSection } from '@/components/faqSection/faqSection';
 import { FeaturesSection } from '@/components/featuresSection/featuresSection';
@@ -9,19 +7,19 @@ import { SiteHeader } from '@/components/siteHeader/siteHeader';
 import { TopSection } from '@/components/topSection/topSection';
 import { VisionSection } from '@/components/visionSection/visionSection';
 
-export function SitePage({ lang, game }: SitePageProps) {
+export function SitePage() {
   return (
-    <div lang={lang}>
-      <SiteHeader lang={lang} game={game} />
+    <>
+      <SiteHeader />
       <main>
-        <TopSection lang={lang} game={game} />
-        <PreviewSection lang={lang} />
-        <VisionSection lang={lang} />
-        <FeaturesSection lang={lang} />
-        <FaqSection lang={lang} />
-        <CommunitySection lang={lang} />
+        <TopSection />
+        <PreviewSection />
+        <VisionSection />
+        <FeaturesSection />
+        <FaqSection />
+        <CommunitySection />
       </main>
-      <Footer lang={lang} />
-    </div>
+      <Footer />
+    </>
   );
 }

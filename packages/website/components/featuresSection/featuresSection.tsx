@@ -1,11 +1,9 @@
-import type { FeaturesSectionProps } from './types';
-
 import { SectionHeading } from '@/components/sectionHeading/sectionHeading';
 import { SiteSection } from '@/components/siteSection/siteSection';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function FeaturesSection({ lang }: FeaturesSectionProps) {
-  const t = getSiteCopy(lang);
+export function FeaturesSection() {
+  const t = getSiteCopy();
 
   return (
     <SiteSection id="features" innerClassName="flex flex-col gap-8">

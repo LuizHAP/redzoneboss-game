@@ -1,5 +1,3 @@
-import type { CommunitySectionProps } from './types';
-
 import { Eyebrow } from '@/components/eyebrow/eyebrow';
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
 import { SiteSection } from '@/components/siteSection/siteSection';
@@ -13,8 +11,8 @@ const COMMUNITY_BACKGROUND = {
     'radial-gradient(ellipse 60% 80% at 50% 0%, rgba(220, 38, 38, 0.22), transparent 70%)',
 };
 
-export function CommunitySection({ lang }: CommunitySectionProps) {
-  const t = getSiteCopy(lang);
+export function CommunitySection() {
+  const t = getSiteCopy();
 
   return (
     <SiteSection

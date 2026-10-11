@@ -1,8 +1,7 @@
-import type { Language } from '@/lib/i18n';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function SignupSuccess({ lang }: { lang: Language }) {
-  const t = getSiteCopy(lang);
+export function SignupSuccess() {
+  const t = getSiteCopy();
 
   return (
     <div role="status" className="flex flex-col items-center gap-2.5 py-5 text-center">

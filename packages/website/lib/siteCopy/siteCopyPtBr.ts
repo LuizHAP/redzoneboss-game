@@ -4,7 +4,6 @@ export const siteCopyPtBr: SiteCopy = {
   navPreview: 'PRÉVIA',
   navFeatures: 'RECURSOS',
   navCta: 'RECEBER NOVIDADES',
-  langSwitch: 'Idioma',
   playGame: 'Jogar',
   continueGame: 'Continuar',
   eyebrow: 'O SIMULADOR DE ESTRATÉGIA DO FUTEBOL AMERICANO',
@@ -87,4 +86,8 @@ export const siteCopyPtBr: SiteCopy = {
   joInstagram: 'INSTAGRAM',
   foot: '© 2026 Redzone Boss. Projeto independente.',
   metaTitle: 'Redzone Boss - O Simulador de Estratégia do Futebol Americano',
+  nfEyebrow: 'ERRO 404',
+  nfTitle: 'Página não encontrada',
+  nfBody: 'Este endereço não existe ou ainda não está aberto.',
+  nfBack: 'VOLTAR AO INÍCIO',
 };

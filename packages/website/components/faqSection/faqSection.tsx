@@ -1,11 +1,9 @@
-import type { FaqSectionProps } from './types';
-
 import { SectionHeading } from '@/components/sectionHeading/sectionHeading';
 import { SiteSection } from '@/components/siteSection/siteSection';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
-export function FaqSection({ lang }: FaqSectionProps) {
-  const t = getSiteCopy(lang);
+export function FaqSection() {
+  const t = getSiteCopy();
 
   return (
     <SiteSection id="faq" width="faq" innerClassName="flex flex-col gap-7">
