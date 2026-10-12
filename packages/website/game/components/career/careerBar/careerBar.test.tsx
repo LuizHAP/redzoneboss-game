@@ -6,6 +6,7 @@ import { CareerBar } from './careerBar';
 
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, setPathname } from '@game/__tests__/mocks/nextNavigation';
+import { withCityOnlyTeams } from '@game/__tests__/utils/renderInDemoLeague';
 import type { CareerContextValue } from '@game/lib/career/types';
 
 let career: CareerContextValue;
@@ -40,6 +41,17 @@ describe('CareerBar', () => {
     expect(within(bar).getByRole('img', { name: 'Green Bay Packers' })).toBeInTheDocument();
     expect(within(bar).getByText('Green Bay Packers')).toBeInTheDocument();
     expect(within(bar).getByText('Week 7 · 2026 Regular Season · 3-3-0')).toBeInTheDocument();
+  });
+
+  it('names a city-only team once', () => {
+    career = ready(withCityOnlyTeams(makeHubSnapshot()));
+
+    renderAt('/jogar/dashboard');
+
+    const bar = screen.getByTestId('career-bar');
+    expect(within(bar).getByRole('img', { name: 'Green Bay' })).toBeInTheDocument();
+    expect(within(bar).getByText('Green Bay')).toBeInTheDocument();
+    expect(bar).not.toHaveTextContent('Packers');
   });
 
   it('shows the playoffs phase', () => {

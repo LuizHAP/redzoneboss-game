@@ -10,6 +10,7 @@ import type { WeekGameCardProps } from './types';
 
 import { Card } from '@game/components/ui/card/card';
 import { divisionPositionLabel } from '@game/lib/career/divisionPositionLabel';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 
 export function WeekGameCard({
   weekCard,
@@ -20,6 +21,7 @@ export function WeekGameCard({
   ...advance
 }: WeekGameCardProps) {
   const { state, game, nextGame, strength } = weekCard;
+  const { conferenceNames } = useLeagueIdentity();
 
   return (
     <Card data-testid="week-game-card" data-state={state} className="overflow-hidden">
@@ -31,7 +33,7 @@ export function WeekGameCard({
             strength={strength}
             divisionLabel={divisionPositionLabel(
               record.divisionPosition,
-              team.conference,
+              conferenceNames[team.conference],
               team.division
             )}
             actionLabel={state === 'inProgress' ? 'Resume' : 'Play'}

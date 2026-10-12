@@ -4,6 +4,7 @@ import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { matchupSides } from '@game/lib/career/matchupSides';
 import { recordLabel } from '@game/lib/career/recordLabel';
+import { teamFullName } from '@game/lib/teamNames/teamNames';
 
 export function UpNext({ game, teamId }: UpNextProps) {
   const { opponent, isHome } = matchupSides(game, teamId);
@@ -17,7 +18,7 @@ export function UpNext({ game, teamId }: UpNextProps) {
       <div className="min-w-0">
         <p className="truncate text-sm">
           <span className="font-semibold">
-            {`${isHome ? 'vs' : '@'} ${opponent.team.city} ${opponent.team.name}`}
+            {`${isHome ? 'vs' : '@'} ${teamFullName(opponent.team)}`}
           </span>{' '}
           <span className="text-muted-foreground">{recordLabel(opponent.record)}</span>
         </p>

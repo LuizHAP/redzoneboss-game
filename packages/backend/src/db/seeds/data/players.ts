@@ -51,7 +51,7 @@ const colleges = [
 ];
 
 // Sample first names
-const firstNames = [
+export const firstNames = [
   'Patrick',
   'Josh',
   'Lamar',
@@ -147,7 +147,7 @@ const firstNames = [
 ];
 
 // Sample last names
-const lastNames = [
+export const lastNames = [
   'Mahomes',
   'Allen',
   'Jackson',

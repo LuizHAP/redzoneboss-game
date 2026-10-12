@@ -4,14 +4,15 @@ import { OutcomeChip } from '@game/components/hq/recentResults/components/outcom
 import { matchupSides } from '@game/lib/career/matchupSides';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { gameResult } from '@game/lib/career/resultLabel';
+import { teamResultName } from '@game/lib/teamNames/teamNames';
 
 export function ResultLine({ game, teamId, record }: ResultLineProps) {
   const { outcome } = gameResult(game, teamId);
   const { own, opponent } = matchupSides(game, teamId);
   const score = `${own.score}–${opponent.score}`;
   const sentence = {
-    W: `${own.team.name} beat the ${opponent.team.name} ${score}`,
-    L: `${own.team.name} lost to the ${opponent.team.name} ${score}`,
+    W: `${own.team.name} beat ${teamResultName(opponent.team)} ${score}`,
+    L: `${own.team.name} lost to ${teamResultName(opponent.team)} ${score}`,
     T: `${own.team.name} and ${opponent.team.name} tied ${score}`,
   }[outcome];
 

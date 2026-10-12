@@ -7,6 +7,9 @@ vi.mock('next/font/google', () => ({
   Oswald: () => ({ variable: 'font-oswald' }),
 }));
 vi.mock('@game/components/gameShell/gameShell', () => ({ GameShell: () => null }));
+vi.mock('@/components/gameLeagueIdentity/gameLeagueIdentity', () => ({
+  GameLeagueIdentity: () => null,
+}));
 
 describe('the game layout metadata', () => {
   it('takes the site icons instead of the old helmet logo', () => {

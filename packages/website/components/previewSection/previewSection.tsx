@@ -15,7 +15,7 @@ export function PreviewSection() {
       </div>
       <div className="relative aspect-[1440/1180] w-full overflow-hidden rounded-lg border border-site-edge bg-site-page shadow-[0_40px_100px_rgba(0,0,0,0.55)]">
         <Image
-          src="/centralPreview.webp"
+          src="/hqPreview.webp"
           alt={t.pvAlt}
           fill
           sizes="(min-width: 1240px) 1200px, 100vw"

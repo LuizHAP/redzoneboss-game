@@ -5,11 +5,15 @@ import { TEAM_TINT_CLASS, teamTint } from '@game/components/team/teamMark/teamTi
 import { Card } from '@game/components/ui/card/card';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { getOrdinalSuffix } from '@game/lib/gamePlay/getOrdinalSuffix';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
+import { teamCityLine } from '@game/lib/teamNames/teamNames';
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
 export function TeamCard({ team, record }: TeamCardProps) {
   const position = record.divisionPosition;
+  const conference = useLeagueIdentity().conferenceNames[team.conference];
+  const cityLine = teamCityLine(team);
 
   return (
     <Card className="overflow-hidden border-t-2 border-t-primary">
@@ -19,13 +23,15 @@ export function TeamCard({ team, record }: TeamCardProps) {
       >
         <TeamMark team={team} size="md" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {team.city}
-          </p>
+          {cityLine !== null && (
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {cityLine}
+            </p>
+          )}
           <p className="truncate font-display text-3xl font-bold uppercase leading-none">
             {team.name}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">{`${team.conference} · ${team.division} Division`}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{`${conference} · ${team.division} Division`}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 divide-x border-b">
@@ -37,7 +43,7 @@ export function TeamCard({ team, record }: TeamCardProps) {
           <div className="p-4">
             <p className={LABEL}>Division</p>
             <p className="font-display text-xl font-bold text-primary">{`${position}${getOrdinalSuffix(position)}`}</p>
-            <p className="text-xs text-muted-foreground">{`in ${team.conference} ${team.division}`}</p>
+            <p className="text-xs text-muted-foreground">{`in ${conference} ${team.division}`}</p>
           </div>
         )}
       </div>

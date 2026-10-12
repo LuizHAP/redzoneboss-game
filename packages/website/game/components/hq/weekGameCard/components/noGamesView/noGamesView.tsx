@@ -5,6 +5,7 @@ import type { NoGamesViewProps } from './types';
 import { HqLink } from '@game/components/hq/hqLink/hqLink';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { getOrdinalSuffix } from '@game/lib/gamePlay/getOrdinalSuffix';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const TITLES: Partial<Record<HubSeason['status'], string>> = {
@@ -15,10 +16,11 @@ const TITLES: Partial<Record<HubSeason['status'], string>> = {
 
 export function NoGamesView({ team, season, record }: NoGamesViewProps) {
   const position = record.divisionPosition;
+  const conference = useLeagueIdentity().conferenceNames[team.conference];
   const standing =
     position === null
       ? ''
-      : `, ${position}${getOrdinalSuffix(position)} in the ${team.conference} ${team.division}`;
+      : `, ${position}${getOrdinalSuffix(position)} in the ${conference} ${team.division}`;
   const bracket =
     season.status === 'regular' ? " The playoff bracket hasn't been generated yet." : '';
 

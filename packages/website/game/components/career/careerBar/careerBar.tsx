@@ -9,6 +9,7 @@ import { TEAM_TINT_CLASS, teamTint } from '@game/components/team/teamMark/teamTi
 import { isCareerPath } from '@game/lib/career/careerPaths';
 import { useCareer } from '@game/lib/career/careerProvider';
 import { useFranchise } from '@game/lib/franchise';
+import { teamFullName } from '@game/lib/teamNames/teamNames';
 
 export function CareerBar() {
   const pathname = usePathname();
@@ -33,7 +34,7 @@ export function CareerBar() {
             <TeamMark team={identity.team} size="sm" />
             <div className="min-w-0">
               <p className="truncate font-display text-xl font-bold uppercase leading-tight">
-                {identity.team.city} {identity.team.name}
+                {teamFullName(identity.team)}
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 {seasonLine(season, identity.weekCard, identity.record)}

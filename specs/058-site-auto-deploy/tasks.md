@@ -302,7 +302,7 @@ checks, Supabase Preview included.`, the file list and the main checkout's link,
     (release flag).
   - Nothing under `packages/website/app/` or `packages/website/game/`.
 
-- [ ] T020 Ask the user for the ok. Then push and open the PR "RED-58: Deploy automático do site
+- [x] T020 Ask the user for the ok. Then push and open the PR "RED-58: Deploy automático do site
       pelo GitHub Actions depois do CI verde", whose body has:
   - what changed;
   - the scope map;
@@ -310,7 +310,11 @@ checks, Supabase Preview included.`, the file list and the main checkout's link,
 
   Watch the PR's CI. The publish job must show as skipped there.
 
-- [ ] T021 After the user merges, watch the `main` run (quickstart step 6):
+  Done: PR #21 opened on 2026-10-11 after the user's ok. Its CI passed (lint, the three test legs,
+  migrations, build); "Publish site" showed as skipped, and `Supabase Preview` as "skipping" (no
+  preview branches on the free plan).
+
+- [x] T021 After the user merges, watch the `main` run (quickstart step 6):
   - "Publish site" starts after every other job;
   - the Supabase check is found;
   - `Published <sha7>: <address>` and four `ok` lines appear;
@@ -318,6 +322,23 @@ checks, Supabase Preview included.`, the file list and the main checkout's link,
 
   Record the times and the address in this task, in a follow-up commit or the next PR. Then
   `/finish-issue RED-58`.
+
+  Done. The user merged PR #21 as `1c37670` at 23:55:33 UTC on 2026-10-11; `main` run 38186087964:
+  - `Supabase Preview` ran 23:56:05–23:56:10, success.
+  - The last CI job (Build Workspaces) finished at 00:03:20; "Publish site" started at 00:03:22,
+    after every other job (FR-001, SC-003).
+  - Its log: `CI on 1c37670 is green: 7 checks, Supabase Preview included.`, then
+    `Published 1c37670: https://website-dnc5foo9u-redzonegames-projects.vercel.app` (aliased to
+    redzoneboss.com, ready in 2 minutes), then `ok   200 /`, `ok   200 /robots.txt`,
+    `ok   200 /sitemap.xml`, `ok   404 /nao-existe`. The job finished at 00:05:39.
+  - redzoneboss.com served the commit 2 min 15 s after the last CI job (SC-002: under 10 minutes);
+    `vercel inspect redzoneboss.com` showed that deployment as production.
+  - The token appeared only as `***` (SC-004).
+  - Warnings, none blocking: `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated
+    Node 20 (forced to Node 24 by GitHub), and a `punycode` deprecation from the runner.
+
+  `/finish-issue RED-58` then removed the worktree and the local branch; the issue stayed in Done
+  (no `LINEAR_API_KEY`). This record rode on RED-57's branch.
 
 ---
 

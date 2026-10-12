@@ -127,6 +127,7 @@ yarn db:stop               # Stop it
 yarn db:reset              # Rebuild the local database from supabase/migrations, then the local account
 yarn db:generate           # Write a new migration in supabase/migrations from schema changes
 yarn db:reference-data     # Export teams, stadiums and players into a new migration
+yarn db:demo-league        # Load the fictional demo league into the local database for the site's HQ print (yarn db:reset brings the real league back)
 yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build

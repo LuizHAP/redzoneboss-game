@@ -1,0 +1,158 @@
+# Well-known former NFL stadiums, one name per line.
+# The "## distinctive words" section lists words that identify a real stadium on their own.
+Three Rivers Stadium
+Riverfront Stadium
+Cinergy Field
+Giants Stadium
+Texas Stadium
+RFK Stadium
+Robert F. Kennedy Memorial Stadium
+FedExField
+Candlestick Park
+3Com Park
+Monster Park
+Veterans Stadium
+Kingdome
+Hubert H. Humphrey Metrodome
+Metrodome
+Pontiac Silverdome
+Silverdome
+Astrodome
+Reliant Stadium
+Orange Bowl
+Miami Orange Bowl
+Joe Robbie Stadium
+Pro Player Stadium
+Dolphin Stadium
+Sun Life Stadium
+Shea Stadium
+Cleveland Municipal Stadium
+FirstEnergy Stadium
+Mile High Stadium
+Invesco Field at Mile High
+Sports Authority Field at Mile High
+Jack Murphy Stadium
+Qualcomm Stadium
+SDCCU Stadium
+Edward Jones Dome
+Trans World Dome
+Georgia Dome
+Oakland Coliseum
+Oakland-Alameda County Coliseum
+Los Angeles Memorial Coliseum
+Anaheim Stadium
+Tampa Stadium
+Houlihan's Stadium
+Foxboro Stadium
+Schaefer Stadium
+Sullivan Stadium
+Rich Stadium
+Ralph Wilson Stadium
+New Era Field
+Bills Stadium
+Wrigley Field
+Tiger Stadium
+Briggs Stadium
+Fulton County Stadium
+Busch Stadium
+Kezar Stadium
+Franklin Field
+Yankee Stadium
+Polo Grounds
+Cotton Bowl
+Liberty Bowl
+Memorial Stadium
+Metropolitan Stadium
+Arrowhead Stadium
+Heinz Field
+Paul Brown Stadium
+Ericsson Stadium
+Alltel Stadium
+Jacksonville Municipal Stadium
+EverBank Field
+Adelphia Coliseum
+LP Field
+Louisiana Superdome
+Mercedes-Benz Superdome
+Sun Devil Stadium
+University of Phoenix Stadium
+Seahawks Stadium
+Qwest Field
+CenturyLink Field
+Husky Stadium
+RCA Dome
+Hoosier Dome
+Dallas Cowboys Stadium
+Cowboys Stadium
+New Meadowlands Stadium
+Meadowlands
+Rose Bowl
+## distinctive words
+Arrowhead
+Lambeau
+Mile High
+Superdome
+Soldier
+Gillette
+Lucas Oil
+MetLife
+SoFi
+Candlestick
+Meadowlands
+Coliseum
+Astrodome
+Silverdome
+Metrodome
+Kingdome
+Polo Grounds
+Three Rivers
+Riverfront
+Highmark
+Hard Rock
+M&T
+Paycor
+Acrisure
+NRG
+TIAA
+EverBank
+Nissan
+Empower
+GEHA
+Allegiant
+AT&T
+Lincoln Financial
+FedEx
+Commanders
+Ford
+U.S. Bank
+Mercedes-Benz
+Bank of America
+Caesars
+Raymond James
+State Farm
+Levi's
+Lumen
+Heinz
+Qualcomm
+Invesco
+Huntington
+Northwest
+Ralph Wilson
+Edward Jones
+Jack Murphy
+Joe Robbie
+Hubert H. Humphrey
+Reliant
+Qwest
+CenturyLink
+Alltel
+Ericsson
+Wrigley
+Shea
+Yankee
+Kezar
+Busch
+Fulton County
+Orange Bowl
+Cotton Bowl
+Rose Bowl

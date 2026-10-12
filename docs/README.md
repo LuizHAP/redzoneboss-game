@@ -8,6 +8,7 @@ Esta pasta contém toda a documentação técnica e de processos do projeto Endz
 
 - **[FILE_STRUCTURE.md](FILE_STRUCTURE.md)** - Organização dos arquivos e estrutura do projeto
 - **[Local Supabase](../CLAUDE.md#local-supabase)** - Banco de dados local (Supabase Postgres) e migrations
+- **[DEMO_LEAGUE.md](DEMO_LEAGUE.md)** - Liga fictícia de demonstração para o print da Central no site
 
 ### 🎮 Sistema de Jogo
 

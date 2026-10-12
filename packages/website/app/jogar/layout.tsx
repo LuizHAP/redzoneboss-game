@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow, Oswald } from 'next/font/google';
+import { Suspense } from 'react';
 
 import { GameShell } from '@game/components/gameShell/gameShell';
+
+import { GameLeagueIdentity } from '@/components/gameLeagueIdentity/gameLeagueIdentity';
 
 export const metadata: Metadata = {
   title: 'Redzone Boss',
@@ -42,7 +45,11 @@ export default function GameLayout({
 }>) {
   return (
     <div className={`game-shell ${barlow.variable} ${oswald.variable}`}>
-      <GameShell>{children}</GameShell>
+      <Suspense>
+        <GameLeagueIdentity>
+          <GameShell>{children}</GameShell>
+        </GameLeagueIdentity>
+      </Suspense>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { TeamMarkProps, TeamMarkSize } from './types';
 
+import { teamFullName } from '@game/lib/teamNames/teamNames';
 import { cn } from '@game/lib/utils';
 
 const SIZE_CLASSES: Record<TeamMarkSize, string> = {
@@ -10,7 +11,7 @@ const SIZE_CLASSES: Record<TeamMarkSize, string> = {
 };
 
 export function TeamMark({ team, size = 'md', className }: TeamMarkProps) {
-  const label = `${team.city} ${team.name}`;
+  const label = teamFullName(team);
   const sizeClass = SIZE_CLASSES[size];
 
   if (team.logoUrl !== null && team.logoUrl !== '') {

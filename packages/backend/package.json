@@ -21,6 +21,7 @@
     "test:coverage": "vitest run --coverage",
     "db:check-migrations": "tsx src/db/migrationChanges/checkMigrationChanges.ts",
     "db:current-season": "TZ=UTC tsx src/db/currentSeason/exportCurrentSeason.ts",
+    "db:demo-league": "tsx src/db/demoLeague/loadDemoLeague.ts",
     "db:generate": "drizzle-kit generate",
     "db:local-account": "tsx src/db/localAccount/setUpLocalAccount.ts",
     "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts"

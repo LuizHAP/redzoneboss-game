@@ -47,6 +47,7 @@
     "db:reset": "supabase db reset && yarn workspace @endzone/backend run db:local-account",
     "db:generate": "yarn workspace @endzone/backend run db:generate",
     "db:reference-data": "yarn workspace @endzone/backend run db:reference-data",
+    "db:demo-league": "yarn workspace @endzone/backend run db:demo-league",
     "db:studio": "open http://localhost:54423",
     "hooks:install": "bash scripts/hooks/install-hooks.sh",
     "postinstall": "bash scripts/hooks/install-hooks.sh 2>/dev/null || true",

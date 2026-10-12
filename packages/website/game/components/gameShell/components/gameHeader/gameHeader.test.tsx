@@ -46,6 +46,14 @@ describe('GameHeader', () => {
     expect(screen.getByRole('link', { name: /redzone boss/i })).toHaveAttribute('href', '/jogar');
   });
 
+  it("shows the site's wordmark instead of the old helmet logo", () => {
+    render(<GameHeader />);
+
+    const link = screen.getByRole('link', { name: /redzone boss/i });
+    expect(link.querySelector('img')).toBeNull();
+    expect(link).toHaveTextContent('REDZONEBOSS');
+  });
+
   it('offers no sign-out without a session', () => {
     render(<GameHeader />);
 

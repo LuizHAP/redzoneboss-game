@@ -7,12 +7,14 @@ import { RosterPulse } from '@game/components/hq/rosterPulse/rosterPulse';
 import { TeamCalendar } from '@game/components/hq/teamCalendar/teamCalendar';
 import { TeamCard } from '@game/components/hq/teamCard/teamCard';
 import { WeekGameCard } from '@game/components/hq/weekGameCard/weekGameCard';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 
 export const HQ_COLUMN = 'contents lg:flex lg:flex-col lg:gap-4';
 
 /** Three columns from lg up; below lg the columns dissolve into one flex column ordered for a phone. */
 export function HqContent({ snapshot, cardActions }: HqContentProps) {
   const { team, season, record, weekCard } = snapshot;
+  const { conferenceNames } = useLeagueIdentity();
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_2.4fr_1.15fr] lg:items-start">
@@ -44,7 +46,7 @@ export function HqContent({ snapshot, cardActions }: HqContentProps) {
       <div className={HQ_COLUMN}>
         <div className="order-2">
           <DivisionTable
-            divisionName={`${team.conference} ${team.division}`}
+            divisionName={`${conferenceNames[team.conference]} ${team.division}`}
             rows={snapshot.division}
             teamId={team.id}
           />
