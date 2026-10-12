@@ -43,7 +43,7 @@ describe('already authenticated', () => {
 
     render(<SignupScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar');
+    expect(router.push).toHaveBeenCalledWith('/play');
   });
 
   it('renders nothing while redirecting', () => {
@@ -60,7 +60,7 @@ describe('already authenticated', () => {
     auth.user = { id: 'user-1' };
     rerender(<SignupScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar');
+    expect(router.push).toHaveBeenCalledWith('/play');
     expect(container).toBeEmptyDOMElement();
   });
 });

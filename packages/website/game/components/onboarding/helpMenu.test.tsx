@@ -60,12 +60,12 @@ describe('menu toggle', () => {
 });
 
 describe('Quick Start Guide', () => {
-  it('navigates to /jogar/help and closes the menu', async () => {
+  it('navigates to /play/help and closes the menu', async () => {
     const user = await openMenu();
 
     await user.click(screen.getByText('Quick Start Guide'));
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/help');
+    expect(router.push).toHaveBeenCalledWith('/play/help');
     expect(screen.queryByText('Quick Start Guide')).not.toBeInTheDocument();
   });
 });
@@ -79,7 +79,7 @@ describe('Replay Tutorial', () => {
     await waitFor(() => {
       expect(resetTutorial).toHaveBeenCalledTimes(1);
     });
-    expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
   });
 
   it('starts the franchise-selection tutorial after the navigation delay', async () => {
@@ -90,7 +90,7 @@ describe('Replay Tutorial', () => {
 
     await user.click(screen.getByText('Replay Tutorial'));
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+      expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     });
     expect(startTutorial).not.toHaveBeenCalled();
 

@@ -45,9 +45,9 @@ These three rules govern every folder and file in the repo:
   (its `main`/`types`/`exports "."`) and `packages/shared/src/schemas/index.ts` (its `./schemas`
   export). These are the package's public door, not barrels.
 - **Next.js App Router files in the website** — the `packages/website/app/**` tree, the site's
-  pages and the game's under `app/jogar/`. Next owns `page.tsx`, `layout.tsx`, `route.ts`,
+  pages and the game's under `app/play/`. Next owns `page.tsx`, `layout.tsx`, `route.ts`,
   `globals.css` and `favicon.ico`, and every folder there is a URL segment (`api/rate-limit/clear`,
-  `jogar/game/[gameId]`), so those names follow Next and the URLs, not the camelCase rule.
+  `play/game/[gameId]`), so those names follow Next and the URLs, not the camelCase rule.
   Everything outside `app/` follows this guide.
 
 Everything else uses a descriptive filename. The backend server entry is `server.ts`
@@ -57,7 +57,7 @@ Everything else uses a descriptive filename. The backend server entry is `server
 
 ```
 packages/
-├── website/game/                             # The game's code; its pages are in website/app/jogar/
+├── website/game/                             # The game's code; its pages are in website/app/play/
 │   ├── components/
 │   │   └── [feature]/
 │   │       └── componentName/
@@ -89,7 +89,7 @@ packages/
 │   │       └── types.ts                      # Service types
 │   └── screens/
 │       └── [name]Screen/
-│           ├── [name]Screen.tsx              # The screen a page under app/jogar/ renders
+│           ├── [name]Screen.tsx              # The screen a page under app/play/ renders
 │           └── [name]Screen.test.tsx         # Tests
 │
 ├── backend/src/

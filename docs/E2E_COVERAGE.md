@@ -9,7 +9,7 @@ real app is validated end-to-end through the browser.
 Playwright drives the **real** app through Chromium:
 
 - **Site and game**: the site's Next app on `http://localhost:3000`, the game
-  under `/jogar`, started by Playwright (`yarn dev:website`) with
+  under `/play`, started by Playwright (`yarn dev:website`) with
   `NEXT_PUBLIC_E2E_AUTH=1`. In that mode `AuthProvider`
   (`packages/website/game/lib/auth.tsx`) uses a deterministic in-memory session
   persisted in `localStorage` instead of Supabase, so login/logout are hermetic
@@ -50,7 +50,7 @@ Playwright boots the backend + a test-auth site app automatically.
 | `tests/navigation.spec.ts`         | Dashboard, roster, schedule, standings, profile, about, help render for an authed user       |
 | `tests/franchise-flow.spec.ts`     | Selecting a franchise in the UI persists and unlocks the dashboard                           |
 | `tests/live-game.spec.ts`          | Live-game page renders the broadcast; unified engine driven over HTTP stays within the rules |
-| `tests/entry.spec.ts`              | The site's Play button leads to `/jogar`; a game screen without a session asks for sign-in   |
+| `tests/entry.spec.ts`              | The site's Play button leads to `/play`; a game screen without a session asks for sign-in    |
 | `tests/health.spec.ts`             | `/api/health`, `/ready`, `/live` contracts                                                   |
 | `tests/multi-week-sim.spec.ts`     | Simulate several weeks; standings internally consistent (wins==losses, PF==PA, plausible)    |
 | `tests/week-advance-guard.spec.ts` | [GR-WEEK-1] advancing is blocked (409) while a game is in progress, allowed once not         |

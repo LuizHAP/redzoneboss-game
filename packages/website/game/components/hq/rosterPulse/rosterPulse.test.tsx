@@ -43,6 +43,6 @@ describe('RosterPulse', () => {
   it('links to the roster', () => {
     render(<RosterPulse roster={roster} />);
 
-    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/jogar/roster');
+    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/play/roster');
   });
 });

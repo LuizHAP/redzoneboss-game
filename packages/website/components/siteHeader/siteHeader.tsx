@@ -14,18 +14,18 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-site-rule bg-site-header px-5">
       <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-4">
-        <a href="#top" aria-label="Redzone Boss">
+        <a href="/#top" aria-label="Redzone Boss">
           <Wordmark />
         </a>
         <nav className="flex items-center gap-5 font-display text-sm tracking-[0.1em]">
           <div className="hidden items-center gap-5 min-[760px]:flex">
-            <a href="#preview" className={NAV_LINK}>
+            <a href="/#preview" className={NAV_LINK}>
               {t.navPreview}
             </a>
-            <a href="#features" className={NAV_LINK}>
+            <a href="/#features" className={NAV_LINK}>
               {t.navFeatures}
             </a>
-            <a href="#faq" className={NAV_LINK}>
+            <a href="/#faq" className={NAV_LINK}>
               {t.faqTitle}
             </a>
           </div>
@@ -33,7 +33,7 @@ export function SiteHeader() {
             <GameButtonSlot placement="header" />
           </Suspense>
           <a
-            href="#signup"
+            href="/#signup"
             className={cn(
               siteButtonVariants({ tone: 'red' }),
               'hidden h-[38px] px-4 font-semibold min-[760px]:inline-flex'

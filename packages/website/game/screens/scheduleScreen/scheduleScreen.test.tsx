@@ -57,7 +57,7 @@ describe('franchise guard', () => {
     render(<ScheduleScreen />);
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/franchise');
+      expect(router.push).toHaveBeenCalledWith('/play/franchise');
     });
   });
 
@@ -99,7 +99,7 @@ describe('header', () => {
 
     await user.click(screen.getByRole('button', { name: /Dashboard/i }));
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
   });
 });
 

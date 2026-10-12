@@ -17,7 +17,7 @@ async function readGameFlag(): Promise<boolean> {
   }
 }
 
-// Every /jogar request asks, so the answer is kept briefly; a flag that cannot be read keeps the
+// Every /play request asks, so the answer is kept briefly; a flag that cannot be read keeps the
 // game closed.
 export async function isGameOpen(now: number = Date.now()): Promise<boolean> {
   if (cached !== null && now < cached.until) {

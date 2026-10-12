@@ -56,7 +56,7 @@ const serverError = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  setPathname('/jogar/dashboard');
+  setPathname('/play/dashboard');
   requests = [];
   franchise.selectedFranchise = { id: 'team-gb' };
   franchise.clearFranchise.mockResolvedValue(undefined);
@@ -160,7 +160,7 @@ describe('HQ page states', () => {
     expect(within(card).getByText(/^Green Bay finished 3-3-0/)).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'View schedule' })).toHaveAttribute(
       'href',
-      '/jogar/schedule'
+      '/play/schedule'
     );
   });
 
@@ -186,7 +186,7 @@ describe('development tools', () => {
     await user.click(await screen.findByRole('button', { name: /Change Team/ }));
 
     await waitFor(() => expect(franchise.clearFranchise).toHaveBeenCalledTimes(1));
-    expect(router.push).toHaveBeenCalledWith('/jogar/franchise?change=true');
+    expect(router.push).toHaveBeenCalledWith('/play/franchise?change=true');
   });
 
   it.each([

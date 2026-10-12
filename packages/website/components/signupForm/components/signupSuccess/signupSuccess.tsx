@@ -1,3 +1,4 @@
+import { CommunityLinks } from '@/components/communityLinks/communityLinks';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 
 export function SignupSuccess() {
@@ -12,6 +13,7 @@ export function SignupSuccess() {
         {t.okTitle}
       </h2>
       <p className="m-0 max-w-[320px] text-[15px] text-site-body">{t.okBody}</p>
+      <CommunityLinks className="justify-center text-[15px]" />
     </div>
   );
 }

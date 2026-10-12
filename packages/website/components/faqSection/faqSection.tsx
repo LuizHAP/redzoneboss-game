@@ -29,6 +29,17 @@ export function FaqSection() {
             </summary>
             <p className="m-0 pb-5 pr-11 text-base text-site-body [text-wrap:pretty]">
               {item.answer}
+              {item.email !== undefined && (
+                <>
+                  {' '}
+                  <a
+                    href={`mailto:${item.email}`}
+                    className="text-site-amber underline underline-offset-2 hover:text-white"
+                  >
+                    {item.email}
+                  </a>
+                </>
+              )}
             </p>
           </details>
         ))}

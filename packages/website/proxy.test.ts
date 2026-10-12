@@ -19,10 +19,10 @@ describe('proxy', () => {
   });
 
   it('covers the game entry and every game address', () => {
-    expect(config.matcher).toEqual(['/jogar', '/jogar/:path*']);
+    expect(config.matcher).toEqual(['/play', '/play/:path*']);
   });
 
-  it.each(['/jogar', '/jogar/login', '/jogar/game/abc'])(
+  it.each(['/play', '/play/login', '/play/game/abc'])(
     'answers %s with the not-found page while the game is closed',
     async (path) => {
       const response = await proxy(requestTo(path));
@@ -35,7 +35,7 @@ describe('proxy', () => {
   it('lets the request through while the game is open', async () => {
     open = true;
 
-    const response = await proxy(requestTo('/jogar/roster'));
+    const response = await proxy(requestTo('/play/roster'));
 
     expect(response.headers.get('x-middleware-next')).toBe('1');
     expect(response.headers.get('x-middleware-rewrite')).toBeNull();

@@ -59,7 +59,7 @@ describe('DivisionTable', () => {
 
     expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute(
       'href',
-      '/jogar/standings'
+      '/play/standings'
     );
   });
 });

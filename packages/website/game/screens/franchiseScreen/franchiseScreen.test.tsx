@@ -81,7 +81,7 @@ describe('already-selected guard', () => {
     render(<FranchiseScreen />);
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+      expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     });
   });
 
@@ -165,7 +165,7 @@ describe('selecting a franchise', () => {
       );
     });
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+      expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     });
   });
 

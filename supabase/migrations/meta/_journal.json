@@ -36,6 +36,20 @@
       "when": 1791806418650,
       "tag": "20261012120018_league_identity_row",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791818402021,
+      "tag": "20261012152002_partner_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791818404459,
+      "tag": "20261012152004_signup_campaign",
+      "breakpoints": true
     }
   ]
 }

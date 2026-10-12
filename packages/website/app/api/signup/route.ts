@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { cleanCampaign } from '@/lib/campaign/readCampaign';
+import { signupOrigin } from '@/lib/campaign/signupOrigin';
 import { isPresent } from '@/lib/isPresent';
 import { checkRateLimit, getClientIdentifier } from '@/lib/rateLimit';
 import { createApiClient } from '@/lib/supabase/api';
@@ -59,6 +61,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, email } = validationResult.data;
+    const origin = signupOrigin(cleanCampaign(body));
 
     // Detect language from request headers
     const acceptLanguage = request.headers.get('accept-language') ?? '';
@@ -79,7 +82,10 @@ export async function POST(request: NextRequest) {
         language,
         ip_address: ipAddress,
         user_agent: userAgent,
-        source: 'website',
+        source: origin.source,
+        utm_medium: origin.utmMedium,
+        utm_campaign: origin.utmCampaign,
+        utm_content: origin.utmContent,
       })
       .select()
       .single();

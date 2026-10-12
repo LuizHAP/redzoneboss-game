@@ -62,6 +62,6 @@ describe('the home page', () => {
     expect(html).toContain('aria-label="signup form"');
     expect(html).toContain('Do escritório à beira do campo');
     expect(html).toMatch(/href="#preview"[^>]*>VER O JOGO</);
-    expect(html).not.toContain('href="/jogar"');
+    expect(html).not.toContain('href="/play"');
   });
 });

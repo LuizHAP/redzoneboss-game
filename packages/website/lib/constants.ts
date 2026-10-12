@@ -9,3 +9,10 @@ export const SITE_CONFIG = {
     : 'https://redzoneboss.com'
   ).replace(/\/$/, ''),
 } as const;
+
+// The owner creates the WhatsApp Channel and the Discord server; until their addresses are set,
+// the site mentions neither.
+export const COMMUNITY_LINKS = [
+  { label: 'Canal no WhatsApp', href: process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL },
+  { label: 'Discord', href: process.env.NEXT_PUBLIC_DISCORD_URL },
+].filter((link): link is { label: string; href: string } => isPresent(link.href));

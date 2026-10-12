@@ -13,3 +13,4 @@ export * from './gameSettings';
 export * from './leagueRules';
 export * from './featureFlags';
 export * from './leagueIdentity';
+export * from './partnerApplications';

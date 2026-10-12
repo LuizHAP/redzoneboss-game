@@ -13,7 +13,7 @@ test.describe('Authentication', () => {
   });
 
   test('login page renders its form', async ({ page }) => {
-    await page.goto('/jogar/login');
+    await page.goto('/play/login');
     await expect(page.getByTestId('login-email')).toBeVisible();
     await expect(page.getByTestId('login-password')).toBeVisible();
     await expect(page.getByTestId('login-submit')).toBeVisible();
@@ -21,26 +21,26 @@ test.describe('Authentication', () => {
   });
 
   test('signup page renders', async ({ page }) => {
-    await page.goto('/jogar/signup');
-    await expect(page).toHaveURL(/\/jogar\/signup/);
+    await page.goto('/play/signup');
+    await expect(page).toHaveURL(/\/play\/signup/);
     await expect(page.getByTestId('signup-email')).toBeVisible();
   });
 
   test('logging in authenticates the user', async ({ page }) => {
     await login(page);
     // Without a franchise, the game's entry sends the signed-in player to franchise selection.
-    await page.goto('/jogar');
-    await expect(page).toHaveURL(/\/jogar\/franchise/);
+    await page.goto('/play');
+    await expect(page).toHaveURL(/\/play\/franchise/);
     await expect(page.getByTestId('logout-button')).toBeVisible();
   });
 
   test('logging out clears the session', async ({ page }) => {
     await login(page);
-    await page.goto('/jogar/franchise');
+    await page.goto('/play/franchise');
     await page.getByTestId('logout-button').click();
     // Signing out lands on the site's home page, and the game asks for a sign-in again.
     await expect(page).toHaveURL('/');
-    await page.goto('/jogar');
-    await expect(page).toHaveURL(/\/jogar\/login/);
+    await page.goto('/play');
+    await expect(page).toHaveURL(/\/play\/login/);
   });
 });

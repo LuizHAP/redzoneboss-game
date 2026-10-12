@@ -44,10 +44,10 @@ describe('SitePage', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Chame as jogadas.Comande a franquia.'
     );
-    expect(hrefOf('PRÉVIA')).toBe('#preview');
-    expect(hrefOf('RECURSOS')).toBe('#features');
-    expect(hrefOf('FAQ')).toBe('#faq');
-    expect(hrefOf('RECEBER NOVIDADES')).toBe('#signup');
+    expect(hrefOf('PRÉVIA')).toBe('/#preview');
+    expect(hrefOf('RECURSOS')).toBe('/#features');
+    expect(hrefOf('FAQ')).toBe('/#faq');
+    expect(hrefOf('RECEBER NOVIDADES')).toBe('/#signup');
     expect(hrefOf('ENTRAR NA LISTA')).toBe('#signup');
     expect(hrefOf('VER O JOGO')).toBe('#preview');
   });
@@ -73,7 +73,7 @@ describe('SitePage', () => {
   it('links the wordmark to the top of the page', async () => {
     await renderSitePage();
 
-    expect(hrefOf('Redzone Boss')).toBe('#top');
+    expect(hrefOf('Redzone Boss')).toBe('/#top');
   });
 
   it('lays the sections out in the design’s order', async () => {
@@ -128,10 +128,11 @@ describe('SitePage', () => {
 
     const items = [...container.querySelectorAll('#faq details')];
 
-    expect(items).toHaveLength(5);
-    expect(items.map((item) => item.getAttribute('name'))).toEqual(Array(5).fill('site-faq'));
+    expect(items).toHaveLength(6);
+    expect(items.map((item) => item.getAttribute('name'))).toEqual(Array(6).fill('site-faq'));
     expect(items.map((item) => item.hasAttribute('open'))).toEqual([
       true,
+      false,
       false,
       false,
       false,
@@ -142,10 +143,27 @@ describe('SitePage', () => {
     );
   });
 
-  it('links the project’s email and Instagram in the community section', async () => {
-    await renderSitePage();
+  it('ends the FAQ with how to reach the project, one click from an email', async () => {
+    const container = await renderSitePage();
 
-    expect(hrefOf('redzonebossgame@gmail.com')).toBe('mailto:redzonebossgame@gmail.com');
+    const last = [...container.querySelectorAll('#faq details')].at(-1) as HTMLElement;
+
+    expect(last.querySelector('summary')?.textContent).toContain('Como falo com vocês?');
+    expect(
+      within(last).getByRole('link', { name: 'redzonebossgame@gmail.com' }).getAttribute('href')
+    ).toBe('mailto:redzonebossgame@gmail.com');
+  });
+
+  it('links the project’s email and Instagram in the community section', async () => {
+    const container = await renderSitePage();
+
+    const community = [...container.querySelectorAll('main > section')].at(-1) as HTMLElement;
+
+    expect(
+      within(community)
+        .getByRole('link', { name: 'redzonebossgame@gmail.com' })
+        .getAttribute('href')
+    ).toBe('mailto:redzonebossgame@gmail.com');
     expect(hrefOf('INSTAGRAM')).toBe('https://www.instagram.com/redzoneboss.game/');
   });
 
@@ -163,7 +181,7 @@ describe('SitePage', () => {
 
     expect(hrefOf('VER O JOGO')).toBe('#preview');
     expect(
-      screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/jogar')
+      screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/play')
     ).toHaveLength(0);
   });
 
@@ -173,8 +191,8 @@ describe('SitePage', () => {
     const header = container.querySelector('header') as HTMLElement;
     const top = container.querySelector('section#top') as HTMLElement;
 
-    expect(within(header).getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/jogar');
-    expect(within(top).getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/jogar');
+    expect(within(header).getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/play');
+    expect(within(top).getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/play');
     expect(screen.queryByRole('link', { name: 'VER O JOGO' })).toBeNull();
   });
 

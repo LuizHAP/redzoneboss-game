@@ -1,11 +1,9 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.1 → 1.0.2 (PATCH: wording follows the game's move into the site app; no rule
-  changes)
-- Modified principles: III. Code Organization (the index-file exception names Next's App Router
-  files instead of TanStack Router route files)
-- Modified sections: Quality Gates (the website's typecheck covers the game's tests, so the extra
-  `npx tsc --noEmit -p .` in `packages/frontend` goes; the UI check is at `localhost:3000/jogar`)
+- Version change: 1.0.2 → 1.0.3 (PATCH: the game's address moved from /jogar to /play, because
+  every page address is in English; no rule changes)
+- Modified principles: none
+- Modified sections: Quality Gates (the UI check is at `localhost:3000/play`)
 - Sections added: none
 - Sections removed: none
 - Templates checked: plan-template.md, spec-template.md and tasks-template.md read this file at
@@ -89,7 +87,7 @@ Before a pull request is opened, all of these MUST pass:
 - the full test suite of every touched workspace;
 - `yarn typecheck`, whose website check covers the game's test files;
 - `yarn lint` and `yarn prettier --check .`;
-- for UI changes, a check in the running app at `localhost:3000/jogar`. The site app and backend
+- for UI changes, a check in the running app at `localhost:3000/play`. The site app and backend
   dev servers are always running, so they MUST NOT be started by an agent.
 
 ## Development Workflow
@@ -118,4 +116,4 @@ Before a pull request is opened, all of these MUST pass:
 - Every plan's Constitution Check and every review MUST verify compliance. A justified
   deviation is recorded in the plan's Complexity Tracking table.
 
-**Version**: 1.0.2 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-09
+**Version**: 1.0.3 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-12

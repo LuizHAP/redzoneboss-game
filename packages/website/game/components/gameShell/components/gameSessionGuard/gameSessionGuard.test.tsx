@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSessionGuard } from './gameSessionGuard';
 
 const replace = vi.fn();
-let pathname = '/jogar/roster';
+let pathname = '/play/roster';
 let search = '';
 let auth: { user: { id: string } | null; isLoading: boolean; isConfigured: boolean } = {
   user: null,
@@ -25,12 +25,12 @@ vi.mock('@game/lib/auth', () => ({
 describe('GameSessionGuard', () => {
   beforeEach(() => {
     replace.mockReset();
-    pathname = '/jogar/roster';
+    pathname = '/play/roster';
     search = '';
     auth = { user: null, isLoading: false, isConfigured: true };
   });
 
-  it.each(['/jogar', '/jogar/login', '/jogar/signup'])(
+  it.each(['/play', '/play/login', '/play/signup'])(
     'lets a visitor without a session reach %s',
     (path) => {
       pathname = path;
@@ -47,7 +47,7 @@ describe('GameSessionGuard', () => {
 
     expect(screen.queryByText('screen')).not.toBeInTheDocument();
     expect(replace).toHaveBeenCalledWith(
-      `/jogar/login?returnUrl=${encodeURIComponent('/jogar/roster?tab=games')}`
+      `/play/login?returnUrl=${encodeURIComponent('/play/roster?tab=games')}`
     );
   });
 

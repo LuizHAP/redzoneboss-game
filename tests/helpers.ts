@@ -15,11 +15,11 @@ export const API_BASE = 'http://localhost:3001/api';
 
 /** Logs in through the real login UI (mock auth accepts any credentials). */
 export async function login(page: Page): Promise<void> {
-  await page.goto('/jogar/login');
+  await page.goto('/play/login');
   await page.getByTestId('login-email').fill('e2e@test.local');
   await page.getByTestId('login-password').fill('e2e-password');
   await page.getByTestId('login-submit').click();
-  // The app redirects away from /login on success (to /jogar/dashboard or /jogar/franchise).
+  // The app redirects away from /login on success (to /play/dashboard or /play/franchise).
   await expect(page).not.toHaveURL(/\/login/);
 }
 

@@ -87,7 +87,7 @@
   }
 }
 
-/* The game under /jogar keeps its own tokens, fonts and classes inside .game-shell, so none of
+/* The game under /play keeps its own tokens, fonts and classes inside .game-shell, so none of
    it reaches the site. :where() keeps the specificity the rules had when they were global. */
 @layer base {
   :root:not(.dark) .game-shell {

@@ -31,7 +31,7 @@ endzone-simulator/
 │   │
 │   ├── website/
 │   │   ├── app/, components/, lib/  # Site tests (Vitest project "site")
-│   │   ├── game/                    # Game tests (Vitest project "game", with app/jogar/)
+│   │   ├── game/                    # Game tests (Vitest project "game", with app/play/)
 │   │   │   ├── __tests__/           # Test setup
 │   │   │   │   ├── setup.tsx        # Test environment setup
 │   │   │   │   ├── mocks/           # MSW handlers

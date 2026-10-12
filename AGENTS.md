@@ -6,7 +6,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
 
-- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/jogar` in the site's app)
+- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/play` in the site's app)
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres (local Supabase in development)
 - **Shared**: TypeScript types and Zod schemas
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
@@ -16,7 +16,7 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 ### Development
 
 ```bash
-yarn dev              # Start the site and the game (:3000, game at /jogar) and the backend (:3001)
+yarn dev              # Start the site and the game (:3000, game at /play) and the backend (:3001)
 yarn dev:website      # Site and game only
 yarn dev:backend      # Backend only
 ```
@@ -182,7 +182,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 ```
 packages/
-├── website/      # Next.js: the site (app/(site)), the game's pages (app/jogar) and code (game/)
+├── website/      # Next.js: the site (app/(site)), the game's pages (app/play) and code (game/)
 ├── backend/      # Express.js API + Simulation
 └── shared/       # Types, schemas, constants
 ```

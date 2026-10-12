@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 interface SignupFieldProps {
   id: string;
   label: string;
-  type: 'text' | 'email';
+  type: 'text' | 'email' | 'url';
   placeholder: string;
   disabled: boolean;
   error: FieldError | undefined;

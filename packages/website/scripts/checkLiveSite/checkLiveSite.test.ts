@@ -47,7 +47,7 @@ describe('checkLiveSite', () => {
     expect(calls.map((call) => call.path).sort()).toEqual(
       ['/', '/nao-existe', '/robots.txt', '/sitemap.xml'].sort()
     );
-    expect(calls.some((call) => call.path.startsWith('/jogar'))).toBe(false);
+    expect(calls.some((call) => call.path.startsWith('/play'))).toBe(false);
   });
 
   it('fails an address that answers 200 where a 404 is expected, and keeps the others', async () => {

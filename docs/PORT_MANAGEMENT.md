@@ -19,7 +19,7 @@ Endzone Simulator uses an intelligent port management system that:
 | Site and game (Next.js) | 3000         | —         |
 | Backend (API)           | 3001         | 3001-3200 |
 
-The game is served by the site's app under `/jogar`. Only the backend searches for a free port.
+The game is served by the site's app under `/play`. Only the backend searches for a free port.
 
 ### How Ports Are Selected
 
@@ -64,7 +64,7 @@ Response:
 
 ### 1. Web Browser Mode
 
-Open the game at `http://localhost:3000/jogar` and the site at `http://localhost:3000`.
+Open the game at `http://localhost:3000/play` and the site at `http://localhost:3000`.
 
 **Commands:**
 

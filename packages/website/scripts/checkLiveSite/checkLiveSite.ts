@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 
 import type { CheckLiveSiteOptions, LiveExpectation, LiveResult } from './types';
 
-// /jogar is left out: its answer follows the game's release flag.
+// /play is left out: its answer follows the game's release flag.
 const EXPECTATIONS: LiveExpectation[] = [
   { path: '/', expected: 200 },
   { path: '/robots.txt', expected: 200 },

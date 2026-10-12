@@ -55,7 +55,7 @@ function renderHq() {
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  setPathname('/jogar/dashboard');
+  setPathname('/play/dashboard');
   requests = [];
   franchise.selectedFranchise = null;
   franchise.isLoading = false;
@@ -75,7 +75,7 @@ describe('franchise guard', () => {
     renderHq();
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/franchise');
+      expect(router.push).toHaveBeenCalledWith('/play/franchise');
     });
   });
 
@@ -100,7 +100,7 @@ describe("the week's game", () => {
     expect(within(card).getByText('Saints')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Play' }));
 
-    expect(router.push).toHaveBeenCalledWith(`/jogar/game/${weekSevenGame.id}`);
+    expect(router.push).toHaveBeenCalledWith(`/play/game/${weekSevenGame.id}`);
   });
 
   it('reopens the game in progress on Resume', async () => {
@@ -120,7 +120,7 @@ describe("the week's game", () => {
 
     await user.click(await screen.findByRole('button', { name: 'Resume' }));
 
-    expect(router.push).toHaveBeenCalledWith(`/jogar/game/${weekSevenGame.id}`);
+    expect(router.push).toHaveBeenCalledWith(`/play/game/${weekSevenGame.id}`);
   });
 
   it('loads all of HQ in one request', async () => {
@@ -145,14 +145,14 @@ describe("the week's game", () => {
     renderHq();
     await screen.findByTestId('week-game-card');
 
-    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/jogar/roster');
+    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/play/roster');
     expect(screen.getByRole('link', { name: 'Full schedule' })).toHaveAttribute(
       'href',
-      '/jogar/schedule'
+      '/play/schedule'
     );
     expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute(
       'href',
-      '/jogar/standings'
+      '/play/standings'
     );
   });
 });

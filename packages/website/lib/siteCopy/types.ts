@@ -6,6 +6,7 @@ export interface SiteFeature {
 export interface SiteQuestion {
   question: string;
   answer: string;
+  email?: string;
 }
 
 export interface SiteCopy {
@@ -28,6 +29,7 @@ export interface SiteCopy {
   suBtn: string;
   suSending: string;
   suLegal: string;
+  suPrivacy: string;
   okEyebrow: string;
   okTitle: string;
   okBody: string;

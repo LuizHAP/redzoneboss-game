@@ -27,7 +27,7 @@ games on it first.
    changes everything in one transaction, and keeps the season as it is, so HQ keeps its results
    and standings. It also turns the game flag on.
 2. Restart the backend.
-3. Sign in and open `/jogar/dashboard` at 1440×1180 in dark mode. Hide the Next dev badge and the
+3. Sign in and open `/play/dashboard` at 1440×1180 in dark mode. Hide the Next dev badge and the
    payroll block.
 4. Review every visible text: no real nickname, abbreviation, stadium or athlete, and no "NFL",
    "AFC", "NFC" or "Super Bowl". Plays recorded before step 1 keep their real text.

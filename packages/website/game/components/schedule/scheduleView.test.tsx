@@ -26,7 +26,7 @@ let posted: string[];
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  setPathname('/jogar/schedule');
+  setPathname('/play/schedule');
   currentSeason = null;
   posted = [];
   server.use(

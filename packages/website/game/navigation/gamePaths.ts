@@ -1,4 +1,4 @@
-const ENTRY = '/jogar';
+const ENTRY = '/play';
 const RESOLVE_BASE = 'http://game.invalid';
 
 export const gamePaths = {
@@ -24,7 +24,7 @@ function isUnderEntry(path: string): boolean {
 
 export function isGameReturnUrl(value: unknown): value is string {
   if (typeof value !== 'string' || !isUnderEntry(value)) return false;
-  // Dot segments ("/jogar/../x", "/jogar\..\x") would resolve outside the game.
+  // Dot segments ("/play/../x", "/play\..\x") would resolve outside the game.
   return isUnderEntry(new URL(value, RESOLVE_BASE).pathname);
 }
 

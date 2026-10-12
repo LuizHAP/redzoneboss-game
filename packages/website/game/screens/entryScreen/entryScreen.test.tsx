@@ -33,7 +33,7 @@ describe('EntryScreen guards', () => {
   it('sends a visitor without a session to the sign-in', () => {
     render(<EntryScreen />);
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/jogar/login');
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/play/login');
   });
 
   it('sends a session without a franchise to the franchise selection', () => {
@@ -41,7 +41,7 @@ describe('EntryScreen guards', () => {
 
     render(<EntryScreen />);
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/jogar/franchise');
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/play/franchise');
   });
 
   it('sends a session with a franchise to the Central', () => {
@@ -49,7 +49,7 @@ describe('EntryScreen guards', () => {
 
     render(<EntryScreen />);
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/jogar/dashboard');
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/play/dashboard');
   });
 
   it('waits on the spinner while the session is read', () => {

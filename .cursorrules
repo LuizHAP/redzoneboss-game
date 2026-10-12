@@ -7,7 +7,7 @@ You are an expert TypeScript, React, and Node.js developer working specifically 
 ## Project Architecture
 
 - **Type**: Monorepo (Yarn workspaces)
-- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/jogar` in the site's app)
+- **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/play` in the site's app)
 - **Backend**: Express.js + TypeScript + Drizzle ORM + Supabase Postgres
 - **Shared Package**: Types, schemas, constants, and utilities
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
@@ -154,12 +154,12 @@ endzone-simulator/
 │   ├── website/           # Next.js: the site and the game
 │   │   ├── app/
 │   │   │   ├── (site)/        # The site's landing page
-│   │   │   └── jogar/         # The game's pages (App Router)
+│   │   │   └── play/          # The game's pages (App Router)
 │   │   └── game/              # The game's code (@game/*)
 │   │       ├── components/    # UI and feature components
 │   │       ├── hooks/         # Custom React hooks
 │   │       ├── lib/           # Utilities, contexts, configs
-│   │       ├── screens/       # The screen each page under app/jogar renders
+│   │       ├── screens/       # The screen each page under app/play renders
 │   │       └── __tests__/     # Test setup and mocks
 │   ├── backend/           # Express.js API
 │   │   └── src/

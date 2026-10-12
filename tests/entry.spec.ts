@@ -9,17 +9,17 @@ test.describe('Entry', () => {
     await page.goto('/');
     const playLinks = page.getByRole('link', { name: 'Jogar' });
     await expect(playLinks.first()).toBeVisible();
-    await expect(playLinks.first()).toHaveAttribute('href', '/jogar');
+    await expect(playLinks.first()).toHaveAttribute('href', '/play');
   });
 
   test("the site's button leads to sign-in without a session", async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Jogar' }).first().click();
-    await expect(page).toHaveURL(/\/jogar\/login/);
+    await expect(page).toHaveURL(/\/play\/login/);
   });
 
   test('a game screen asks for a sign-in and comes back to it', async ({ page }) => {
-    await page.goto('/jogar/about');
-    await expect(page).toHaveURL(/\/jogar\/login\?returnUrl=%2Fjogar%2Fabout/);
+    await page.goto('/play/about');
+    await expect(page).toHaveURL(/\/play\/login\?returnUrl=%2Fplay%2Fabout/);
   });
 });

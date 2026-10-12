@@ -33,7 +33,7 @@ describe('ProtectedRoute Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetNavigation();
-    setPathname('/jogar/protected');
+    setPathname('/play/protected');
     setSearchParams('test=1');
   });
 
@@ -125,7 +125,7 @@ describe('ProtectedRoute Component', () => {
         </ProtectedRoute>
       );
 
-      expect(redirectTarget().pathname).toBe('/jogar/login');
+      expect(redirectTarget().pathname).toBe('/play/login');
     });
 
     it('should redirect to custom URL when redirectTo is specified', () => {
@@ -157,7 +157,7 @@ describe('ProtectedRoute Component', () => {
         </ProtectedRoute>
       );
 
-      expect(redirectTarget().searchParams.get('returnUrl')).toBe('/jogar/protected?test=1');
+      expect(redirectTarget().searchParams.get('returnUrl')).toBe('/play/protected?test=1');
     });
   });
 

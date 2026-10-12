@@ -79,7 +79,7 @@ yarn db:reset
 To have every reset create your account, add `LOCAL_ACCOUNT_EMAIL` and `LOCAL_ACCOUNT_PASSWORD` to
 `.env.development.local`. Otherwise sign up in the app with any e-mail; there is no confirmation
 step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the backend
-after a reset. `supabase/config.toml` sends sign-in links back to `http://localhost:3000/jogar`;
+after a reset. `supabase/config.toml` sends sign-in links back to `http://localhost:3000/play`;
 after a change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 
 Schema changes go through migrations, which Supabase applies to the real project on a push to main:
@@ -97,7 +97,7 @@ yarn dev:backend   # Backend only
 yarn dev:website   # Site and game only
 ```
 
-- Game: http://localhost:3000/jogar
+- Game: http://localhost:3000/play
 - Website: http://localhost:3000
 - Backend API: http://localhost:3001
 
@@ -108,17 +108,17 @@ that backend's `CORS_ORIGIN` includes `http://localhost:3000`.
 
 ## Website
 
-The landing page at redzoneboss.com and the game under `/jogar` live in `packages/website`
+The landing page at redzoneboss.com and the game under `/play` live in `packages/website`
 (`@endzone/website`), one Next.js app on the same dependencies as the rest of the repository. The
-site's pages are in `app/(site)/`, the game's pages in `app/jogar/` and the game's code in `game/`
+site's pages are in `app/(site)/`, the game's pages in `app/play/` and the game's code in `game/`
 (alias `@game/*`). `yarn dev` starts it with the rest; `yarn dev:website` starts it alone.
 It reads the root env files, with the `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` above in `.env.development.local`. In development it refuses
 to start when they point anywhere but this machine. The site and the game share the Supabase
-session, kept in cookies; the site's header and hero link to `/jogar` ("Jogar", or "Continuar" with
+session, kept in cookies; the site's header and hero link to `/play` ("Jogar", or "Continuar" with
 a session). The newsletter form writes to `newsletter_signups`.
 
-The game is not released yet: the `game` row of the `feature_flags` table keeps every `/jogar`
+The game is not released yet: the `game` row of the `feature_flags` table keeps every `/play`
 address closed (404) and the site's button hidden while it is off, which is how every database
 starts. Locally, turn it on with
 `psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`;
@@ -201,7 +201,7 @@ Every publish of the site includes the game. For the game, that project also nee
 - `NEXT_PUBLIC_API_URL` (Preview and Production), the backend's API address, such as
   `https://api.example.com/api`. It is read at build time; change it and redeploy. Without it the
   build calls `http://localhost:3001/api`.
-- `https://redzoneboss.com/jogar/**` among the real Supabase project's redirect URLs.
+- `https://redzoneboss.com/play/**` among the real Supabase project's redirect URLs.
 
 The game goes live only once its backend is hosted (RED-18). Releasing it is then one change in
 the real project's SQL Editor, with no deploy:

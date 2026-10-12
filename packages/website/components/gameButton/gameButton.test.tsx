@@ -10,13 +10,13 @@ describe('GameButton', () => {
   it('invites a visitor without a session to play the game', () => {
     render(<GameButton hasSession={false} placement="top" />);
 
-    expect(screen.getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/jogar');
+    expect(screen.getByRole('link', { name: 'Jogar' }).getAttribute('href')).toBe('/play');
   });
 
   it('invites a player with a session to continue', () => {
     render(<GameButton hasSession placement="header" />);
 
-    expect(screen.getByRole('link', { name: 'Continuar' }).getAttribute('href')).toBe('/jogar');
+    expect(screen.getByRole('link', { name: 'Continuar' }).getAttribute('href')).toBe('/play');
   });
 
   it('takes the outline look, taller in the top section than in the header', () => {

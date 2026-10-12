@@ -1,5 +1,7 @@
 import type { SiteCopy } from './types';
 
+import { SITE_CONFIG } from '@/lib/constants';
+
 export const siteCopyPtBr: SiteCopy = {
   navPreview: 'PRÉVIA',
   navFeatures: 'RECURSOS',
@@ -20,6 +22,7 @@ export const siteCopyPtBr: SiteCopy = {
   suBtn: 'CADASTRAR',
   suSending: 'Cadastrando...',
   suLegal: 'Ao se cadastrar, você concorda em receber emails sobre o projeto.',
+  suPrivacy: 'Política de privacidade',
   okEyebrow: 'CADASTRO CONFIRMADO',
   okTitle: 'Você está no elenco',
   okBody: 'Vamos te avisar quando houver novidades sobre o Redzone Boss.',
@@ -77,6 +80,11 @@ export const siteCopyPtBr: SiteCopy = {
     {
       question: 'O jogo vai estar em português?',
       answer: 'Sim. O jogo será lançado em português e inglês.',
+    },
+    {
+      question: 'Como falo com vocês?',
+      answer: 'Dúvidas, sugestões, imprensa ou parcerias? Mande um email:',
+      email: SITE_CONFIG.email,
     },
   ],
   joEyebrow: 'ENTRE NO FRONT OFFICE',

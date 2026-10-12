@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 type Params = Record<string, string | string[]>;
 
-const DEFAULT_PATHNAME = '/jogar';
+const DEFAULT_PATHNAME = '/play';
 
 const state: { pathname: string; searchParams: URLSearchParams; params: Params } = {
   pathname: DEFAULT_PATHNAME,

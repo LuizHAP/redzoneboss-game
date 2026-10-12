@@ -46,16 +46,16 @@ describe('redirect when already authenticated', () => {
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar');
+    expect(router.push).toHaveBeenCalledWith('/play');
   });
 
   it('honors an internal returnUrl', () => {
     auth.user = { id: 'user-1' };
-    setSearchParams('returnUrl=/jogar/roster');
+    setSearchParams('returnUrl=/play/roster');
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/roster');
+    expect(router.push).toHaveBeenCalledWith('/play/roster');
   });
 
   it('refuses an external returnUrl and falls back to the game entry', () => {
@@ -64,7 +64,7 @@ describe('redirect when already authenticated', () => {
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar');
+    expect(router.push).toHaveBeenCalledWith('/play');
   });
 
   it('renders nothing while redirecting', () => {
@@ -76,20 +76,20 @@ describe('redirect when already authenticated', () => {
   });
 
   it('redirects when the session arrives while the form is open', () => {
-    setSearchParams('returnUrl=/jogar/roster');
+    setSearchParams('returnUrl=/play/roster');
     const { rerender, container } = render(<LoginScreen />);
 
     auth.user = { id: 'user-1' };
     rerender(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/roster');
+    expect(router.push).toHaveBeenCalledWith('/play/roster');
     expect(container).toBeEmptyDOMElement();
   });
 });
 
 describe('successful sign-in', () => {
   it('redirects to the resolved url after signIn succeeds', async () => {
-    setSearchParams('returnUrl=/jogar/standings');
+    setSearchParams('returnUrl=/play/standings');
     const user = userEvent.setup();
     render(<LoginScreen />);
 
@@ -101,7 +101,7 @@ describe('successful sign-in', () => {
       expect(auth.signIn).toHaveBeenCalledWith('coach@example.com', 'secret123');
     });
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/standings');
+      expect(router.push).toHaveBeenCalledWith('/play/standings');
     });
   });
 

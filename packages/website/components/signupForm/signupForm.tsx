@@ -131,7 +131,13 @@ export function SignupForm() {
         {isSubmitting ? t.suSending : t.suBtn}
       </button>
 
-      <p className="m-0 text-[13px] text-site-muted">{t.suLegal}</p>
+      <p className="m-0 text-[13px] text-site-muted">
+        {t.suLegal}{' '}
+        <a href="/privacy" className="underline underline-offset-2 hover:text-site-text">
+          {t.suPrivacy}
+        </a>
+        .
+      </p>
     </form>
   );
 }

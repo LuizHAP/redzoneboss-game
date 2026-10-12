@@ -105,7 +105,7 @@ describe('franchise guard', () => {
     render(<RosterScreen />);
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/franchise');
+      expect(router.push).toHaveBeenCalledWith('/play/franchise');
     });
   });
 
@@ -168,7 +168,7 @@ describe('change franchise', () => {
       expect(franchise.clearFranchise).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/franchise?change=true');
+      expect(router.push).toHaveBeenCalledWith('/play/franchise?change=true');
     });
   });
 
@@ -195,7 +195,7 @@ describe('change franchise', () => {
     resolveClear();
 
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/jogar/franchise?change=true');
+      expect(router.push).toHaveBeenCalledWith('/play/franchise?change=true');
     });
   });
 });

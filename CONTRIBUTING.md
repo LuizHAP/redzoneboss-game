@@ -37,7 +37,7 @@ docker compose up -d postgres
 yarn dev
 ```
 
-- Game: http://localhost:3000/jogar
+- Game: http://localhost:3000/play
 - Website: http://localhost:3000
 - Backend API: http://localhost:3001
 

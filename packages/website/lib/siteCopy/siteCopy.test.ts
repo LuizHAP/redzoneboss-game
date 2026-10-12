@@ -11,11 +11,15 @@ describe('site copy', () => {
     }
   });
 
-  it('has the four features and the five questions of the design', () => {
+  it('has the four features, the five questions of the design and the contact question', () => {
     expect(copy.features).toHaveLength(4);
-    expect(copy.faq).toHaveLength(5);
+    expect(copy.faq).toHaveLength(6);
     expect(copy.features[0]?.title).toBe('Play calling em tempo real');
     expect(copy.faq[4]?.question).toBe('O jogo vai estar em português?');
+    expect(copy.faq[5]).toMatchObject({
+      question: 'Como falo com vocês?',
+      email: 'redzonebossgame@gmail.com',
+    });
   });
 
   it('says the design headline and call to action', () => {

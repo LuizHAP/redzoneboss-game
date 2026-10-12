@@ -70,7 +70,7 @@ const ok = (teamId: string, week = 7) =>
 
 beforeEach(() => {
   resetNavigation();
-  setPathname('/jogar/dashboard');
+  setPathname('/play/dashboard');
   mockTeamId = 'team-gb';
 });
 
@@ -80,13 +80,13 @@ describe('CareerProvider', () => {
     const { rerenderProvider } = renderProvider();
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'));
 
-    setPathname('/jogar/roster');
+    setPathname('/play/roster');
     rerenderProvider();
     await waitFor(() => expect(requests).toHaveLength(2));
     rerenderProvider();
-    setPathname('/jogar/game/abc');
+    setPathname('/play/game/abc');
     rerenderProvider();
-    setPathname('/jogar/standings');
+    setPathname('/play/standings');
     rerenderProvider();
 
     await waitFor(() => expect(requests).toEqual(['team-gb', 'team-gb', 'team-gb']));
@@ -94,9 +94,9 @@ describe('CareerProvider', () => {
 
   it('sends nothing on another screen or with no team selected', async () => {
     const requests = serveHub((teamId) => ok(teamId));
-    setPathname('/jogar/franchise');
+    setPathname('/play/franchise');
     const { rerenderProvider } = renderProvider();
-    setPathname('/jogar/dashboard');
+    setPathname('/play/dashboard');
     mockTeamId = null;
     rerenderProvider();
     await new Promise((resolve) => setTimeout(resolve, 50));

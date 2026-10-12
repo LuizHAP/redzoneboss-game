@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **NEVER attempt to start the frontend or backend servers.** They are always running during development:
 
-- Game: http://localhost:3000/jogar
+- Game: http://localhost:3000/play
 - Backend: http://localhost:3001
 - Website: http://localhost:3000
 
@@ -98,7 +98,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ## Tech Stack
 
-- **Game and site**: React 19 + Next.js App Router (the game under `/jogar` in the site's app) +
+- **Game and site**: React 19 + Next.js App Router (the game under `/play` in the site's app) +
   Tailwind CSS + Radix UI
 - **Backend**: Express.js + Drizzle ORM + Supabase Postgres
 - **Shared**: Zod schemas and TypeScript types shared between frontend/backend
@@ -110,7 +110,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 # Development
 yarn dev              # Run shared, backend and website concurrently
 yarn dev:backend      # Backend only (Express on :3001)
-yarn dev:website      # Site and game only (Next.js on :3000, the game under /jogar)
+yarn dev:website      # Site and game only (Next.js on :3000, the game under /play)
 
 # Testing
 yarn test             # Run all workspace tests (Vitest)
@@ -160,10 +160,10 @@ Supabase; the real project is never reached from a developer machine.
 - **One stack at a time**: the main checkout and a worktree share the local database, and the
   background games of one stack are invisible to the other. Restart the backend after
   `yarn db:reset`.
-- **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:3000/jogar/**`. After a
+- **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:3000/play/**`. After a
   change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 - **The game's release flag**: the `game` row of `feature_flags` starts off, as in the real
-  project, so every `/jogar` address answers 404 and the site shows no game button. To work on the
+  project, so every `/play` address answers 404 and the site shows no game button. To work on the
   game locally: `psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`
   (or Supabase Studio). Every `yarn db:reset` turns it off again; the site keeps the answer for 15
   seconds.
@@ -175,7 +175,7 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/backend` (@endzone/backend) - REST API and simulation engine
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
 - `packages/website` (@endzone/website) - Landing page at redzoneboss.com and the game under
-  `/jogar` (Next.js, React 19); the App Router names under `app/` are a style guide exception
+  `/play` (Next.js, React 19); the App Router names under `app/` are a style guide exception
 
 ### Simulation Engine (`packages/backend/src/simulation/`)
 
@@ -204,14 +204,14 @@ leagueRules. Migrations live in `supabase/migrations`.
 
 ### Game pages (Next.js App Router)
 
-Each game screen is a page under `packages/website/app/jogar/` (`roster/page.tsx`,
+Each game screen is a page under `packages/website/app/play/` (`roster/page.tsx`,
 `game/[gameId]/page.tsx`) that renders a screen from `packages/website/game/screens/<name>Screen/`.
 The game's code lives in `packages/website/game/` (alias `@game/*`); `game/navigation/gamePaths.ts`
 holds its addresses. The site's landing page is in `app/(site)/`.
 
-The session lives in cookies (`@supabase/ssr`), shared by the site and the game. `/jogar` sends a
-visitor without a session to `/jogar/login`, a player without a franchise to `/jogar/franchise`, and
-everyone else to `/jogar/dashboard` (the Central). Every screen but the entry, login and signup
+The session lives in cookies (`@supabase/ssr`), shared by the site and the game. `/play` sends a
+visitor without a session to `/play/login`, a player without a franchise to `/play/franchise`, and
+everyone else to `/play/dashboard` (the Central). Every screen but the entry, login and signup
 requires a session. Signing out lands on the site's `/`.
 
 ## Key Patterns

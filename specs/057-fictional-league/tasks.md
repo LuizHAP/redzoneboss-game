@@ -466,7 +466,7 @@ the touched files' tests and adds a city-only case where the screen shows a team
   - Records: `specs/057-fictional-league/`, and `specs/058-site-auto-deploy/tasks.md` (the first
     automatic publish, asked for when this issue started).
 
-- [ ] T037 Ask the user for the ok, then push and open the PR "RED-57: Liga fictícia de
+- [x] T037 Ask the user for the ok, then push and open the PR "RED-57: Liga fictícia de
       demonstração para os prints do marketing". The PR body holds:
   - what changed;
   - the decision (the game stays real);
@@ -475,9 +475,17 @@ the touched files' tests and adds a city-only case where the screen shows a team
 
   Watch the PR's CI.
 
-- [ ] T038 After the user merges, watch the `main` run and its automatic publish (RED-58): the
+- [x] T038 After the user merges, watch the `main` run and its automatic publish (RED-58): the
       "Publish site" job, the four `ok` lines, and the sharp preview on redzoneboss.com. Record it
       on the next branch, then run `/finish-issue RED-57`.
+
+  **Done (2026-10-12)**: PR #22, titled "RED-57: Print nítido da Central no site, com uma liga
+  fictícia só para a captura" after the scope narrowed, merged as `555259a` at 15:08 UTC. The
+  `main` run passed every job; "Supabase Preview" passed (the `league_identity` migrations reached
+  the real project) and "Publish site" ran 15:18:15–15:20:40 UTC. redzoneboss.com serves
+  `/hqPreview.webp` (68,286 bytes) and the home page points at it. `/finish-issue`: no
+  `LINEAR_API_KEY`, so the issue stays in Done; the worktree `.worktrees/red-57` stays until the
+  user's dev servers stop running from it.
 
 ---
 

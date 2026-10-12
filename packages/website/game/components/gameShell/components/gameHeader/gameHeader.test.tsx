@@ -43,7 +43,7 @@ describe('GameHeader', () => {
   it('links the logo to the game entry', () => {
     render(<GameHeader />);
 
-    expect(screen.getByRole('link', { name: /redzone boss/i })).toHaveAttribute('href', '/jogar');
+    expect(screen.getByRole('link', { name: /redzone boss/i })).toHaveAttribute('href', '/play');
   });
 
   it("shows the site's wordmark instead of the old helmet logo", () => {

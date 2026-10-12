@@ -14,5 +14,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/jogar', '/jogar/:path*'],
+  matcher: ['/play', '/play/:path*'],
 };

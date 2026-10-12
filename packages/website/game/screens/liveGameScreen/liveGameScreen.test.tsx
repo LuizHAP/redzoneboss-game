@@ -123,7 +123,7 @@ describe('error state', () => {
 
     await user.click(button);
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/schedule');
+    expect(router.push).toHaveBeenCalledWith('/play/schedule');
   });
 });
 

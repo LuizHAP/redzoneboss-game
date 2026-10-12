@@ -29,7 +29,7 @@ export default defineConfig({
           name: 'site',
           environment: 'node',
           include: ['{app,components,lib}/**/*.test.{ts,tsx}', '*.test.ts', 'scripts/**/*.test.ts'],
-          exclude: ['app/jogar/**', 'node_modules/**'],
+          exclude: ['app/play/**', 'node_modules/**'],
         },
       },
       {
@@ -38,7 +38,7 @@ export default defineConfig({
           name: 'game',
           environment: 'jsdom',
           globals: true,
-          include: ['game/**/*.test.{ts,tsx}', 'app/jogar/**/*.test.{ts,tsx}'],
+          include: ['game/**/*.test.{ts,tsx}', 'app/play/**/*.test.{ts,tsx}'],
           setupFiles: ['./game/__tests__/setup.tsx'],
         },
       },

@@ -146,7 +146,7 @@ describe('replay tutorial', () => {
     await user.click(await screen.findByTestId('replay-tutorial-button'));
 
     await waitFor(() => expect(onboarding.resetTutorial).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/jogar/dashboard'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/play/dashboard'));
     await waitFor(() =>
       expect(onboarding.startTutorial).toHaveBeenCalledWith(
         'franchise-selection',

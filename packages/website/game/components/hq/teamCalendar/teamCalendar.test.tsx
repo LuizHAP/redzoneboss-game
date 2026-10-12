@@ -57,7 +57,7 @@ describe('TeamCalendar', () => {
 
     expect(screen.getByRole('link', { name: 'Full schedule' })).toHaveAttribute(
       'href',
-      '/jogar/schedule'
+      '/play/schedule'
     );
   });
 });

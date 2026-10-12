@@ -35,7 +35,7 @@ beforeEach(() => {
 
 describe('CareerBar', () => {
   it('shows the team and the moment of the season on HQ', () => {
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     const bar = screen.getByTestId('career-bar');
     expect(within(bar).getByRole('img', { name: 'Green Bay Packers' })).toBeInTheDocument();
@@ -46,7 +46,7 @@ describe('CareerBar', () => {
   it('names a city-only team once', () => {
     career = ready(withCityOnlyTeams(makeHubSnapshot()));
 
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     const bar = screen.getByTestId('career-bar');
     expect(within(bar).getByRole('img', { name: 'Green Bay' })).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('CareerBar', () => {
     const snapshot = makeHubSnapshot();
     career = ready({ ...snapshot, season: { ...snapshot.season!, status: 'playoffs' } });
 
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     expect(screen.getByText('Week 7 · 2026 Playoffs · 3-3-0')).toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe('CareerBar', () => {
       weekCard: { state: 'noGames', game: null, nextGame: null, strength: null },
     });
 
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     const bar = screen.getByTestId('career-bar');
     expect(within(bar).getByText(line)).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('CareerBar', () => {
   it('says the season has not started when there is none, and keeps the tabs', () => {
     career = ready(makeHubSnapshot({ season: null }));
 
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     const bar = screen.getByTestId('career-bar');
     expect(within(bar).getByText('Green Bay Packers')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('CareerBar', () => {
   });
 
   it('has exactly the HQ, Roster, Schedule and Standings tabs', () => {
-    renderAt('/jogar/schedule');
+    renderAt('/play/schedule');
 
     const links = within(screen.getByTestId('career-bar')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
@@ -107,18 +107,18 @@ describe('CareerBar', () => {
       'Standings',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/jogar/dashboard',
-      '/jogar/roster',
-      '/jogar/schedule',
-      '/jogar/standings',
+      '/play/dashboard',
+      '/play/roster',
+      '/play/schedule',
+      '/play/standings',
     ]);
   });
 
   it.each([
-    ['/jogar/dashboard', 'HQ'],
-    ['/jogar/roster', 'Roster'],
-    ['/jogar/schedule', 'Schedule'],
-    ['/jogar/standings', 'Standings'],
+    ['/play/dashboard', 'HQ'],
+    ['/play/roster', 'Roster'],
+    ['/play/schedule', 'Schedule'],
+    ['/play/standings', 'Standings'],
   ])('marks the tab of %s as the current page', (path, label) => {
     renderAt(path);
 
@@ -130,14 +130,14 @@ describe('CareerBar', () => {
   });
 
   it.each([
-    '/jogar/game/abc',
-    '/jogar/login',
-    '/jogar/signup',
-    '/jogar/franchise',
-    '/jogar/profile',
-    '/jogar/help',
-    '/jogar/about',
-    '/jogar',
+    '/play/game/abc',
+    '/play/login',
+    '/play/signup',
+    '/play/franchise',
+    '/play/profile',
+    '/play/help',
+    '/play/about',
+    '/play',
   ])('renders nothing on %s', (path) => {
     renderAt(path);
 
@@ -147,7 +147,7 @@ describe('CareerBar', () => {
   it('renders nothing with no team selected', () => {
     selectedTeam = null;
 
-    renderAt('/jogar/dashboard');
+    renderAt('/play/dashboard');
 
     expect(screen.queryByTestId('career-bar')).not.toBeInTheDocument();
   });
@@ -158,7 +158,7 @@ describe('CareerBar', () => {
   ] as const)('renders only the tabs %s', (_, state) => {
     career = { ...state, reload: vi.fn() };
 
-    renderAt('/jogar/roster');
+    renderAt('/play/roster');
 
     const bar = screen.getByTestId('career-bar');
     expect(within(bar).getAllByRole('link')).toHaveLength(4);
@@ -169,7 +169,7 @@ describe('CareerBar', () => {
   it('holds the place of the team while the first snapshot loads', () => {
     career = { snapshot: null, status: 'loading', error: null, reload: vi.fn() };
 
-    renderAt('/jogar/roster');
+    renderAt('/play/roster');
 
     expect(screen.getByTestId('career-bar-placeholder')).toBeInTheDocument();
   });
@@ -177,7 +177,7 @@ describe('CareerBar', () => {
   it('drops the placeholder once the snapshot fails', () => {
     career = { snapshot: makeHubSnapshot(), status: 'error', error: 'Boom', reload: vi.fn() };
 
-    renderAt('/jogar/roster');
+    renderAt('/play/roster');
 
     expect(screen.queryByTestId('career-bar-placeholder')).not.toBeInTheDocument();
   });

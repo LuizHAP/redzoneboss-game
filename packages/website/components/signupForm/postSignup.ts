@@ -1,5 +1,6 @@
 import type { SignupResponse } from './types';
 
+import { loadCampaign } from '@/lib/campaign/campaignStore';
 import type { SignupFormData } from '@/lib/validations';
 
 export async function postSignup(data: SignupFormData): Promise<SignupResponse> {
@@ -12,6 +13,7 @@ export async function postSignup(data: SignupFormData): Promise<SignupResponse> 
       name: data.name,
       email: data.email,
       website: data.website, // Honey pot
+      ...loadCampaign(),
     }),
   });
 

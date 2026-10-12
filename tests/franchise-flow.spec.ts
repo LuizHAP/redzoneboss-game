@@ -12,7 +12,7 @@ test.describe('Franchise selection', () => {
     await clearUserTeam(request);
     await login(page);
 
-    await page.goto('/jogar/franchise');
+    await page.goto('/play/franchise');
     await expect(page.getByTestId('franchise-page')).toBeVisible();
 
     // Open the first team's details and select it.

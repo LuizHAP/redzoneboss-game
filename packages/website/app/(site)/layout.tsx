@@ -2,6 +2,7 @@ import { GoogleTagManager, GoogleAnalytics } from '@next/third-parties/google';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { CampaignCapture } from '@/components/campaignCapture/campaignCapture';
 import { PostHogPageView, PostHogProvider } from '@/components/postHogProvider/postHogProvider';
 import { SiteShell } from '@/components/siteShell/siteShell';
 import { StructuredData } from '@/components/structuredData/structuredData';
@@ -72,6 +73,7 @@ export default function SiteLayout({
         </noscript>
       )}
       <StructuredData />
+      <CampaignCapture />
       <PostHogProvider>
         <Suspense>
           <PostHogPageView />

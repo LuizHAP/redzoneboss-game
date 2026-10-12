@@ -51,6 +51,35 @@ describe('SignupForm', () => {
     expect(capture).toHaveBeenCalledWith('newsletter_signup', expect.anything());
   });
 
+  it('sends the campaign of the visit with the sign-up', async () => {
+    sessionStorage.setItem(
+      'rzb-campaign',
+      JSON.stringify({ ref: 'quarta-pra-uma', utmMedium: 'podcast' })
+    );
+    answer(200, { success: true, message: 'Successfully signed up!' });
+    render(<SignupForm />);
+
+    await fillAndSend('Vince Lombardi', 'vince@example.com');
+
+    expect(await screen.findByText('Você está no elenco')).toBeTruthy();
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      name: 'Vince Lombardi',
+      email: 'vince@example.com',
+      website: '',
+      ref: 'quarta-pra-uma',
+      utmMedium: 'podcast',
+    });
+    sessionStorage.clear();
+  });
+
+  it('links its consent line to the privacy policy', () => {
+    render(<SignupForm />);
+
+    expect(screen.getByRole('link', { name: 'Política de privacidade' }).getAttribute('href')).toBe(
+      '/privacy'
+    );
+  });
+
   it('keeps the confirmation on screen', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     answer(200, { success: true });

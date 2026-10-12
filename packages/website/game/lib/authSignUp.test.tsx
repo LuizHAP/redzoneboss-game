@@ -55,7 +55,7 @@ describe('AuthProvider sign-up', () => {
       expect(signUp).toHaveBeenCalledWith({
         email: 'player@example.com',
         password: 'secret1',
-        options: { emailRedirectTo: `${window.location.origin}/jogar` },
+        options: { emailRedirectTo: `${window.location.origin}/play` },
       })
     );
   });

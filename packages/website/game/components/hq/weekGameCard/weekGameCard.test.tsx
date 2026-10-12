@@ -246,7 +246,7 @@ describe('WeekGameCard', () => {
       ).toBeInTheDocument();
       expect(within(card).getByRole('link', { name: 'View schedule' })).toHaveAttribute(
         'href',
-        '/jogar/schedule'
+        '/play/schedule'
       );
     });
 

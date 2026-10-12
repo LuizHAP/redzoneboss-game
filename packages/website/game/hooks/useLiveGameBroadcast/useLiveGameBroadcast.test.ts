@@ -155,12 +155,12 @@ describe('initializeGame handoff', () => {
 });
 
 describe('goToDashboard', () => {
-  it('navigates to /jogar/dashboard', () => {
+  it('navigates to /play/dashboard', () => {
     const { result } = render();
 
     result.current.goToDashboard();
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
   });
 
   it('is the same callback handed to usePostGameAdvance', () => {
@@ -168,7 +168,7 @@ describe('goToDashboard', () => {
 
     postGameParams.goToDashboard();
 
-    expect(router.push).toHaveBeenCalledWith('/jogar/dashboard');
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     expect(postGameParams.goToDashboard).toBe(result.current.goToDashboard);
   });
 });
