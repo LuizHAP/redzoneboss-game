@@ -14,6 +14,7 @@ import { scoreFromServer, type ServerScore } from './scoreFromServer';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
 import { env } from '@game/lib/env';
+import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 
 // A play takes the server a few milliseconds; past this the game pauses for a retry instead
 // of waiting on a request that may never come back
@@ -220,7 +221,7 @@ export async function executeBackendPlay(
         down: play.down,
         distance: play.distance,
         yardLine: play.yardLine,
-        fieldPosition: nextDown.fieldPosition, // ✅ Usa nextDown.fieldPosition
+        fieldPosition: fieldPositionLabel(play.yardLine),
         offenseTeamId: possession.teamId,
         ...(play.scoringTeam ? { scoringTeamId: teamId(play.scoringTeam) } : {}),
         highlight: play.highlight,

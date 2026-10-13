@@ -28,4 +28,67 @@ describe('PlayByPlayCommentary', () => {
 
     expect(screen.getAllByText('FG!')).toHaveLength(1);
   });
+
+  // An Indianapolis play on its own 17 read "at Packers 17" in a Packers home game
+  it("names the spot from the side of the team with the ball, the away team's too", () => {
+    const { container } = render(
+      <PlayByPlayCommentary
+        homeTeamName="Packers"
+        awayTeamName="Colts"
+        plays={[
+          {
+            timestamp: 1,
+            gameId: 'g1',
+            quarter: 2,
+            time: 'Q2 9:00 IND',
+            eventType: 'play',
+            description: 'Taylor runs up the middle for 4 yards',
+            details: {
+              down: 1,
+              distance: 10,
+              fieldPosition: 'Own 17',
+              outcome: {
+                playType: 'run',
+                result: 'rush',
+                yardsGained: 4,
+                isFirstDown: false,
+                isTurnover: false,
+                isScoring: false,
+                description: 'Taylor runs up the middle for 4 yards',
+                timeElapsed: 0,
+                offenseTeamId: 'team-ind',
+                offenseTeamAbbreviation: 'IND',
+              },
+            },
+          },
+        ]}
+      />
+    );
+
+    expect(container.textContent).toContain('at Own 17');
+    expect(container.textContent).not.toContain('Packers 17');
+  });
+
+  // team-gb always read as the home team and team-min as the away team, whatever teams played
+  it('names a team id in a description after that team', () => {
+    render(
+      <PlayByPlayCommentary
+        homeTeamName="Browns"
+        awayTeamName="Packers"
+        plays={[
+          {
+            timestamp: 1,
+            gameId: 'g1',
+            quarter: 1,
+            time: 'Q1 12:00 GB',
+            eventType: 'play',
+            description: 'Flag on team-gb, team-min and team-nep',
+            details: {},
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Flag on Packers, Vikings and Patriots')).toBeTruthy();
+  });
 });

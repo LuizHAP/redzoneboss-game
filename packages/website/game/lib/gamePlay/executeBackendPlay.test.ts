@@ -330,4 +330,71 @@ describe('executeBackendPlay', () => {
     });
     vi.useRealTimers();
   });
+
+  // The play-by-play showed where the ball stopped: a punt from the 31 read "at Packers 17"
+  it.each([
+    [
+      'a punt',
+      { down: 4, distance: 14, yardLine: 31, playType: 'punt', result: 'punt' },
+      { yardLine: 17, possession: 'away', fieldPosition: 'Own 17' },
+      'Own 31',
+    ],
+    [
+      'a holding',
+      { down: 1, distance: 10, yardLine: 17, playType: 'run', result: 'penalty' },
+      { yardLine: 9, possession: 'home', fieldPosition: 'Own 9' },
+      'Own 17',
+    ],
+    [
+      'a missed field goal',
+      { down: 4, distance: 10, yardLine: 70, playType: 'field_goal', result: 'missed' },
+      { yardLine: 37, possession: 'away', fieldPosition: 'Own 37' },
+      'Opp 30',
+    ],
+  ] as const)('places %s where it was snapped', async (_, play, next, spot) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            play: {
+              quarter: 2,
+              time: '9:00',
+              yardsGained: 0,
+              description: 'play',
+              points: 0,
+              ...play,
+            },
+            gameState: {
+              homeScore: 0,
+              awayScore: 0,
+              quarter: 2,
+              timeRemaining: '8:50',
+              possession: next.possession,
+              isCompleted: false,
+            },
+            nextDown: { down: 1, distance: 10, ...next },
+          },
+        }),
+      })
+    );
+
+    const result = played(
+      await executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'GB'),
+        team('away-1', 'IND'),
+        {
+          teamId: 'home-1',
+          isHome: true,
+        }
+      )
+    );
+
+    expect(result.event.details.fieldPosition).toBe(spot);
+  });
 });

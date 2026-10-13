@@ -144,11 +144,7 @@ export function PlayByPlayCommentary({
                     </div>
                   </div>
                 )}
-                <PlayEvent
-                  event={play}
-                  {...(homeTeamName != null ? { homeTeamName } : {})}
-                  {...(awayTeamName != null ? { awayTeamName } : {})}
-                />
+                <PlayEvent event={play} />
               </React.Fragment>
             );
           })
@@ -160,8 +156,6 @@ export function PlayByPlayCommentary({
 
 interface PlayEventProps {
   event: SimulationEvent;
-  homeTeamName?: string;
-  awayTeamName?: string;
 }
 
 const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = {
@@ -176,7 +170,7 @@ const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = 
   lv: { abbreviation: 'LV', name: 'Raiders' },
   lac: { abbreviation: 'LAC', name: 'Chargers' },
   mia: { abbreviation: 'MIA', name: 'Dolphins' },
-  ne: { abbreviation: 'NE', name: 'Patriots' },
+  nep: { abbreviation: 'NE', name: 'Patriots' },
   nyj: { abbreviation: 'NYJ', name: 'Jets' },
   pit: { abbreviation: 'PIT', name: 'Steelers' },
   ten: { abbreviation: 'TEN', name: 'Titans' },
@@ -199,15 +193,8 @@ const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = 
   car: { abbreviation: 'CAR', name: 'Panthers' },
 };
 
-function replaceTeamIdentifiers(
-  text: string,
-  homeTeamName?: string,
-  awayTeamName?: string
-): string {
+function replaceTeamIdentifiers(text: string): string {
   let result = text;
-
-  result = result.replace(/team-min\b/gi, awayTeamName || 'Vikings');
-  result = result.replace(/team-gb\b/gi, homeTeamName || 'Packers');
 
   result = result.replace(/\bteam-(\w+)\b/g, (_, teamKey) => {
     const teamInfo = TEAM_ID_TO_INFO[teamKey.toLowerCase()];
@@ -234,14 +221,14 @@ function getTextColor(hexColor?: string): string {
   return luminance > 0.5 ? '#000000' : '#ffffff';
 }
 
-function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
+function PlayEvent({ event }: PlayEventProps) {
   const { eventType, quarter, time, description, details } = event;
 
   const outcome = details?.outcome as PlayOutcome | undefined;
   const teamColor = outcome?.offenseTeamPrimaryColor;
   const teamAbbr = outcome?.offenseTeamAbbreviation;
 
-  const processedDescription = replaceTeamIdentifiers(description, homeTeamName, awayTeamName);
+  const processedDescription = replaceTeamIdentifiers(description);
 
   const yardsGained = outcome?.yardsGained ?? 0;
   const playType = details?.playType as string | undefined;
@@ -348,11 +335,7 @@ function PlayEvent({ event, homeTeamName, awayTeamName }: PlayEventProps) {
                 )}
                 {typeof details?.fieldPosition === 'string' && (
                   <span className="ml-1">
-                    at{' '}
-                    <FieldPositionDisplay
-                      fieldPosition={details.fieldPosition}
-                      {...(homeTeamName != null ? { homeTeamName } : {})}
-                    />
+                    at <span className="text-white/90">{details.fieldPosition}</span>
                   </span>
                 )}
               </span>
@@ -399,31 +382,4 @@ function getOrdinalSuffix(n: number): string {
   const suffixes: string[] = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return suffixes[(v - 20) % 10] ?? suffixes[v] ?? suffixes[0] ?? 'th';
-}
-
-interface FieldPositionDisplayProps {
-  fieldPosition: string;
-  homeTeamName?: string;
-}
-
-function FieldPositionDisplay({ fieldPosition, homeTeamName }: FieldPositionDisplayProps) {
-  const match = fieldPosition.match(/^(.+?) (\d+)$/);
-  if (!match) return <span>{fieldPosition}</span>;
-
-  const [, position, yards] = match;
-
-  if (position === 'Own' || position === 'Opponent') {
-    const actualTeam = position === 'Own' ? homeTeamName : undefined;
-    return (
-      <span className="text-white/90">
-        {actualTeam || position} {yards}
-      </span>
-    );
-  }
-
-  return (
-    <span className="text-white/90">
-      {position} {yards}
-    </span>
-  );
 }
