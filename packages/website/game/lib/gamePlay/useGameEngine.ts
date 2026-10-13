@@ -66,6 +66,7 @@ export function useGameEngine(): GameEngine {
   const playCountRef = useRef(0);
   // The play the server is running, so nothing else drives the live game at the same time
   const playInFlightRef = useRef<Promise<void>>(Promise.resolve());
+  const playRunningRef = useRef(false);
   // Track current state for async access in executePlayAsync
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -376,6 +377,16 @@ export function useGameEngine(): GameEngine {
     return play;
   }, []);
 
+  // One play at a time: a snap asked for while a play is in flight does nothing, since that play
+  // schedules the next one when it ends
+  const snap = useCallback(() => {
+    if (playRunningRef.current) return null;
+    playRunningRef.current = true;
+    return executePlayAsync().finally(() => {
+      playRunningRef.current = false;
+    });
+  }, [executePlayAsync]);
+
   /**
    * Schedule next play (recursive scheduling for async execution)
    */
@@ -396,20 +407,21 @@ export function useGameEngine(): GameEngine {
         getPlayDelay(currentState.speed) +
         replayPause(currentState.speed, lastHighlights ?? currentState.fieldHighlights);
 
+      const run = () => {
+        snap()
+          ?.then((highlights) => scheduleNextPlay(highlights))
+          .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
+      };
+
+      if (playIntervalRef.current) clearTimeout(playIntervalRef.current);
       if (delay > 0) {
-        playIntervalRef.current = setTimeout(() => {
-          executePlayAsync()
-            .then((highlights) => scheduleNextPlay(highlights))
-            .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
-        }, delay) as unknown as NodeJS.Timeout;
+        playIntervalRef.current = setTimeout(run, delay) as unknown as NodeJS.Timeout;
       } else {
         // Instant mode - execute plays as fast as possible
-        executePlayAsync()
-          .then((highlights) => scheduleNextPlay(highlights))
-          .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
+        run();
       }
     },
-    [executePlayAsync, getPlayDelay]
+    [snap, getPlayDelay]
   );
 
   /**
@@ -647,8 +659,8 @@ export function useGameEngine(): GameEngine {
    * Play next play manually
    */
   const playNextPlay = useCallback(() => {
-    executePlayAsync().catch((err) => console.error('[GamePlay] playNextPlay:', err));
-  }, [executePlayAsync]);
+    snap()?.catch((err) => console.error('[GamePlay] playNextPlay:', err));
+  }, [snap]);
 
   /**
    * Set simulation speed

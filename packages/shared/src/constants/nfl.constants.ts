@@ -214,6 +214,9 @@ export const FIELD_GOAL = {
   /** Distance from which coaches rarely attempt FGs */
   RARE_ATTEMPT_DISTANCE: 50,
 
+  /** The NFL record (Cam Little, 2025): no kick from farther is good */
+  RECORD_DISTANCE: 68,
+
   /** Success rates by distance */
   SUCCESS_RATES: {
     /** Chip shots (≤30 yards) */

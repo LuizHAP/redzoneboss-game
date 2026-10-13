@@ -250,6 +250,9 @@ no match.
 
 - [ ] T040 With the owner's ok, `yarn db:demo-league` (quickstart step 5); then the owner runs
       `yarn db:reset` to bring the real rosters back.
+
+  **Not run**: the owner was not asked before the merge. `realRostersMigration.test.ts` checks every active name against the athlete lists the demo league avoids; the local run waits for the next HQ print.
+
 - [x] T041 Gates: install, `yarn test` (all workspaces), `yarn typecheck`, `yarn lint`,
       `yarn lint:arch`, `yarn prettier --check .`, `yarn build`, and
       `git diff origin/main -- supabase/migrations` showing only the real-rosters migration.
@@ -268,7 +271,7 @@ no match.
   - FR-013: `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/DATABASE_MIGRATIONS.md`.
   - Records: `specs/060-real-rosters/`, and RED-56's publish in `specs/056-launch-marketing/tasks.md`.
 
-- [ ] T043 Push and open the PR "RED-60: Elencos reais da temporada 2026: jogadores com nomes, times
+- [x] T043 Push and open the PR "RED-60: Elencos reais da temporada 2026: jogadores com nomes, times
       e OVR reais". The body covers:
   - what changed;
   - the owner's answers;
@@ -279,8 +282,12 @@ no match.
 
   Watch CI until green.
 
-- [ ] T044 After the owner merges, watch the `main` run and the Supabase deployment, record it on
+  **Done (2026-10-13)**: three pushes stopped on 30 s test timeouts while the machine ran at a load of about 20 (each test passed alone, as fast as on `main`); after rebasing on `main` (#24) the push passed the full suite at a load of about 4. PR #25; its checks passed (lint, migrations, build, the three test suites).
+
+- [x] T044 After the owner merges, watch the `main` run and the Supabase deployment, record it on
       the next branch, then `/finish-issue RED-60`.
+
+  **Done (2026-10-13, recorded on RED-63's branch)**: merged as `495f8a4` (PR #25). The `main` run passed and published the site; the Supabase check on the merge commit passed. In the real project's SQL Editor the owner saw both migrations (`20261012221505`, `20261012221242`), 2,536 players with none generated, and the cap 301,100,000 with limits 55/17. `/finish-issue RED-60` removed the worktree and the local branch; the issue stays in Done in Linear (no API key to delete it).
 
 ---
 

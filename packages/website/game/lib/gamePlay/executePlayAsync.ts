@@ -95,23 +95,27 @@ export async function executePlayAsync(
   const currentDown = currentState.gameState.downAndDistance?.down ?? 1;
   const isFourthDown = currentDown === 4;
 
+  const possessionTeamId = isPossessionHome ? currentState.homeTeam.id : currentState.awayTeam.id;
+  const isUserTeamPossession = possessionTeamId === currentState.userTeamId;
+
   let tacticalDecision: 'punt' | 'field_goal' | 'go_for_it' | undefined;
 
-  // Check if there's a pending tactical decision from user input
-  if (currentState.pendingTacticalDecision) {
-    tacticalDecision = currentState.pendingTacticalDecision;
-    // Clear the pending decision
+  // Taken out of stateRef at once: a second snap before the next render must not send it again
+  const pendingDecision = currentState.pendingTacticalDecision;
+  if (pendingDecision !== undefined) {
+    const { pendingTacticalDecision: _p, ...withoutDecision } = currentState;
+    stateRef.current = withoutDecision as GameEngineState;
     setState((prev) => {
-      const { pendingTacticalDecision: _p, ...rest } = prev;
+      const { pendingTacticalDecision: _q, ...rest } = prev;
       return rest as GameEngineState;
     });
+  }
+
+  if (pendingDecision !== undefined && isFourthDown && isUserTeamPossession) {
+    tacticalDecision = pendingDecision;
   } else if (isFourthDown) {
     const yardLine = currentState.gameState.downAndDistance?.lineOfScrimmage ?? 25;
     const distance = currentState.gameState.downAndDistance?.distance ?? 10;
-    const possessionTeamId = isPossessionHome
-      ? currentState.homeTeam?.id
-      : currentState.awayTeam?.id;
-    const isUserTeamPossession = possessionTeamId === currentState.userTeamId;
     const yardsToGo = yardsToEndzone(yardLine);
 
     const isInFieldGoalRange = isInFieldGoalRangeFrom(yardsToGo);

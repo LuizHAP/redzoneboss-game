@@ -3,6 +3,7 @@
  * NFL-realistic field goal, punt, and kickoff execution
  */
 
+import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
 import type { PlayResult, BackgroundGameWorker } from '../types';
@@ -36,6 +37,8 @@ export function executeNFLFieldGoal(
   if (fgDistance >= 50) fgSuccessRate = 0.5;
   else if (fgDistance >= 40) fgSuccessRate = 0.8;
   else if (fgDistance >= 35) fgSuccessRate = 0.9;
+
+  if (fgDistance > FIELD_GOAL.RECORD_DISTANCE) fgSuccessRate = 0;
 
   if (roll < fgSuccessRate) {
     result = 'field_goal';

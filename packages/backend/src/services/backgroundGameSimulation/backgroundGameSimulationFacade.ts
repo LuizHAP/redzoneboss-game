@@ -17,6 +17,7 @@ import {
   recordedPlayType,
   toPlayCall,
 } from './chooseBackgroundPlay';
+import { clientPlayCall } from './clientPlayCall';
 import { LiveGameService } from './liveGameService';
 import { loadTeamAbbreviations } from './loadTeamAbbreviations';
 import {
@@ -476,16 +477,9 @@ export class BackgroundGameSimulationFacade {
       await this.executeOpeningKickoff(db, worker);
     }
 
-    // 3. Override playType based on tactical decision (for 4th down)
-    let finalPlayType: typeof playType | PlayCall = playType;
-    if (worker.down === 4 && tacticalDecision) {
-      if (tacticalDecision === 'punt') {
-        finalPlayType = 'punt';
-      } else if (tacticalDecision === 'field_goal') {
-        finalPlayType = 'field_goal';
-      }
-      // If 'go_for_it', keep the original playType (run or pass)
-    }
+    // 3. A punt or field goal only where the client may ask for one (4th down, in range)
+    const asked = clientPlayCall(playType, tacticalDecision, worker);
+    let finalPlayType: typeof playType | PlayCall = asked.playType;
 
     // 3.5. CRITICAL FIX: Handle quarter transition BEFORE executing play if time is expired
     // This prevents the game from getting stuck when time reaches 00:00
@@ -514,7 +508,7 @@ export class BackgroundGameSimulationFacade {
     let call: import('@endzone/shared/types/simulation').OffensivePlayCall | undefined;
     if (finalPlayType === 'auto') {
       call =
-        worker.down === 4 && tacticalDecision === 'go_for_it'
+        worker.down === 4 && asked.decision === 'go_for_it'
           ? chooseConversionPlay(worker)
           : chooseBackgroundPlay(worker);
       finalPlayType = toPlayCall(call);

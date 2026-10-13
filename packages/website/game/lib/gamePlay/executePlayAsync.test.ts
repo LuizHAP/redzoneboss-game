@@ -90,6 +90,32 @@ function makeEngineState(overrides: Partial<GameEngineState> = {}): GameEngineSt
 }
 
 /**
+ * The hook's own timing: `setState` reaches `stateRef` only when React renders.
+ */
+function makeDeferredHarness(state: GameEngineState) {
+  let reactState = state;
+  const queued: ((prev: GameEngineState) => GameEngineState)[] = [];
+  const stateRef = { current: state };
+  const ctx: EnginePlayContext = {
+    setState: (updater) => {
+      queued.push(
+        typeof updater === 'function'
+          ? (updater as (p: GameEngineState) => GameEngineState)
+          : () => updater
+      );
+    },
+    stateRef,
+    playIntervalRef: { current: null },
+    playCountRef: { current: 0 },
+  };
+  const render = () => {
+    reactState = queued.splice(0).reduce((prev, update) => update(prev), reactState);
+    stateRef.current = reactState;
+  };
+  return { ctx, stateRef, render };
+}
+
+/**
  * Minimal engine harness: applies `setState` updaters to a live object and
  * keeps `stateRef` in sync, exactly as the hook does.
  */
@@ -647,5 +673,51 @@ describe('executePlayAsync', () => {
     expect(backend).not.toHaveBeenCalled();
     expect(stateRef.current.gameState?.phase).toBe('game_over');
     expect(stateRef.current.isPlaying).toBe(false);
+  });
+
+  // The user's Field Goal went out with two snaps started before React rendered, and the second
+  // ran as the opponent's 1st and 10: an 87-yard field goal.
+  it('sends a 4th down decision once when two snaps start before a render', async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        downAndDistance: { down: 4, distance: 5, lineOfScrimmage: 70, firstDownMarker: 75 },
+      }),
+      pendingTacticalDecision: 'field_goal',
+    });
+    const { ctx } = makeDeferredHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await Promise.all([
+      executePlayAsync({ ...ctx, executeBackendPlay: backend }),
+      executePlayAsync({ ...ctx, executeBackendPlay: backend }),
+    ]);
+
+    expect(backend.mock.calls.filter((call) => call[2] === 'field_goal')).toHaveLength(1);
+  });
+
+  it("drops a decision left over on the opponent's 1st and 10", async () => {
+    const state = makeEngineState({
+      gameState: makeGameState({
+        possession: {
+          teamId: AWAY.id,
+          isHome: false,
+          driveNumber: 2,
+          drivePlays: 0,
+          driveYards: 0,
+          driveStartTime: 780,
+          driveStartYardLine: 30,
+        },
+        downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 30, firstDownMarker: 40 },
+      }),
+      pendingTacticalDecision: 'field_goal',
+    });
+    const { ctx, stateRef, render } = makeDeferredHarness(state);
+    const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+    await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+    render();
+
+    expect(backend.mock.calls[0]?.slice(1, 3)).toEqual(['auto', undefined]);
+    expect(stateRef.current.pendingTacticalDecision).toBeUndefined();
   });
 });
