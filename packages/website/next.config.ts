@@ -5,6 +5,7 @@ import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 import { assertLocalSupabase } from './lib/assertLocalSupabase';
+import { shortLinkRedirects } from './lib/campaign/shortLinks';
 
 const repositoryRoot = path.resolve(__dirname, '../..');
 
@@ -24,6 +25,7 @@ export default function nextConfig(phase: string): NextConfig {
       qualities: [75, 90],
     },
     outputFileTracingRoot: repositoryRoot,
+    redirects: async () => shortLinkRedirects(),
     transpilePackages: ['@endzone/shared'],
     turbopack: {
       root: repositoryRoot,
