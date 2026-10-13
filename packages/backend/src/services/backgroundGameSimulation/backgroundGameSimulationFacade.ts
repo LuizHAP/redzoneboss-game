@@ -1575,14 +1575,12 @@ export class BackgroundGameSimulationFacade {
       const homePlayers = await db
         .select()
         .from(players)
-        .where(eq(players.teamId, worker.homeTeamId))
-        .limit(53); // Max roster size
+        .where(and(eq(players.teamId, worker.homeTeamId), eq(players.status, 'active')));
 
       const awayPlayers = await db
         .select()
         .from(players)
-        .where(eq(players.teamId, worker.awayTeamId))
-        .limit(53);
+        .where(and(eq(players.teamId, worker.awayTeamId), eq(players.status, 'active')));
 
       // Filter by position and create name map
       const homeQBs = homePlayers.filter((p) => p.position === 'QB');

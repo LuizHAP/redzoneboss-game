@@ -82,6 +82,12 @@ step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and r
 after a reset. `supabase/config.toml` sends sign-in links back to `http://localhost:3000/play`;
 after a change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 
+The players are the real 2026 NFL rosters, as of the date in their migration's header. To refresh
+them, download the nflverse files listed in
+[`specs/060-real-rosters/quickstart.md`](specs/060-real-rosters/quickstart.md) into a folder outside
+the repository and run `yarn db:real-rosters <folder>`: it writes a new migration and prints a
+report (ratings, starters, payrolls).
+
 Schema changes go through migrations, which Supabase applies to the real project on a push to main:
 see [Database migrations](docs/DATABASE_MIGRATIONS.md).
 

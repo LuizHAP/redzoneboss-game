@@ -11,7 +11,8 @@ timestamp order. `yarn db:reset` rebuilds the local database from all of them.
 - **SQL that drizzle-kit cannot express** (a backfill, a function, a constraint it does not model):
   `yarn workspace @endzone/backend drizzle-kit generate --custom --name <name>` creates an empty
   file in drizzle-kit's journal; write the SQL there.
-- **Data only**: a file that changes no schema, such as the one `yarn db:reference-data` writes,
+- **Data only**: a file that changes no schema, such as the ones `yarn db:reference-data` and
+  `yarn db:real-rosters` write,
   does not need drizzle-kit's journal. It still needs the timestamped name.
 
 Run `yarn db:reset` afterwards to apply the whole chain locally.

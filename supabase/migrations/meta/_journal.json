@@ -50,6 +50,13 @@
       "when": 1791818404459,
       "tag": "20261012152004_signup_campaign",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791843162722,
+      "tag": "20261012221242_league_rules_2026",
+      "breakpoints": true
     }
   ]
 }

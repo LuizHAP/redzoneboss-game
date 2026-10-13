@@ -229,8 +229,15 @@ required content, and both migrations.
       `https://redzoneboss.com/play/**` to the real project's redirect URLs and restart the local
       Supabase from a checkout with the new `config.toml`.
 
-- [ ] T024 After the user merges: watch the `main` run and its publish (RED-58), check the three
+- [x] T024 After the user merges: watch the `main` run and its publish (RED-58), check the three
       pages on redzoneboss.com, record it on the next branch, then `/finish-issue RED-56`.
+
+  **Done (2026-10-12, recorded on RED-60's branch)**: merged as `ca000d7` (PR #23); the `main` run
+  passed and published at 18:55:49 UTC, and Supabase applied the migrations. On redzoneboss.com,
+  `/partners`, `/supporters` and `/privacy` answer 200 with the header, the footer and their
+  titles; the FAQ ends with "Como falo com vocês?"; `/play`, `/jogar` and `/parceiros` answer 404;
+  the sitemap lists the three pages and `robots.txt` disallows `/play`; the five media kit files
+  download. Linear was already Done (no API key to delete it); worktree and local branch removed.
 
 ---
 

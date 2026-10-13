@@ -8,19 +8,11 @@ import { players, stadiums, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('buildReferenceDataSql', () => {
-  it('builds the same SQL every time, so every environment gets the same roster', () => {
+  it('builds the same SQL every time, so every environment gets the same teams', () => {
     expect(buildReferenceDataSql()).toBe(buildReferenceDataSql());
   });
 
-  it('leaves Math.random as it found it', () => {
-    const original = Math.random;
-
-    buildReferenceDataSql();
-
-    expect(Math.random).toBe(original);
-  });
-
-  it('loads 32 stadiums, 32 teams and 1,792 players into the schema', async () => {
+  it('loads 32 stadiums and 32 teams, and no player', async () => {
     const db = await initTestDatabase({ seed: false });
 
     for (const statement of buildReferenceDataSql().split('--> statement-breakpoint')) {
@@ -31,7 +23,7 @@ describe('buildReferenceDataSql', () => {
       (await db.select({ rows: count() }).from(table))[0]!.rows;
     expect(await rows(stadiums)).toBe(32);
     expect(await rows(teams)).toBe(32);
-    expect(await rows(players)).toBe(1792);
+    expect(await rows(players)).toBe(0);
   });
 });
 

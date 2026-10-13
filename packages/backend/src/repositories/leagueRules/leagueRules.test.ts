@@ -15,15 +15,15 @@ describe('DrizzleLeagueRulesRepository', () => {
     repository = new DrizzleLeagueRulesRepository(db);
   });
 
-  it('reads the rules the migrations bring, with the values the game used to hard-code', async () => {
+  it('reads the rules the migrations bring, with the 2026 cap and roster limits', async () => {
     expect(await repository.getRules()).toMatchObject({
       id: 'default',
-      salaryCap: 255_400_000,
-      salaryFloor: 214_650_000,
+      salaryCap: 301_100_000,
+      salaryFloor: 253_050_000,
       rookieMinimumSalary: 795_000,
       veteranMinimumSalary: 1_125_000,
-      activeRosterLimit: 53,
-      practiceSquadLimit: 16,
+      activeRosterLimit: 55,
+      practiceSquadLimit: 17,
       regularSeasonWeeks: 18,
       playoffWildCardsPerConference: 3,
     });

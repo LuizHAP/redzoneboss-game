@@ -96,7 +96,7 @@ describe('applyDemoLeague', () => {
       rows.map((row) => row.playerId),
       readRealMarks().athleteNames
     );
-    expect(rows).toHaveLength(1792);
+    expect(rows).toHaveLength(2536);
     expect(rows).toEqual(expected);
   });
 

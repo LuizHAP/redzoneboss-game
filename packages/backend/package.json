@@ -24,6 +24,7 @@
     "db:demo-league": "tsx src/db/demoLeague/loadDemoLeague.ts",
     "db:generate": "drizzle-kit generate",
     "db:local-account": "tsx src/db/localAccount/setUpLocalAccount.ts",
+    "db:real-rosters": "tsx src/db/realRosters/exportRealRosters.ts",
     "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
     "esbuild": "0.27.7",
     "eslint": "^8.56.0",
     "fast-check": "4.5.3",
+    "hyparquet": "1.31.2",
     "supertest": "^7.0.0",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3",

@@ -756,6 +756,7 @@ __metadata:
     express: "npm:^4.18.2"
     fast-check: "npm:4.5.3"
     helmet: "npm:^7.1.0"
+    hyparquet: "npm:1.31.2"
     morgan: "npm:^1.10.0"
     postgres: "npm:3.4.9"
     supertest: "npm:^7.0.0"
@@ -7497,6 +7498,13 @@ __metadata:
   bin:
     husky: bin.js
   checksum: 10c0/35bb110a71086c48906aa7cd3ed4913fb913823715359d65e32e0b964cb1e255593b0ae8014a5005c66a68e6fa66c38dcfa8056dbbdfb8b0187c0ffe7ee3a58f
+  languageName: node
+  linkType: hard
+
+"hyparquet@npm:1.31.2":
+  version: 1.31.2
+  resolution: "hyparquet@npm:1.31.2"
+  checksum: 10c0/62b9e8d5e4323a5f4573882c4e86edbceb797254fff5833b8e0b1286a37bb097291ea08340234c752b8b2b4004a71356cab75c60b0a8b1340194cc7fddff072e
   languageName: node
   linkType: hard
 

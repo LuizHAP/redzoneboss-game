@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Writes the reference data (stadiums, teams, base roster) into a new Supabase migration.
+ * Writes the reference data (stadiums and teams) into a new Supabase migration.
  *
  * Usage: yarn db:reference-data
  *
@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildReferenceDataSql, REFERENCE_DATA_SEED } from './buildReferenceDataSql';
+import { buildReferenceDataSql } from './buildReferenceDataSql';
 
 const MIGRATIONS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -21,8 +21,8 @@ const MIGRATIONS_DIR = path.resolve(
 const timestamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
 const file = path.join(MIGRATIONS_DIR, `${timestamp}_reference_data.sql`);
 const header = [
-  '-- Stadiums, teams and the base roster, written by',
-  `-- packages/backend/src/db/referenceData/exportReferenceData.ts with seed ${REFERENCE_DATA_SEED}.`,
+  '-- Stadiums and teams, written by',
+  '-- packages/backend/src/db/referenceData/exportReferenceData.ts.',
   '',
   '',
 ].join('\n');
