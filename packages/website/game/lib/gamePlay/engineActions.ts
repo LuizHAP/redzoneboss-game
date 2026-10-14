@@ -12,7 +12,8 @@
 
 import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 
-import type { BackgroundGame } from './types';
+import { loadFinishedGame } from './loadFinishedGame';
+import type { BackgroundGame, FinishedGame } from './types';
 
 import { env } from '@game/lib/env';
 
@@ -82,12 +83,15 @@ interface WeekScheduleGame {
   awayTeam?: ScheduleTeam;
 }
 
-export async function loadGameInitialization(
-  gameId: string
-): Promise<{ weekGames: BackgroundGame[]; currentWeek: number }> {
+export async function loadGameInitialization(gameId: string): Promise<{
+  weekGames: BackgroundGame[];
+  currentWeek: number;
+  finishedGame: FinishedGame | null;
+}> {
   const apiUrl = env.apiUrl;
   let weekGames: BackgroundGame[] = [];
   let currentWeek = 1;
+  let finishedGame: FinishedGame | null = null;
 
   try {
     // Get current season to know the week
@@ -108,11 +112,12 @@ export async function loadGameInitialization(
           const userGame = gameData.data;
 
           // If game is already in progress, reset it so user can start fresh
-          if (userGame.status === 'in_progress' || userGame.status === 'completed') {
-            console.log(
-              '[GamePlay] Game is already in progress/completed, resetting for fresh start...'
-            );
+          if (userGame.status === 'in_progress') {
+            console.log('[GamePlay] Game is already in progress, resetting for fresh start...');
             await fetch(`${apiUrl}/schedule/game/${gameId}/reset`, { method: 'POST' });
+          }
+          if (userGame.status === 'completed') {
+            finishedGame = await loadFinishedGame(gameId, userGame);
           }
         }
       }
@@ -157,5 +162,5 @@ export async function loadGameInitialization(
     // Continue with empty week games
   }
 
-  return { weekGames, currentWeek };
+  return { weekGames, currentWeek, finishedGame };
 }

@@ -48,6 +48,7 @@ import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
+import { finishedGameState } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import { scoreFromServer } from './scoreFromServer';
@@ -99,7 +100,7 @@ export function useGameEngine(): GameEngine {
   // memory). This almost always means the page was reloaded/remounted
   // mid-game rather than the game genuinely starting from this point.
   useEffect(() => {
-    if (!state.gameState || state.plays.length > 0) return;
+    if (!state.gameState || state.plays.length > 0 || state.openedFinished) return;
     const quarter = state.gameState.clock.quarter;
     const { score } = state.gameState;
     if (quarter > 1 || score.home > 0 || score.away > 0) {
@@ -111,7 +112,7 @@ export function useGameEngine(): GameEngine {
           'will be missing from the saved game.'
       );
     }
-  }, [state.gameState, state.plays.length]);
+  }, [state.gameState, state.plays.length, state.openedFinished]);
 
   // Debug: Log ceremonyPhase specifically
   useEffect(() => {
@@ -166,7 +167,22 @@ export function useGameEngine(): GameEngine {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const { weekGames, currentWeek } = await loadGameInitialization(gameId);
+        const { weekGames, currentWeek, finishedGame } = await loadGameInitialization(gameId);
+
+        if (finishedGame) {
+          setState({
+            ...initialState,
+            gameId,
+            homeTeam,
+            awayTeam,
+            userTeamId,
+            ...finishedGameState(gameId, homeTeam, awayTeam, finishedGame),
+            backgroundGames: weekGames,
+            currentWeek,
+            openedFinished: true,
+          });
+          return;
+        }
 
         // Initialize team stats (game state will be created after coin toss)
         const initialHomeStats = buildInitialTeamStats(homeTeam.id, gameId);

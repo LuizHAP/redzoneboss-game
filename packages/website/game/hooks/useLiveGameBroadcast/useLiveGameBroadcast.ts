@@ -66,6 +66,7 @@ export function useLiveGameBroadcast({
     gameId,
     goToDashboard,
     setHasViewedStatus: ui.setHasViewedStatus,
+    openedFinished: game.openedFinished,
   });
 
   useGameKeyboardShortcuts({

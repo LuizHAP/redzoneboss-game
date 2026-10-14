@@ -47,6 +47,7 @@ export interface BroadcastOverlaysProps {
   isAdvancing: boolean;
   advanceMessage: string;
   onContinueToNextWeek: () => void;
+  continueLabel?: string | undefined;
 
   // Pre-game ceremony
   ceremonyPhase: CeremonyPhase;
@@ -80,6 +81,7 @@ export function BroadcastOverlays({
   isAdvancing,
   advanceMessage,
   onContinueToNextWeek,
+  continueLabel,
   ceremonyPhase,
   userTeamId,
   coinTossResult,
@@ -127,6 +129,7 @@ export function BroadcastOverlays({
           isAdvancing={isAdvancing}
           advanceMessage={advanceMessage}
           onContinue={onContinueToNextWeek}
+          continueLabel={continueLabel}
         />
       )}
 

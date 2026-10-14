@@ -8,6 +8,7 @@
 import type { GameClock, GameScore } from '@endzone/shared/types/simulation';
 
 import type { TeamInfo } from '@game/lib/gamePlay/types';
+import { scoreByQuarterAddsUp } from '@game/lib/scoreByQuarterAddsUp';
 import { cn } from '@game/lib/utils';
 
 interface ScoreDisplayProps {
@@ -109,7 +110,7 @@ export function ScoreDisplay({
       </div>
 
       {/* Score By Quarter */}
-      {score && (
+      {score && scoreByQuarterAddsUp(score) && (
         <div className="bg-black/40 px-4 py-2 border-t border-white/10">
           <div className="flex items-center justify-center gap-2 text-xs">
             <span className="text-muted-foreground w-16 text-right">

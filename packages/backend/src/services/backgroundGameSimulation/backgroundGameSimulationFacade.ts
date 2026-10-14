@@ -430,6 +430,11 @@ export class BackgroundGameSimulationFacade {
     return this.formatLiveGameState(worker);
   }
 
+  /** Drops the game's live state, so its next kickoff starts from what the database holds */
+  forgetLiveGame(gameId: string): void {
+    this.liveGameService.cleanup(gameId);
+  }
+
   async executeLivePlay(
     gameId: string,
     playType:

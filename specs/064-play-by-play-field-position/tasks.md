@@ -102,9 +102,18 @@ missed field goal each show the spot they started from.
 
   The tests from T002, T004 and T006 cover the four rows of the issue.
 
-- [ ] T012 Push and open the PR "RED-64: Play-by-play mostra o lado do campo errado e a posição
+- [x] T012 Push and open the PR "RED-64: Play-by-play mostra o lado do campo errado e a posição
       depois da jogada"; watch CI until green.
-- [ ] T013 After the owner merges, record it on the next branch and `/finish-issue RED-64`.
+
+  **Done (2026-10-13)**: the push passed the pre-push hook (backend 1,572 passed with 3 skipped,
+  shared 937, website 1,097, lint:arch). PR #27: Build Workspaces, Lint & Format, Migrations and
+  the three test jobs passed; Supabase Preview skipped (no migration).
+
+- [x] T013 After the owner merges, record it on the next branch and `/finish-issue RED-64`.
+
+  **Done (2026-10-13)**: merged as `96e3d49`. The `main` run passed every job, Publish site
+  included. Recorded on the RED-71 branch. `/finish-issue RED-64` removed the worktree and the
+  local branch; the issue stays in Done in Linear (no `LINEAR_API_KEY` to delete it).
 
 ## Dependencies
 

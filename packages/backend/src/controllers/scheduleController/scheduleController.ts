@@ -24,6 +24,7 @@ import {
   type SimulationSpeed,
 } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
+import { restartGame } from '@/services/gameReset/restartGame';
 import { ScheduleGeneratorService } from '@/services/scheduleGenerator/scheduleGeneratorService';
 import { PlayoffService } from '@/services/season/playoffService';
 import { resolveCurrentSeasonId } from '@/services/season/resolveCurrentSeasonId';
@@ -1762,24 +1763,12 @@ export async function resetGame(req: Request, res: Response) {
     throw BadRequestError('Game ID is required');
   }
 
-  await db
-    .update(games)
-    .set({
-      status: 'scheduled',
-      homeScore: 0,
-      awayScore: 0,
-      quarter: 0,
-      timeRemaining: '15:00',
-      possession: null,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(games.id, gameId));
-
-  // Delete all plays for this game
-  await db.delete(plays).where(eq(plays.gameId, gameId));
-
-  // Reset team game stats for this game
-  await db.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
+  const restarted = await restartGame(
+    gameId,
+    (id) => backgroundGameSimulation.forgetLiveGame(id),
+    db
+  );
+  if (restarted === 'finished') throw ConflictError('A finished game cannot be restarted');
 
   console.log(`[ScheduleController] Game ${gameId} has been reset to scheduled state`);
 

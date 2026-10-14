@@ -38,6 +38,7 @@ const populatedValue: GameStaticState = {
   userTeamId: 'team-1',
   backgroundGames: [],
   currentWeek: 5,
+  openedFinished: false,
 };
 
 function makeWrapper(value: GameStaticState) {
@@ -69,6 +70,7 @@ describe('gameStaticContext', () => {
         userTeamId: null,
         backgroundGames: [],
         currentWeek: 1,
+        openedFinished: false,
       }),
     });
 

@@ -99,13 +99,15 @@ describe('GameFinalModal', () => {
     expect(container.textContent).toContain('2/3 - 1/1'); // field goals
   });
 
-  it('falls back to zeros when stats are missing', () => {
+  // A finished game reopened without a stored box score read 0 yards for both teams.
+  it('leaves the stats out when the game has none, and keeps the score', () => {
     const { container } = render(
       <GameFinalModal {...defaultProps} homeTeamStats={null} awayTeamStats={null} />
     );
 
-    expect(container.textContent).toContain('0 YDS');
-    expect(container.textContent).toContain('0 PASS / 0 RUSH');
+    expect(screen.getByText('13 - 27')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('YDS');
+    expect(container.textContent).not.toContain('Turnovers');
   });
 
   it('calls onContinue when the continue button is clicked', () => {
@@ -115,6 +117,12 @@ describe('GameFinalModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to Next Week' }));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('names its button with the label it is given', () => {
+    render(<GameFinalModal {...defaultProps} continueLabel="Back to Central" />);
+
+    expect(screen.getByRole('button', { name: 'Back to Central' })).toBeInTheDocument();
   });
 
   it('disables the button and shows progress copy while advancing', () => {

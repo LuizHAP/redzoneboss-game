@@ -21,6 +21,10 @@ vi.mock('@/db/schema/schema', () => ({
   plays: { id: 'id' },
 }));
 
+vi.mock('@/services/gameBoxScore/loadGameBoxScore', () => ({
+  loadGameBoxScore: vi.fn().mockResolvedValue(null),
+}));
+
 describe('Games Controller', () => {
   let mockDb: {
     select: Mock;

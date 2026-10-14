@@ -9,11 +9,12 @@
  */
 
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { LiveGameBroadcast } from './liveGameBroadcast';
 
+import { router } from '@game/__tests__/mocks/nextNavigation';
 import type {
   GameStaticState,
   GameLiveState,
@@ -116,6 +117,7 @@ beforeEach(() => {
     userTeamId: 'team-home',
     backgroundGames: [],
     currentWeek: 4,
+    openedFinished: false,
   };
   liveSlice = {
     gameState,
@@ -194,5 +196,23 @@ describe('LiveGameBroadcast', () => {
     render(<LiveGameBroadcast {...props} />);
 
     expect(screen.getByText('Game Starting Soon')).toBeInTheDocument();
+  });
+
+  // Reloading a finished game's page and pressing its summary's button closed the week.
+  it('sends a game that was over when it opened back to HQ, closing nothing', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    staticSlice = { ...staticSlice, openedFinished: true };
+    liveSlice = { ...liveSlice, gameState: { ...gameState, phase: 'game_over' } };
+    uiSlice = { ...uiSlice, isPlaying: false };
+
+    render(<LiveGameBroadcast {...props} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Central' }));
+    });
+
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

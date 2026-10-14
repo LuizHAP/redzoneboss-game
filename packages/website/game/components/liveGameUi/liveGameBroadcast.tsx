@@ -101,6 +101,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         onContinueToNextWeek={() => {
           void handleViewStatusComplete();
         }}
+        continueLabel={game.openedFinished ? 'Back to Central' : undefined}
         ceremonyPhase={game.ceremonyPhase}
         userTeamId={userTeamId}
         coinTossResult={game.coinTossResult}

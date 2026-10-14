@@ -130,6 +130,27 @@ export interface TacticalPrompt {
   }>;
 }
 
+/** A team's box score as the server stored it when the game ended. */
+export interface FinishedGameBoxScoreTeam {
+  totalYards: number;
+  passingYards: number;
+  rushingYards: number;
+  turnovers: number;
+  firstDowns: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
+  possessions: number;
+  punts: number;
+}
+
+/** A game already over when its page opened. */
+export interface FinishedGame {
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  boxScore: { home: FinishedGameBoxScoreTeam; away: FinishedGameBoxScoreTeam } | null;
+}
+
 /** Slice 1 — set once per game (init/coin-toss/kickoff), near-zero re-renders. */
 export interface GameStaticState {
   gameId: string | null;
@@ -138,6 +159,8 @@ export interface GameStaticState {
   userTeamId: string | null;
   backgroundGames: BackgroundGame[];
   currentWeek: number;
+  /** The game was already over when its page opened: the page only shows its result */
+  openedFinished: boolean;
 }
 
 /** Slice 2 — updates every play (score, stats, last outcome). */

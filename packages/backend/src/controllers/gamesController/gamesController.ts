@@ -6,6 +6,7 @@ import { games, stadiums, plays } from '@/db/schema/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
+import { loadGameBoxScore } from '@/services/gameBoxScore/loadGameBoxScore';
 
 /**
  * Get game by ID
@@ -68,7 +69,7 @@ export async function getGameDetails(req: Request, res: Response): Promise<void>
   }
 
   // Get team details using repository (stadium still uses direct DB access)
-  const [homeTeam, awayTeam, stadium] = await Promise.all([
+  const [homeTeam, awayTeam, stadium, boxScore] = await Promise.all([
     teamRepo.findById(game.homeTeamId),
     teamRepo.findById(game.awayTeamId),
     db
@@ -80,6 +81,7 @@ export async function getGameDetails(req: Request, res: Response): Promise<void>
       .from(stadiums)
       .where(eq(stadiums.id, game.stadiumId ?? ''))
       .limit(1),
+    loadGameBoxScore(db, game),
   ]);
 
   res.json({
@@ -89,6 +91,7 @@ export async function getGameDetails(req: Request, res: Response): Promise<void>
       homeTeam: homeTeam || null,
       awayTeam: awayTeam || null,
       stadium: stadium[0] || null,
+      boxScore,
     },
   });
 }

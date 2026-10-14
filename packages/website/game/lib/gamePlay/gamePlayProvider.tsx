@@ -61,6 +61,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
     userTeamId,
     backgroundGames,
     currentWeek,
+    openedFinished,
     gameState,
     homeTeamStats,
     awayTeamStats,
@@ -86,8 +87,16 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
 
   // Slice 1 — set once per game. Stable across every play.
   const staticValue = useMemo<GameStaticState>(
-    () => ({ gameId, homeTeam, awayTeam, userTeamId, backgroundGames, currentWeek }),
-    [gameId, homeTeam, awayTeam, userTeamId, backgroundGames, currentWeek]
+    () => ({
+      gameId,
+      homeTeam,
+      awayTeam,
+      userTeamId,
+      backgroundGames,
+      currentWeek,
+      openedFinished,
+    }),
+    [gameId, homeTeam, awayTeam, userTeamId, backgroundGames, currentWeek, openedFinished]
   );
 
   // Slice 2 — rebuilt every play, by design. This is the churn the other

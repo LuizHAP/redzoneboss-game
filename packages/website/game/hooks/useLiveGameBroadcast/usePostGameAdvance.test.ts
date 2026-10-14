@@ -27,7 +27,12 @@ describe('usePostGameAdvance', () => {
   ])('goes to HQ 1 s after %s', async (_, outcome) => {
     advance.mockResolvedValue(outcome);
     const { result } = renderHook(() =>
-      usePostGameAdvance({ gameId: 'game-1', goToDashboard, setHasViewedStatus })
+      usePostGameAdvance({
+        gameId: 'game-1',
+        goToDashboard,
+        setHasViewedStatus,
+        openedFinished: false,
+      })
     );
 
     await act(async () => {
@@ -44,6 +49,27 @@ describe('usePostGameAdvance', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
+    expect(goToDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  // Reopening a finished game and pressing its summary's button closed the week from a reload,
+  // and would close a past week again.
+  it('goes back to HQ without advancing anything for a game that was over when it opened', async () => {
+    const { result } = renderHook(() =>
+      usePostGameAdvance({
+        gameId: 'game-1',
+        goToDashboard,
+        setHasViewedStatus,
+        openedFinished: true,
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleViewStatusComplete();
+    });
+
+    expect(advance).not.toHaveBeenCalled();
+    expect(setHasViewedStatus).toHaveBeenCalledWith(true);
     expect(goToDashboard).toHaveBeenCalledTimes(1);
   });
 });

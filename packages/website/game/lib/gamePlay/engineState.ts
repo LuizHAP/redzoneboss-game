@@ -53,5 +53,6 @@ export const initialState: GameEngineState = {
   isSimulatingInstantly: false,
   backgroundGames: [],
   currentWeek: 1,
+  openedFinished: false,
   aiDecisionMaker: false,
 };

@@ -111,6 +111,54 @@ describe('loadGameInitialization', () => {
     expect((resetCall?.[1] as RequestInit).method).toBe('POST');
   });
 
+  // Reloading a finished game restarted it, and its result was counted again when replayed.
+  it('never asks to restart a finished game', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/schedule/season/current'))
+        return jsonResponse({ success: true, data: { season: { currentWeek: 3 } } });
+      if (url.endsWith('/games/done-game'))
+        return jsonResponse({ success: true, data: { status: 'completed' } });
+      return jsonResponse({ success: true, data: { games: [] } });
+    });
+
+    await loadGameInitialization('done-game');
+
+    const urls = fetchMock.mock.calls.map((call) => call[0] as string);
+    expect(urls.some((url) => url.endsWith('/reset'))).toBe(false);
+  });
+
+  it('returns a finished game with its stored score and box score', async () => {
+    const boxScore = { home: { totalYards: 362 }, away: { totalYards: 254 } };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/schedule/season/current'))
+        return jsonResponse({ success: true, data: { season: { currentWeek: 3 } } });
+      if (url.endsWith('/games/done-game'))
+        return jsonResponse({
+          success: true,
+          data: { status: 'completed', homeScore: 17, awayScore: 7, quarter: 4 },
+        });
+      if (url.endsWith('/games/done-game/details'))
+        return jsonResponse({ success: true, data: { boxScore } });
+      return jsonResponse({ success: true, data: { games: [] } });
+    });
+
+    const result = await loadGameInitialization('done-game');
+
+    expect(result.finishedGame).toEqual({ homeScore: 17, awayScore: 7, quarter: 4, boxScore });
+  });
+
+  it('returns no finished game for a game still to play', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/schedule/season/current'))
+        return jsonResponse({ success: true, data: { season: { currentWeek: 3 } } });
+      if (url.endsWith('/games/new-game'))
+        return jsonResponse({ success: true, data: { status: 'scheduled' } });
+      return jsonResponse({ success: true, data: { games: [] } });
+    });
+
+    expect((await loadGameInitialization('new-game')).finishedGame).toBeNull();
+  });
+
   it('never throws and yields week 1 with an empty scoreboard when the season lookup fails', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, false));
 

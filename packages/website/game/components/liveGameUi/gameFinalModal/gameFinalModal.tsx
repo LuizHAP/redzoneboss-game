@@ -20,6 +20,7 @@ export interface GameFinalModalProps {
   isAdvancing: boolean;
   advanceMessage: string;
   onContinue: () => void;
+  continueLabel?: string | undefined;
 }
 
 export function GameFinalModal({
@@ -31,6 +32,7 @@ export function GameFinalModal({
   isAdvancing,
   advanceMessage,
   onContinue,
+  continueLabel = 'Continue to Next Week',
 }: GameFinalModalProps) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -54,45 +56,47 @@ export function GameFinalModal({
           </div>
 
           {/* Game Statistics */}
-          <div className="space-y-4 mb-6">
-            <div className="grid grid-cols-2 gap-4">
-              <TeamStatCard team={homeTeam} stats={homeTeamStats} />
-              <TeamStatCard team={awayTeam} stats={awayTeamStats} />
-            </div>
+          {(homeTeamStats || awayTeamStats) && (
+            <div className="space-y-4 mb-6">
+              <div className="grid grid-cols-2 gap-4">
+                <TeamStatCard team={homeTeam} stats={homeTeamStats} />
+                <TeamStatCard team={awayTeam} stats={awayTeamStats} />
+              </div>
 
-            {/* Turnovers */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-2 rounded bg-red-500/10">
-                <div className="text-sm font-medium">Turnovers</div>
-                <div className="text-lg font-bold text-red-500">
-                  {homeTeamStats?.turnovers || 0} - {awayTeamStats?.turnovers || 0}
+              {/* Turnovers */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center p-2 rounded bg-red-500/10">
+                  <div className="text-sm font-medium">Turnovers</div>
+                  <div className="text-lg font-bold text-red-500">
+                    {homeTeamStats?.turnovers || 0} - {awayTeamStats?.turnovers || 0}
+                  </div>
+                </div>
+                <div className="text-center p-2 rounded bg-green-500/10">
+                  <div className="text-sm font-medium">First Downs</div>
+                  <div className="text-lg font-bold text-green-500">
+                    {homeTeamStats?.firstDowns || 0} - {awayTeamStats?.firstDowns || 0}
+                  </div>
                 </div>
               </div>
-              <div className="text-center p-2 rounded bg-green-500/10">
-                <div className="text-sm font-medium">First Downs</div>
-                <div className="text-lg font-bold text-green-500">
-                  {homeTeamStats?.firstDowns || 0} - {awayTeamStats?.firstDowns || 0}
-                </div>
-              </div>
-            </div>
 
-            {/* Punts and Field Goals */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-2 rounded bg-blue-500/10">
-                <div className="text-sm font-medium">Punts</div>
-                <div className="text-lg font-bold text-blue-500">
-                  {homeTeamStats?.punts || 0} - {awayTeamStats?.punts || 0}
+              {/* Punts and Field Goals */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center p-2 rounded bg-blue-500/10">
+                  <div className="text-sm font-medium">Punts</div>
+                  <div className="text-lg font-bold text-blue-500">
+                    {homeTeamStats?.punts || 0} - {awayTeamStats?.punts || 0}
+                  </div>
                 </div>
-              </div>
-              <div className="text-center p-2 rounded bg-orange-500/10">
-                <div className="text-sm font-medium">Field Goals</div>
-                <div className="text-lg font-bold text-orange-500">
-                  {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} -{' '}
-                  {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
+                <div className="text-center p-2 rounded bg-orange-500/10">
+                  <div className="text-sm font-medium">Field Goals</div>
+                  <div className="text-lg font-bold text-orange-500">
+                    {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} -{' '}
+                    {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Continue Button */}
           <Button onClick={onContinue} className="w-full" size="lg" disabled={isAdvancing}>
@@ -121,7 +125,7 @@ export function GameFinalModal({
                 {advanceMessage}
               </span>
             ) : (
-              'Continue to Next Week'
+              continueLabel
             )}
           </Button>
         </div>
