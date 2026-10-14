@@ -7,6 +7,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@game/components/ui/card/card';
+import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 interface TeamInfo {
   id: string;
@@ -367,7 +368,7 @@ export function TeamComparison({
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">
-                          {new Date(game.scheduledDate).toLocaleDateString()}
+                          {gameDateLabel(game.scheduledDate)}
                         </span>
                         {winner === 'team1' && (
                           <Trophy

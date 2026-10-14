@@ -1,6 +1,7 @@
 import { Calendar, MapPin, Trophy } from 'lucide-react';
 
 import { Card, CardContent } from '@game/components/ui/card/card';
+import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface Team {
@@ -56,18 +57,6 @@ export function GameCard({ game, userTeamId }: GameCardProps) {
   const awayWon = isCompleted && awayScore > homeScore;
   const isTie = isCompleted && homeScore === awayScore;
 
-  // Format date
-  const gameDate = new Date(game.scheduledDate);
-  const formattedDate = gameDate.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  const formattedTime = gameDate.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
   const ringStyle = isUserGame
     ? { boxShadow: `0 0 0 2px ${userIsHome ? homeTeam.primaryColor : awayTeam.primaryColor}` }
     : undefined;
@@ -83,8 +72,7 @@ export function GameCard({ game, userTeamId }: GameCardProps) {
         <div className="flex items-center justify-between px-4 py-2 bg-muted/30 border-b">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Calendar className="h-3 w-3" />
-            <span>{formattedDate}</span>
-            {status === 'scheduled' && <span>@ {formattedTime}</span>}
+            <span>{gameDateLabel(game.scheduledDate)}</span>
           </div>
           <StatusBadge
             status={status}

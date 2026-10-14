@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@game/components/ui/select/select';
+import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface TeamInfo {
@@ -97,15 +98,6 @@ export function GameRecords({
           </span>
         );
     }
-  };
-
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
   };
 
   const getWinner = (game: Game): 'home' | 'away' | 'tie' | null => {
@@ -206,7 +198,7 @@ export function GameRecords({
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span>Week {game.week}</span>
                       <span>•</span>
-                      <span>{formatDate(game.scheduledDate)}</span>
+                      <span>{gameDateLabel(game.scheduledDate)}</span>
                     </div>
                     {getStatusBadge(game.status)}
                   </div>
