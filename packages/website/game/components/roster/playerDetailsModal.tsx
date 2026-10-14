@@ -36,7 +36,11 @@ import {
 } from '@game/components/ui/dialog/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import { cn } from '@game/lib/utils';
-import { calculateOVR, predictDevelopment, calculatePotential } from '@game/services/ovrService';
+import {
+  getPlayerOVRAnalysis,
+  predictDevelopment,
+  calculatePotential,
+} from '@game/services/ovrService';
 import type {
   OVRCalculationResult,
   DevelopmentPrediction,
@@ -314,15 +318,7 @@ export function PlayerDetailsModal({
     const fetchOVRData = async () => {
       setIsLoadingOVR(true);
       try {
-        // For now, we'll use mock attributes since we don't have them from the API
-        // In a real scenario, you'd fetch the full player attributes from the API
-        const mockAttributes: Record<string, number> = {
-          speed: 75 + Math.floor(Math.random() * 15),
-          strength: 70 + Math.floor(Math.random() * 20),
-          agility: 75 + Math.floor(Math.random() * 15),
-          awareness: 70 + Math.floor(Math.random() * 20),
-        };
-
+        const breakdown = await getPlayerOVRAnalysis(player.id);
         const playerData = {
           id: player.id,
           name: `${player.firstName} ${player.lastName}`,
@@ -330,11 +326,12 @@ export function PlayerDetailsModal({
           age: player.age,
           experience: player.experience,
           overallRating: player.overallRating,
-          attributes: mockAttributes,
+          attributes: Object.fromEntries(
+            breakdown.breakdown.map((row) => [row.attributeName, row.value])
+          ),
         };
 
-        const [breakdown, predictions, potential] = await Promise.all([
-          calculateOVR(player.position, mockAttributes),
+        const [predictions, potential] = await Promise.all([
           predictDevelopment(playerData, 5),
           calculatePotential(playerData),
         ]);

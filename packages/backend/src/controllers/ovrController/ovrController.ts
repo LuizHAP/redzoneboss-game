@@ -1,9 +1,14 @@
+import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
+import { getDatabase } from '@/db/connection';
+import { players } from '@/db/schema/schema';
+import { NotFoundError } from '@/middleware/errorHandler';
 import { depthChartService } from '@/services/depthChart/depthChart';
 import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';
 import { playerMatchupService } from '@/services/playerMatchup/playerMatchup';
 import { playerOVRService } from '@/services/playerOverallRating/playerOverallRating';
+import { playerOvrAnalysis } from '@/services/playerOverallRating/playerOvrAnalysis';
 import type { Position } from '@/services/playerOverallRating/types';
 
 /**
@@ -27,6 +32,21 @@ export async function calculateOVR(req: Request, res: Response): Promise<void> {
     success: true,
     data: result,
   });
+}
+
+/**
+ * One player's OVR analysis: the card's OVR and the attributes the game plays them with
+ * @route GET /api/ovr/player/:playerId
+ */
+export async function getPlayerOVRAnalysis(req: Request, res: Response): Promise<void> {
+  const db = getDatabase();
+  if (!db) throw new Error('Database not initialized');
+
+  const playerId = req.params.playerId ?? '';
+  const player = (await db.select().from(players).where(eq(players.id, playerId)).limit(1))[0];
+  if (!player) throw NotFoundError(`Player with ID '${playerId}' not found`);
+
+  res.json({ success: true, data: playerOvrAnalysis(player) });
 }
 
 /**

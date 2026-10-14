@@ -36,7 +36,8 @@ The first token is the Linear identifier (`RED-12`).
    If neither holds, stop: the work has not landed.
 
 5. **Confirm with the user.** Show the issue title, its URL, the spec path, and the worktree and
-   local branch that step 7 will remove, and wait for a clear yes before deleting anything.
+   local branch that step 7 will remove. Also say whether step 7 will stop a `yarn dev` running from
+   that worktree. Wait for a clear yes before deleting anything.
 
 6. **Delete the issue.** The Linear MCP server has no tool for this (checked 2026-10-06), so use
    the GraphQL API with the user's personal key.
@@ -51,9 +52,19 @@ The first token is the Linear identifier (`RED-12`).
 7. **Remove the worktree and the local branch.** Worktrees live at `.worktrees/<issue>`
    (`.worktrees/red-12`); `git worktree list` shows the one on the issue's branch. Run every
    command from the main checkout, never from inside the worktree.
-   - The user's `yarn dev` may run from that worktree. If `lsof -iTCP:3000 -sTCP:LISTEN` or
-     `lsof -iTCP:3001 -sTCP:LISTEN` points to a process whose working directory is inside it, ask
-     the user to stop it. Never stop their servers yourself.
+   - The user's `yarn dev` may run from that worktree. Check `lsof -iTCP:3000 -sTCP:LISTEN` and
+     `lsof -iTCP:3001 -sTCP:LISTEN`. When a listener's working directory
+     (`lsof -a -p <pid> -d cwd`) is inside the worktree, stop that stack yourself; the owner asked
+     for this on 2026-10-14:
+     - read the listener's process group (`ps -o pgid= -p <pid>`);
+     - check that the group's processes are `node` or `yarn` running from the worktree, and never a
+       shell;
+     - send the group `SIGTERM` (`kill -TERM -<pgid>`, what Ctrl+C does), then wait until 3000 and
+       3001 are free, about 15 seconds;
+     - send `SIGKILL` only to a process that still listens from the worktree after that.
+
+     Tell the user it was stopped. Leave servers that run from anywhere else alone, and never start
+     them.
    - Stop if `git -C <worktree> status --porcelain --untracked-files=no` lists anything, or if the
      branch has commits its remote does not; show them to the user.
    - Untracked files block `git worktree remove`. When they are only tool output (`.claude-flow/`,

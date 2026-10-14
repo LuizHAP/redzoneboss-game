@@ -83,9 +83,14 @@ makes in the same game give 0/1 and 2/2.
 
   **Done**: (2026-10-14) Checked on the owner's stack on this branch, with headless playwright-cli and the local account. The owner allowed the advance to week 4. The first start of `yarn dev` failed on a Turbopack Google font build error (`@vercel/turbopack-next/internal/font/google/font`); after the owner cleared `packages/website/.next` and restarted, the page loaded. Steps: (1) "Advance to week 4" closed week 3 (16 completed) and opened week 4 (16 scheduled). (2) BUF x GB was played in the browser to Q3 9:12: 113 plays, one field goal made by each team (field goal and punt picked on GB's 4th downs). (3) "Sim to End" ended it GB 28 x 25 BUF with 175 plays. The summary read field goals 1/1 - 2/2, punts 8 - 7, yards 299 x 419 and turnovers 1 - 1, matching the game's plays and its stored box score. GB's second field goal was kicked on the server; the browser's count had GB at 1/1. (4) A reload showed the same summary, with "Back to Central". First downs and possessions read 0, as the box score keeps them (RED-72).
 
-- [ ] T011 Push and open the PR "RED-65: Resumo do fim de jogo conta field goals errados"; watch CI
+- [x] T011 Push and open the PR "RED-65: Resumo do fim de jogo conta field goals errados"; watch CI
       until green.
-- [ ] T012 After the owner merges, record it on the next branch and `/finish-issue RED-65`.
+
+  **Done**: (2026-10-14) The push passed the pre-push hook on the first try (backend 1,581 with 3 skipped, shared 937, website 1,112, lint:arch). PR #29: Build Workspaces, Lint & Format, Migrations and the three test jobs passed; Supabase Preview skipped (no migration).
+
+- [x] T012 After the owner merges, record it on the next branch and `/finish-issue RED-65`.
+
+  **Done**: merged as `2221f91`. The `main` run's Migrations job failed on the GitHub runner: `supabase db start` couldn't bind 54422 ("address already in use"), so Publish site was skipped. The owner allowed a rerun, and attempt 2 passed every job, Publish site included. Recorded on the RED-66 branch. `/finish-issue RED-65` removed the worktree and the local branch (no dev server ran from it); the issue stays in Done in Linear.
 
 ## Dependencies
 

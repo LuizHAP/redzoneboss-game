@@ -5,6 +5,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Player } from './playerCard';
 import { PlayerDetailsModal } from './playerDetailsModal';
 
+import {
+  calculateOVR,
+  getPlayerOVRAnalysis,
+  predictDevelopment,
+  calculatePotential,
+} from '@game/services/ovrService';
+
+vi.mock('@game/services/ovrService', () => ({
+  calculateOVR: vi.fn(),
+  getPlayerOVRAnalysis: vi.fn(),
+  predictDevelopment: vi.fn(),
+  calculatePotential: vi.fn(),
+}));
+
 /**
  * Characterization tests for the roster status actions in PlayerDetailsModal.
  *
@@ -52,6 +66,44 @@ function renderModal(overrides: Partial<Player> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   onUpdateStatus.mockResolvedValue(undefined);
+  vi.mocked(calculateOVR).mockResolvedValue({ overallRating: 50, breakdown: [] });
+  vi.mocked(getPlayerOVRAnalysis).mockResolvedValue({
+    overallRating: 95,
+    breakdown: [
+      { attributeName: 'accuracy', value: 96, weight: 0.3, contribution: 28.8 },
+      { attributeName: 'vision', value: 94, weight: 0.2, contribution: 18.8 },
+    ],
+  });
+  vi.mocked(predictDevelopment).mockResolvedValue([]);
+  vi.mocked(calculatePotential).mockResolvedValue({
+    currentOVR: 95,
+    potential: {
+      potentialCeiling: 95,
+      potentialGrade: 'A',
+      yearsToPeak: 0,
+      developmentRisk: 'Low',
+    },
+    roomToGrow: 0,
+  });
+});
+
+// Jordan Love's card read 85, and the analysis read Overall Rating 50 with every attribute at 50:
+// the window made up attributes and sent them to the OVR calculator.
+describe('OVR analysis', () => {
+  it("shows the player's own analysis, with the card's OVR as the overall", async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.click(screen.getByRole('tab', { name: /OVR Analysis/i }));
+
+    const overall = await screen.findByText(
+      (_, element) => element?.textContent === 'Overall Rating: 95' && element.tagName !== 'SPAN'
+    );
+    expect(overall).toBeInTheDocument();
+    expect(screen.getByText(/accuracy/i)).toBeInTheDocument();
+    expect(getPlayerOVRAnalysis).toHaveBeenCalledWith('player-1');
+    expect(calculateOVR).not.toHaveBeenCalled();
+  });
 });
 
 describe('status actions', () => {

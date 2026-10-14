@@ -13,27 +13,27 @@ describe('DevelopmentProjection', () => {
   const mockPredictions: DevelopmentPrediction[] = [
     {
       year: 1,
-      predictedOVR: 78,
+      projectedOVR: 78,
       stage: 'rookie',
     },
     {
       year: 2,
-      predictedOVR: 82,
+      projectedOVR: 82,
       stage: 'developing',
     },
     {
       year: 3,
-      predictedOVR: 85,
+      projectedOVR: 85,
       stage: 'prime',
     },
     {
       year: 4,
-      predictedOVR: 86,
+      projectedOVR: 86,
       stage: 'prime',
     },
     {
       year: 5,
-      predictedOVR: 84,
+      projectedOVR: 84,
       stage: 'veteran',
     },
   ];
@@ -146,7 +146,9 @@ describe('DevelopmentProjection', () => {
     expect(screen.getByText('veteran')).toBeInTheDocument();
   });
 
-  it('should display predicted OVR for each year', () => {
+  // The server sends each year's OVR as projectedOVR, and the column read predictedOVR: every
+  // year showed empty.
+  it("should display each year's projected OVR", () => {
     render(
       <DevelopmentProjection
         predictions={mockPredictions}
@@ -215,8 +217,8 @@ describe('DevelopmentProjection', () => {
 
   it('should show declining insight for last stage', () => {
     const decliningPredictions: DevelopmentPrediction[] = [
-      { year: 1, predictedOVR: 75, stage: 'veteran' },
-      { year: 2, predictedOVR: 72, stage: 'declining' },
+      { year: 1, projectedOVR: 75, stage: 'veteran' },
+      { year: 2, projectedOVR: 72, stage: 'declining' },
     ];
 
     render(<DevelopmentProjection predictions={decliningPredictions} currentAge={29} />);
@@ -256,7 +258,7 @@ describe('DevelopmentProjection', () => {
 
   it('should handle single prediction', () => {
     const singlePrediction: DevelopmentPrediction[] = [
-      { year: 1, predictedOVR: 78, stage: 'rookie' },
+      { year: 1, projectedOVR: 78, stage: 'rookie' },
     ];
 
     render(<DevelopmentProjection predictions={singlePrediction} currentAge={23} />);
@@ -264,5 +266,19 @@ describe('DevelopmentProjection', () => {
     expect(screen.getByText('1-year outlook starting at age 23')).toBeInTheDocument();
     expect(screen.getByText('Year 1')).toBeInTheDocument();
     expect(screen.getByText('78')).toBeInTheDocument();
+  });
+
+  // The server's projection adds fractions year by year: Jordan Love's read 85.60000000000001.
+  it('shows each projected OVR as a whole number, as OVR reads everywhere', () => {
+    const fractional: DevelopmentPrediction[] = [85.3, 85.45, 85.60000000000001, 85.9].map(
+      (projectedOVR, index) => ({ year: index + 1, projectedOVR, stage: 'prime' })
+    );
+    const { container } = render(
+      <DevelopmentProjection predictions={fractional} potential={mockPotential} currentAge={27} />
+    );
+
+    expect(container.textContent).not.toMatch(/85\.\d/);
+    expect(screen.getAllByText('85')).toHaveLength(2);
+    expect(screen.getAllByText('86')).toHaveLength(2);
   });
 });

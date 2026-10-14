@@ -9,6 +9,7 @@ import {
   processSeasonDevelopment,
   predictDevelopment,
   calculatePotential,
+  getPlayerOVRAnalysis,
 } from '@/controllers/ovrController/ovrController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
@@ -27,6 +28,13 @@ ovrRouter.post('/calculate', asyncHandler(calculateOVR));
  * @access  Public
  */
 ovrRouter.get('/importance/:position', asyncHandler(getAttributeImportance));
+
+/**
+ * @route   GET /api/ovr/player/:playerId
+ * @desc    One player's OVR analysis: the card's OVR and the attributes the game plays them with
+ * @access  Public
+ */
+ovrRouter.get('/player/:playerId', asyncHandler(getPlayerOVRAnalysis));
 
 /**
  * @route   POST /api/ovr/matchup

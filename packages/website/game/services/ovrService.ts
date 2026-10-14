@@ -41,7 +41,7 @@ export interface MatchupAnalysis {
 
 export interface DevelopmentPrediction {
   year: number;
-  predictedOVR: number;
+  projectedOVR: number;
   stage: 'rookie' | 'developing' | 'prime' | 'veteran' | 'declining';
 }
 
@@ -54,6 +54,20 @@ export interface PlayerPotential {
     developmentRisk: string;
   };
   roomToGrow: number;
+}
+
+/**
+ * One player's OVR analysis: the card's OVR and the attributes the game plays them with
+ */
+export async function getPlayerOVRAnalysis(playerId: string): Promise<OVRCalculationResult> {
+  const response = await fetch(`${API_BASE}/ovr/player/${encodeURIComponent(playerId)}`);
+
+  if (!response.ok) {
+    throw new Error('Failed to load the OVR analysis');
+  }
+
+  const data = await response.json();
+  return data.data;
 }
 
 /**
