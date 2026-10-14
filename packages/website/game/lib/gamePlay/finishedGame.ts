@@ -47,12 +47,12 @@ export function finishedGameState(
       homeChallenges: 0,
       awayChallenges: 0,
     },
-    homeTeamStats: boxScore && teamStats(homeTeam.id, gameId, boxScore.home),
-    awayTeamStats: boxScore && teamStats(awayTeam.id, gameId, boxScore.away),
+    homeTeamStats: boxScore && teamStatsFromBoxScore(homeTeam.id, gameId, boxScore.home),
+    awayTeamStats: boxScore && teamStatsFromBoxScore(awayTeam.id, gameId, boxScore.away),
   };
 }
 
-function teamStats(
+export function teamStatsFromBoxScore(
   teamId: string,
   gameId: string,
   box: FinishedGameBoxScoreTeam

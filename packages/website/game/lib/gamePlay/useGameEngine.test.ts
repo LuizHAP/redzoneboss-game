@@ -327,4 +327,123 @@ describe('useGameEngine — proceedToKickoff', () => {
     });
     expect(result.current.state.plays).toHaveLength(1);
   });
+
+  // The away team misses a field goal in the browser, then the server plays the rest of the game
+  async function simToEndAfterAnAwayMiss(details: Response) {
+    const awayMissesAFieldGoal = {
+      play: {
+        quarter: 1,
+        time: '12:00',
+        down: 4,
+        distance: 6,
+        yardLine: 68,
+        playType: 'field_goal',
+        result: 'missed',
+        yardsGained: 0,
+        points: 0,
+        description: 'ATL 49-yard field goal is NO GOOD',
+      },
+      gameState: {
+        homeScore: 0,
+        awayScore: 0,
+        quarter: 1,
+        timeRemaining: '11:55',
+        down: 1,
+        distance: 10,
+        yardLine: 39,
+        possession: 'home',
+        isCompleted: false,
+      },
+      nextDown: { down: 1, distance: 10, yardLine: 39, possession: 'home' },
+      followUps: [],
+      week: [],
+    };
+    let snaps = 0;
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/kickoff'))
+        return Promise.resolve(jsonResponse({ success: true, data: served }));
+      if (url.endsWith('/play')) {
+        snaps++;
+        return Promise.resolve(
+          jsonResponse(
+            snaps === 1 ? { success: true, data: awayMissesAFieldGoal } : { success: false }
+          )
+        );
+      }
+      if (url.endsWith('/finish'))
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { gameState: { homeScore: 6, awayScore: 0, quarter: 4, isCompleted: true } },
+          })
+        );
+      if (url.endsWith('/details')) return Promise.resolve(details);
+      return Promise.resolve(jsonResponse({ success: true }));
+    });
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, AWAY.id);
+    });
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+    act(() => result.current.actions.proceedToKickoff());
+    await waitFor(() => expect(result.current.state.ceremonyPhase).toBe('kickoff_result'));
+    act(() => result.current.actions.proceedToGamePlay());
+    await waitFor(() => expect(result.current.state.awayTeamStats?.fieldGoalAttempts).toBe(1));
+
+    await act(async () => {
+      await result.current.actions.simulateInstantly();
+    });
+    return result.current.state;
+  }
+
+  const box = (made: number, attempted: number, totalYards: number, punts: number) => ({
+    totalYards,
+    passingYards: totalYards,
+    rushingYards: 0,
+    turnovers: 0,
+    firstDowns: 0,
+    fieldGoalsMade: made,
+    fieldGoalsAttempted: attempted,
+    possessions: 0,
+    punts,
+  });
+
+  // After "Sim to End" the summary kept the stats of the plays run in the browser: the field goals
+  // the server kicked read 0/0, as in a game whose plays had 3/3 and 2/2.
+  it('shows the whole game box score once the server has finished it', async () => {
+    const state = await simToEndAfterAnAwayMiss(
+      jsonResponse({
+        success: true,
+        data: { boxScore: { home: box(2, 2, 301, 3), away: box(0, 1, 244, 5) } },
+      })
+    );
+
+    expect(state.homeTeamStats).toMatchObject({
+      fieldGoalsMade: 2,
+      fieldGoalAttempts: 2,
+      totalYards: 301,
+      punts: 3,
+    });
+    expect(state.awayTeamStats).toMatchObject({
+      fieldGoalsMade: 0,
+      fieldGoalAttempts: 1,
+      totalYards: 244,
+      punts: 5,
+    });
+  });
+
+  it("keeps the browser's numbers when the box score can't be read", async () => {
+    const state = await simToEndAfterAnAwayMiss(jsonResponse({}, false));
+
+    expect(state.gameState?.phase).toBe('game_over');
+    expect(state.awayTeamStats).toMatchObject({ fieldGoalsMade: 0, fieldGoalAttempts: 1 });
+    expect(state.homeTeamStats).toMatchObject({ fieldGoalsMade: 0, fieldGoalAttempts: 0 });
+  });
 });

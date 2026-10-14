@@ -390,6 +390,35 @@ describe('executePlayAsync', () => {
     expect(missed.home).toMatchObject({ fieldGoalAttempts: 1, fieldGoalsMade: 0 });
   });
 
+  // GB x IND's summary read 1/1 - 1/1 for a game whose plays had 0/1 and 2/2: two snaps had left
+  // the same state (RED-63). One snap at a time, each kick counts for the team that kicked it.
+  it('counts a missed field goal and two made ones in one game for the teams that kicked them', async () => {
+    const awayBall = makeGameState({
+      possession: { ...makeGameState().possession!, teamId: AWAY.id, isHome: false },
+    });
+    const kick = (result: string, points: number) => ({
+      ...scoringResult('field_goal', result, points),
+      newState: awayBall,
+    });
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+
+    for (const backendResult of [kick('missed', 0), kick('field_goal', 3), kick('field_goal', 3)]) {
+      await executePlayAsync({
+        ...ctx,
+        executeBackendPlay: vi.fn().mockResolvedValue(backendResult),
+      });
+    }
+
+    expect(stateRef.current.homeTeamStats).toMatchObject({
+      fieldGoalAttempts: 1,
+      fieldGoalsMade: 0,
+    });
+    expect(stateRef.current.awayTeamStats).toMatchObject({
+      fieldGoalAttempts: 2,
+      fieldGoalsMade: 2,
+    });
+  });
+
   // The final summary gave 55 total yards to a team with 229 passing and 46 rushing: each punt
   // took its net distance off the kicking team's total.
   it('counts rushing and passing net of sacks as total yards, and no punt', async () => {

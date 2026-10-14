@@ -48,8 +48,9 @@ import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { replayPause } from './fieldHighlights';
-import { finishedGameState } from './finishedGame';
+import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
+import { loadBoxScore } from './loadFinishedGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import { scoreFromServer } from './scoreFromServer';
 import type { FieldHighlight, GameActionsValue, SimulationSpeed, TeamInfo } from './types';
@@ -805,6 +806,16 @@ export function useGameEngine(): GameEngine {
     await playInFlightRef.current;
 
     const finished = await finishLiveGame(current.gameId);
+    // The browser only counted the plays it ran: the summary takes the whole game's box score
+    const boxScore = finished.kind === 'finished' ? await loadBoxScore(current.gameId) : null;
+    const { gameId, homeTeam, awayTeam } = current;
+    const wholeGameStats =
+      boxScore && homeTeam && awayTeam
+        ? {
+            homeTeamStats: teamStatsFromBoxScore(homeTeam.id, gameId, boxScore.home),
+            awayTeamStats: teamStatsFromBoxScore(awayTeam.id, gameId, boxScore.away),
+          }
+        : {};
     setState((prev) => {
       if (finished.kind === 'failed') {
         return {
@@ -822,6 +833,7 @@ export function useGameEngine(): GameEngine {
         isPlaying: false,
         isPaused: false,
         playError: null,
+        ...wholeGameStats,
         gameState: prev.gameState
           ? {
               ...prev.gameState,

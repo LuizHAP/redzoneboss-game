@@ -153,9 +153,14 @@ restarting the backend. **Independent Test**: play a few snaps, restart, kick of
 
   **Done**: (2026-10-14, owner's stack on this branch, headless playwright-cli with the local account). CLE x GB, week 3: (1) Played to Q1 12:11 (15 plays), then went to the Central and pressed "Resume". The page sent `POST /reset` (200), the coin toss came back, and the kickoff answered 200 (409 before the fix). 14 plays followed, all answered 200. In the database: 0 x 0, Q1, 15 plays, all saved after the restart, the first a kickoff at 15:00. (2) "Sim to End" ended it at CLE 23 x 13 GB: 173 plays, 2 box score rows, CLE 3-1 and GB 1-3. (3) Reload: "Game Final" with 13 - 23 and the stored box score (393 x 295 yards, punts 4 - 5, field goals 3/3 - 2/2), with the button "Back to Central". The page sent no reset, kickoff or background game requests, only reads (with `/details`). Standings, player stats and plays were unchanged. (4) "Back to Central" landed on `/play/dashboard` with no write, and the season stayed in week 3; the card shows "Packers lost to the Browns 13–23" and the advance. (5) Opening the game's address again showed the same summary, again with no write. Seen, not changed here: the summary reads 0 possessions and 0 first downs because the stored box score keeps 0 there (`computeTeamGameStatsFromPlays`). Right after "Sim to End", the live summary shows only the stats of the plays run in the browser.
 
-- [ ] T021 Push and open the PR "RED-71: Reabrir um jogo ao vivo terminado conta o resultado duas
+- [x] T021 Push and open the PR "RED-71: Reabrir um jogo ao vivo terminado conta o resultado duas
       vezes e trava a partida até o backend reiniciar"; watch CI until green.
-- [ ] T022 After the owner merges, record it on the next branch and `/finish-issue RED-71`.
+
+  **Done**: (2026-10-14) The first push was blocked by the pre-push hook. An unrelated route test (`advanceWeekByNumber`, week 0) got 403, a status the backend never sends: supertest had hit another local process's port while `yarn dev` ran. The file passed alone 3 times in a row, and the second push passed the hook (backend 1,580 with 3 skipped, shared 937, website 1,109, lint:arch). PR #28: Build Workspaces, Lint & Format, Migrations and the three test jobs passed; Supabase Preview skipped (no migration).
+
+- [x] T022 After the owner merges, record it on the next branch and `/finish-issue RED-71`.
+
+  **Done**: merged as `476fef3`. The `main` run passed every job, Publish site included. Recorded on the RED-65 branch. `/finish-issue RED-71` removed the worktree and the local branch; the issue stays in Done in Linear (no `LINEAR_API_KEY`). The two leftovers seen during the check are RED-65 ("Sim to End" summary) and RED-72 (first downs and possessions in the box score).
 
 ## Dependencies
 
