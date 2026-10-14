@@ -35,6 +35,7 @@ import {
   DialogFooter,
 } from '@game/components/ui/dialog/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 import {
   getPlayerOVRAnalysis,
@@ -299,6 +300,7 @@ export function PlayerDetailsModal({
   teamPrimaryColor,
   teamSecondaryColor,
 }: PlayerDetailsModalProps) {
+  const teamText = useTeamTextColor();
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<'details' | 'ovr'>('details');
@@ -387,7 +389,7 @@ export function PlayerDetailsModal({
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-2xl font-bold shadow-lg"
               style={{
                 backgroundColor: teamPrimaryColor,
-                color: teamSecondaryColor,
+                color: teamText(teamSecondaryColor, teamPrimaryColor),
               }}
             >
               #{player.number}
@@ -399,7 +401,10 @@ export function PlayerDetailsModal({
                 {player.firstName} {player.lastName}
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 text-base">
-                <span className="font-medium" style={{ color: teamPrimaryColor }}>
+                <span
+                  className="font-medium"
+                  style={{ color: teamText(teamPrimaryColor, undefined, 0.25) }}
+                >
                   {player.position}
                 </span>
                 {player.isStarter && (
@@ -466,7 +471,7 @@ export function PlayerDetailsModal({
               {/* Physical Attributes */}
               <div className="rounded-lg border bg-card p-4">
                 <h4 className="flex items-center gap-2 font-semibold mb-3">
-                  <User className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  <User className="h-4 w-4" style={{ color: teamText(teamPrimaryColor) }} />
                   Physical Attributes
                 </h4>
                 <div className="space-y-2">
@@ -497,7 +502,7 @@ export function PlayerDetailsModal({
               {/* Contract Details */}
               <div className="rounded-lg border bg-card p-4">
                 <h4 className="flex items-center gap-2 font-semibold mb-3">
-                  <DollarSign className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  <DollarSign className="h-4 w-4" style={{ color: teamText(teamPrimaryColor) }} />
                   Contract Details
                 </h4>
                 <div className="space-y-2">
@@ -532,7 +537,10 @@ export function PlayerDetailsModal({
               {/* Experience & Background */}
               <div className="rounded-lg border bg-card p-4">
                 <h4 className="flex items-center gap-2 font-semibold mb-3">
-                  <GraduationCap className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  <GraduationCap
+                    className="h-4 w-4"
+                    style={{ color: teamText(teamPrimaryColor) }}
+                  />
                   Background
                 </h4>
                 <div className="space-y-2">
@@ -558,7 +566,7 @@ export function PlayerDetailsModal({
               {/* Depth Chart */}
               <div className="rounded-lg border bg-card p-4">
                 <h4 className="flex items-center gap-2 font-semibold mb-3">
-                  <ShieldAlert className="h-4 w-4" style={{ color: teamPrimaryColor }} />
+                  <ShieldAlert className="h-4 w-4" style={{ color: teamText(teamPrimaryColor) }} />
                   Roster Position
                 </h4>
                 <div className="space-y-2">

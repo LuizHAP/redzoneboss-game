@@ -9,6 +9,7 @@ import { WeekSelector } from './weekSelector';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 interface Team {
@@ -65,6 +66,7 @@ export function ScheduleView({
   teamPrimaryColor = '#3b82f6',
   teamSecondaryColor: _teamSecondaryColor = '#1e40af',
 }: ScheduleViewProps) {
+  const teamText = useTeamTextColor();
   // Prevent unused variable warning (reserved for future use)
   void _teamSecondaryColor;
   const pathname = usePathname();
@@ -235,7 +237,10 @@ export function ScheduleView({
                 className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
                 style={{ backgroundColor: `${teamPrimaryColor}15` }}
               >
-                <Trophy className="h-8 w-8" style={{ color: teamPrimaryColor }} />
+                <Trophy
+                  className="h-8 w-8"
+                  style={{ color: teamText(teamPrimaryColor, undefined, 0.08) }}
+                />
               </div>
               <p className="text-lg font-semibold mb-2">
                 {!season ? 'No Active Season' : 'Season Not Started'}
@@ -284,7 +289,7 @@ export function ScheduleView({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" style={{ color: teamPrimaryColor }} />
+                <Calendar className="h-5 w-5" style={{ color: teamText(teamPrimaryColor) }} />
                 {season.name}
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">

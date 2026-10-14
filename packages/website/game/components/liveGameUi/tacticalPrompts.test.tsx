@@ -72,6 +72,15 @@ const decisionAt = (
 // The 4th-down panel showed "Ball On 53" and "Ball On 87": the offense's own yard line from
 // 0 to 100 instead of a spot on the field.
 describe('TacticalPrompts', () => {
+  // RED-50: on the light theme the 4th down card's score, down, distance, spot and option titles were
+  // white on a light background.
+  it("writes the 4th down card's values in the theme's text color, never fixed white", () => {
+    const { container } = decisionAt(53);
+
+    expect(container.querySelectorAll('.text-white')).toHaveLength(0);
+    expect(screen.getByText('Opp 47')).toHaveClass('text-foreground');
+  });
+
   it('shows the ball on the side of the field it is on', () => {
     decisionAt(53);
     expect(screen.getByText('Opp 47')).toBeInTheDocument();

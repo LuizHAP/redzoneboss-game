@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@game/components/ui/dialog/dialog';
-
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 interface TeamInfo {
   id: string;
   name: string;
@@ -96,6 +96,7 @@ export function TeamStatistics({
   games = [],
   isLoading = false,
 }: TeamStatisticsProps) {
+  const teamText = useTeamTextColor();
   const currentSeasonStats = seasonStats?.[0] ?? null;
   const gamesPlayed = aggregateStats?.gamesPlayed ?? 0;
 
@@ -186,7 +187,7 @@ export function TeamStatistics({
             className="flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold shrink-0"
             style={{
               backgroundColor: team.primaryColor,
-              color: team.secondaryColor,
+              color: teamText(team.secondaryColor, team.primaryColor),
             }}
           >
             {team.abbreviation}
@@ -226,12 +227,12 @@ export function TeamStatistics({
           {/* Scoring */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Target className="h-4 w-4" style={{ color: team.primaryColor }} />
+              <Target className="h-4 w-4" style={{ color: teamText(team.primaryColor) }} />
               <span className="text-sm font-medium">Scoring</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">
-                <p className="text-xl font-bold" style={{ color: team.primaryColor }}>
+                <p className="text-xl font-bold" style={{ color: teamText(team.primaryColor) }}>
                   {currentSeasonStats?.pointsFor ?? 0}
                 </p>
                 <p className="text-xs text-muted-foreground">Points For</p>
@@ -254,7 +255,7 @@ export function TeamStatistics({
           {/* Offense */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Zap className="h-4 w-4" style={{ color: team.primaryColor }} />
+              <Zap className="h-4 w-4" style={{ color: teamText(team.primaryColor) }} />
               <span className="text-sm font-medium">Offense</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -286,7 +287,7 @@ export function TeamStatistics({
           {/* Turnovers & Penalties */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <AlertTriangle className="h-4 w-4" style={{ color: team.primaryColor }} />
+              <AlertTriangle className="h-4 w-4" style={{ color: teamText(team.primaryColor) }} />
               <span className="text-sm font-medium">Turnovers & Penalties</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -309,12 +310,12 @@ export function TeamStatistics({
           {/* Special Teams - Field Goals */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Target className="h-4 w-4" style={{ color: team.primaryColor }} />
+              <Target className="h-4 w-4" style={{ color: teamText(team.primaryColor) }} />
               <span className="text-sm font-medium">Special Teams</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">
-                <p className="text-xl font-bold" style={{ color: team.primaryColor }}>
+                <p className="text-xl font-bold" style={{ color: teamText(team.primaryColor) }}>
                   {aggregateStats?.fieldGoalsMade ?? 0}
                 </p>
                 <p className="text-xs text-muted-foreground">FG Made</p>
@@ -333,24 +334,24 @@ export function TeamStatistics({
           {gamesPlayed > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <BarChart3 className="h-4 w-4" style={{ color: team.primaryColor }} />
+                <BarChart3 className="h-4 w-4" style={{ color: teamText(team.primaryColor) }} />
                 <span className="text-sm font-medium">Per Game Averages</span>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg border p-2 text-center">
-                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
+                  <p className="text-lg font-bold" style={{ color: teamText(team.primaryColor) }}>
                     {getPerGameAverage(aggregateStats?.totalYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">YPG</p>
                 </div>
                 <div className="rounded-lg border p-2 text-center">
-                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
+                  <p className="text-lg font-bold" style={{ color: teamText(team.primaryColor) }}>
                     {getPerGameAverage(aggregateStats?.passingYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">Pass YPG</p>
                 </div>
                 <div className="rounded-lg border p-2 text-center">
-                  <p className="text-lg font-bold" style={{ color: team.primaryColor }}>
+                  <p className="text-lg font-bold" style={{ color: teamText(team.primaryColor) }}>
                     {getPerGameAverage(aggregateStats?.rushingYards ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground">Rush YPG</p>
@@ -363,7 +364,7 @@ export function TeamStatistics({
           {games.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <Calendar className="h-4 w-4" style={{ color: team?.primaryColor }} />
+                <Calendar className="h-4 w-4" style={{ color: teamText(team?.primaryColor) }} />
                 <span className="text-sm font-medium">Game History</span>
               </div>
               <div className="space-y-2">
@@ -409,7 +410,7 @@ export function TeamStatistics({
                             className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold"
                             style={{
                               backgroundColor: team?.primaryColor,
-                              color: team?.secondaryColor,
+                              color: teamText(team?.secondaryColor, team?.primaryColor),
                             }}
                           >
                             {team?.abbreviation}

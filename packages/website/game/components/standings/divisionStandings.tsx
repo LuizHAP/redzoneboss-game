@@ -2,6 +2,7 @@ import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder
 import { Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface TeamStanding {
   teamId: string;
@@ -33,6 +34,7 @@ export function DivisionStandings({
   selectedConference,
   onTeamClick,
 }: DivisionStandingsProps) {
+  const teamText = useTeamTextColor();
   const conferences = selectedConference ? [selectedConference] : (['AFC', 'NFC'] as const);
   const divisions = ['North', 'South', 'East', 'West'] as const;
 
@@ -138,7 +140,7 @@ export function DivisionStandings({
                               className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold shrink-0"
                               style={{
                                 backgroundColor: team.primaryColor,
-                                color: team.secondaryColor,
+                                color: teamText(team.secondaryColor, team.primaryColor),
                               }}
                             >
                               {index + 1}

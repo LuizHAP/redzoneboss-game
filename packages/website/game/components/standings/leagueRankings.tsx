@@ -8,7 +8,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@game/components/ui/card/card';
-
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 interface RankedTeam {
   teamId: string;
   teamName: string;
@@ -43,6 +43,7 @@ export function LeagueRankings({
   onConferenceFilterChange,
   onTeamClick,
 }: LeagueRankingsProps) {
+  const teamText = useTeamTextColor();
   const [sortColumn, setSortColumn] = React.useState<
     'rank' | 'wins' | 'pct' | 'pf' | 'pa' | 'diff'
   >('rank');
@@ -269,7 +270,7 @@ export function LeagueRankings({
                         className="flex h-8 w-8 items-center justify-center rounded text-xs font-bold shrink-0"
                         style={{
                           backgroundColor: team.primaryColor,
-                          color: team.secondaryColor,
+                          color: teamText(team.secondaryColor, team.primaryColor),
                         }}
                       >
                         {team.abbreviation}

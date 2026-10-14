@@ -1,5 +1,6 @@
 import type { TeamMarkProps, TeamMarkSize } from './types';
 
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { teamFullName } from '@game/lib/teamNames/teamNames';
 import { cn } from '@game/lib/utils';
 
@@ -11,6 +12,7 @@ const SIZE_CLASSES: Record<TeamMarkSize, string> = {
 };
 
 export function TeamMark({ team, size = 'md', className }: TeamMarkProps) {
+  const teamText = useTeamTextColor();
   const label = teamFullName(team);
   const sizeClass = SIZE_CLASSES[size];
 
@@ -37,7 +39,7 @@ export function TeamMark({ team, size = 'md', className }: TeamMarkProps) {
       style={{
         backgroundColor: team.primaryColor,
         borderColor: team.secondaryColor,
-        color: team.secondaryColor,
+        color: teamText(team.secondaryColor, team.primaryColor),
       }}
     >
       {size !== 'xs' && team.abbreviation}

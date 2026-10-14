@@ -247,7 +247,7 @@ function PlayEvent({ event }: PlayEventProps) {
   const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
 
   const yardsClass =
-    yardsGained > 0 ? 'text-green-400' : yardsGained < 0 ? 'text-red-400' : 'text-white/70';
+    yardsGained > 0 ? 'text-green-400' : yardsGained < 0 ? 'text-red-400' : 'text-muted-foreground';
 
   const getEventStyle = (type: SimulationEventType) => {
     switch (type) {
@@ -287,7 +287,7 @@ function PlayEvent({ event }: PlayEventProps) {
           icon: ScrollText,
           bg: 'bg-white/5',
           border: 'border-white/10',
-          iconColor: 'text-white/70',
+          iconColor: 'text-muted-foreground',
         };
     }
   };
@@ -319,7 +319,7 @@ function PlayEvent({ event }: PlayEventProps) {
             <span className="font-medium text-primary">Q{quarter}</span>
             <span>{time}</span>
             {(details?.down as number) && (
-              <span className="text-white/70 flex items-center gap-1">
+              <span className="text-muted-foreground flex items-center gap-1">
                 {details.down as number}
                 {getOrdinalSuffix(details.down as number)} & {details.distance as number}
                 {outcome?.offenseTeamAbbreviation && (
@@ -335,14 +335,14 @@ function PlayEvent({ event }: PlayEventProps) {
                 )}
                 {typeof details?.fieldPosition === 'string' && (
                   <span className="ml-1">
-                    at <span className="text-white/90">{details.fieldPosition}</span>
+                    at <span className="text-foreground">{details.fieldPosition}</span>
                   </span>
                 )}
               </span>
             )}
           </div>
 
-          <p className="text-sm text-white break-words">{processedDescription}</p>
+          <p className="text-sm text-foreground break-words">{processedDescription}</p>
 
           <div className="flex flex-wrap gap-1 mt-2">
             {yardsGained !== 0 && (

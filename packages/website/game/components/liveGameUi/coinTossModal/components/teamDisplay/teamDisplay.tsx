@@ -6,6 +6,7 @@
 
 import type { TeamDisplayInfo } from '../../types';
 
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface TeamDisplayProps {
@@ -15,6 +16,7 @@ interface TeamDisplayProps {
 }
 
 export function TeamDisplay({ team, isWinner, label }: TeamDisplayProps) {
+  const teamText = useTeamTextColor();
   return (
     <div
       className={cn(
@@ -24,7 +26,10 @@ export function TeamDisplay({ team, isWinner, label }: TeamDisplayProps) {
     >
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold mb-2"
-        style={{ backgroundColor: team.primaryColor, color: team.secondaryColor }}
+        style={{
+          backgroundColor: team.primaryColor,
+          color: teamText(team.secondaryColor, team.primaryColor),
+        }}
       >
         {team.abbreviation}
       </div>

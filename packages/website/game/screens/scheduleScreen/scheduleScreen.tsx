@@ -9,9 +9,11 @@ import { ScheduleView } from '@game/components/schedule/scheduleView';
 import { Button } from '@game/components/ui/button/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import { useFranchise } from '@game/lib/franchise';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 export function ScheduleScreen() {
+  const teamText = useTeamTextColor();
   const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>('schedule');
@@ -53,7 +55,7 @@ export function ScheduleScreen() {
               className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-xl text-2xl sm:text-3xl font-bold shadow-lg shrink-0"
               style={{
                 backgroundColor: selectedFranchise.primaryColor,
-                color: selectedFranchise.secondaryColor,
+                color: teamText(selectedFranchise.secondaryColor, selectedFranchise.primaryColor),
               }}
             >
               {selectedFranchise.logoUrl ? (
@@ -69,7 +71,10 @@ export function ScheduleScreen() {
 
             {/* Team Info */}
             <div>
-              <h1 className="page-title" style={{ color: selectedFranchise.primaryColor }}>
+              <h1
+                className="page-title"
+                style={{ color: teamText(selectedFranchise.primaryColor, undefined, 0.19) }}
+              >
                 Season Schedule
               </h1>
               <div className="flex items-center gap-2 mt-1">

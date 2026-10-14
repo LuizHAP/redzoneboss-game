@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { Card, CardContent } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 export interface Player {
@@ -92,6 +93,7 @@ export function PlayerCard({
   onClick,
   compact = false,
 }: PlayerCardProps) {
+  const teamText = useTeamTextColor();
   const statusStyle = getStatusStyle(player.status);
   const isInjured = player.status === 'injured_reserve';
 
@@ -110,7 +112,7 @@ export function PlayerCard({
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
           style={{
             backgroundColor: teamPrimaryColor,
-            color: teamSecondaryColor,
+            color: teamText(teamSecondaryColor, teamPrimaryColor),
           }}
         >
           {player.number}
@@ -173,7 +175,7 @@ export function PlayerCard({
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold shadow-md"
           style={{
             backgroundColor: teamPrimaryColor,
-            color: teamSecondaryColor,
+            color: teamText(teamSecondaryColor, teamPrimaryColor),
           }}
         >
           #{player.number}
@@ -192,7 +194,10 @@ export function PlayerCard({
             )}
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="font-medium" style={{ color: teamPrimaryColor }}>
+            <span
+              className="font-medium"
+              style={{ color: teamText(teamPrimaryColor, undefined, 0.19) }}
+            >
               {player.position}
             </span>
             {player.isStarter && (

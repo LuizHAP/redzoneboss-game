@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ScheduleScreen } from './scheduleScreen';
 
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
+import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
 
 /**
  * Characterization tests for the schedule route.
@@ -90,6 +91,23 @@ describe('header', () => {
     expect(screen.getByRole('heading', { name: /Season Schedule/i })).toBeInTheDocument();
     expect(screen.getByText(/Green Bay Packers/)).toBeInTheDocument();
     expect(screen.getByText(/NFC North/)).toBeInTheDocument();
+  });
+
+  // "Season Schedule" in Green Bay's green nearly vanished on the dark theme, the game's default.
+  it("shows the title in the team's color at 4.5:1 or more on the dark theme", () => {
+    selectFranchise();
+
+    render(<ScheduleScreen />);
+
+    const title = screen.getByRole('heading', { name: /Season Schedule/i });
+    const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
+      number,
+      number,
+      number,
+    ];
+    const color = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+    const background = mixColors('#203731', THEME_SURFACES.dark, 0.19);
+    expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('navigates to the dashboard when the Dashboard button is clicked', async () => {

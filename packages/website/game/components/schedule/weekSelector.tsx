@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 
 import { Button } from '@game/components/ui/button/button';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface WeekSelectorProps {
   currentWeek: number;
@@ -17,6 +18,7 @@ export function WeekSelector({
   onWeekChange,
   teamPrimaryColor = '#3b82f6',
 }: WeekSelectorProps) {
+  const teamText = useTeamTextColor();
   const getWeekLabel = (week: number) => {
     if (week === 18) return 'Wild Card';
     if (week === 19) return 'Divisional';
@@ -62,8 +64,14 @@ export function WeekSelector({
             borderColor: teamPrimaryColor,
           }}
         >
-          <Calendar className="h-4 w-4" style={{ color: teamPrimaryColor }} />
-          <span className="font-semibold" style={{ color: teamPrimaryColor }}>
+          <Calendar
+            className="h-4 w-4"
+            style={{ color: teamText(teamPrimaryColor, undefined, 0.08) }}
+          />
+          <span
+            className="font-semibold"
+            style={{ color: teamText(teamPrimaryColor, undefined, 0.08) }}
+          >
             {getWeekLabel(selectedWeek)}
           </span>
         </div>

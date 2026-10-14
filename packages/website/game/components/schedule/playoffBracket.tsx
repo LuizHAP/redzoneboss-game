@@ -5,6 +5,7 @@ import * as React from 'react';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface Team {
   teamId: string;
@@ -67,6 +68,7 @@ export function PlayoffBracket({
   teamSecondaryColor = '#1e40af',
   userTeamId,
 }: PlayoffBracketProps) {
+  const teamText = useTeamTextColor();
   const [afcSeeding, setAfcSeeding] = React.useState<Team[]>([]);
   const [nfcSeeding, setNfcSeeding] = React.useState<Team[]>([]);
   const [bracket, setBracket] = React.useState<{
@@ -195,7 +197,10 @@ export function PlayoffBracket({
       {!hasPlayoffGames && seasonId && (
         <Card>
           <CardContent className="py-6 text-center">
-            <Trophy className="h-12 w-12 mx-auto mb-4" style={{ color: teamPrimaryColor }} />
+            <Trophy
+              className="h-12 w-12 mx-auto mb-4"
+              style={{ color: teamText(teamPrimaryColor) }}
+            />
             <p className="text-lg font-semibold mb-2">Ready for Playoffs?</p>
             <p className="text-muted-foreground mb-4">
               Generate the playoff bracket based on current standings. The top 7 teams from each
@@ -289,6 +294,7 @@ interface SeedingCardProps {
 }
 
 function SeedingCard({ conference, seeding, teamPrimaryColor, userTeamId }: SeedingCardProps) {
+  const teamText = useTeamTextColor();
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -323,7 +329,7 @@ function SeedingCard({ conference, seeding, teamPrimaryColor, userTeamId }: Seed
                   className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold"
                   style={{
                     backgroundColor: seed === 1 ? '#ffc107' : `${teamPrimaryColor}20`,
-                    color: seed === 1 ? '#000' : teamPrimaryColor,
+                    color: seed === 1 ? '#000' : teamText(teamPrimaryColor, undefined, 0.125),
                   }}
                 >
                   {seed}
@@ -334,7 +340,7 @@ function SeedingCard({ conference, seeding, teamPrimaryColor, userTeamId }: Seed
                   <div className="flex items-center gap-2">
                     <span
                       className="font-semibold text-sm truncate"
-                      style={{ color: team.primaryColor }}
+                      style={{ color: teamText(team.primaryColor, undefined, 0.08) }}
                     >
                       {team.abbreviation}
                     </span>
@@ -420,6 +426,9 @@ function PlayoffGameCard({
   userTeamId,
   isSuperBowl,
 }: PlayoffGameCardProps) {
+  const teamText = useTeamTextColor();
+  // The Super Bowl card is from-yellow-50 to-amber-50 in both themes
+  const gameSurface = isSuperBowl ? '#fffbeb' : undefined;
   const { homeTeam, awayTeam, status, homeScore, awayScore } = game;
 
   if (!homeTeam || !awayTeam) {
@@ -448,7 +457,7 @@ function PlayoffGameCard({
               className="h-8 w-8 rounded flex items-center justify-center text-xs font-bold"
               style={{
                 backgroundColor: `${awayTeam.primaryColor}20`,
-                color: awayTeam.primaryColor,
+                color: teamText(awayTeam.primaryColor, gameSurface, 0.125),
               }}
             >
               {awayTeam.abbreviation}
@@ -479,7 +488,7 @@ function PlayoffGameCard({
               className="h-8 w-8 rounded flex items-center justify-center text-xs font-bold"
               style={{
                 backgroundColor: `${homeTeam.primaryColor}20`,
-                color: homeTeam.primaryColor,
+                color: teamText(homeTeam.primaryColor, gameSurface, 0.125),
               }}
             >
               {homeTeam.abbreviation}

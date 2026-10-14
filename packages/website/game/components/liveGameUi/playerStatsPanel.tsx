@@ -12,6 +12,7 @@ import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@game/components/ui/card/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface PlayerStatsPanelProps {
@@ -208,6 +209,7 @@ function TeamStatsComparison({
   homeStats,
   awayStats,
 }: TeamStatsComparisonProps) {
+  const teamText = useTeamTextColor();
   const stats = [
     {
       label: 'Total Yards',
@@ -269,7 +271,10 @@ function TeamStatsComparison({
     <div className="space-y-3">
       {/* Team Headers */}
       <div className="flex items-center justify-between text-sm font-bold">
-        <div className="flex items-center gap-2" style={{ color: awayColor }}>
+        <div
+          className="flex items-center gap-2"
+          style={{ color: teamText(awayColor, undefined, 0.19) }}
+        >
           <div
             className="w-6 h-6 rounded flex items-center justify-center text-xs"
             style={{ backgroundColor: `${awayColor}30` }}
@@ -278,7 +283,10 @@ function TeamStatsComparison({
           </div>
           {awayTeam?.name ?? 'Away'}
         </div>
-        <div className="flex items-center gap-2" style={{ color: homeColor }}>
+        <div
+          className="flex items-center gap-2"
+          style={{ color: teamText(homeColor, undefined, 0.19) }}
+        >
           {homeTeam?.name ?? 'Home'}
           <div
             className="w-6 h-6 rounded flex items-center justify-center text-xs"
@@ -354,6 +362,9 @@ interface CategoryStatsProps {
   awayValues: (string | number)[];
 }
 
+// The table header's bg-black/40 over each theme's page
+const STATS_HEADER_SURFACE = { light: '#999999', dark: '#0a0a0a' };
+
 function CategoryStats({
   title,
   homeTeam,
@@ -362,6 +373,7 @@ function CategoryStats({
   homeValues,
   awayValues,
 }: CategoryStatsProps) {
+  const teamText = useTeamTextColor();
   const homeColor = homeTeam?.primaryColor ?? '#00d9ff';
   const awayColor = awayTeam?.primaryColor ?? '#00ff88';
 
@@ -373,11 +385,17 @@ function CategoryStats({
       <div className="rounded-lg overflow-hidden border border-white/10">
         {/* Header */}
         <div className="grid grid-cols-3 bg-black/40 text-xs font-medium text-muted-foreground">
-          <div className="p-2 text-center border-r border-white/10" style={{ color: awayColor }}>
+          <div
+            className="p-2 text-center border-r border-white/10"
+            style={{ color: teamText(awayColor, STATS_HEADER_SURFACE) }}
+          >
             {awayTeam?.abbreviation ?? 'AWAY'}
           </div>
           <div className="p-2 text-center border-r border-white/10">STAT</div>
-          <div className="p-2 text-center" style={{ color: homeColor }}>
+          <div
+            className="p-2 text-center"
+            style={{ color: teamText(homeColor, STATS_HEADER_SURFACE) }}
+          >
             {homeTeam?.abbreviation ?? 'HOME'}
           </div>
         </div>

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@game/components/ui/select/select';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 // Position groups for filtering
 export const POSITION_GROUPS = {
@@ -80,6 +81,7 @@ export function RosterFilters({
   playerCount,
   totalCount,
 }: RosterFiltersProps) {
+  const teamText = useTeamTextColor();
   const hasActiveFilters = filters.search || filters.positionGroup || filters.position;
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,7 +141,7 @@ export function RosterFilters({
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
             Showing{' '}
-            <span className="font-medium" style={{ color: teamPrimaryColor }}>
+            <span className="font-medium" style={{ color: teamText(teamPrimaryColor) }}>
               {playerCount}
             </span>{' '}
             of <span className="font-medium">{totalCount}</span> players

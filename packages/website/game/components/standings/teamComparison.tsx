@@ -7,7 +7,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@game/components/ui/card/card';
-
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 interface TeamInfo {
   id: string;
   name: string;
@@ -57,6 +57,7 @@ export function TeamComparison({
   headToHead,
   isLoading = false,
 }: TeamComparisonProps) {
+  const teamText = useTeamTextColor();
   const getComparisonClass = (val1: number, val2: number, higherIsBetter = true) => {
     if (val1 === val2) return 'text-muted-foreground';
     const isFirst = higherIsBetter ? val1 > val2 : val1 < val2;
@@ -132,7 +133,7 @@ export function TeamComparison({
                 className="flex h-16 w-16 items-center justify-center rounded-lg text-lg font-bold"
                 style={{
                   backgroundColor: team1.primaryColor,
-                  color: team1.secondaryColor,
+                  color: teamText(team1.secondaryColor, team1.primaryColor),
                 }}
               >
                 {team1.abbreviation}
@@ -146,11 +147,17 @@ export function TeamComparison({
               <p className="text-sm text-muted-foreground mb-1">VS</p>
               {headToHead && (
                 <div className="flex items-center justify-center gap-2">
-                  <span className="text-2xl font-bold" style={{ color: team1.primaryColor }}>
+                  <span
+                    className="text-2xl font-bold"
+                    style={{ color: teamText(team1.primaryColor) }}
+                  >
                     {headToHead.team1Wins}
                   </span>
                   <span className="text-muted-foreground">-</span>
-                  <span className="text-2xl font-bold" style={{ color: team2.primaryColor }}>
+                  <span
+                    className="text-2xl font-bold"
+                    style={{ color: teamText(team2.primaryColor) }}
+                  >
                     {headToHead.team2Wins}
                   </span>
                 </div>
@@ -164,7 +171,7 @@ export function TeamComparison({
                 className="flex h-16 w-16 items-center justify-center rounded-lg text-lg font-bold"
                 style={{
                   backgroundColor: team2.primaryColor,
-                  color: team2.secondaryColor,
+                  color: teamText(team2.secondaryColor, team2.primaryColor),
                 }}
               >
                 {team2.abbreviation}
@@ -363,14 +370,17 @@ export function TeamComparison({
                           {new Date(game.scheduledDate).toLocaleDateString()}
                         </span>
                         {winner === 'team1' && (
-                          <Trophy className="h-3 w-3" style={{ color: team1.primaryColor }} />
+                          <Trophy
+                            className="h-3 w-3"
+                            style={{ color: teamText(team1.primaryColor) }}
+                          />
                         )}
                       </div>
                       <div className="flex items-center gap-4">
                         <span
                           className={winner === 'team1' ? 'font-bold' : 'text-muted-foreground'}
                           style={{
-                            color: winner === 'team1' ? team1.primaryColor : undefined,
+                            color: winner === 'team1' ? teamText(team1.primaryColor) : undefined,
                           }}
                         >
                           {team1.abbreviation} {team1Score}
@@ -379,7 +389,7 @@ export function TeamComparison({
                         <span
                           className={winner === 'team2' ? 'font-bold' : 'text-muted-foreground'}
                           style={{
-                            color: winner === 'team2' ? team2.primaryColor : undefined,
+                            color: winner === 'team2' ? teamText(team2.primaryColor) : undefined,
                           }}
                         >
                           {team2Score} {team2.abbreviation}
@@ -387,7 +397,10 @@ export function TeamComparison({
                       </div>
                       <div className="flex items-center gap-2">
                         {winner === 'team2' && (
-                          <Trophy className="h-3 w-3" style={{ color: team2.primaryColor }} />
+                          <Trophy
+                            className="h-3 w-3"
+                            style={{ color: teamText(team2.primaryColor) }}
+                          />
                         )}
                         <span className="text-xs text-muted-foreground">
                           {isTeam1Home ? `@ ${team1.abbreviation}` : `@ ${team2.abbreviation}`}

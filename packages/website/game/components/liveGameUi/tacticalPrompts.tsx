@@ -12,6 +12,7 @@ import { Button } from '@game/components/ui/button/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@game/components/ui/card/card';
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 import type { TacticalPrompt, TeamInfo } from '@game/lib/gamePlay/types';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface TacticalPromptsProps {
@@ -52,6 +53,7 @@ export function TacticalPrompts({
   gameState,
   className,
 }: TacticalPromptsProps) {
+  const teamText = useTeamTextColor();
   if (!isAwaitingDecision || !prompt) {
     return (
       <Card className={cn('h-full', className)} data-testid="tactical-prompts">
@@ -130,13 +132,13 @@ export function TacticalPrompts({
               className="flex h-7 w-7 items-center justify-center rounded text-xs font-bold"
               style={{
                 backgroundColor: `${teamColor}30`,
-                color: teamColor,
+                color: teamText(teamColor, undefined, 0.19),
               }}
             >
               {currentTeam.abbreviation}
             </div>
             <div>
-              <div className="text-sm font-medium text-white">
+              <div className="text-sm font-medium text-foreground">
                 {currentTeam.city} {currentTeam.name}
               </div>
               <div className="text-[10px] text-muted-foreground">Make your decision</div>
@@ -151,11 +153,11 @@ export function TacticalPrompts({
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">{awayTeam.abbreviation}</span>
-                <span className="text-base font-bold text-white">{gameState.score.away}</span>
+                <span className="text-base font-bold text-foreground">{gameState.score.away}</span>
               </div>
               <span className="text-xs text-muted-foreground">@</span>
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-bold text-white">{gameState.score.home}</span>
+                <span className="text-base font-bold text-foreground">{gameState.score.home}</span>
                 <span className="text-xs text-muted-foreground">{homeTeam.abbreviation}</span>
               </div>
             </div>
@@ -164,20 +166,20 @@ export function TacticalPrompts({
             <div className="grid grid-cols-3 gap-1.5 text-center mb-2">
               <div>
                 <div className="text-[10px] text-muted-foreground mb-0.5">Down</div>
-                <div className="text-sm font-bold text-white">
+                <div className="text-sm font-bold text-foreground">
                   {gameState.downAndDistance?.down ?? 1}
                   {['st', 'nd', 'rd', 'th'][(gameState.downAndDistance?.down ?? 1) - 1] || 'th'}
                 </div>
               </div>
               <div>
                 <div className="text-[10px] text-muted-foreground mb-0.5">To Go</div>
-                <div className="text-sm font-bold text-white">
+                <div className="text-sm font-bold text-foreground">
                   {gameState.downAndDistance?.distance ?? 10} yds
                 </div>
               </div>
               <div>
                 <div className="text-[10px] text-muted-foreground mb-0.5">Ball On</div>
-                <div className="text-sm font-bold text-white">
+                <div className="text-sm font-bold text-foreground">
                   {fieldPositionLabel(gameState.downAndDistance?.lineOfScrimmage ?? 25)}
                 </div>
               </div>
@@ -212,7 +214,7 @@ export function TacticalPrompts({
                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                   style={{
                     backgroundColor: `${teamColor}30`,
-                    color: teamColor,
+                    color: teamText(teamColor, undefined, 0.19),
                   }}
                 >
                   {index + 1}
@@ -220,7 +222,7 @@ export function TacticalPrompts({
 
                 {/* Option Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-white group-hover:text-primary transition-colors">
+                  <div className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                     {option.label}
                   </div>
                   {option.description && (

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface TeamCardProps {
@@ -21,6 +22,9 @@ interface TeamCardProps {
  * TeamCard component displays an NFL team with its colors, logo placeholder, and basic info.
  * Click to select or view more details about the team.
  */
+// The card's dark gradient, at its lightest (over a white page)
+const CARD_GRADIENT = '#2d3751';
+
 const TeamCard = React.forwardRef<HTMLDivElement, TeamCardProps>(
   (
     {
@@ -38,6 +42,7 @@ const TeamCard = React.forwardRef<HTMLDivElement, TeamCardProps>(
     },
     ref
   ) => {
+    const teamText = useTeamTextColor();
     return (
       <Card
         ref={ref}
@@ -62,7 +67,7 @@ const TeamCard = React.forwardRef<HTMLDivElement, TeamCardProps>(
               className="flex h-16 w-16 items-center justify-center rounded-lg text-2xl font-bold"
               style={{
                 backgroundColor: primaryColor,
-                color: secondaryColor,
+                color: teamText(secondaryColor, primaryColor),
               }}
               data-testid={`team-logo-${id}`}
             >
@@ -93,7 +98,7 @@ const TeamCard = React.forwardRef<HTMLDivElement, TeamCardProps>(
           </div>
         </CardHeader>
         <CardContent>
-          <CardTitle className="text-lg" style={{ color: primaryColor }}>
+          <CardTitle className="text-lg" style={{ color: teamText(primaryColor, CARD_GRADIENT) }}>
             {name}
           </CardTitle>
           <p className="text-sm text-muted-foreground">{city}</p>

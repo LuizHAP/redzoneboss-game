@@ -28,6 +28,7 @@ import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent } from '@game/components/ui/card/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import { useFranchise } from '@game/lib/franchise';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 type PlayerStatus = 'all' | 'active' | 'inactive' | 'injured_reserve' | 'practice_squad';
@@ -52,6 +53,7 @@ interface RosterCounts {
 }
 
 export function RosterScreen() {
+  const teamText = useTeamTextColor();
   const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
 
@@ -284,7 +286,7 @@ export function RosterScreen() {
               className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl text-lg sm:text-xl font-bold shadow-lg shrink-0"
               style={{
                 backgroundColor: selectedFranchise.primaryColor,
-                color: selectedFranchise.secondaryColor,
+                color: teamText(selectedFranchise.secondaryColor, selectedFranchise.primaryColor),
               }}
             >
               {selectedFranchise.logoUrl ? (
@@ -302,7 +304,7 @@ export function RosterScreen() {
             <div>
               <h1
                 className="page-title flex items-center gap-2"
-                style={{ color: selectedFranchise.primaryColor }}
+                style={{ color: teamText(selectedFranchise.primaryColor, undefined, 0.19) }}
               >
                 <Users className="h-6 w-6" />
                 Roster Management

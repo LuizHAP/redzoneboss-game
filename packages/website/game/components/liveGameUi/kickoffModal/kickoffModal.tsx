@@ -11,6 +11,7 @@ import { FieldVisualization } from './components/fieldVisualization/fieldVisuali
 import type { KickoffModalProps } from './types';
 
 import { Button } from '@game/components/ui/button/button';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 export function KickoffModal({
@@ -21,6 +22,7 @@ export function KickoffModal({
   onContinue,
   className,
 }: KickoffModalProps) {
+  const teamText = useTeamTextColor();
   const [showResult, setShowResult] = React.useState(false);
 
   // Show result after animation
@@ -51,9 +53,11 @@ export function KickoffModal({
           <div className="text-center mb-6">
             <h2 className="text-2xl sm:text-3xl font-bold mb-2">Opening Kickoff</h2>
             <p className="text-muted-foreground">
-              <span style={{ color: kickingTeam.primaryColor }}>{kickingTeam.abbreviation}</span>
+              <span style={{ color: teamText(kickingTeam.primaryColor) }}>
+                {kickingTeam.abbreviation}
+              </span>
               {' kicks off to '}
-              <span style={{ color: receivingTeam.primaryColor }}>
+              <span style={{ color: teamText(receivingTeam.primaryColor) }}>
                 {receivingTeam.abbreviation}
               </span>
             </p>
@@ -113,7 +117,7 @@ export function KickoffModal({
                   {receivingTeam.city} {receivingTeam.name} starts with the ball
                 </div>
                 <div className="text-2xl font-bold">
-                  <span style={{ color: receivingTeam.primaryColor }}>
+                  <span style={{ color: teamText(receivingTeam.primaryColor) }}>
                     {receivingTeam.abbreviation}
                   </span>{' '}
                   1st & 10 at the{' '}

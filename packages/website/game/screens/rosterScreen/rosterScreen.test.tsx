@@ -8,6 +8,7 @@ import { RosterScreen } from './rosterScreen';
 
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
 import { server } from '@game/__tests__/mocks/server';
+import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
 
 /**
  * Characterization tests for the roster route.
@@ -129,6 +130,23 @@ describe('roster loading', () => {
     await waitFor(() => expect(rosterRequests).toBe(1));
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  // "Roster Management" in Green Bay's green nearly vanished on the dark theme, the game's default.
+  it("shows the title in the team's color at 4.5:1 or more on the dark theme", async () => {
+    selectFranchise();
+
+    render(<RosterScreen />);
+
+    const title = await screen.findByRole('heading', { name: /Roster Management/i });
+    const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
+      number,
+      number,
+      number,
+    ];
+    const color = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+    const background = mixColors('#203731', THEME_SURFACES.dark, 0.19);
+    expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('surfaces an error when the roster request fails', async () => {

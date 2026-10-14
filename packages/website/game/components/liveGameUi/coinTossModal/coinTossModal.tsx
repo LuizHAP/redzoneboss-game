@@ -11,6 +11,7 @@ import { TeamDisplay } from './components/teamDisplay/teamDisplay';
 import type { CoinTossModalProps, CoinSide } from './types';
 
 import { Button } from '@game/components/ui/button/button';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 type ExtendedPhase = 'choose_call' | 'flipping' | 'toss_result' | 'choose_decision' | 'final';
@@ -25,6 +26,7 @@ export function CoinTossModal({
   onChoicesMade,
   className,
 }: CoinTossModalProps) {
+  const teamText = useTeamTextColor();
   const [phase, setPhase] = React.useState<ExtendedPhase>('choose_call');
   const [userCall, setUserCall] = React.useState<CoinSide | null>(null);
   const [actualResult, setActualResult] = React.useState<CoinSide | null>(null);
@@ -131,7 +133,10 @@ export function CoinTossModal({
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center p-4 rounded-lg bg-green-500/10 border border-green-500/20">
                   <div className="text-sm text-muted-foreground mb-1">Receiving</div>
-                  <div className="text-xl font-bold" style={{ color: receivingTeam.primaryColor }}>
+                  <div
+                    className="text-xl font-bold"
+                    style={{ color: teamText(receivingTeam.primaryColor) }}
+                  >
                     {receivingTeam.abbreviation}
                   </div>
                   <div className="text-sm text-muted-foreground">
@@ -140,7 +145,10 @@ export function CoinTossModal({
                 </div>
                 <div className="text-center p-4 rounded-lg bg-orange-500/10 border border-orange-500/20">
                   <div className="text-sm text-muted-foreground mb-1">Kicking</div>
-                  <div className="text-xl font-bold" style={{ color: kickingTeam.primaryColor }}>
+                  <div
+                    className="text-xl font-bold"
+                    style={{ color: teamText(kickingTeam.primaryColor) }}
+                  >
                     {kickingTeam.abbreviation}
                   </div>
                   <div className="text-sm text-muted-foreground">

@@ -12,6 +12,7 @@ import { HighlightReplay } from './highlightReplay/highlightReplay';
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 import { attacksRight, visualYardLine } from '@game/lib/gamePlay/fieldOrientation';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface FieldVisualizationProps {
@@ -37,6 +38,9 @@ interface FieldVisualizationProps {
   className?: string;
 }
 
+// The lighter of the field's two greens (green-700)
+const FIELD_GREEN = '#15803d';
+
 export function FieldVisualization({
   lineOfScrimmage,
   firstDownMarker,
@@ -49,6 +53,7 @@ export function FieldVisualization({
   highlights = [],
   className,
 }: FieldVisualizationProps) {
+  const teamText = useTeamTextColor();
   // Field visualization logic (NFL Rules):
   // - Teams switch sides every quarter (Q1→Q2, Q2→Q3, Q3→Q4)
   // - Q1, Q3 (odd quarters): Home on left defending left endzone, Away on right defending right endzone
@@ -196,7 +201,7 @@ export function FieldVisualization({
           >
             <div
               className="text-white/80 text-2xl font-bold drop-shadow-lg"
-              style={{ color: offenseColor }}
+              style={{ color: teamText(offenseColor, FIELD_GREEN) }}
             >
               {isAttackingRight ? '→' : '←'}
             </div>

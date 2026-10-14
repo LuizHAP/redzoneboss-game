@@ -10,6 +10,7 @@ import { BarChart3 } from 'lucide-react';
 
 import { Button } from '@game/components/ui/button/button';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 export interface GameFinalModalProps {
   gameState: SimulationGameState;
@@ -135,13 +136,14 @@ export function GameFinalModal({
 }
 
 function TeamStatCard({ team, stats }: { team: TeamInfo; stats: TeamSimulationStats | null }) {
+  const teamText = useTeamTextColor();
   return (
     <div className="text-center p-3 rounded-lg bg-background/50">
       <div className="text-sm font-medium text-muted-foreground mb-1">{team.abbreviation}</div>
       <div className="text-xs text-muted-foreground mb-1">
         Possessions: {stats?.possessions || 0}
       </div>
-      <div className="text-lg font-bold" style={{ color: team.primaryColor }}>
+      <div className="text-lg font-bold" style={{ color: teamText(team.primaryColor) }}>
         {stats?.totalYards || 0} YDS
       </div>
       <div className="text-xs text-muted-foreground">

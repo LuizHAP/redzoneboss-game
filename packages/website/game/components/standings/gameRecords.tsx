@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@game/components/ui/select/select';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface TeamInfo {
   id: string;
@@ -68,6 +69,7 @@ export function GameRecords({
   weekFilter,
   onGameClick,
 }: GameRecordsProps) {
+  const teamText = useTeamTextColor();
   const getStatusBadge = (status: Game['status']) => {
     switch (status) {
       case 'completed':
@@ -223,7 +225,10 @@ export function GameRecords({
                             className="flex h-10 w-10 items-center justify-center rounded text-xs font-bold shrink-0"
                             style={{
                               backgroundColor: game.awayTeam.primaryColor,
-                              color: game.awayTeam.secondaryColor,
+                              color: teamText(
+                                game.awayTeam.secondaryColor,
+                                game.awayTeam.primaryColor
+                              ),
                             }}
                           >
                             {game.awayTeam.abbreviation}
@@ -288,7 +293,10 @@ export function GameRecords({
                             className="flex h-10 w-10 items-center justify-center rounded text-xs font-bold shrink-0"
                             style={{
                               backgroundColor: game.homeTeam.primaryColor,
-                              color: game.homeTeam.secondaryColor,
+                              color: teamText(
+                                game.homeTeam.secondaryColor,
+                                game.homeTeam.primaryColor
+                              ),
                             }}
                           >
                             {game.homeTeam.abbreviation}

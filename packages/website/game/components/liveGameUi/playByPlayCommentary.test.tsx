@@ -16,6 +16,16 @@ const kick = (result: string, description: string): SimulationEvent => ({
 
 // A missed field goal reads "is NO GOOD", which contains "GOOD", so it got the FG badge too.
 describe('PlayByPlayCommentary', () => {
+  // RED-50: on the light theme the play's description was white on a light background.
+  it("writes each row in the theme's text colors, never fixed white", () => {
+    const { container } = render(
+      <PlayByPlayCommentary plays={[kick('missed', 'TB 52-yard field goal is NO GOOD')]} />
+    );
+
+    expect(container.querySelectorAll('.text-white, [class*="text-white/"]')).toHaveLength(0);
+    expect(screen.getByText('TB 52-yard field goal is NO GOOD')).toHaveClass('text-foreground');
+  });
+
   it('badges a made field goal, not a missed one', () => {
     render(
       <PlayByPlayCommentary

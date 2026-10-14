@@ -1,6 +1,7 @@
 import { Calendar, MapPin, Trophy } from 'lucide-react';
 
 import { Card, CardContent } from '@game/components/ui/card/card';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface Team {
   id: string;
@@ -158,6 +159,7 @@ function TeamRow({
   isUserTeam,
   isAway,
 }: TeamRowProps) {
+  const teamText = useTeamTextColor();
   return (
     <div className={`flex items-center justify-between ${isLoser ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-3">
@@ -166,7 +168,7 @@ function TeamRow({
           className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold shrink-0"
           style={{
             backgroundColor: `${team.primaryColor}20`,
-            color: team.primaryColor,
+            color: teamText(team.primaryColor, undefined, 0.125),
           }}
         >
           {team.logoUrl ? (
@@ -194,7 +196,7 @@ function TeamRow({
       <div className="text-right">
         <span
           className={`text-2xl font-bold ${isWinner ? 'text-green-500' : isLoser ? 'text-red-500' : isTie ? 'text-yellow-500' : ''}`}
-          style={!isCompleted ? { color: team.primaryColor } : undefined}
+          style={!isCompleted ? { color: teamText(team.primaryColor) } : undefined}
         >
           {isCompleted ? score : '-'}
         </span>

@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@game/components/ui/dialog/dialog';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface Stadium {
   id: string;
@@ -71,6 +72,7 @@ const TeamDetailsModal: React.FC<TeamDetailsModalProps> = ({
   onClose,
   onSelect,
 }) => {
+  const teamText = useTeamTextColor();
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -97,7 +99,7 @@ const TeamDetailsModal: React.FC<TeamDetailsModalProps> = ({
                   className="flex h-16 w-16 sm:h-24 sm:w-24 items-center justify-center rounded-xl text-2xl sm:text-4xl font-bold shadow-lg shrink-0"
                   style={{
                     backgroundColor: team.primaryColor,
-                    color: team.secondaryColor,
+                    color: teamText(team.secondaryColor, team.primaryColor),
                   }}
                 >
                   {team.logoUrl ? (
@@ -115,7 +117,7 @@ const TeamDetailsModal: React.FC<TeamDetailsModalProps> = ({
                 <div className="min-w-0">
                   <DialogTitle
                     className="text-xl sm:text-3xl font-bold truncate"
-                    style={{ color: team.primaryColor }}
+                    style={{ color: teamText(team.primaryColor, undefined, 0.125) }}
                   >
                     {team.city} {team.name}
                   </DialogTitle>
@@ -242,7 +244,7 @@ const TeamDetailsModal: React.FC<TeamDetailsModalProps> = ({
                             className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full text-xs sm:text-sm font-bold shrink-0"
                             style={{
                               backgroundColor: team.primaryColor,
-                              color: team.secondaryColor,
+                              color: teamText(team.secondaryColor, team.primaryColor),
                             }}
                           >
                             #{player.number}

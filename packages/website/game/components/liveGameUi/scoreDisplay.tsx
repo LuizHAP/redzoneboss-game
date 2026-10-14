@@ -9,6 +9,7 @@ import type { GameClock, GameScore } from '@endzone/shared/types/simulation';
 
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { scoreByQuarterAddsUp } from '@game/lib/scoreByQuarterAddsUp';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 interface ScoreDisplayProps {
@@ -166,7 +167,11 @@ interface TeamScoreCardProps {
   isHome: boolean;
 }
 
+// bg-black/60 over the live broadcast's black page, which stays black in the light theme too
+const SCOREBOARD_SURFACE = '#0a0a0a';
+
 function TeamScoreCard({ team, score, hasPossession, timeouts, isHome }: TeamScoreCardProps) {
+  const teamText = useTeamTextColor();
   const teamColor = team?.primaryColor ?? (isHome ? '#00d9ff' : '#00ff88');
 
   return (
@@ -195,7 +200,7 @@ function TeamScoreCard({ team, score, hasPossession, timeouts, isHome }: TeamSco
         className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg text-sm sm:text-lg font-bold mb-2"
         style={{
           backgroundColor: `${teamColor}30`,
-          color: teamColor,
+          color: teamText(teamColor, SCOREBOARD_SURFACE, 0.19),
         }}
       >
         {team?.logoUrl ? (
@@ -229,7 +234,7 @@ function TeamScoreCard({ team, score, hasPossession, timeouts, isHome }: TeamSco
       {/* Score */}
       <div
         className="text-4xl sm:text-5xl md:text-6xl font-bold tabular-nums"
-        style={{ color: teamColor }}
+        style={{ color: teamText(teamColor, SCOREBOARD_SURFACE) }}
       >
         {score}
       </div>

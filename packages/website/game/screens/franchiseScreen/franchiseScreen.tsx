@@ -24,6 +24,7 @@ import {
 } from '@game/components/ui/card/card';
 import { useAuth } from '@game/lib/auth';
 import { useFranchise } from '@game/lib/franchise';
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths, loginWithReturnUrl } from '@game/navigation/gamePaths';
 
 interface Team {
@@ -48,7 +49,11 @@ interface Player {
   overallRating: number;
 }
 
+// The page header's bg-black/20 over each theme's page
+const PAGE_HEADER = { light: '#cccccc', dark: '#0a0a0a' };
+
 export function FranchiseScreen() {
+  const teamText = useTeamTextColor();
   const router = useRouter();
   const change = useSearchParams().get('change') === 'true';
   const { user, isLoading: authLoading, isConfigured } = useAuth();
@@ -380,7 +385,12 @@ export function FranchiseScreen() {
           {isChangingFranchise && selectedFranchise ? (
             <>
               Currently managing the{' '}
-              <span style={{ color: selectedFranchise.primaryColor, fontWeight: 600 }}>
+              <span
+                style={{
+                  color: teamText(selectedFranchise.primaryColor, PAGE_HEADER),
+                  fontWeight: 600,
+                }}
+              >
                 {selectedFranchise.city} {selectedFranchise.name}
               </span>
               . Select a new team below.

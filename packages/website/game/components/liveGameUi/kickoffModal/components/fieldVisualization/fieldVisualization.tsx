@@ -11,6 +11,7 @@ import * as React from 'react';
 
 import type { FieldVisualizationProps } from '../../types';
 
+import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
 export function FieldVisualization({
@@ -21,6 +22,7 @@ export function FieldVisualization({
   kickingTeam,
   isTouchback,
 }: FieldVisualizationProps) {
+  const teamText = useTeamTextColor();
   const [phase, setPhase] = React.useState<KickoffAnimationPhase>('kick');
 
   React.useEffect(() => {
@@ -64,7 +66,7 @@ export function FieldVisualization({
       >
         <span
           className="text-xs font-bold rotate-90 whitespace-nowrap"
-          style={{ color: kickingTeam.secondaryColor }}
+          style={{ color: teamText(kickingTeam.secondaryColor, kickingTeam.primaryColor) }}
         >
           {kickingTeam.abbreviation}
         </span>
@@ -77,7 +79,7 @@ export function FieldVisualization({
       >
         <span
           className="text-xs font-bold -rotate-90 whitespace-nowrap"
-          style={{ color: receivingTeam.secondaryColor }}
+          style={{ color: teamText(receivingTeam.secondaryColor, receivingTeam.primaryColor) }}
         >
           {receivingTeam.abbreviation}
         </span>
