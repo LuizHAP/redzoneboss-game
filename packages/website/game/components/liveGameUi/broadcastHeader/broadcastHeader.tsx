@@ -1,7 +1,7 @@
 /**
  * Broadcast Header
  *
- * Sticky ENDZONE LIVE bar: live badge plus the field / mute / fullscreen toggles.
+ * Sticky REDZONE BOSS LIVE bar: live badge plus the field / mute / fullscreen toggles.
  */
 
 import { Tv, Volume2, VolumeX, Maximize2, Eye, EyeOff } from 'lucide-react';
@@ -32,7 +32,7 @@ export function BroadcastHeader({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-primary">
             <Tv className="h-5 w-5" />
-            <span className="font-bold text-sm sm:text-base">ENDZONE LIVE</span>
+            <span className="font-bold text-sm sm:text-base">REDZONE BOSS LIVE</span>
           </div>
 
           {isLive && (

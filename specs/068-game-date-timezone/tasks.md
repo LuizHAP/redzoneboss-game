@@ -111,10 +111,15 @@ Sep 14" in both lists.
 
   **Done**: (2026-10-14) On the owner's stack, run from this worktree, headless playwright-cli signed in with the local account; the browser's zone was America/Sao_Paulo, where midnight UTC of Oct 5 reads Sun Oct 4, 9 PM. The Central's week 5 card and its Upcoming list read "Mon Oct 5"; the schedule's week 5 cards read "Mon Oct 5" and week 2's GB x IND, the issue's game, "Mon Sep 14", with no AM/PM time anywhere on the page (the "Q2 - 8:16" badge is the clock of the games in progress). The standings' Games tab, filtered to week 2, reads "Week 2 • Mon Sep 14" on every row, and the Compare tab for GB and IND lists their game as "Mon Sep 14". No numeric date shows on either tab.
 
-- [ ] T013 Push through the pre-push hook and open the PR "RED-68: Calendário mostra o jogo um dia
+- [x] T013 Push through the pre-push hook and open the PR "RED-68: Calendário mostra o jogo um dia
       antes e com horário inventado (fuso)". Watch CI until green, then main's run after the merge.
-- [ ] T014 After the owner merges, record it on the next branch (RED-69's) and run
+
+  **Done**: (2026-10-14) The pre-push hook ran the whole suite (backend 1,591 passed, 3 skipped; shared 937; website 1,143) and the architecture lint, and the push went through. PR #32 opened; its CI run 38637875267 was green: Lint & Format, Migrations, the backend (9m3s), shared and website tests, and Build Workspaces passed; Publish site skipped, as on every PR. The owner merged it as 15a252d at 22:15 UTC; RED-68 moved to Done in Linear through the GitHub integration.
+
+- [x] T014 After the owner merges, record it on the next branch (RED-69's) and run
       `/finish-issue RED-68`.
+
+  **Done**: (2026-10-14) Recorded on RED-69's branch. Main's run 38646309608 for 15a252d was green: every job passed and Publish site published the site. `/finish-issue RED-68` with the owner's "pode continuar": the owner's stack, run from `.worktrees/red-68`, was stopped (SIGTERM to its process group; 3000 and 3001 free in 2 s); the worktree and the local branch were removed and main fast-forwarded to 15a252d. LINEAR_API_KEY is absent, so RED-68 stays in Done.
 
 ---
 

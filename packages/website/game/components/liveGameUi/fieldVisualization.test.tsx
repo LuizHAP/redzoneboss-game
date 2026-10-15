@@ -35,7 +35,7 @@ describe('FieldVisualization', () => {
   it('labels the ball from the side of the team that has it', () => {
     field({ isHomePossession: false, lineOfScrimmage: 25 });
     expect(screen.getByText('Own 25')).toBeInTheDocument();
-    expect(screen.getByText('(75 yards to endzone)')).toBeInTheDocument();
+    expect(screen.getByText('(75 yards to end zone)')).toBeInTheDocument();
   });
 
   it('shows the first-down marker whichever way the offense attacks', () => {

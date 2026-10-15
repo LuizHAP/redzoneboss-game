@@ -239,7 +239,7 @@ export function FieldVisualization({
           <span className="text-muted-foreground">Ball at </span>
           <span className="font-bold">{fieldPositionLabel(lineOfScrimmage)}</span>
           <span className="text-muted-foreground text-xs ml-1">
-            ({Math.round(100 - lineOfScrimmage)} yards to endzone)
+            ({Math.round(100 - lineOfScrimmage)} yards to end zone)
           </span>
         </div>
       </div>

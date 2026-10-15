@@ -20,7 +20,7 @@ describe('BroadcastHeader', () => {
   it('renders the broadcast branding', () => {
     render(<BroadcastHeader {...defaultProps} />);
 
-    expect(screen.getByText('ENDZONE LIVE')).toBeInTheDocument();
+    expect(screen.getByText('REDZONE BOSS LIVE')).toBeInTheDocument();
   });
 
   it('shows the LIVE badge when the game is live', () => {

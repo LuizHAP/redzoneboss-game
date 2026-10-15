@@ -154,7 +154,7 @@ describe('LiveGameBroadcast', () => {
   it('composes the broadcast header', () => {
     render(<LiveGameBroadcast {...props} />);
 
-    expect(screen.getByText('ENDZONE LIVE')).toBeInTheDocument();
+    expect(screen.getByText('REDZONE BOSS LIVE')).toBeInTheDocument();
     // isPlaying && !isPaused from the ui slice drives the LIVE badge
     expect(screen.getByText('LIVE')).toBeInTheDocument();
   });

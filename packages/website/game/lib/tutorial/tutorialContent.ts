@@ -53,7 +53,7 @@ export interface TutorialTopic {
 const franchiseSelectionSteps: TutorialStep[] = [
   {
     id: 'franchise-welcome',
-    title: 'Welcome to EndZone Simulator!',
+    title: 'Welcome to Redzone Boss!',
     description:
       "Let's get started by choosing your franchise. You'll manage this team throughout your career, so choose wisely!",
     placement: 'center',
