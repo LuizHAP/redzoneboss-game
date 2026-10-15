@@ -72,3 +72,38 @@ describe('ScoreDisplay', () => {
     expect(screen.queryByText('Q2')).not.toBeInTheDocument();
   });
 });
+
+// The home team's total in the line by quarter used a background token, near black (#262626) on
+// the scoreboard's black panel in the dark theme; the visitor's red total read 3.7:1 there.
+describe('the line by quarter in the dark theme', () => {
+  it('writes both totals in white, like the quarter values', () => {
+    render(
+      <ScoreDisplay
+        homeTeam={team('GB')}
+        awayTeam={team('TEN')}
+        score={{
+          home: 10,
+          away: 3,
+          homeByQuarter: [7, 3, 0, 0, 0],
+          awayByQuarter: [3, 0, 0, 0, 0],
+        }}
+        clock={{ quarter: 2, timeRemaining: 300, playClockRemaining: 40, isRunning: true }}
+        homeTimeouts={3}
+        awayTimeouts={3}
+        isHomePossession
+      />
+    );
+
+    const total = (abbreviation: string) =>
+      screen
+        .getAllByText(abbreviation)
+        .map((label) => label.parentElement?.lastElementChild)
+        .find((cell) => cell?.classList.contains('w-8') === true);
+
+    expect(total('TEN')).toHaveTextContent('3');
+    expect(total('TEN')).toHaveClass('text-white');
+    expect(total('GB')).toHaveTextContent('10');
+    expect(total('GB')).toHaveClass('text-white');
+    expect(total('GB')).not.toHaveClass('text-accent');
+  });
+});

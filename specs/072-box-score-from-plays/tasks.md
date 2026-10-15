@@ -97,10 +97,15 @@ worker's first downs and possessions.
 
   **Done**: (2026-10-15) On the owner's stack, run from this worktree, headless playwright-cli signed in with the local account. ATL x GB of week 5 (in progress, so opening it restarted it): coin toss, kickoff, Start Game, then "Sim to End" (its browser confirmation accepted). The game went to overtime, ATL 37 x 34 GB. The summary read "First Downs 23 - 20" and "Possessions: 15" for each team; the stored rows hold ATL 23 first downs, 6/14 on third down, 31:56, 15 possessions, and GB 20, 7/17, 32:03, 15 (203 plays). Reopened from the Central, the finished game's "Game Final" read the same numbers; the game stayed completed 37-34 with its two box score rows, and the season stayed in week 4 ("Continue to Next Week" not pressed).
 
-- [ ] T013 Push through the pre-push hook and open the PR "RED-72: Box score de jogo terminado guarda
+- [x] T013 Push through the pre-push hook and open the PR "RED-72: Box score de jogo terminado guarda
       0 em first downs, posses, 3ª descida e tempo de posse". Watch CI until green, then main's run
       after the merge.
-- [ ] T014 After the owner merges, record it on the next branch and run `/finish-issue RED-72`.
+
+  **Done**: (2026-10-15) The pre-push hook ran the whole suite (backend 1,603 passed, 3 skipped; shared 937; website 1,150) and the architecture lint. PR #35's CI run 38791018357 was green (Publish site skipped, as on every PR). The owner merged it as 46c2243. Main's run 38798727438 was green and Publish site published the site.
+
+- [x] T014 After the owner merges, record it on the next branch and run `/finish-issue RED-72`.
+
+  **Done**: (2026-10-15) Recorded on RED-73's branch. `/finish-issue RED-72` with the owner's "Sim, pode começar": the owner's stack, run from `.worktrees/red-72`, was stopped (SIGTERM to its process group; 3000 and 3001 free in 2 s); the worktree and the local branch were removed and main fast-forwarded to 46c2243. LINEAR_API_KEY is absent, so RED-72 stays in Done.
 
 ---
 

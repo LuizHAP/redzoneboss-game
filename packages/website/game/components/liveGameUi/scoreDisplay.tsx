@@ -131,7 +131,7 @@ export function ScoreDisplay({
                 </div>
               )}
             </div>
-            <div className="w-8 text-center font-bold text-primary">{score.away}</div>
+            <div className="w-8 text-center font-bold text-white">{score.away}</div>
           </div>
           <div className="flex items-center justify-center gap-2 text-xs mt-1">
             <span className="text-muted-foreground w-16 text-right">
@@ -151,7 +151,7 @@ export function ScoreDisplay({
                 </div>
               )}
             </div>
-            <div className="w-8 text-center font-bold text-accent">{score.home}</div>
+            <div className="w-8 text-center font-bold text-white">{score.home}</div>
           </div>
         </div>
       )}

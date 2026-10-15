@@ -8,52 +8,52 @@ import { describe, it, expect } from 'vitest';
 import type { WeekGame } from './types';
 import { WeekScoreboard } from './weekScoreboard';
 
-describe('WeekScoreboard', () => {
-  const mockGames: WeekGame[] = [
-    {
-      id: '1',
-      homeTeamId: 'team1',
-      awayTeamId: 'team2',
-      homeTeamName: 'Kansas City Chiefs',
-      homeTeamAbbr: 'KC',
-      awayTeamName: 'Las Vegas Raiders',
-      awayTeamAbbr: 'LV',
-      homeScore: 24,
-      awayScore: 21,
-      status: 'completed',
-      isUserGame: false,
-    },
-    {
-      id: '2',
-      homeTeamId: 'team3',
-      awayTeamId: 'team4',
-      homeTeamName: 'Denver Broncos',
-      homeTeamAbbr: 'DEN',
-      awayTeamName: 'Los Angeles Chargers',
-      awayTeamAbbr: 'LAC',
-      homeScore: 14,
-      awayScore: 10,
-      status: 'in_progress',
-      quarter: 2,
-      timeRemaining: 450,
-      isUserGame: true,
-      lastScoringTeam: 'home',
-    },
-    {
-      id: '3',
-      homeTeamId: 'team5',
-      awayTeamId: 'team6',
-      homeTeamName: 'New England Patriots',
-      homeTeamAbbr: 'NE',
-      awayTeamName: 'New York Jets',
-      awayTeamAbbr: 'NYJ',
-      homeScore: 0,
-      awayScore: 0,
-      status: 'scheduled',
-      isUserGame: false,
-    },
-  ];
+const mockGames: WeekGame[] = [
+  {
+    id: '1',
+    homeTeamId: 'team1',
+    awayTeamId: 'team2',
+    homeTeamName: 'Kansas City Chiefs',
+    homeTeamAbbr: 'KC',
+    awayTeamName: 'Las Vegas Raiders',
+    awayTeamAbbr: 'LV',
+    homeScore: 24,
+    awayScore: 21,
+    status: 'completed',
+    isUserGame: false,
+  },
+  {
+    id: '2',
+    homeTeamId: 'team3',
+    awayTeamId: 'team4',
+    homeTeamName: 'Denver Broncos',
+    homeTeamAbbr: 'DEN',
+    awayTeamName: 'Los Angeles Chargers',
+    awayTeamAbbr: 'LAC',
+    homeScore: 14,
+    awayScore: 10,
+    status: 'in_progress',
+    quarter: 2,
+    timeRemaining: 450,
+    isUserGame: true,
+    lastScoringTeam: 'home',
+  },
+  {
+    id: '3',
+    homeTeamId: 'team5',
+    awayTeamId: 'team6',
+    homeTeamName: 'New England Patriots',
+    homeTeamAbbr: 'NE',
+    awayTeamName: 'New York Jets',
+    awayTeamAbbr: 'NYJ',
+    homeScore: 0,
+    awayScore: 0,
+    status: 'scheduled',
+    isUserGame: false,
+  },
+];
 
+describe('WeekScoreboard', () => {
   it('should render scoreboard card', () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
@@ -271,5 +271,40 @@ describe('WeekScoreboard', () => {
 
     expect(screen.getAllByTestId('game-highlight')).toHaveLength(1);
     expect(screen.getByTestId('game-highlight')).toHaveTextContent('LVPICK SIXQ3 4:20');
+  });
+});
+
+// The bars are dark slate in both themes, but their names and scores took the theme's text, near
+// black in the light theme (1.9:1 to 2.6:1); a winner's score was light green on green (2.7:1).
+describe('the week ticker in either theme', () => {
+  const barOf = (text: string) =>
+    screen.getByText(text).closest('.bg-gradient-to-r, .bg-gradient-to-l');
+
+  it('writes the team names and scores in white on the dark bars', () => {
+    render(<WeekScoreboard games={mockGames} currentWeek={1} />);
+
+    expect(barOf('NYJ')).toHaveClass('text-white');
+    expect(barOf('NE')).toHaveClass('text-white');
+  });
+
+  it("darkens a winner's bar and lightens its score so both read", () => {
+    render(<WeekScoreboard games={mockGames} currentWeek={1} />);
+
+    expect(barOf('KC')).toHaveClass('from-green-800', 'to-green-700', 'text-white');
+    expect(screen.getByText('24')).toHaveClass('text-green-100');
+  });
+
+  it("gives the coach's own game solid dark red bars", () => {
+    render(<WeekScoreboard games={mockGames} currentWeek={1} />);
+
+    expect(barOf('LAC')).toHaveClass('from-red-900', 'to-red-800', 'text-white');
+  });
+
+  it('draws LIVE, the quarter and FINAL on a dark cell', () => {
+    render(<WeekScoreboard games={mockGames} currentWeek={1} />);
+
+    expect(screen.getByText('LIVE').closest('[class*="min-w-"]')).toHaveClass('bg-slate-900');
+    expect(screen.getByText('Q2')).toHaveClass('text-slate-300');
+    expect(screen.getByText('FINAL').closest('[class*="min-w-"]')).toHaveClass('bg-slate-900');
   });
 });

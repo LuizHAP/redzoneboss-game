@@ -77,9 +77,9 @@ function GameRow({ game }: { game: WeekGame }) {
         <div
           className={cn(
             'flex items-center justify-between px-3 py-2 flex-1',
-            'bg-gradient-to-r from-slate-700 to-slate-600',
-            awayWon && 'from-green-700 to-green-600',
-            game.isUserGame && 'from-primary/30 to-primary/20'
+            'bg-gradient-to-r from-slate-700 to-slate-600 text-white',
+            awayWon && 'from-green-800 to-green-700',
+            game.isUserGame && 'from-red-900 to-red-800'
           )}
         >
           <div className="flex items-center gap-1">
@@ -94,7 +94,7 @@ function GameRow({ game }: { game: WeekGame }) {
             <span
               className={cn(
                 'text-lg font-bold ml-2 transition-all duration-300',
-                awayWon && 'text-green-200',
+                awayWon && 'text-green-100',
                 scoreAnimating.away && 'text-yellow-400 scale-125'
               )}
             >
@@ -104,7 +104,7 @@ function GameRow({ game }: { game: WeekGame }) {
         </div>
 
         {/* Score/Status Center */}
-        <div className="flex items-center justify-center bg-black/40 px-3 min-w-[60px]">
+        <div className="flex items-center justify-center bg-slate-900 px-3 min-w-[60px]">
           {isLive ? (
             <div className="flex flex-col items-center">
               <div className="flex items-center gap-1">
@@ -112,14 +112,14 @@ function GameRow({ game }: { game: WeekGame }) {
                 <span className="text-[10px] text-red-500 font-bold">LIVE</span>
               </div>
               {game.quarter && (
-                <span className="text-[10px] text-muted-foreground mt-0.5">Q{game.quarter}</span>
+                <span className="text-[10px] text-slate-300 mt-0.5">Q{game.quarter}</span>
               )}
             </div>
           ) : isCompleted ? (
             <span className="text-[10px] text-green-500 font-medium">FINAL</span>
           ) : (
             <div className="flex items-center gap-1">
-              <Clock className="h-3 w-3 text-muted-foreground" />
+              <Clock className="h-3 w-3 text-slate-300" />
             </div>
           )}
         </div>
@@ -128,16 +128,16 @@ function GameRow({ game }: { game: WeekGame }) {
         <div
           className={cn(
             'flex items-center justify-between px-3 py-2 flex-1',
-            'bg-gradient-to-l from-slate-700 to-slate-600',
-            homeWon && 'from-green-700 to-green-600',
-            game.isUserGame && 'from-primary/30 to-primary/20'
+            'bg-gradient-to-l from-slate-700 to-slate-600 text-white',
+            homeWon && 'from-green-800 to-green-700',
+            game.isUserGame && 'from-red-900 to-red-800'
           )}
         >
           {!isScheduled && (
             <span
               className={cn(
                 'text-lg font-bold mr-2 transition-all duration-300',
-                homeWon && 'text-green-200',
+                homeWon && 'text-green-100',
                 scoreAnimating.home && 'text-yellow-400 scale-125'
               )}
             >

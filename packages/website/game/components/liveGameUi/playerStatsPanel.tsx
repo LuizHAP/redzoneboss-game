@@ -333,9 +333,9 @@ function StatBar({ label, homeValue, awayValue, homeColor, awayColor }: StatBarP
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-white">{awayValue}</span>
+        <span className="font-medium text-foreground">{awayValue}</span>
         <span className="text-muted-foreground">{label}</span>
-        <span className="font-medium text-white">{homeValue}</span>
+        <span className="font-medium text-foreground">{homeValue}</span>
       </div>
       <div className="flex h-2 rounded-full overflow-hidden bg-black/40">
         <div
@@ -379,7 +379,7 @@ function CategoryStats({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <h3 className="text-sm font-bold text-foreground">{title}</h3>
 
       {/* Stats Table */}
       <div className="rounded-lg overflow-hidden border border-white/10">
@@ -403,13 +403,13 @@ function CategoryStats({
         {/* Stats Rows */}
         {statLabels.map((label, i) => (
           <div key={label} className="grid grid-cols-3 text-sm border-t border-white/10">
-            <div className="p-2 text-center font-bold text-white border-r border-white/10">
+            <div className="p-2 text-center font-bold text-foreground border-r border-white/10">
               {awayValues[i]}
             </div>
             <div className="p-2 text-center text-muted-foreground text-xs border-r border-white/10">
               {label}
             </div>
-            <div className="p-2 text-center font-bold text-white">{homeValues[i]}</div>
+            <div className="p-2 text-center font-bold text-foreground">{homeValues[i]}</div>
           </div>
         ))}
       </div>
