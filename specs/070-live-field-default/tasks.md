@@ -95,9 +95,14 @@ field shows and toggles, and no error escapes.
 
   **Done**: (2026-10-15) On the owner's stack, run from this worktree, headless playwright-cli in a fresh in-memory profile, signed in with the local account, ATL x GB of week 5. With nothing stored, the bar's button read "Hide field" during the coin toss and kickoff, and after Start Game the field showed ("Ball at", "(73 yards to end zone)", the replay "ATL +22 YARDS"). Hide field stored "hidden"; reopening the game page (the dashboard, then the game again, which restarts it on the local database) kept the field hidden through the ceremony and after Start Game, with the button reading "Show field". Show field removed the key; reopening showed the field again. The game was left paused in Q1.
 
-- [ ] T012 Push through the pre-push hook and open the PR "RED-70: Campo do jogo ao vivo começa
+- [x] T012 Push through the pre-push hook and open the PR "RED-70: Campo do jogo ao vivo começa
       escondido". Watch CI until green, then main's run after the merge.
-- [ ] T013 After the owner merges, record it on the next branch and run `/finish-issue RED-70`.
+
+  **Done**: (2026-10-15) The pre-push hook ran the whole suite (backend 1,591 passed, 3 skipped; shared 937; website 1,150) and the architecture lint. PR #34's CI run 38734698196 was green (backend tests 8m39s; Publish site skipped, as on every PR). The owner merged it as 2b8f19f at 14:32 UTC. Main's run 38752298664 was green and Publish site published the site (the local `gh run watch` lost its connection to api.github.com and exited 1; the run itself succeeded).
+
+- [x] T013 After the owner merges, record it on the next branch and run `/finish-issue RED-70`.
+
+  **Done**: (2026-10-15) Recorded on RED-72's branch. `/finish-issue RED-70` with the owner's "ok, pode continuar": the owner's stack had already stopped (3000 and 3001 free); the worktree and the local branch were removed and main fast-forwarded to 2b8f19f. LINEAR_API_KEY is absent, so RED-70 stays in Done.
 
 ---
 

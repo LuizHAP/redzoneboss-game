@@ -1,3 +1,4 @@
+import { driveStatsFromPlays, type DriveStats } from './driveStatsFromPlays';
 import {
   isMadeFieldGoalResult,
   isPassPlayType,
@@ -34,13 +35,25 @@ function emptyTeamGameStatsTotals(): TeamGameStatsTotals {
   };
 }
 
+function clock(seconds: number): string {
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function withDriveStats(totals: TeamGameStatsTotals, drive: DriveStats): TeamGameStatsTotals {
+  return {
+    ...totals,
+    firstDowns: drive.firstDowns,
+    thirdDownAttempts: drive.thirdDownAttempts,
+    thirdDownConversions: drive.thirdDownConversions,
+    timeOfPossession: clock(drive.timeOfPossessionSeconds),
+    possessions: drive.possessions,
+  };
+}
+
 /**
  * Aggregates per-team box score totals directly from the saved plays — the
  * same source LiveGameStatsService uses for player stats, so team and player
- * numbers can never drift apart. Fields the play log can't reliably derive
- * (first downs, third-down splits, time of possession, possessions) are
- * intentionally left at their schema defaults rather than
- * approximated from incomplete signals.
+ * numbers can never drift apart.
  */
 export function computeTeamGameStatsFromPlays(
   allPlays: Play[],
@@ -104,5 +117,6 @@ export function computeTeamGameStatsFromPlays(
   home.totalYards = (home.passingYards ?? 0) + (home.rushingYards ?? 0);
   away.totalYards = (away.passingYards ?? 0) + (away.rushingYards ?? 0);
 
-  return { home, away };
+  const drive = driveStatsFromPlays(allPlays, homeTeamId, awayTeamId);
+  return { home: withDriveStats(home, drive.home), away: withDriveStats(away, drive.away) };
 }
