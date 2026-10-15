@@ -9,6 +9,8 @@
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import * as React from 'react';
 
+import { readShowLiveField, saveShowLiveField } from './liveFieldPreference';
+
 export interface UseBroadcastUiStateParams {
   gameState: SimulationGameState | null;
   isPlaying: boolean;
@@ -31,7 +33,12 @@ export function useBroadcastUiState({
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
   const [showPauseModal, setShowPauseModal] = React.useState(false);
   const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
-  const [showField, setShowField] = React.useState(false);
+  const [showField, setShowFieldState] = React.useState(readShowLiveField);
+
+  const setShowField = React.useCallback((show: boolean) => {
+    setShowFieldState(show);
+    saveShowLiveField(show);
+  }, []);
 
   // Detect when game is over and show status modal
   React.useEffect(() => {

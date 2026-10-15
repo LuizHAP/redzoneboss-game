@@ -98,10 +98,15 @@ lists no offender.
 
   **Done**: Skipped with the owner's "pode pular" (2026-10-14). The tests cover the bar alone (`broadcastHeader.test.tsx`), the bar inside the live page (`liveGameBroadcast.test.tsx`) and the field's text (`fieldVisualization.test.tsx`); the guard covers every text in `game/` and `app/play/`.
 
-- [ ] T012 Push through the pre-push hook and open the PR "RED-69: Jogo ao vivo ainda se chama
+- [x] T012 Push through the pre-push hook and open the PR "RED-69: Jogo ao vivo ainda se chama
       "ENDZONE LIVE"". Watch CI until green, then main's run after the merge.
-- [ ] T013 After the owner merges, record it on the next branch (RED-70's) and run
+
+  **Done**: (2026-10-14/15) The pre-push hook ran the whole suite (backend 1,591 passed, 3 skipped; shared 937; website 1,144) and the architecture lint. PR #33's CI run 38667034697 was green (backend tests 9m15s; Publish site skipped, as on every PR). The owner merged it as 87e0e27 at 01:55 UTC on 2026-10-15. Main's run 38668240669 was green, Build Workspaces included, and Publish site published the site; the last 14 Vercel deployments read Ready. The owner reported a build error after the merge; no GitHub job, Supabase check or Vercel deployment had failed, and where it was seen is still open.
+
+- [x] T013 After the owner merges, record it on the next branch (RED-70's) and run
       `/finish-issue RED-69`.
+
+  **Done**: (2026-10-15) Recorded on RED-70's branch. `/finish-issue RED-69` with the owner's "pode continuar": no stack ran from `.worktrees/red-69` (the owner's ran from `.worktrees/red-70` and was left alone); the worktree and the local branch were removed and main fast-forwarded to 87e0e27. LINEAR_API_KEY is absent, so RED-69 stays in Done.
 
 ---
 

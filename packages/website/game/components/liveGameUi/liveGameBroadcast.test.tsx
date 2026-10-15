@@ -10,7 +10,7 @@
 
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { LiveGameBroadcast } from './liveGameBroadcast';
 
@@ -214,5 +214,73 @@ describe('LiveGameBroadcast', () => {
     expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+// The field started hidden on every game, so the first touchdown of a game went by with no replay.
+describe('the live field', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  const fieldIsShown = () => screen.queryByText('Ball at') !== null;
+
+  it('shows once the kickoff is over, for a coach who never hid it', () => {
+    render(<LiveGameBroadcast {...props} />);
+
+    expect(fieldIsShown()).toBe(true);
+    expect(screen.getByTitle('Hide field')).toBeInTheDocument();
+  });
+
+  it('stays hidden in the next game once the coach hides it', () => {
+    const first = render(<LiveGameBroadcast {...props} />);
+    fireEvent.click(screen.getByTitle('Hide field'));
+    expect(fieldIsShown()).toBe(false);
+    first.unmount();
+
+    render(<LiveGameBroadcast {...props} />);
+
+    expect(fieldIsShown()).toBe(false);
+    expect(screen.getByTitle('Show field')).toBeInTheDocument();
+  });
+
+  it('shows in the next game once the coach shows it again', () => {
+    const first = render(<LiveGameBroadcast {...props} />);
+    fireEvent.click(screen.getByTitle('Hide field'));
+    fireEvent.click(screen.getByTitle('Show field'));
+    first.unmount();
+
+    render(<LiveGameBroadcast {...props} />);
+
+    expect(fieldIsShown()).toBe(true);
+  });
+
+  it('shows, and still toggles, when the browser cannot keep the choice', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+
+    const uncaught: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault();
+      uncaught.push(event.error);
+    };
+    window.addEventListener('error', onError);
+
+    render(<LiveGameBroadcast {...props} />);
+    expect(fieldIsShown()).toBe(true);
+
+    fireEvent.click(screen.getByTitle('Hide field'));
+    window.removeEventListener('error', onError);
+    expect(fieldIsShown()).toBe(false);
+    expect(uncaught).toEqual([]);
   });
 });
