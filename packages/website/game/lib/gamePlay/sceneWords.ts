@@ -1,7 +1,8 @@
 import { bigWordOf } from './bigWords';
-import { HIGHLIGHT_REPLAY_MS } from './fieldHighlights';
 import { attacksRight } from './fieldOrientation';
+import { HIGHLIGHT_REPLAY_MS } from './replayLength';
 import type { ReplayScene } from './replayTypes';
+import { squeezed } from './squeezeScene';
 import type { FieldHighlight } from './types';
 
 /** The word comes in a beat after the ball stops, and stays at least this long */
@@ -10,18 +11,6 @@ const WORD_MIN_MS = 1100;
 /** The neutral words, NO GOOD and the quarter's end, are smaller */
 const NEUTRAL_SIZE = 0.72;
 const QUARTER_END = { start: 300, end: 2300, size: NEUTRAL_SIZE };
-
-/** The whole play played faster, so its word still has its time on screen. */
-function squeezed(scene: ReplayScene, factor: number): ReplayScene {
-  const at = (time: number) => time * factor;
-  return {
-    ...scene,
-    segments: scene.segments.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })),
-    marks: scene.marks.map((mark) => ({ ...mark, time: at(mark.time) })),
-    lights: scene.lights.map((light) => ({ ...light, start: at(light.start) })),
-    stop: at(scene.stop),
-  };
-}
 
 /**
  * A big moment's word on its replay: in after the ball stops until the replay ends, the play

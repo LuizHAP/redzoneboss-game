@@ -47,11 +47,11 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
-import { replayPause } from './fieldHighlights';
 import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
 import { loadBoxScore } from './loadFinishedGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
+import { replayPause } from './replayLength';
 import { scoreFromServer } from './scoreFromServer';
 import type { FieldHighlight, GameActionsValue, SimulationSpeed, TeamInfo } from './types';
 

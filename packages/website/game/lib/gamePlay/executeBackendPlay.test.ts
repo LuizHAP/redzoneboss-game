@@ -215,9 +215,10 @@ describe('executeBackendPlay', () => {
       'ATL two-point conversion is GOOD!',
       'ATL kicks it deep for a touchback.',
     ]);
-    expect(result.highlights.map((highlight) => highlight.label)).toEqual([
-      '30-YARD TOUCHDOWN',
-      '2-PT CONVERSION',
+    expect(result.highlights.map((highlight) => highlight.kind)).toEqual([
+      'touchdown',
+      'two_point',
+      'routine',
     ]);
     expect(result.highlights[0]?.path).toEqual({
       segments: [{ kind: 'ground', from: 70, to: 100, team: 'offense' }],

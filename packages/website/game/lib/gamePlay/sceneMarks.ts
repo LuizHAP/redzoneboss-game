@@ -31,7 +31,9 @@ export function sceneMarksOf(
   defense: TeamSide
 ): SceneMark[] {
   const marks = segments.flatMap((segment, i) =>
-    segment.kind === 'ground' ? [] : [landing(segment, segments[i + 1], path[i]?.caught !== false)]
+    segment.kind === 'ground' || segment.kind === 'bounce'
+      ? []
+      : [landing(segment, segments[i + 1], path[i]?.caught !== false)]
   );
   const last = segments.at(-1);
   if (!last) return marks;

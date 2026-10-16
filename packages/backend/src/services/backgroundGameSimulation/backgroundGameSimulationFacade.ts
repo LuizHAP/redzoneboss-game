@@ -20,6 +20,7 @@ import {
 import { clientPlayCall } from './clientPlayCall';
 import { LiveGameService } from './liveGameService';
 import { loadTeamAbbreviations } from './loadTeamAbbreviations';
+import { fallbackExtraPoint } from './playExecution/fallbackExtraPoint';
 import {
   applySkillOutcome,
   applyFieldGoalOutcome,
@@ -30,7 +31,7 @@ import {
   resolveTwoPointViaSharedEngine,
 } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
-import { kickoffPathOf, playPathOf } from './playPath';
+import { extraPointPathOf, kickoffPathOf, playPathOf, twoPointPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
 import { replayOrphanedGames } from './replayOrphanedGames';
 import { syncBackgroundGames } from './syncBackgroundGames';
@@ -695,6 +696,7 @@ export class BackgroundGameSimulationFacade {
 
     const kickoffHighlight = followUpHighlight(worker, 'kickoff', isReturnTouchdown);
     rememberHighlight(worker, kickoffHighlight, receivingTeam, opts.time);
+    const path = kickoffPathOf({ ...kickoff, isReturnTouchdown });
     worker.followUps?.push({
       playType: 'kickoff',
       result: isReturnTouchdown
@@ -708,7 +710,7 @@ export class BackgroundGameSimulationFacade {
       ...(isReturnTouchdown ? { scoringTeam: receivingTeam } : {}),
       highlight: kickoffHighlight,
       quarter: worker.quarter,
-      path: kickoffPathOf(kickoff.kickDistance, kickoff.returnYards, kickoff.isTouchback),
+      path,
     });
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
@@ -723,6 +725,7 @@ export class BackgroundGameSimulationFacade {
       receivingTeam,
       description,
       highlight: kickoffHighlight,
+      path,
     };
   }
 
@@ -1172,10 +1175,9 @@ export class BackgroundGameSimulationFacade {
     // [GR-ENGINE-0] Decide the extra point through the shared engine (kicker
     // rating), falling back to the flat NFL rate only when rosters aren't wired.
     const xpOutcome = resolveExtraPointViaSharedEngine(worker);
-    const xpSuccess =
-      xpOutcome !== null
-        ? xpOutcome.result === 'extra_point_good'
-        : worker.rng.rollSuccess(NFL_SCORING.EXTRA_POINT_SUCCESS_RATE);
+    const fallback = xpOutcome === null ? fallbackExtraPoint(worker.rng) : null;
+    const xpSuccess = xpOutcome?.result === 'extra_point_good' || fallback?.good === true;
+    const missSide = xpOutcome?.missSide ?? fallback?.missSide;
     if (xpSuccess) {
       if (scoringTeam === 'home') {
         worker.homeScore += SCORING.EXTRA_POINT;
@@ -1225,7 +1227,7 @@ export class BackgroundGameSimulationFacade {
       ...(xpSuccess ? { scoringTeam } : {}),
       highlight: null,
       quarter: worker.quarter,
-      path: null,
+      path: extraPointPathOf(xpSuccess ? undefined : missSide),
     });
   }
 
@@ -1283,7 +1285,7 @@ export class BackgroundGameSimulationFacade {
       ...(good ? { scoringTeam } : {}),
       highlight: twoPointHighlight,
       quarter: worker.quarter,
-      path: null,
+      path: twoPointPathOf(good),
     });
   }
 

@@ -47,6 +47,11 @@ function cubic(points: Point[], u: number): Point {
   return { x: sum('x'), y: sum('y') };
 }
 
+/** Two hops: the first to the top over 55% of the way, the second to 45% of it */
+function hop(u: number): number {
+  return u < 0.55 ? Math.sin((Math.PI * u) / 0.55) : 0.45 * Math.sin((Math.PI * (u - 0.55)) / 0.45);
+}
+
 /** The ball at `u` (0 to 1) along a segment: arcs bow upward on the screen, over their ground line. */
 export function poseAt(
   segment: SceneSegment,
@@ -60,7 +65,8 @@ export function poseAt(
     return { ...point, ground: point, lift: 0 };
   }
   const ground = lerp(screen(segment.from), screen(segment.to), u);
-  const lift = arcHeight(segment, size, attacksRight) * 4 * u * (1 - u);
+  const top = arcHeight(segment, size, attacksRight);
+  const lift = segment.kind === 'bounce' ? top * hop(u) : top * 4 * u * (1 - u);
   return { x: ground.x, y: ground.y - lift, ground, lift };
 }
 

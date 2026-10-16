@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HighlightReplay } from './highlightReplay';
 
 import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighlightSequence';
-import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
+import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 
 const team = (abbreviation: string, primaryColor: string): TeamInfo => ({
@@ -72,17 +72,72 @@ describe('HighlightReplay', () => {
   });
 
   // The field cleared itself after the last highlight, leaving nothing of the play until the next
-  // snap, where the design keeps the path, the ball and the badge.
-  it('keeps the last highlight at rest until the next play: the trail at 60%, the ball, the badge', () => {
+  // snap, where the design keeps the path and the badge; the field's resting ball takes the ball's place.
+  it('keeps the last highlight at rest until the next play: the trail at 60% and the badge', () => {
     const { rerender } = render(<Replay highlights={[touchdown]} />);
 
     advance(HIGHLIGHT_REPLAY_MS * 3);
     expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
-    expect(ballAt().x).toBe(100);
+    expect(screen.queryByTestId('highlight-ball')).not.toBeInTheDocument();
     expect(screen.getByTestId('replay-badge')).toHaveTextContent('ATL 45-YARD TOUCHDOWN');
 
     rerender(<Replay highlights={[]} />);
     expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
+  });
+
+  it('rests a routine replay after its own short time', () => {
+    const run: FieldHighlight = {
+      kind: 'routine',
+      label: '',
+      quarter: 1,
+      offenseIsHome: true,
+      teamIsHome: true,
+      path: { segments: [{ kind: 'ground', from: 30, to: 36, team: 'offense' }] },
+      routine: { badge: [{ team: 'home' }, ' +6 YARDS'], team: 'home' },
+    };
+    render(<Replay highlights={[run]} />);
+
+    advance(ROUTINE_REPLAY_MS - 1);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '1');
+    advance(1);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
+  });
+
+  it("writes a routine play's badge as the design does, the team's abbreviation where it goes", () => {
+    const sack: FieldHighlight = {
+      kind: 'routine',
+      label: '',
+      quarter: 1,
+      offenseIsHome: false,
+      teamIsHome: false,
+      isSack: true,
+      path: { segments: [{ kind: 'ground', from: 40, to: 33, team: 'offense' }] },
+      routine: { badge: ['SACK · ', { team: 'away' }, ' −7'], team: 'home' },
+    };
+    render(<Replay highlights={[sack]} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('SACK · ATL −7');
+    advance(ROUTINE_REPLAY_MS);
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent('SACK · ATL −7');
+  });
+
+  it('keeps a run stopped at the line on its line, with its badge and no trail', () => {
+    const noGain: FieldHighlight = {
+      kind: 'routine',
+      label: '',
+      quarter: 1,
+      offenseIsHome: true,
+      teamIsHome: true,
+      snap: { lineOfScrimmage: 30, firstDownMarker: 40 },
+      routine: { badge: [{ team: 'home' }, ' NO GAIN'], team: 'home' },
+    };
+    render(<Replay highlights={[noGain]} />);
+    advance(ROUTINE_REPLAY_MS - 1);
+
+    // The home team attacks right in the 1st quarter: its 30 is drawn at 400 px
+    expect(ballAt().x).toBe(400);
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent('TB NO GAIN');
+    expect(screen.queryByTestId('replay-segment')).not.toBeInTheDocument();
   });
 
   it("runs the ball from the snap to where the play ended, toward the offense's end zone", () => {

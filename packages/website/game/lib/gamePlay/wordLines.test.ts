@@ -46,6 +46,20 @@ describe('wordLineOf', () => {
     expect(lineOf(run)).toBe('CHI · 18-YD RUN · CHI 24–21 ATL');
   });
 
+  // A path starts behind the line now, at the quarterback's drop or the handoff
+  it("counts a touchdown's yards from the line it was snapped at, not where its path starts", () => {
+    const pass = highlight(
+      'touchdown',
+      [
+        { kind: 'air', from: 70, to: 96, team: 'offense', caught: true },
+        { kind: 'ground', from: 96, to: 100, team: 'offense' },
+      ],
+      { score: { home: 21, away: 17 }, snap: { lineOfScrimmage: 76, firstDownMarker: 86 } }
+    );
+
+    expect(lineOf(pass)).toBe('ATL · 24-YD PASS · ATL 21–17 CHI');
+  });
+
   it('writes a return touchdown as the return, run to the goal line', () => {
     const pickSix = highlight(
       'return_touchdown',

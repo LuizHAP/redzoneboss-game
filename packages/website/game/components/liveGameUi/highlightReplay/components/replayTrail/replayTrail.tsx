@@ -2,6 +2,7 @@ import type { ReplayLayerProps } from '../../types';
 
 import { trailPoints } from '@game/lib/gamePlay/replayGeometry';
 import { segmentProgress } from '@game/lib/gamePlay/replayTimeline';
+import type { SceneSegment } from '@game/lib/gamePlay/replayTypes';
 
 /**
  * The path drawn so far, in the color of the team with the ball: a white edge 3 px wider under it
@@ -16,7 +17,7 @@ export function ReplayTrail({
   filterId,
 }: ReplayLayerProps & { filterId: string }) {
   const drawn = scene.segments.flatMap((segment, i) =>
-    time < segment.start
+    time < segment.start || segment.width === 0
       ? []
       : [
           {
@@ -27,11 +28,14 @@ export function ReplayTrail({
         ]
   );
   const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  // Round caps on near-zero dashes draw the bounce as a row of dots
+  const dotted = (segment: SceneSegment) =>
+    segment.kind === 'bounce' ? `0.1 ${7 * scale}` : undefined;
 
   return (
     <>
       {drawn
-        .filter(({ segment }) => segment.arc > 0)
+        .filter(({ segment }) => segment.arc > 0 && segment.kind !== 'bounce')
         .map(({ i, ground }) => (
           <polyline
             key={`shadow-${i}`}
@@ -51,6 +55,7 @@ export function ReplayTrail({
             points={trail}
             stroke="#ffffff"
             strokeWidth={(segment.width + 3) * scale}
+            strokeDasharray={dotted(segment)}
             {...line}
           />
         ))}
@@ -62,6 +67,7 @@ export function ReplayTrail({
             points={trail}
             stroke={fieldColorOf(segment.team)}
             strokeWidth={segment.width * scale}
+            strokeDasharray={dotted(segment)}
             {...line}
           />
         ))}

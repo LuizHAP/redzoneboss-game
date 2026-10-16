@@ -67,7 +67,7 @@ describe('executeBackendPlay, the moments between plays', () => {
       { quarter: 2, timeRemaining: '15:00', homeScore: 0, awayScore: 0 }
     );
 
-    expect((await highlightsOf()).map(({ label }) => label)).toEqual(['END OF Q1']);
+    expect((await highlightsOf()).map(({ kind }) => kind)).toEqual(['routine', 'end_of_quarter']);
   });
 
   it('weighs a field goal against the score before it, and keeps the clock it ended the game at', async () => {

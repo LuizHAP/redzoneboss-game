@@ -137,3 +137,50 @@ describe('a decisive field goal replay', () => {
     ]);
   });
 });
+
+// Extra points went out with no path and never reached the field.
+describe('an extra point replay', () => {
+  const extraPoint = (posts: 'good' | 'wide', side?: 'left' | 'right'): FieldHighlight => ({
+    kind: 'routine',
+    label: '',
+    quarter: 1,
+    offenseIsHome: true,
+    teamIsHome: true,
+    path: { segments: [kick(78, side)] },
+    snap: { lineOfScrimmage: 85, firstDownMarker: null },
+    routine:
+      posts === 'good'
+        ? { badge: ['XP GOOD'], team: 'home', posts }
+        : { badge: ['XP NO GOOD · WIDE LEFT'], team: null, posts },
+  });
+
+  it('snaps and kicks as a field goal does, lower and quicker, played to stop by 900 ms', () => {
+    const scene = replaySceneOf(extraPoint('good'));
+    const quicker = 900 / 1100;
+
+    expect(scene.segments).toMatchObject([
+      { kind: 'ground', from: { yard: 85 }, to: { yard: 78 } },
+      { kind: 'kick', from: { yard: 78 }, to: { yard: 110, lane: 0.5 }, arc: 0.45 },
+    ]);
+    expect(scene.segments[1]!.start).toBeCloseTo(400 * quicker);
+    expect(scene.stop).toBeCloseTo(900);
+  });
+
+  it('rings the posts and lights the end zone when good, with XP GOOD and no big word', () => {
+    const scene = replaySceneOf(extraPoint('good'));
+
+    expect(scene.marks.map(({ kind }) => kind)).toEqual(['rays', 'posts']);
+    expect(scene.lights).toHaveLength(1);
+    expect(scene.badge).toMatchObject({ parts: ['XP GOOD'], team: 'home' });
+    expect(scene.word).toBeNull();
+  });
+
+  it('goes outside the upright it missed, with an X, the ball dimmed and its badge', () => {
+    const scene = replaySceneOf(extraPoint('wide', 'left'));
+
+    expect(scene.segments[1]!.to).toEqual({ yard: 110, lane: 0.36 });
+    expect(scene.marks.map(({ kind }) => kind)).toEqual(['rays', 'x']);
+    expect(scene.dimBall).toBe(true);
+    expect(scene.badge).toMatchObject({ parts: ['XP NO GOOD · WIDE LEFT'], team: null });
+  });
+});

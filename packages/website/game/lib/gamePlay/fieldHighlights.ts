@@ -3,21 +3,8 @@ import type { PlayPath } from '@endzone/shared/types/playPath';
 import { decisiveKickOf, type PlayAftermath } from './decisiveKick';
 import { scoresAfterEach } from './playScores';
 import { withQuarterEnd } from './quarterEnd';
-import type {
-  FieldHighlight,
-  LiveFollowUpPlay,
-  LivePlay,
-  SimulationSpeed,
-  SnapLines,
-} from './types';
-
-/** How long the field replays each highlight before the next play is snapped. */
-export const HIGHLIGHT_REPLAY_MS = 2800;
-
-/** The field replays the last play's highlights before the next snap, but not when simulating. */
-export function replayPause(speed: SimulationSpeed, highlights: FieldHighlight[]): number {
-  return speed === 'instant' ? 0 : highlights.length * HIGHLIGHT_REPLAY_MS;
-}
+import { routineReplayOfFollowUp, routineReplayOfPlay } from './routineHighlight';
+import type { FieldHighlight, LiveFollowUpPlay, LivePlay, Score, SnapLines } from './types';
 
 const SCRIMMAGE = new Set(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
 
@@ -36,10 +23,29 @@ function snapOf(play: LivePlay): SnapLines {
   return { lineOfScrimmage: play.yardLine, firstDownMarker: firstDown };
 }
 
+/** A try or a kickoff on the field: a highlight in full, else quickly with its badge. */
+export function followUpReplayOf(
+  followUp: LiveFollowUpPlay,
+  quarter: number,
+  score: Score | undefined
+): FieldHighlight | null {
+  if (!followUp.highlight) return routineReplayOfFollowUp(followUp, quarter, score);
+  const kick = followUp.path?.segments[0];
+  return {
+    ...followUp.highlight,
+    quarter,
+    offenseIsHome: followUp.team === 'home',
+    teamIsHome: (followUp.scoringTeam ?? followUp.team) === 'home',
+    ...(followUp.path ? { path: followUp.path } : {}),
+    ...(kick ? { snap: { lineOfScrimmage: kick.from, firstDownMarker: null } } : {}),
+    ...(score ? { score } : {}),
+  };
+}
+
 /**
- * The highlights a live play brings to the field, in the order they happened: the play's own,
- * with the path the ball took on a scrimmage play, then a good try or a kickoff run back; and the
- * end of the quarter when the play ran its clock out.
+ * The replays a live play brings to the field, in the order they happened: the play's own, with
+ * the path the ball took, then each try and kickoff; a highlight in full, any other play quickly
+ * with its badge; and the end of the quarter when the play ran its clock out.
  */
 export function fieldHighlightsOf(
   play: LivePlay,
@@ -49,8 +55,11 @@ export function fieldHighlightsOf(
   const highlights: FieldHighlight[] = [];
   const scores = after ? scoresAfterEach(play, followUps, after) : [];
   const offenseIsHome = play.offense === 'home';
-  if (play.highlight) {
-    const path = pathOf(play);
+  const path = pathOf(play);
+  if (!play.highlight) {
+    const routine = routineReplayOfPlay(play, path, snapOf(play), scores[0]);
+    if (routine) highlights.push(routine);
+  } else {
     const score = scores[0];
     const decisive = after && score ? decisiveKickOf(play, score, followUps, after) : null;
     const takeaway = play.isTurnover && play.scoringTeam === undefined;
@@ -69,18 +78,8 @@ export function fieldHighlightsOf(
     });
   }
   followUps.forEach((followUp, index) => {
-    if (!followUp.highlight) return;
-    const kick = followUp.path?.segments[0];
-    const score = scores[index + 1];
-    highlights.push({
-      ...followUp.highlight,
-      quarter: followUp.quarter ?? play.quarter,
-      offenseIsHome: followUp.team === 'home',
-      teamIsHome: (followUp.scoringTeam ?? followUp.team) === 'home',
-      ...(followUp.path ? { path: followUp.path } : {}),
-      ...(kick ? { snap: { lineOfScrimmage: kick.from, firstDownMarker: null } } : {}),
-      ...(score ? { score } : {}),
-    });
+    const replay = followUpReplayOf(followUp, followUp.quarter ?? play.quarter, scores[index + 1]);
+    if (replay) highlights.push(replay);
   });
   if (!after) return highlights;
   const lastInQuarter = followUps.reduce(

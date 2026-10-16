@@ -2,11 +2,14 @@ import type { PathSegment } from '@endzone/shared/types/playPath';
 
 import { fieldGoalSceneOf, isFieldGoal } from './fieldGoalScene';
 import { attacksRight } from './fieldOrientation';
+import { withBounce } from './incompleteBounce';
+import { ROUTINE_STOP_MS } from './replayLength';
 import { CATCH_MS, KICK_AIR_MS, PASS_AIR_MS, SETUP_MS, groundMs } from './replayTimeline';
 import type { ReplayScene, SceneSegment, TeamSide } from './replayTypes';
 import { runCut } from './runCut';
 import { sceneMarksOf } from './sceneMarks';
 import { withBigWord } from './sceneWords';
+import { squeezed } from './squeezeScene';
 import type { FieldHighlight } from './types';
 
 const MIDDLE = 0.5;
@@ -39,9 +42,13 @@ function placeOf(segment: PathSegment, first: boolean): Pick<SceneSegment, 'from
 }
 
 /** The highlight's path laid out in time: the setup, each segment, a beat at each catch. */
-function timedSegments(highlight: FieldHighlight, sideOf: (team: PathSegment['team']) => TeamSide) {
+function timedSegments(
+  highlight: FieldHighlight,
+  path: PathSegment[],
+  sideOf: (team: PathSegment['team']) => TeamSide
+) {
   let clock = highlight.isSack === true ? SACK_START_MS : SETUP_MS;
-  return (highlight.path?.segments ?? []).map((segment, i, all): SceneSegment => {
+  return path.map((segment, i, all): SceneSegment => {
     if (segment.kind === 'ground' && i > 0 && all[i - 1]!.kind !== 'ground') clock += CATCH_MS;
     const start = clock;
     clock += durationOf(segment);
@@ -53,7 +60,8 @@ function timedSegments(highlight: FieldHighlight, sideOf: (team: PathSegment['te
       start,
       end: clock,
       arc: arcOf(segment),
-      width: place.bend ? RUN_WIDTH : WIDTHS[segment.kind],
+      // A ball that didn't move leaves no trail
+      width: segment.from === segment.to ? 0 : place.bend ? RUN_WIDTH : WIDTHS[segment.kind],
     };
   });
 }
@@ -62,15 +70,17 @@ function timedSegments(highlight: FieldHighlight, sideOf: (team: PathSegment['te
 function playSceneOf(highlight: FieldHighlight, path: PathSegment[]): ReplayScene {
   const sideOf = (team: PathSegment['team']): TeamSide =>
     (team === 'offense') === highlight.offenseIsHome ? 'home' : 'away';
-  const segments = timedSegments(highlight, sideOf);
+  const segments = withBounce(timedSegments(highlight, path, sideOf), path);
   const madeBy: TeamSide = highlight.teamIsHome ? 'home' : 'away';
+  const { routine } = highlight;
   return {
     attacksRight: attacksRight(highlight.offenseIsHome, highlight.quarter),
     segments,
     marks: sceneMarksOf(highlight, path, segments, sideOf('defense')),
     stop: segments.at(-1)?.end ?? SETUP_MS,
-    badge:
-      highlight.kind === 'end_of_quarter'
+    badge: routine
+      ? { label: '', parts: routine.badge, team: routine.team, withAbbreviation: false }
+      : highlight.kind === 'end_of_quarter'
         ? null
         : {
             label: highlight.label,
@@ -83,13 +93,27 @@ function playSceneOf(highlight: FieldHighlight, path: PathSegment[]): ReplayScen
   };
 }
 
-/** Everything the field draws to replay a highlight, and when. */
+/** A routine play with no path: the ball still on its line, under its badge. */
+function stillAtLine({ snap }: FieldHighlight): PathSegment[] {
+  if (!snap) return [];
+  const line = snap.lineOfScrimmage;
+  return [{ kind: 'ground', from: line, to: line, team: 'offense' }];
+}
+
+/** A routine play: its scene with no big word, faster when its ball would stop late. */
+function routineSceneOf(scene: ReplayScene): ReplayScene {
+  const quick =
+    scene.stop > ROUTINE_STOP_MS ? squeezed(scene, ROUTINE_STOP_MS / scene.stop) : scene;
+  return { ...quick, word: null };
+}
+
+/** Everything the field draws to replay a highlight or a routine play, and when. */
 export function replaySceneOf(highlight: FieldHighlight): ReplayScene {
-  const path = highlight.path?.segments ?? [];
+  const path = highlight.path?.segments ?? (highlight.routine ? stillAtLine(highlight) : []);
   const kick = path.find(({ kind }) => kind === 'kick');
   const scene =
     isFieldGoal(highlight) && kick
       ? fieldGoalSceneOf(highlight, kick)
       : playSceneOf(highlight, path);
-  return withBigWord(scene, highlight);
+  return highlight.routine ? routineSceneOf(scene) : withBigWord(scene, highlight);
 }

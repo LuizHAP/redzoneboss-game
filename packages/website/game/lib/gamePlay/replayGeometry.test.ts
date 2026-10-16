@@ -43,6 +43,16 @@ describe('poseAt', () => {
     expect(pose.y).toBeCloseTo(130 - 78);
   });
 
+  it('hops a bounce twice, the second hop 45% as high as the first', () => {
+    // 10 px high on the 260 px field
+    const bounce = segment('bounce', 46, 50, 10 / 260);
+
+    expect(poseAt(bounce, 0.275, SIZE, true).lift).toBeCloseTo(10);
+    expect(poseAt(bounce, 0.55, SIZE, true).lift).toBeCloseTo(0);
+    expect(poseAt(bounce, 0.775, SIZE, true).lift).toBeCloseTo(4.5);
+    expect(poseAt(bounce, 1, SIZE, true).lift).toBeCloseTo(0);
+  });
+
   it('keeps a ground segment on the ground', () => {
     const pose = poseAt(segment('ground', 30, 50), 0.25, SIZE, false);
 

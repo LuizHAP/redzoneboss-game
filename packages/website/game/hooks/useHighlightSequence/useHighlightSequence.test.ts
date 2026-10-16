@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useHighlightSequence } from './useHighlightSequence';
 
-import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
+import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type { FieldHighlight } from '@game/lib/gamePlay/types';
 
 const highlight = (label: string): FieldHighlight => ({
@@ -40,6 +40,21 @@ describe('useHighlightSequence', () => {
     expect(result.current).toMatchObject({ highlight: second, resting: false });
     advance(HIGHLIGHT_REPLAY_MS);
     expect(result.current).toMatchObject({ highlight: second, resting: true });
+  });
+
+  // Every replay took the highlight's 2.8 s, so a routine play would have held the field as long
+  it('moves on from a routine replay after its own short time', () => {
+    const routine: FieldHighlight = { ...highlight(''), kind: 'routine' };
+    const touchdown = highlight('TOUCHDOWN');
+    const highlights = [routine, touchdown];
+    const { result } = renderHook(() => useHighlightSequence(highlights));
+
+    advance(ROUTINE_REPLAY_MS);
+    expect(result.current).toMatchObject({ highlight: touchdown, resting: false });
+    advance(HIGHLIGHT_REPLAY_MS - 1);
+    expect(result.current.resting).toBe(false);
+    advance(1);
+    expect(result.current.resting).toBe(true);
   });
 
   it("starts over with the next play's highlights, even one like the last", () => {

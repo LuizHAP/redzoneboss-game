@@ -12,6 +12,15 @@ export interface HighlightSequence {
   resting: boolean;
 }
 
+/** A routine play's badge as the design writes it, with a team's abbreviation where it goes. */
+export interface RoutineReplay {
+  badge: WordPart[];
+  /** The badge's color: a team's, or neutral */
+  team: TeamSide | null;
+  /** An extra point, drawn as a field goal with a shorter flight */
+  posts?: 'good' | 'wide';
+}
+
 /** A spot in the offense's frame: its own yard line, and the lane across, 0 its left sideline, 1 its right. */
 export interface FieldSpot {
   yard: number;
@@ -20,7 +29,8 @@ export interface FieldSpot {
 
 /** A stretch of the ball's path with its timing, in milliseconds from the start of the replay. */
 export interface SceneSegment {
-  kind: 'air' | 'kick' | 'ground';
+  /** `bounce` an incomplete pass hopping on past its target */
+  kind: 'air' | 'kick' | 'ground' | 'bounce';
   from: FieldSpot;
   to: FieldSpot;
   /** A run's cut: the two control points of its curve */
@@ -46,6 +56,8 @@ export interface SceneMark {
 
 export interface SceneBadge {
   label: string;
+  /** A routine play's badge, with the teams' abbreviations where the design puts them */
+  parts?: WordPart[];
   /** Its background: the team's color, or a near black for the neutral ones */
   team: TeamSide | null;
   /** Prefixed with the team's abbreviation, as "ATL +22 YARDS" */

@@ -395,7 +395,10 @@ describe('useGameEngine — proceedToKickoff', () => {
     act(() => result.current.actions.proceedToKickoff());
     await waitFor(() => expect(result.current.state.ceremonyPhase).toBe('kickoff_result'));
     act(() => result.current.actions.proceedToGamePlay());
-    await waitFor(() => expect(result.current.state.awayTeamStats?.fieldGoalAttempts).toBe(1));
+    // The opening kickoff replays on the field before the first snap
+    await waitFor(() => expect(result.current.state.awayTeamStats?.fieldGoalAttempts).toBe(1), {
+      timeout: 3000,
+    });
 
     await act(async () => {
       await result.current.actions.simulateInstantly();

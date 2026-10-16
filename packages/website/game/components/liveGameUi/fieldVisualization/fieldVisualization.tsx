@@ -10,6 +10,7 @@ import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighli
 import { attacksRight, visualYardLine } from '@game/lib/gamePlay/fieldOrientation';
 import { NO_HIGHLIGHTS } from '@game/lib/gamePlay/noHighlights';
 import { replayedField } from '@game/lib/gamePlay/replayedField';
+import { fieldColor } from '@game/lib/teamColor/fieldColor';
 import { cn } from '@game/lib/utils';
 
 /**
@@ -34,6 +35,10 @@ export function FieldVisualization({
     sequence
   );
   const homeOnLeft = attacksRight(true, shown.quarter);
+  const offense = shown.isHomePossession ? homeTeam : awayTeam;
+  const offenseColor = offense
+    ? fieldColor(offense.primaryColor, offense.secondaryColor)
+    : '#ffffff';
   const ballPosition = visualYardLine(shown.lineOfScrimmage, shown.isHomePossession, shown.quarter);
   const firstDownPosition =
     shown.firstDownMarker === null
@@ -72,7 +77,13 @@ export function FieldVisualization({
           {showFirstDown && (
             <FieldLine position={firstDownPosition} color="#ffd60a" testId="first-down-line" />
           )}
-          {!(replayShown && highlight.path) && <RestingBall position={ballPosition} />}
+          {!(replayShown && highlight.path && !sequence.resting) && (
+            <RestingBall
+              position={ballPosition}
+              color={offenseColor}
+              attacksRight={attacksRight(shown.isHomePossession, shown.quarter)}
+            />
+          )}
         </div>
         {replayShown && (
           <HighlightReplay sequence={sequence} homeTeam={homeTeam} awayTeam={awayTeam} />

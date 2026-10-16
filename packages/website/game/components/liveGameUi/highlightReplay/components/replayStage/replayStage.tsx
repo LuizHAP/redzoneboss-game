@@ -11,7 +11,7 @@ import { ReplayTrail } from '../replayTrail/replayTrail';
 import { useElementSize } from '@game/hooks/useElementSize/useElementSize';
 import { usePrefersReducedMotion } from '@game/hooks/usePrefersReducedMotion/usePrefersReducedMotion';
 import { useReplayClock } from '@game/hooks/useReplayClock/useReplayClock';
-import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
+import { replayMsOf } from '@game/lib/gamePlay/replayLength';
 import { replaySceneOf } from '@game/lib/gamePlay/replayScene';
 import { REST_OPACITY } from '@game/lib/gamePlay/replayTimeline';
 import type { TeamSide } from '@game/lib/gamePlay/replayTypes';
@@ -24,6 +24,8 @@ export interface ReplayStageProps {
   highlight: FieldHighlight;
   homeTeam: TeamInfo | null;
   awayTeam: TeamInfo | null;
+  /** The last replay has played out: the field's resting ball stands in for this one */
+  resting?: boolean;
 }
 
 // 10 px a yard: the size the replay draws at before the field has a layout
@@ -32,10 +34,11 @@ const PHONE_WIDTH = 560;
 const NEUTRAL = '#0f0505';
 
 /** One highlight replayed over the whole field, end line to end line, then held at rest. */
-export function ReplayStage({ highlight, homeTeam, awayTeam }: ReplayStageProps) {
+export function ReplayStage({ highlight, homeTeam, awayTeam, resting = false }: ReplayStageProps) {
   const [ref, size] = useElementSize<HTMLDivElement>(FALLBACK_SIZE);
   const still = usePrefersReducedMotion();
-  const time = useReplayClock(HIGHLIGHT_REPLAY_MS, still);
+  const length = replayMsOf(highlight);
+  const time = useReplayClock(length, still);
   const scene = React.useMemo(
     () => (still ? stillSceneOf(replaySceneOf(highlight)) : replaySceneOf(highlight)),
     [highlight, still]
@@ -52,16 +55,17 @@ export function ReplayStage({ highlight, homeTeam, awayTeam }: ReplayStageProps)
   };
   const { badge, word } = scene;
   const badgeTeam = badge ? teamOf(badge.team) : null;
+  const abbreviationOf = (team: TeamSide) => teamOf(team)?.abbreviation;
   const badgeText =
     badge === null
       ? null
-      : badge.withAbbreviation && badgeTeam
-        ? `${badgeTeam.abbreviation} ${badge.label}`
-        : badge.label;
+      : badge.parts
+        ? wordLineText(badge.parts, abbreviationOf)
+        : badge.withAbbreviation && badgeTeam
+          ? `${badgeTeam.abbreviation} ${badge.label}`
+          : badge.label;
   const wordShows = word !== null && time >= word.start && time < word.end;
-  const wordLine = word?.line
-    ? wordLineText(word.line, (team) => teamOf(team)?.abbreviation)
-    : null;
+  const wordLine = word?.line ? wordLineText(word.line, abbreviationOf) : null;
   const layer: ReplayLayerProps = {
     scene,
     time,
@@ -106,11 +110,11 @@ export function ReplayStage({ highlight, homeTeam, awayTeam }: ReplayStageProps)
           </filter>
         </defs>
         <EndZoneLights {...layer} />
-        <g data-testid="replay-trail" opacity={time >= HIGHLIGHT_REPLAY_MS ? REST_OPACITY : 1}>
+        <g data-testid="replay-trail" opacity={time >= length ? REST_OPACITY : 1}>
           <ReplayTrail {...layer} filterId={filterId} />
           <ReplayMarks {...layer} />
         </g>
-        <ReplayBall {...layer} />
+        {!resting && <ReplayBall {...layer} />}
       </svg>
       {badge !== null && badgeText !== null && !wordShows ? (
         <ReplayBadge {...layer} text={badgeText} team={badge.team} />

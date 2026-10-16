@@ -1,8 +1,10 @@
 import type { KickoffResult } from '@endzone/shared/types/ceremony';
+import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types/simulation';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { GameEngineState } from './engineState';
+import { openingReplayOf } from './openingReplay';
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
 
 import { env } from '@game/lib/env';
@@ -21,6 +23,8 @@ export interface ServedKickoff {
     receivingTeam: Side;
     description: string;
     highlight?: PlayHighlight | null;
+    /** In the kicking team's yard lines */
+    path?: PlayPath | null;
   };
   gameState: ServerScore & {
     quarter: number;
@@ -132,16 +136,7 @@ export function applyServedKickoff(prev: GameEngineState, served: ServedKickoff)
     kickoffResult,
     gameState,
     plays: [kickoffEvent],
-    fieldHighlights: kickoff.highlight
-      ? [
-          {
-            ...kickoff.highlight,
-            quarter: 1,
-            offenseIsHome: kickoff.kickingTeam === 'home',
-            teamIsHome: receivingIsHome,
-          },
-        ]
-      : [],
+    fieldHighlights: openingReplayOf(kickoff),
     homeTeamStats: withPossession(prev.homeTeamStats, receivingIsHome),
     awayTeamStats: withPossession(prev.awayTeamStats, !receivingIsHome),
   };

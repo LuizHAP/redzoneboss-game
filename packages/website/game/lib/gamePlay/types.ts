@@ -40,6 +40,8 @@ import type {
 } from '@endzone/shared/types/simulation';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
+import type { RoutineReplay } from './replayTypes';
+
 /** Simulation speed settings. */
 export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'detailed';
 
@@ -99,11 +101,11 @@ export interface LiveFollowUpPlay {
 }
 
 /**
- * A highlight the field replays: the play's path, when it has one, and who made it; or the end of
- * a quarter, which the field shows between plays.
+ * A play the field replays: the play's path, when it has one, and who made it; a routine play,
+ * quickly with its badge; or the end of a quarter, which the field shows between plays.
  */
 export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
-  kind: PlayHighlight['kind'] | 'end_of_quarter';
+  kind: PlayHighlight['kind'] | 'end_of_quarter' | 'routine';
   quarter: number;
   offenseIsHome: boolean;
   teamIsHome: boolean;
@@ -117,6 +119,8 @@ export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
   score?: Score;
   /** The play's line of scrimmage and first down, in the offense's yard lines; none on a kick */
   snap?: SnapLines;
+  /** A play with no highlight: its badge, and an extra point's kick */
+  routine?: RoutineReplay;
 }
 
 export interface SnapLines {

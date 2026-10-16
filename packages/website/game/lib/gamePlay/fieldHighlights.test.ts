@@ -1,28 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { HIGHLIGHT_REPLAY_MS, fieldHighlightsOf, replayPause } from './fieldHighlights';
+import { fieldHighlightsOf } from './fieldHighlights';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay } from './types';
-
-const highlight: FieldHighlight = {
-  kind: 'interception',
-  label: 'INTERCEPTION',
-  quarter: 3,
-  offenseIsHome: true,
-  teamIsHome: false,
-};
-
-// At the fast speed the next play was snapped half a second after a touchdown, so a highlight
-// could not be seen before the field moved on.
-describe('replayPause', () => {
-  it('holds the next snap while the field replays each highlight', () => {
-    expect(replayPause('fast', [highlight, highlight])).toBe(2 * HIGHLIGHT_REPLAY_MS);
-    expect(replayPause('detailed', [])).toBe(0);
-  });
-
-  it('does not hold a game being simulated instantly', () => {
-    expect(replayPause('instant', [highlight])).toBe(0);
-  });
-});
 
 const snap = (play: Partial<LivePlay>): LivePlay => ({
   quarter: 2,
@@ -106,9 +85,9 @@ describe('fieldHighlightsOf, the moments between plays', () => {
 
     expect(labels(highlights)).toEqual(['+25 YARDS', 'END OF Q1']);
     expect(highlights[1]).toMatchObject({ kind: 'end_of_quarter', quarter: 1 });
-    expect(labels(fieldHighlightsOf(snap({ quarter: 3, highlight: null }), [], after(4)))).toEqual([
-      'END OF Q3',
-    ]);
+    expect(
+      fieldHighlightsOf(snap({ quarter: 3, highlight: null }), [], after(4)).map(({ kind }) => kind)
+    ).toEqual(['routine', 'end_of_quarter']);
   });
 
   it("calls the second quarter's end halftime, before the second half's kickoff", () => {
@@ -199,7 +178,7 @@ describe('fieldHighlightsOf, the moments between plays', () => {
   it('gives each highlight the score right after its own play, and the quarter its own end', () => {
     const tryKick: LiveFollowUpPlay = {
       playType: 'extra_point',
-      result: 'good',
+      result: 'extra_point_good',
       description: '',
       team: 'home',
       points: 1,
@@ -223,10 +202,11 @@ describe('fieldHighlightsOf, the moments between plays', () => {
 
     const highlights = fieldHighlightsOf(touchdown, [tryKick, kickoff], after(3, 14, 13));
 
-    expect(highlights.map(({ label, score }) => [label, score])).toEqual([
-      ['TOUCHDOWN', { home: 13, away: 7 }],
-      ['HALFTIME', { home: 14, away: 7 }],
-      ['KICK RETURN TD', { home: 14, away: 13 }],
+    expect(highlights.map(({ kind, score }) => [kind, score])).toEqual([
+      ['touchdown', { home: 13, away: 7 }],
+      ['routine', { home: 14, away: 7 }],
+      ['end_of_quarter', { home: 14, away: 7 }],
+      ['return_touchdown', { home: 14, away: 13 }],
     ]);
   });
 });
@@ -271,5 +251,110 @@ describe("fieldHighlightsOf, the snap's lines", () => {
     expect(kick?.snap).toEqual({ lineOfScrimmage: 70, firstDownMarker: null });
     expect(fieldHighlightsOf(snap({ playType: 'punt' }), [])[0]?.snap?.firstDownMarker).toBeNull();
     expect(returned?.snap).toEqual({ lineOfScrimmage: 35, firstDownMarker: null });
+  });
+});
+
+// Only highlights reached the field, so most snaps, punts, kickoffs and extra points never showed.
+describe('fieldHighlightsOf, every play on the field', () => {
+  const routine = (play: Partial<LivePlay>) =>
+    snap({ highlight: null, isFirstDown: false, ...play });
+  const followUp = (play: Partial<LiveFollowUpPlay>): LiveFollowUpPlay => ({
+    playType: 'kickoff',
+    result: 'kickoff',
+    description: '',
+    team: 'home',
+    points: 0,
+    highlight: null,
+    ...play,
+  });
+
+  it('replays a routine run quickly, with its badge, its path and its lines', () => {
+    const run = routine({ playType: 'run', result: 'rush', yardLine: 30, yardsGained: 6 });
+
+    expect(fieldHighlightsOf(run, [])).toEqual([
+      {
+        kind: 'routine',
+        label: '',
+        quarter: 2,
+        offenseIsHome: true,
+        teamIsHome: true,
+        path: { segments: [{ kind: 'ground', from: 30, to: 36, team: 'offense' }] },
+        snap: { lineOfScrimmage: 30, firstDownMarker: 40 },
+        routine: { badge: [{ team: 'home' }, ' +6 YARDS'], team: 'home' },
+      },
+    ]);
+  });
+
+  it('replays a touchdown, then its extra point from the 15, then the kickoff', () => {
+    const touchdown = snap({
+      points: 6,
+      scoringTeam: 'home',
+      highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+    });
+    const extraPoint = followUp({
+      playType: 'extra_point',
+      result: 'extra_point_good',
+      points: 1,
+      scoringTeam: 'home',
+      path: { segments: [{ kind: 'kick', from: 78, to: 110, team: 'offense' }] },
+    });
+    const kickoff = followUp({
+      path: {
+        segments: [
+          { kind: 'kick', from: 35, to: 103, team: 'offense' },
+          { kind: 'ground', from: 103, to: 73, team: 'defense' },
+        ],
+      },
+    });
+
+    const [, kick, returned] = fieldHighlightsOf(touchdown, [extraPoint, kickoff]);
+
+    expect(kick).toMatchObject({
+      kind: 'routine',
+      snap: { lineOfScrimmage: 85, firstDownMarker: null },
+      routine: { badge: ['XP GOOD'], team: 'home', posts: 'good' },
+    });
+    expect(returned).toMatchObject({
+      kind: 'routine',
+      offenseIsHome: true,
+      snap: { lineOfScrimmage: 35, firstDownMarker: null },
+      routine: { badge: [{ team: 'away' }, ' RET 30 · OWN 27'], team: 'away' },
+    });
+  });
+
+  it('replays a punt with its kick and return', () => {
+    const path = {
+      segments: [
+        { kind: 'kick' as const, from: 30, to: 75, team: 'offense' as const },
+        { kind: 'ground' as const, from: 75, to: 68, team: 'defense' as const },
+      ],
+    };
+    const [punt] = fieldHighlightsOf(routine({ playType: 'punt', result: 'punt', path }), []);
+
+    expect(punt).toMatchObject({ kind: 'routine', path, routine: { team: 'away' } });
+  });
+
+  it('keeps a failed two-point try on the 2, with nothing to draw', () => {
+    const failed = followUp({
+      playType: 'two_point_conversion',
+      result: 'two_point_failed',
+      path: null,
+    });
+    const [, attempt] = fieldHighlightsOf(snap({}), [failed]);
+
+    expect(attempt).toMatchObject({ snap: { lineOfScrimmage: 98, firstDownMarker: null } });
+    expect(attempt?.path).toBeUndefined();
+  });
+
+  it('replays nothing for a kneel', () => {
+    expect(
+      fieldHighlightsOf(routine({ playType: 'kneel', result: 'kneel', path: null }), [])
+    ).toEqual([]);
+  });
+
+  it("replays the second half's kickoff in its own quarter", () => {
+    const [, kickoff] = fieldHighlightsOf(snap({}), [followUp({ quarter: 3, path: null })]);
+
+    expect(kickoff).toMatchObject({ kind: 'routine', quarter: 3 });
   });
 });

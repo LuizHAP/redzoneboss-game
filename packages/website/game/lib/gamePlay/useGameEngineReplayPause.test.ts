@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HIGHLIGHT_REPLAY_MS } from './fieldHighlights';
+import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from './replayLength';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
@@ -149,5 +149,31 @@ describe('useGameEngine — the replay pause after a highlight', () => {
     const [bigPlay, routinePlay, nextSnap] = snapTimes as [number, number, number];
     expect(routinePlay - bigPlay).toBeGreaterThanOrEqual(HIGHLIGHT_REPLAY_MS);
     expect(nextSnap - routinePlay).toBeLessThan(HIGHLIGHT_REPLAY_MS);
+  });
+
+  it("waits for the opening kickoff's replay before the first snap", async () => {
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id);
+    });
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+    act(() => result.current.actions.proceedToKickoff());
+    await advance(100);
+    const started = Date.now();
+    act(() => result.current.actions.proceedToGamePlay());
+
+    for (let elapsed = 0; snapTimes.length < 1 && elapsed < 10_000; elapsed += 100) {
+      await advance(100);
+    }
+    act(() => result.current.actions.pauseGame());
+
+    expect(snapTimes[0]! - started).toBeGreaterThanOrEqual(ROUTINE_REPLAY_MS);
   });
 });

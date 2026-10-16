@@ -1,16 +1,18 @@
 import * as React from 'react';
 
-import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
+import { replayMsOf } from '@game/lib/gamePlay/replayLength';
 import type { HighlightSequence } from '@game/lib/gamePlay/replayTypes';
 import type { FieldHighlight } from '@game/lib/gamePlay/types';
 
-/** The last play's highlights one after the other, a replay each, the last one kept at rest. */
+/** The last play's replays in turn, each for its own length, the last one kept at rest. */
 export function useHighlightSequence(highlights: FieldHighlight[]): HighlightSequence {
   const [shown, setShown] = React.useState({ highlights, index: 0, round: 0, resting: false });
   if (shown.highlights !== highlights) {
     setShown({ highlights, index: 0, round: shown.round + 1, resting: false });
   }
   const { index, round, resting } = shown;
+  const highlight = highlights[index] ?? null;
+  const length = highlight ? replayMsOf(highlight) : 0;
 
   React.useEffect(() => {
     if (resting) return;
@@ -21,10 +23,10 @@ export function useHighlightSequence(highlights: FieldHighlight[]): HighlightSeq
             ? { ...current, resting: true }
             : { ...current, index: current.index + 1 }
         ),
-      HIGHLIGHT_REPLAY_MS
+      length
     );
     return () => clearTimeout(timer);
-  }, [index, round, resting]);
+  }, [index, round, resting, length]);
 
-  return { highlight: highlights[index] ?? null, replayKey: `${round}-${index}`, resting };
+  return { highlight, replayKey: `${round}-${index}`, resting };
 }

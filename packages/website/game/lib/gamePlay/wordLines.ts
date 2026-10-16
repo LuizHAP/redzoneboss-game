@@ -12,8 +12,8 @@ const RETURNS: Record<string, string> = {
   'PUNT RETURN TD': 'PUNT RETURN',
 };
 
-/** "24-YD PASS", "18-YD RUN", "92-YD KICK RETURN": the scoring play, from its path. */
-function scoringPlay({ kind, label, path }: FieldHighlight): string | null {
+/** "24-YD PASS", "18-YD RUN", "92-YD KICK RETURN": the scoring play, from its path and its line. */
+function scoringPlay({ kind, label, path, snap }: FieldHighlight): string | null {
   const segments = path?.segments ?? [];
   if (kind === 'return_touchdown') {
     const name = RETURNS[label] ?? 'RETURN';
@@ -22,7 +22,9 @@ function scoringPlay({ kind, label, path }: FieldHighlight): string | null {
   }
   const first = segments[0];
   if (!first) return null;
-  return `${Math.round(100 - first.from)}-YD ${first.kind === 'air' ? 'PASS' : 'RUN'}`;
+  // The path starts behind the line, at the drop or the handoff; the yards count from the line
+  const line = snap?.lineOfScrimmage ?? first.from;
+  return `${Math.round(100 - line)}-YD ${first.kind === 'air' ? 'PASS' : 'RUN'}`;
 }
 
 /** A yard line in the offense's frame as the field reads it, "PIT 41": its side, then the number. */

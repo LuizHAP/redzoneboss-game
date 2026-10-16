@@ -249,6 +249,60 @@ describe('ReplayStage, plays', () => {
   });
 });
 
+// The ball looked the same whoever had it: a pick showed only in the return's color
+describe('ReplayStage, who has the ball', () => {
+  const ring = () => screen.getByTestId('replay-possession-ring');
+
+  it("rings the ball in the passer's color until the pick, then in the defense's", () => {
+    stage(
+      play([pass, { kind: 'ground', from: 50, to: 35, team: 'defense' }], {
+        kind: 'interception',
+        label: 'INTERCEPTION',
+      })
+    );
+    advance(800);
+    const [thrown] = screen.getAllByTestId('replay-segment');
+    expect(ring()).toHaveAttribute('stroke', thrown!.getAttribute('stroke')!);
+
+    // Picked off at 880 ms; the return's trail starts after the beat at the catch
+    advance(100);
+    const afterPick = ring().getAttribute('stroke');
+    advance(200);
+    const [, returned] = screen.getAllByTestId('replay-segment');
+    expect(afterPick).toBe(returned!.getAttribute('stroke'));
+    expect(afterPick).not.toBe(thrown!.getAttribute('stroke'));
+  });
+
+  it("switches a punt's ring to the returner as he catches it", () => {
+    stage(
+      play(
+        [
+          { kind: 'kick', from: 22, to: 80, team: 'offense' },
+          { kind: 'ground', from: 80, to: 73, team: 'defense' },
+        ],
+        { kind: 'return_touchdown', label: 'PUNT RETURN TD' }
+      )
+    );
+    advance(1100);
+    expect(ring()).toHaveAttribute('stroke', '#d50a0a');
+    advance(100);
+    expect(ring()).not.toHaveAttribute('stroke', '#d50a0a');
+  });
+});
+
+describe('ReplayStage, a bounce', () => {
+  it('dots the hops of an incomplete pass, with no shadow of an arc and no swelling ball', () => {
+    stage(play([{ ...pass, caught: false }], { kind: 'turnover_on_downs' }));
+    advance(1000);
+
+    const [, bounce] = screen.getAllByTestId('replay-segment');
+    expect(bounce).toHaveAttribute('data-kind', 'bounce');
+    expect(bounce).toHaveAttribute('stroke-dasharray', '0.1 7');
+    expect(screen.getAllByTestId('replay-arc-shadow')).toHaveLength(1);
+    expect(ballScale()).toEqual([1, 1]);
+  });
+});
+
 describe('ReplayStage, the big word', () => {
   it('puts the word over the field in place of the badge, and the badge back at rest', () => {
     stage(
@@ -333,6 +387,32 @@ describe('ReplayStage, with less motion', () => {
     expect(ballTransform()).toMatch(/^translate\(600\.0,130\.0\)/);
     expect(screen.getByTestId('replay-badge').style.opacity).toBe('1');
     expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '1');
+  });
+
+  it("shows a routine play's last frame at once, and rests after its short replay", () => {
+    stage(
+      play(
+        [
+          { kind: 'air', from: 30, to: 36, team: 'offense' },
+          { kind: 'ground', from: 36, to: 39, team: 'offense' },
+        ],
+        {
+          kind: 'routine',
+          label: '',
+          routine: { badge: [{ team: 'home' }, ' +9 YARDS'], team: 'home' },
+        }
+      )
+    );
+
+    // The home team attacks right in the 1st quarter: its 39 is drawn at 490 px
+    expect(ballTransform()).toMatch(/^translate\(490\.0,130\.0\)/);
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent('TB +9 YARDS');
+    expect(screen.getByTestId('replay-badge').style.opacity).toBe('1');
+
+    advance(1199);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '1');
+    advance(1);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
   });
 
   it('shows the word without moving it, no flash, and rests when the replay is over', () => {

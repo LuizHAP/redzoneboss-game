@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldVisualization } from './fieldVisualization';
 
-import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
 import { fieldPercent } from '@game/lib/gamePlay/fieldScale';
+import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 import { readableTeamColor } from '@game/lib/teamColor/readableTeamColor';
 
@@ -142,6 +142,35 @@ describe('FieldVisualization, the design', () => {
   });
 });
 
+// The resting ball was the same brown ball for both teams: only the banner under the field said
+// whose ball it was.
+describe('FieldVisualization, who has the ball', () => {
+  const ARROW_RIGHT = '18,-5 26,0 18,5';
+  const ARROW_LEFT = '-18,-5 -26,0 -18,5';
+  const ring = () => screen.getByTestId('possession-ring');
+  const arrow = () => screen.getByTestId('possession-arrow');
+
+  it('rings the ball in the color of the team with it and points at the end zone it attacks', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25, quarter: 1 });
+
+    expect(ring()).toHaveAttribute('stroke', '#a71930');
+    expect(arrow()).toHaveAttribute('fill', '#a71930');
+    expect(arrow()).toHaveAttribute('points', ARROW_RIGHT);
+  });
+
+  it('turns the arrow when the teams change ends, and when the ball changes hands', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25, quarter: 2 });
+    expect(arrow()).toHaveAttribute('points', ARROW_LEFT);
+  });
+
+  it('rings a team whose color blends into the grass in its second color', () => {
+    field({ isHomePossession: false, lineOfScrimmage: 25, quarter: 1 });
+
+    expect(ring()).toHaveAttribute('stroke', '#ffffff');
+    expect(arrow()).toHaveAttribute('points', ARROW_LEFT);
+  });
+});
+
 // The field showed the next play's line of scrimmage and first down, and its side of the field,
 // while the last play replayed.
 describe('FieldVisualization, during a replay', () => {
@@ -199,6 +228,32 @@ describe('FieldVisualization, during a replay', () => {
     replaying([{ ...fieldGoal, quarter: 3 }]);
     advance(HIGHLIGHT_REPLAY_MS);
     expect(screen.getByTestId('highlight-replay')).toBeInTheDocument();
+  });
+
+  // At rest the replay's ball stayed where the kick came down, in the end zone, while the next
+  // snap was at the 25, and it said nothing about whose ball it was
+  it("hands the rest to the ball at the next snap's line, in the next offense's colors", () => {
+    const touchback: FieldHighlight = {
+      kind: 'routine',
+      label: '',
+      quarter: 3,
+      offenseIsHome: false,
+      teamIsHome: false,
+      path: { segments: [{ kind: 'kick', from: 35, to: 106, team: 'offense' }] },
+      snap: { lineOfScrimmage: 35, firstDownMarker: null },
+      routine: { badge: ['TOUCHBACK'], team: null },
+    };
+    replaying([touchback]);
+
+    expect(screen.getByTestId('highlight-ball')).toBeInTheDocument();
+    expect(screen.queryByTestId('resting-ball')).not.toBeInTheDocument();
+
+    advance(ROUTINE_REPLAY_MS);
+    expect(screen.queryByTestId('highlight-ball')).not.toBeInTheDocument();
+    expect(screen.getByTestId('resting-ball').style.left).toBe(fieldPercent(25));
+    expect(screen.getByTestId('possession-ring')).toHaveAttribute('stroke', '#a71930');
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent('TOUCHBACK');
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
   });
 
   it('drops a trail at rest drawn on the other side', () => {

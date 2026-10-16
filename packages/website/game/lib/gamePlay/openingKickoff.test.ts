@@ -97,4 +97,57 @@ describe('applyServedKickoff', () => {
       },
     ]);
   });
+
+  // Only a return touchdown reached the field, so the game's first kick was never seen.
+  it('replays an opening kickoff run back, with its path and its badge', () => {
+    const returned: ServedKickoff = {
+      ...returnedForTouchdown,
+      kickoff: {
+        ...returnedForTouchdown.kickoff,
+        returnYards: 27,
+        isReturnTouchdown: false,
+        startingYardLine: 27,
+        description: 'TB kicks it 68 yards, ATL return it 27 yards to their 27.',
+        highlight: null,
+        path: {
+          segments: [
+            { kind: 'kick', from: 35, to: 103, team: 'offense' },
+            { kind: 'ground', from: 103, to: 73, team: 'defense' },
+          ],
+        },
+      },
+    };
+
+    expect(applyServedKickoff(prev, returned).fieldHighlights).toEqual([
+      {
+        kind: 'routine',
+        label: '',
+        quarter: 1,
+        offenseIsHome: true,
+        teamIsHome: true,
+        path: returned.kickoff.path,
+        snap: { lineOfScrimmage: 35, firstDownMarker: null },
+        routine: { badge: [{ team: 'away' }, ' RET 30 · OWN 27'], team: 'away' },
+      },
+    ]);
+  });
+
+  it('replays an opening touchback', () => {
+    const touchback: ServedKickoff = {
+      ...returnedForTouchdown,
+      kickoff: {
+        ...returnedForTouchdown.kickoff,
+        returnYards: 0,
+        isTouchback: true,
+        isReturnTouchdown: false,
+        startingYardLine: 35,
+        highlight: null,
+        path: { segments: [{ kind: 'kick', from: 35, to: 104, team: 'offense' }] },
+      },
+    };
+
+    expect(applyServedKickoff(prev, touchback).fieldHighlights[0]?.routine?.badge).toEqual([
+      'TOUCHBACK',
+    ]);
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { HIGHLIGHT_REPLAY_MS } from './fieldHighlights';
+import { HIGHLIGHT_REPLAY_MS } from './replayLength';
 import { replaySceneOf } from './replayScene';
 import { stillSceneOf } from './stillScene';
 import type { FieldHighlight } from './types';

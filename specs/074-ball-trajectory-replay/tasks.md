@@ -104,5 +104,7 @@ ask. Phase 2 (data) starts now; phase 3 (drawing) waits for the Claude Design re
 
 ## Phase 4: Polish & Cross-Cutting
 
-- [ ] T016 Gates, self-review, the check in the running game with the owner's ok, push, PR, CI,
+- [x] T016 Gates, self-review, the check in the running game with the owner's ok, push, PR, CI,
       main's run, and `/finish-issue RED-74` after the merge.
+
+  **Done**: (2026-10-15) Checked in the running game with the owner (`yarn dev` from the worktree). PR #37 "RED-74: Lances no campo com a trajetória da bola por tipo de jogada" went green (run 38832651203, Publish site skipped) after the owner's change after playing it: dark team colors on the grass (4e258fe). The owner merged it as dddfbcc at 01:12 UTC on 2026-10-16; main's run 38833842836 was green and Publish site published the site. `/finish-issue RED-74` removed the worktree and the local branch; the issue stays Done in Linear, since there is no `LINEAR_API_KEY` for the delete. What the owner asked for next went to RED-77 (every snap replayed, who has the ball), RED-79 (engine) and RED-80 (Kick Cam).

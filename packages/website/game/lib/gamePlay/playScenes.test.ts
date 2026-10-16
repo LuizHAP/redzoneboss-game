@@ -43,6 +43,37 @@ describe('a pass', () => {
     expect(scene.dimBall).toBe(true);
   });
 
+  // The design's incomplete pass hops on twice past its target; the replay stopped dead on the X
+  it('hops an incomplete pass on 4 yards past its target in 470 ms, the X left at the target', () => {
+    const scene = replaySceneOf(highlight([segment('air', 30, 46, { caught: false })]));
+
+    expect(scene.segments[1]).toMatchObject({
+      kind: 'bounce',
+      from: { yard: 46, lane: 0.5 },
+      to: { yard: 50, lane: 0.5 },
+      team: 'home',
+      start: 880,
+      end: 1350,
+    });
+    expect(scene.marks.map(({ kind }) => kind)).toEqual(['x']);
+    expect(scene.stop).toBe(1350);
+  });
+
+  it('hops a pass thrown toward its own end zone the other way, and no farther than the end line', () => {
+    expect(
+      replaySceneOf(highlight([segment('air', 108, 108, { caught: false })])).segments[1]?.to.yard
+    ).toBe(110);
+    expect(
+      replaySceneOf(highlight([segment('air', 98, 96, { caught: false })])).segments[1]?.to.yard
+    ).toBe(92);
+  });
+
+  it('hops no caught pass', () => {
+    const scene = replaySceneOf(highlight([segment('air', 30, 46)]));
+
+    expect(scene.segments.map(({ kind }) => kind)).toEqual(['air']);
+  });
+
   it("rings an interception in the defense's color, and returns it in that color", () => {
     const scene = replaySceneOf(
       highlight([segment('air', 45, 63), segment('ground', 63, 45, { team: 'defense' })], {

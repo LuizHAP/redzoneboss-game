@@ -211,7 +211,7 @@ export interface PlayOutcome {
   runSide?: 'left' | 'middle' | 'right';
   /** A field goal's distance */
   kickYards?: number;
-  /** The upright a missed field goal passed outside of, from the kicker's side */
+  /** The upright a missed field goal or extra point passed outside of, from the kicker's side */
   missSide?: 'left' | 'right';
   penalties?: PenaltyOutcome[];
   // Team visual information for UI

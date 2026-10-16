@@ -93,3 +93,50 @@ describe('replaySceneOf, the drawing', () => {
     expect(scene.badge).toEqual({ label: 'INTERCEPTION', team: 'away', withAbbreviation: true });
   });
 });
+
+// A routine play replayed at a highlight's pace would still be moving when its 1.2 s were up.
+describe('replaySceneOf, a routine play', () => {
+  const routine = (segments: PathSegment[] | null): FieldHighlight => {
+    const { path, ...rest } = highlight(segments ?? [], {
+      kind: 'routine',
+      label: '',
+      snap: { lineOfScrimmage: 30, firstDownMarker: 40 },
+      routine: { badge: [{ team: 'home' }, ' +9 YARDS'], team: 'home' },
+    });
+    return segments === null || !path ? rest : { ...rest, path };
+  };
+
+  it('plays a short pass faster, so the ball stops by 900 ms, with no big word', () => {
+    const scene = replaySceneOf(routine([offense('air', 30, 36), offense('ground', 36, 39)]));
+
+    expect(scene.stop).toBeCloseTo(900);
+    expect(scene.segments[0]?.start).toBeCloseTo(200 * (900 / 1210));
+    expect(scene.word).toBeNull();
+  });
+
+  it('plays a short run at its own pace', () => {
+    const scene = replaySceneOf(routine([offense('ground', 30, 34)]));
+
+    expect(scene.stop).toBe(450);
+  });
+
+  it("wears the design's badge, the team's abbreviation where it goes", () => {
+    expect(replaySceneOf(routine([offense('ground', 30, 39)])).badge).toEqual({
+      label: '',
+      parts: [{ team: 'home' }, ' +9 YARDS'],
+      team: 'home',
+      withAbbreviation: false,
+    });
+  });
+
+  it('keeps a play that went nowhere still on its line, with no trail', () => {
+    const scene = replaySceneOf(routine(null));
+
+    expect(scene.segments).toHaveLength(1);
+    expect(scene.segments[0]).toMatchObject({
+      from: { yard: 30, lane: 0.5 },
+      to: { yard: 30, lane: 0.5 },
+      width: 0,
+    });
+  });
+});

@@ -157,12 +157,14 @@ describe("useGameEngine — the user's 4th down decision", () => {
         result.current.actions.submitDecision(decision);
       });
 
-      await waitFor(() => expect(playBodies.length).toBeGreaterThanOrEqual(3), { timeout: 3000 });
+      // Each play's short replay holds the next snap: the pass that set up 4th down, then the kick
+      await waitFor(() => expect(playBodies.length).toBeGreaterThanOrEqual(3), { timeout: 6000 });
       act(() => result.current.actions.pauseGame());
       expect(playBodies.filter((body) => body.playType === decision)).toEqual([
         { playType: decision, tacticalDecision: decision },
       ]);
       expect(playBodies[2]).toEqual({ playType: 'auto' });
-    }
+    },
+    10_000
   );
 });

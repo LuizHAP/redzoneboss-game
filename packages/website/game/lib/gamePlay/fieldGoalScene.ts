@@ -10,12 +10,15 @@ const SNAP = { start: 150, end: 330 };
 /** A kick that decides the game hangs a little longer and higher, and lights the posts brighter */
 const KICK = { start: 400, end: 1250, arc: 0.55, glow: 0.22, fade: 600 };
 const DECISIVE_KICK = { start: 400, end: 1350, arc: 0.58, glow: 0.45, fade: 900 };
+/** An extra point is a shorter kick: lower and quicker */
+const EXTRA_POINT_KICK = { start: 400, end: 1100, arc: 0.45, glow: 0.22, fade: 600 };
 const MIDDLE = 0.5;
 /** Past the uprights, which stand 44–56% of the way across the field */
 const WIDE = { left: 0.36, right: 0.64 } as const;
 
-export function isFieldGoal({ kind }: FieldHighlight): boolean {
-  return kind === 'field_goal' || kind === 'missed_field_goal';
+/** A kick at the posts: a field goal, or an extra point */
+export function isFieldGoal({ kind, routine }: FieldHighlight): boolean {
+  return kind === 'field_goal' || kind === 'missed_field_goal' || routine?.posts !== undefined;
 }
 
 /** A field goal's distance: from the holder's spot to the goalposts on the end line. */
@@ -34,13 +37,18 @@ function missBadge(side: PathSegment['side']): SceneBadge {
  * side it missed, with an X.
  */
 export function fieldGoalSceneOf(highlight: FieldHighlight, kick: PathSegment): ReplayScene {
-  const good = highlight.kind === 'field_goal';
+  const { routine } = highlight;
+  const good = routine?.posts ? routine.posts === 'good' : highlight.kind === 'field_goal';
   const kicker: TeamSide = highlight.offenseIsHome ? 'home' : 'away';
   const holder: FieldSpot = { yard: kick.from, lane: MIDDLE };
   const wide = kick.side === 'left' || kick.side === 'right' ? WIDE[kick.side] : MIDDLE;
   const posts: FieldSpot = { yard: kick.to, lane: good ? MIDDLE : wide };
   const snap = { yard: kick.from + HOLD_BACK, lane: MIDDLE };
-  const flight = highlight.decisive !== undefined ? DECISIVE_KICK : KICK;
+  const flight = routine?.posts
+    ? EXTRA_POINT_KICK
+    : highlight.decisive !== undefined
+      ? DECISIVE_KICK
+      : KICK;
   const { start, end } = flight;
 
   return {
@@ -63,9 +71,11 @@ export function fieldGoalSceneOf(highlight: FieldHighlight, kick: PathSegment): 
       { kind: good ? 'posts' : 'x', at: posts, time: end, team: null },
     ],
     stop: end,
-    badge: good
-      ? { label: `FG GOOD · ${fieldGoalYards(kick)} YDS`, team: kicker, withAbbreviation: false }
-      : missBadge(kick.side),
+    badge: routine
+      ? { label: '', parts: routine.badge, team: routine.team, withAbbreviation: false }
+      : good
+        ? { label: `FG GOOD · ${fieldGoalYards(kick)} YDS`, team: kicker, withAbbreviation: false }
+        : missBadge(kick.side),
     dimBall: !good,
     lights: good
       ? [
