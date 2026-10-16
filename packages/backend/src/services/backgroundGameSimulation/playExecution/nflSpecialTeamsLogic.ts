@@ -104,6 +104,8 @@ export function executeNFLPunt(
     description,
     timeElapsed: punt.timeElapsed,
     nextYardLine: punt.receivingYardLine,
+    kickYards: punt.puntDistance,
+    returnYards: punt.isTouchback ? 0 : punt.returnYards,
     ...(punter ? { playerId: punter.id } : {}),
   };
 }

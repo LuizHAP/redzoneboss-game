@@ -62,16 +62,15 @@ describe('GameFieldSection', () => {
   });
 
   it('hides the field while the user has it toggled off', () => {
-    const { container } = render(<GameFieldSection {...defaultProps} showField={false} />);
+    render(<GameFieldSection {...defaultProps} showField={false} />);
 
-    // Field visualization renders yard markers; none should be present
-    expect(container.textContent).not.toContain('LOS');
+    expect(screen.queryByTestId('line-of-scrimmage')).not.toBeInTheDocument();
   });
 
   it('renders the field once the ceremony is over and the toggle is on', () => {
-    const { container } = render(<GameFieldSection {...defaultProps} showField={true} />);
+    render(<GameFieldSection {...defaultProps} showField={true} />);
 
-    expect(container.textContent).toContain('LOS');
+    expect(screen.getByTestId('line-of-scrimmage')).toBeInTheDocument();
   });
 
   // The live game had no highlights at all: the field only moved the ball between snaps.
@@ -87,13 +86,13 @@ describe('GameFieldSection', () => {
             quarter: 3,
             offenseIsHome: true,
             teamIsHome: true,
-            path: { startYardLine: 45, yardsGained: 38 },
+            path: { segments: [{ kind: 'ground', from: 45, to: 83, team: 'offense' }] },
           },
         ]}
       />
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent('KC+38 YARDS');
+    expect(screen.getByRole('status')).toHaveTextContent('KC +38 YARDS');
     expect(screen.getByTestId('highlight-ball')).toBeInTheDocument();
   });
 

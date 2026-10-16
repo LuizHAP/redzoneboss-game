@@ -1,3 +1,4 @@
+import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { KickoffResult } from '@/simulation/kickoff/kickoff';
@@ -21,6 +22,9 @@ export interface PlayResult {
    * kicking team stood. [GR-ENGINE-0]
    */
   nextYardLine?: number;
+  /** A punt's distance and its return, for the replay */
+  kickYards?: number;
+  returnYards?: number;
   /**
    * The raw shared-engine outcome for a skill play (run/pass and variants).
    * Present only when the play was resolved through the shared `playGenerator`.
@@ -171,6 +175,8 @@ export interface LivePlayView {
   isSack: boolean;
   scoringTeam?: 'home' | 'away';
   highlight: PlayHighlight | null;
+  /** The ball's path, for the field's replay */
+  path: PlayPath | null;
   playerName?: string;
   teamAbbreviation?: string;
 }
@@ -185,6 +191,9 @@ export interface FollowUpPlayView {
   points: number;
   scoringTeam?: 'home' | 'away';
   highlight: PlayHighlight | null;
+  /** The quarter it happened in: a kickoff that opens a half follows a snap of the quarter before */
+  quarter: number;
+  path: PlayPath | null;
 }
 
 /** A live game's situation as the live play endpoint returns it. */

@@ -28,6 +28,7 @@
  */
 
 import type { CoinTossResult, KickoffResult, CeremonyPhase } from '@endzone/shared/types/ceremony';
+import type { PlayPath } from '@endzone/shared/types/playPath';
 import type {
   SimulationGameState,
   SimulationEvent,
@@ -76,6 +77,8 @@ export interface LivePlay {
   isSack: boolean;
   scoringTeam?: 'home' | 'away';
   highlight: PlayHighlight | null;
+  /** The ball's path, in the offense's own yard lines */
+  path?: PlayPath | null;
   playerName?: string;
   teamAbbreviation?: string;
 }
@@ -89,15 +92,46 @@ export interface LiveFollowUpPlay {
   points: number;
   scoringTeam?: 'home' | 'away';
   highlight: PlayHighlight | null;
+  /** The quarter it ran in, which a kickoff opening a half doesn't share with the snap before */
+  quarter?: number;
+  /** In the yard lines of the team that ran it */
+  path?: PlayPath | null;
 }
 
-/** A highlight the field replays: the play's path, when it has one, and who made it. */
-export interface FieldHighlight extends PlayHighlight {
+/**
+ * A highlight the field replays: the play's path, when it has one, and who made it; or the end of
+ * a quarter, which the field shows between plays.
+ */
+export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
+  kind: PlayHighlight['kind'] | 'end_of_quarter';
   quarter: number;
   offenseIsHome: boolean;
   teamIsHome: boolean;
   /** The offense's yard line before the snap (0 its goal line, 100 the other) and the gain */
-  path?: { startYardLine: number; yardsGained: number };
+  path?: PlayPath;
+  /** The quarterback went down behind the line: the replay stars the spot */
+  isSack?: boolean;
+  /** A field goal that ties the game or takes the lead in its last two minutes, or in overtime */
+  decisive?: DecisiveKick;
+  /** The score right after the play */
+  score?: Score;
+  /** The play's line of scrimmage and first down, in the offense's yard lines; none on a kick */
+  snap?: SnapLines;
+}
+
+export interface SnapLines {
+  lineOfScrimmage: number;
+  firstDownMarker: number | null;
+}
+
+export interface Score {
+  home: number;
+  away: number;
+}
+
+/** A decisive kick, and the clock when it ended the game. */
+export interface DecisiveKick {
+  endedGameAt?: string;
 }
 
 /** Background game simulation (other games in the week). */

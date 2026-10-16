@@ -219,7 +219,9 @@ describe('executeBackendPlay', () => {
       '30-YARD TOUCHDOWN',
       '2-PT CONVERSION',
     ]);
-    expect(result.highlights[0]?.path).toEqual({ startYardLine: 70, yardsGained: 30 });
+    expect(result.highlights[0]?.path).toEqual({
+      segments: [{ kind: 'ground', from: 70, to: 100, team: 'offense' }],
+    });
     expect(result.week).toEqual([
       { id: 'g2', homeScore: 3, awayScore: 0, status: 'in_progress', quarter: 2 },
     ]);

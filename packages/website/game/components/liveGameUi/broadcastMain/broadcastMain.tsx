@@ -15,6 +15,7 @@ import { ScoreDisplay } from '../scoreDisplay';
 import { GameControls } from '../tacticalPrompts';
 import { WeekScoreboard } from '../weekScoreboard/weekScoreboard';
 
+import { NO_HIGHLIGHTS } from '@game/lib/gamePlay/noHighlights';
 import type {
   TeamInfo,
   BackgroundGame,
@@ -62,7 +63,7 @@ export function BroadcastMain({
   showField,
   backgroundGames,
   currentWeek,
-  fieldHighlights = [],
+  fieldHighlights = NO_HIGHLIGHTS,
   playError = null,
   onStart,
   onPause,

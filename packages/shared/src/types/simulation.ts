@@ -206,6 +206,13 @@ export interface PlayOutcome {
   defensivePlayerId?: string; // Tackler, pass rusher on a sack, or interceptor
   description: string;
   timeElapsed: number; // Seconds elapsed during play
+  /** A pass's catch point, an incomplete pass's target or an interception's spot, past the line of scrimmage */
+  airYards?: number;
+  runSide?: 'left' | 'middle' | 'right';
+  /** A field goal's distance */
+  kickYards?: number;
+  /** The upright a missed field goal passed outside of, from the kicker's side */
+  missSide?: 'left' | 'right';
   penalties?: PenaltyOutcome[];
   // Team visual information for UI
   offenseTeamId?: string;

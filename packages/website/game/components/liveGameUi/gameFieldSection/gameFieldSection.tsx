@@ -9,8 +9,9 @@
 import type { CeremonyPhase } from '@endzone/shared/types/ceremony';
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
-import { FieldVisualization } from '../fieldVisualization';
+import { FieldVisualization } from '../fieldVisualization/fieldVisualization';
 
+import { NO_HIGHLIGHTS } from '@game/lib/gamePlay/noHighlights';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 
 export interface GameFieldSectionProps {
@@ -30,7 +31,7 @@ export function GameFieldSection({
   homeTeam,
   awayTeam,
   stadium,
-  highlights = [],
+  highlights = NO_HIGHLIGHTS,
 }: GameFieldSectionProps) {
   return (
     <>

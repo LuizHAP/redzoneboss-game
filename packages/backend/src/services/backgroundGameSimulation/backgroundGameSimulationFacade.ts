@@ -30,6 +30,7 @@ import {
   resolveTwoPointViaSharedEngine,
 } from './playExecution/sharedEnginePlay';
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
+import { kickoffPathOf, playPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
 import { replayOrphanedGames } from './replayOrphanedGames';
 import { syncBackgroundGames } from './syncBackgroundGames';
@@ -559,6 +560,16 @@ export class BackgroundGameSimulationFacade {
       yardsGained: playResult.yards,
       description: playResult.description,
       ...summary,
+      path: playPathOf({
+        playType: recordedType,
+        result: playResult.result,
+        yardLine: worker.yardLine,
+        yardsGained: playResult.yards,
+        isScoring: playResult.sharedOutcome?.isScoring ?? playResult.points > 0,
+        ...(playResult.sharedOutcome ? { outcome: playResult.sharedOutcome } : {}),
+        ...(playResult.kickYards !== undefined ? { kickYards: playResult.kickYards } : {}),
+        ...(playResult.returnYards !== undefined ? { returnYards: playResult.returnYards } : {}),
+      }),
     };
     rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);
 
@@ -696,6 +707,8 @@ export class BackgroundGameSimulationFacade {
       points: isReturnTouchdown ? SCORING.TOUCHDOWN : 0,
       ...(isReturnTouchdown ? { scoringTeam: receivingTeam } : {}),
       highlight: kickoffHighlight,
+      quarter: worker.quarter,
+      path: kickoffPathOf(kickoff.kickDistance, kickoff.returnYards, kickoff.isTouchback),
     });
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
@@ -1211,6 +1224,8 @@ export class BackgroundGameSimulationFacade {
       points: xpSuccess ? SCORING.EXTRA_POINT : 0,
       ...(xpSuccess ? { scoringTeam } : {}),
       highlight: null,
+      quarter: worker.quarter,
+      path: null,
     });
   }
 
@@ -1267,6 +1282,8 @@ export class BackgroundGameSimulationFacade {
       points: good ? SCORING.TWO_POINT_CONVERSION : 0,
       ...(good ? { scoringTeam } : {}),
       highlight: twoPointHighlight,
+      quarter: worker.quarter,
+      path: null,
     });
   }
 

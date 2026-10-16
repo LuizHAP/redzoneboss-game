@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HighlightReplay } from './highlightReplay';
 
+import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighlightSequence';
 import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 
@@ -24,7 +25,7 @@ const touchdown: FieldHighlight = {
   quarter: 1,
   offenseIsHome: false,
   teamIsHome: false,
-  path: { startYardLine: 55, yardsGained: 45 },
+  path: { segments: [{ kind: 'ground', from: 55, to: 100, team: 'offense' }] },
 };
 const twoPoint: FieldHighlight = {
   kind: 'two_point',
@@ -33,6 +34,25 @@ const twoPoint: FieldHighlight = {
   offenseIsHome: false,
   teamIsHome: false,
 };
+
+// The field holds the sequence and hands it to the replay
+function Replay({ highlights }: { highlights: FieldHighlight[] }) {
+  const sequence = useHighlightSequence(highlights);
+  return <HighlightReplay sequence={sequence} homeTeam={HOME} awayTeam={AWAY} />;
+}
+
+/** The ball's spot in px; the field draws at 10 px a yard in tests, the left end line at 0 */
+const ballAt = () => {
+  const match = /translate\(([-\d.]+),([-\d.]+)\)/.exec(
+    screen.getByTestId('highlight-ball').getAttribute('transform') ?? ''
+  );
+  return { x: Number(match?.[1]), y: Number(match?.[2]) };
+};
+
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -43,36 +63,49 @@ afterEach(() => {
 });
 
 describe('HighlightReplay', () => {
-  it('replays each highlight of the play in turn, then clears the field', () => {
-    render(<HighlightReplay highlights={[touchdown, twoPoint]} homeTeam={HOME} awayTeam={AWAY} />);
-    expect(screen.getByRole('status')).toHaveTextContent('ATL45-YARD TOUCHDOWN');
+  it('replays each highlight of the play in turn', () => {
+    render(<Replay highlights={[touchdown, twoPoint]} />);
+    expect(screen.getByRole('status')).toHaveTextContent('ATL 45-YARD TOUCHDOWN');
 
-    act(() => {
-      vi.advanceTimersByTime(HIGHLIGHT_REPLAY_MS);
-    });
-    expect(screen.getByRole('status')).toHaveTextContent('ATL2-PT CONVERSION');
+    advance(HIGHLIGHT_REPLAY_MS);
+    expect(screen.getByRole('status')).toHaveTextContent('ATL 2-PT CONVERSION');
+  });
 
-    act(() => {
-      vi.advanceTimersByTime(HIGHLIGHT_REPLAY_MS);
-    });
+  // The field cleared itself after the last highlight, leaving nothing of the play until the next
+  // snap, where the design keeps the path, the ball and the badge.
+  it('keeps the last highlight at rest until the next play: the trail at 60%, the ball, the badge', () => {
+    const { rerender } = render(<Replay highlights={[touchdown]} />);
+
+    advance(HIGHLIGHT_REPLAY_MS * 3);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
+    expect(ballAt().x).toBe(100);
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent('ATL 45-YARD TOUCHDOWN');
+
+    rerender(<Replay highlights={[]} />);
     expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
   });
 
   it("runs the ball from the snap to where the play ended, toward the offense's end zone", () => {
-    render(<HighlightReplay highlights={[touchdown]} homeTeam={HOME} awayTeam={AWAY} />);
-    const ball = screen.getByTestId('highlight-ball');
+    render(<Replay highlights={[touchdown]} />);
 
-    // The away team attacks to the left in the 1st quarter: its 45 is drawn at 45% from the
-    // right, and the touchdown ends past the left goal line.
-    expect(ball.style.left).toBe('45%');
-    act(() => {
-      vi.advanceTimersByTime(20);
-    });
-    expect(ball.style.left).toBe('0%');
+    // The away team attacks to the left in the 1st quarter: its 55 is the home team's 45, drawn at
+    // 550 px, and the touchdown ends on the left goal line, at 100 px
+    expect(ballAt()).toEqual({ x: 550, y: 130 });
+    advance(1500);
+    expect(ballAt()).toEqual({ x: 100, y: 130 });
+  });
+
+  it('starts over when the next play brings a highlight like the last', () => {
+    const { rerender } = render(<Replay highlights={[touchdown]} />);
+    advance(HIGHLIGHT_REPLAY_MS);
+
+    rerender(<Replay highlights={[{ ...touchdown }]} />);
+    expect(ballAt().x).toBe(550);
+    expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '1');
   });
 
   it('draws nothing without a highlight', () => {
-    render(<HighlightReplay highlights={[]} homeTeam={HOME} awayTeam={AWAY} />);
+    render(<Replay highlights={[]} />);
     expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
   });
 });

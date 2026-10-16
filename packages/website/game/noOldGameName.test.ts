@@ -20,7 +20,12 @@ function withoutComments(line: string): string {
 }
 
 /** "endzone" as a word of its own: not part of an identifier, an import or a class name */
-const OLD_NAME = /(?<![\w@-])endzone(?![\w-])/i;
+const OLD_NAME = /(?<![\w@-])endzone(?![\w-])/gi;
+/** The football term as code calls it: `endZone`, `<EndZone>` */
+const END_ZONE_IDENTIFIER = /^[eE]ndZone$/;
+
+const saysOldName = (line: string) =>
+  [...withoutComments(line).matchAll(OLD_NAME)].some(([word]) => !END_ZONE_IDENTIFIER.test(word));
 
 // The live bar still read "ENDZONE LIVE", the project's old name; the game is Redzone Boss. The
 // football term is written "end zone", as the play-by-play does.
@@ -30,9 +35,7 @@ describe("the game's text", () => {
       readFileSync(file, 'utf8')
         .split('\n')
         .flatMap((line, index) =>
-          OLD_NAME.test(withoutComments(line))
-            ? [`${relative(WEBSITE_DIR, file)}:${index + 1}`]
-            : []
+          saysOldName(line) ? [`${relative(WEBSITE_DIR, file)}:${index + 1}`] : []
         )
     );
 

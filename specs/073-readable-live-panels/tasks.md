@@ -85,10 +85,15 @@ servers without the owner's ask.
 
   **Done**: With the red totals of 3f07c37 the test failed; with white it passes.
 
-- [ ] T012 Push through the pre-push hook and open the PR "RED-73: Estatísticas da pausa, ticker da
+- [x] T012 Push through the pre-push hook and open the PR "RED-73: Estatísticas da pausa, ticker da
       semana e total do placar ilegíveis em um dos temas". Watch CI until green, then main's run
       after the merge.
-- [ ] T013 After the owner merges, record it on the next branch and run `/finish-issue RED-73`.
+
+  **Done**: (2026-10-15) The first push's hook timed out `matchEngine.test.ts`'s seeds check (41 s, limit 30 s, load average near 30 with the local stack running); alone it passed in 1.7 s and the second push ran the whole suite green (backend 1,603 passed, 3 skipped; shared 937; website 1,157). PR #36 opened; the owner merged it as 40d8dee at 20:55 UTC while its CI run 38805745248 was still running; that run then finished green (Publish site skipped). Main's run 38805863842 was green and Publish site published the site.
+
+- [x] T013 After the owner merges, record it on the next branch and run `/finish-issue RED-73`.
+
+  **Done**: (2026-10-15) Recorded on RED-74's branch. `/finish-issue RED-73` with the owner's "ok, então pode começar": the owner's stack had already stopped; the worktree and the local branch were removed and main fast-forwarded to 40d8dee. LINEAR_API_KEY is absent, so RED-73 stays in Done. The local season was left in week 6, GB x NO paused at a 4th down decision in Q1.
 
 ---
 

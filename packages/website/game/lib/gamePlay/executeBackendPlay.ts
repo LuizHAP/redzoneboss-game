@@ -316,7 +316,13 @@ export async function executeBackendPlay(
       outcome,
       newState,
       followUpEvents,
-      highlights: fieldHighlightsOf(play, followUps),
+      highlights: fieldHighlightsOf(play, followUps, {
+        quarter: gameState.quarter,
+        homeScore: gameState.homeScore,
+        awayScore: gameState.awayScore,
+        time: gameState.timeRemaining,
+        isFinal: gameState.isCompleted,
+      }),
       week,
     };
   } catch (error) {

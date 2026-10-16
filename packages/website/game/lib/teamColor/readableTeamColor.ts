@@ -6,7 +6,7 @@ export const THEME_SURFACES = { light: '#f0f0f0', dark: '#262626' } as const;
 
 type Rgb = [number, number, number];
 
-function toRgb(hex: string): Rgb {
+export function toRgb(hex: string): Rgb {
   const value = hex.replace('#', '');
   const full = value.length === 3 ? [...value].map((c) => c + c).join('') : value;
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;

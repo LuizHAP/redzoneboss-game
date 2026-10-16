@@ -1,0 +1,226 @@
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { FieldVisualization } from './fieldVisualization';
+
+import { HIGHLIGHT_REPLAY_MS } from '@game/lib/gamePlay/fieldHighlights';
+import { fieldPercent } from '@game/lib/gamePlay/fieldScale';
+import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
+import { readableTeamColor } from '@game/lib/teamColor/readableTeamColor';
+
+const team = (abbreviation: string, primaryColor: string, secondaryColor: string): TeamInfo => ({
+  id: abbreviation,
+  name: abbreviation,
+  city: abbreviation,
+  abbreviation,
+  primaryColor,
+  secondaryColor,
+});
+
+const HOME = team('ATL', '#a71930', '#000000');
+const AWAY = team('NYJ', '#125740', '#ffffff');
+
+const field = (props: { isHomePossession: boolean; lineOfScrimmage: number; quarter?: number }) =>
+  render(
+    <FieldVisualization
+      lineOfScrimmage={props.lineOfScrimmage}
+      firstDownMarker={props.lineOfScrimmage + 10}
+      homeTeam={HOME}
+      awayTeam={AWAY}
+      isHomePossession={props.isHomePossession}
+      down={1}
+      distance={10}
+      quarter={props.quarter ?? 1}
+    />
+  );
+
+const rgb = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+
+// The line of scrimmage is the offense's own, but the away team's spot was read as the home
+// team's: away at its own 25 showed "Opp 25", and the first-down marker vanished whenever the
+// offense attacked to the left.
+describe('FieldVisualization', () => {
+  it('labels the ball from the side of the team that has it', () => {
+    field({ isHomePossession: false, lineOfScrimmage: 25 });
+    expect(screen.getByText('Own 25')).toBeInTheDocument();
+    expect(screen.getByText('(75 yards to end zone)')).toBeInTheDocument();
+  });
+
+  it('shows the first-down marker whichever way the offense attacks', () => {
+    field({ isHomePossession: false, lineOfScrimmage: 25, quarter: 1 });
+    expect(screen.getByTestId('first-down-line').style.left).toBe(fieldPercent(65));
+  });
+});
+
+// The field was drawn with end zones a tenth wide each, a green gradient and the down and distance
+// laid over the bottom of the turf, where the replay runs.
+describe('FieldVisualization, the design', () => {
+  it('gives each end zone a twelfth of the field, in its team color', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+    const left = screen.getByTestId('end-zone-left');
+    const right = screen.getByTestId('end-zone-right');
+
+    expect(left.style.width).toBe(fieldPercent(0));
+    expect(right.style.width).toBe(fieldPercent(0));
+    expect(left.style.backgroundColor).toBe(rgb(HOME.primaryColor));
+    expect(right.style.backgroundColor).toBe(rgb(AWAY.primaryColor));
+  });
+
+  it("writes each end zone's team in its second color, readable on the first", () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+    const name = within(screen.getByTestId('end-zone-left')).getByText('ATL');
+
+    expect(name.style.color).toBe(rgb(readableTeamColor(HOME.secondaryColor, HOME.primaryColor)));
+  });
+
+  it('swaps the end zones when the teams change ends', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25, quarter: 2 });
+
+    expect(within(screen.getByTestId('end-zone-left')).getByText('NYJ')).toBeInTheDocument();
+    expect(within(screen.getByTestId('end-zone-right')).getByText('ATL')).toBeInTheDocument();
+  });
+
+  it('lays the grass in 5-yard stripes of two greens, goal line to goal line', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+    const stripes = screen.getAllByTestId('turf-stripe');
+
+    expect(screen.getByTestId('field-turf').style.backgroundColor).toBe(rgb('#2b6631'));
+    expect(stripes).toHaveLength(20);
+    expect(stripes[0]!.style.left).toBe(fieldPercent(0));
+    expect(stripes[0]!.style.backgroundColor).toBe(rgb('#2a6330'));
+    expect(stripes[1]!.style.backgroundColor).toBe(rgb('#2f6e35'));
+  });
+
+  it('stands an amber goalpost on each end line', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+
+    for (const side of ['left', 'right']) {
+      const post = within(screen.getByTestId(`end-zone-${side}`)).getByTestId('goalpost');
+      expect(post.style.backgroundColor).toBe(rgb('#fbbf24'));
+    }
+  });
+
+  it('draws the line of scrimmage in blue and the first down in yellow, 3 px wide', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+    const scrimmage = screen.getByTestId('line-of-scrimmage');
+    const firstDown = screen.getByTestId('first-down-line');
+
+    expect(scrimmage.style.backgroundColor).toBe(rgb('#2f7bff'));
+    expect(scrimmage.style.left).toBe(fieldPercent(25));
+    expect(firstDown.style.backgroundColor).toBe(rgb('#ffd60a'));
+    expect(firstDown.style.left).toBe(fieldPercent(35));
+    expect(scrimmage.className).toContain('w-[3px]');
+  });
+
+  it('stops the lines and the ball sliding to the next snap when the system asks for less motion', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+
+    for (const id of ['line-of-scrimmage', 'first-down-line', 'resting-ball']) {
+      expect(screen.getByTestId(id).getAttribute('class')).toContain(
+        'motion-reduce:transition-none'
+      );
+    }
+  });
+
+  it('is 190 px tall on phones, 230 on tablets and 260 on wide screens', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+
+    expect(screen.getByTestId('field').className.split(' ')).toEqual(
+      expect.arrayContaining(['h-[190px]', 'sm:h-[230px]', 'lg:h-[260px]'])
+    );
+  });
+
+  it('puts the down and distance below the field, off the turf', () => {
+    field({ isHomePossession: true, lineOfScrimmage: 25 });
+
+    expect(screen.getByTestId('field')).not.toContainElement(
+      screen.getByTestId('down-and-distance')
+    );
+  });
+});
+
+// The field showed the next play's line of scrimmage and first down, and its side of the field,
+// while the last play replayed.
+describe('FieldVisualization, during a replay', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // NYJ kicked from the ATL 30 at the end of the second quarter; ATL has the ball at its 25 next, in
+  // the third, attacking right
+  const fieldGoal: FieldHighlight = {
+    kind: 'field_goal',
+    label: '47-YARD FIELD GOAL',
+    quarter: 2,
+    offenseIsHome: false,
+    teamIsHome: false,
+    path: { segments: [{ kind: 'kick', from: 63, to: 110, team: 'offense' }] },
+    snap: { lineOfScrimmage: 70, firstDownMarker: null },
+  };
+  const replaying = (highlights: FieldHighlight[], quarter = 3) => {
+    vi.useFakeTimers();
+    render(
+      <FieldVisualization
+        lineOfScrimmage={25}
+        firstDownMarker={35}
+        homeTeam={HOME}
+        awayTeam={AWAY}
+        isHomePossession
+        down={1}
+        distance={10}
+        quarter={quarter}
+        highlights={highlights}
+      />
+    );
+  };
+  const advance = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  it("draws the kick's line of scrimmage and side, with no first down, then the next play's", () => {
+    replaying([fieldGoal]);
+
+    // In the second quarter NYJ defends the left end zone and attacks right: its 70 is drawn at 70
+    expect(within(screen.getByTestId('end-zone-left')).getByText('NYJ')).toBeInTheDocument();
+    expect(screen.getByTestId('line-of-scrimmage').style.left).toBe(fieldPercent(70));
+    expect(screen.queryByTestId('first-down-line')).not.toBeInTheDocument();
+
+    advance(HIGHLIGHT_REPLAY_MS);
+    expect(within(screen.getByTestId('end-zone-left')).getByText('ATL')).toBeInTheDocument();
+    expect(screen.getByTestId('line-of-scrimmage').style.left).toBe(fieldPercent(25));
+    expect(screen.getByTestId('first-down-line').style.left).toBe(fieldPercent(35));
+  });
+
+  it('keeps a trail at rest while the field keeps its side', () => {
+    replaying([{ ...fieldGoal, quarter: 3 }]);
+    advance(HIGHLIGHT_REPLAY_MS);
+    expect(screen.getByTestId('highlight-replay')).toBeInTheDocument();
+  });
+
+  it('drops a trail at rest drawn on the other side', () => {
+    replaying([fieldGoal]);
+    advance(HIGHLIGHT_REPLAY_MS);
+    expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
+    expect(screen.getByTestId('resting-ball')).toBeInTheDocument();
+  });
+
+  it('moves to the next snap with no highlights, without starting a sequence over and over', () => {
+    const props = {
+      firstDownMarker: 35,
+      homeTeam: HOME,
+      awayTeam: AWAY,
+      isHomePossession: true,
+      down: 1,
+      distance: 10,
+      quarter: 1,
+    };
+    const { rerender } = render(<FieldVisualization lineOfScrimmage={25} {...props} />);
+    rerender(<FieldVisualization lineOfScrimmage={30} {...props} />);
+
+    expect(screen.getByTestId('line-of-scrimmage').style.left).toBe(fieldPercent(30));
+  });
+});
