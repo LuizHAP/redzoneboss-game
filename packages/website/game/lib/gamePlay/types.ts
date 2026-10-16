@@ -102,10 +102,11 @@ export interface LiveFollowUpPlay {
 
 /**
  * A play the field replays: the play's path, when it has one, and who made it; a routine play,
- * quickly with its badge; or the end of a quarter, which the field shows between plays.
+ * quickly with its badge; the end of a quarter, which the field shows between plays; or the end
+ * of the game, which stays.
  */
 export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
-  kind: PlayHighlight['kind'] | 'end_of_quarter' | 'routine';
+  kind: PlayHighlight['kind'] | 'end_of_quarter' | 'final' | 'routine';
   quarter: number;
   offenseIsHome: boolean;
   teamIsHome: boolean;
@@ -121,6 +122,14 @@ export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
   snap?: SnapLines;
   /** A play with no highlight: its badge, and an extra point's kick */
   routine?: RoutineReplay;
+  /** The play under the field: none for a quarter's end */
+  caption?: PlayCaption;
+}
+
+/** The play the caption under the field reads, as the server wrote it */
+export interface PlayCaption {
+  description: string;
+  offense: 'home' | 'away';
 }
 
 export interface SnapLines {

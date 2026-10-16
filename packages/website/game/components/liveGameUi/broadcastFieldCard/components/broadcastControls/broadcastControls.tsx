@@ -1,0 +1,67 @@
+import type { BroadcastControlsProps } from '../../types';
+
+import type { SimulationSpeed } from '@game/lib/gamePlay/types';
+
+const NEXT_SPEED: Record<SimulationSpeed, SimulationSpeed> = {
+  fast: 'detailed',
+  detailed: 'fast',
+  normal: 'detailed',
+  instant: 'fast',
+};
+const QUIET =
+  'h-9 rounded-md border border-broadcast-line bg-broadcast-raised font-display text-[13px] tracking-[0.1em] text-broadcast-ink hover:border-broadcast-amber disabled:opacity-50';
+
+/**
+ * The broadcast's controls: play and pause, the rest of the game at once, the speed. The game runs
+ * one way: there is no stepping back or forth.
+ */
+export function BroadcastControls({
+  isPlaying,
+  isPaused,
+  isLoading,
+  isGameOver,
+  inCeremony,
+  speed,
+  onStart,
+  onPause,
+  onResume,
+  onSpeedChange,
+  onSimulateInstantly,
+}: BroadcastControlsProps) {
+  const running = isPlaying && !isPaused && !isGameOver;
+  const play = !isPlaying ? onStart : isPaused ? onResume : onPause;
+
+  return (
+    <div className="flex items-center gap-1.5" data-testid="broadcast-controls">
+      <button
+        type="button"
+        onClick={play}
+        disabled={isLoading || isGameOver || inCeremony}
+        className="h-9 min-w-[76px] rounded-md bg-broadcast-live px-3 font-display text-sm tracking-[0.1em] text-white hover:bg-[#b91c1c] disabled:opacity-50"
+      >
+        {running ? 'PAUSE' : 'PLAY'}
+      </button>
+      {isPlaying && !isGameOver && !inCeremony && (
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm('Simulate the rest of this game?')) onSimulateInstantly();
+          }}
+          disabled={isLoading}
+          title="Play the rest of the game at once"
+          className={`${QUIET} px-3 font-semibold`}
+        >
+          FAST SIM
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onSpeedChange(NEXT_SPEED[speed])}
+        aria-label={`Speed: ${speed}. Switch to ${NEXT_SPEED[speed]}`}
+        className={`${QUIET} px-2.5 tabular-nums`}
+      >
+        {speed.toUpperCase()}
+      </button>
+    </div>
+  );
+}

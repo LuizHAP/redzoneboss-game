@@ -1,5 +1,6 @@
 import { bigWordOf } from './bigWords';
 import { attacksRight } from './fieldOrientation';
+import { FINAL_WORD_START_MS } from './finalHighlight';
 import { HIGHLIGHT_REPLAY_MS } from './replayLength';
 import type { ReplayScene } from './replayTypes';
 import { squeezed } from './squeezeScene';
@@ -11,6 +12,8 @@ const WORD_MIN_MS = 1100;
 /** The neutral words, NO GOOD and the quarter's end, are smaller */
 const NEUTRAL_SIZE = 0.72;
 const QUARTER_END = { start: 300, end: 2300, size: NEUTRAL_SIZE };
+/** The game's end stays on the field */
+const GAME_END = { start: FINAL_WORD_START_MS, end: Infinity, size: NEUTRAL_SIZE };
 
 /**
  * A big moment's word on its replay: in after the ball stops until the replay ends, the play
@@ -19,8 +22,9 @@ const QUARTER_END = { start: 300, end: 2300, size: NEUTRAL_SIZE };
 export function withBigWord(scene: ReplayScene, highlight: FieldHighlight): ReplayScene {
   const word = bigWordOf(highlight);
   if (!word) return { ...scene, word: null };
-  if (highlight.kind === 'end_of_quarter') {
-    return { ...scene, word: { ...word, ...QUARTER_END, origin: 'center' } };
+  if (highlight.kind === 'end_of_quarter' || highlight.kind === 'final') {
+    const timing = highlight.kind === 'final' ? GAME_END : QUARTER_END;
+    return { ...scene, word: { ...word, ...timing, origin: 'center' } };
   }
 
   const latest = HIGHLIGHT_REPLAY_MS - WORD_MIN_MS;

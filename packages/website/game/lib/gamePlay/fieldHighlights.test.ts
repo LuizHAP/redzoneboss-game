@@ -281,6 +281,7 @@ describe('fieldHighlightsOf, every play on the field', () => {
         path: { segments: [{ kind: 'ground', from: 30, to: 36, team: 'offense' }] },
         snap: { lineOfScrimmage: 30, firstDownMarker: 40 },
         routine: { badge: [{ team: 'home' }, ' +6 YARDS'], team: 'home' },
+        caption: { description: '', offense: 'home' },
       },
     ]);
   });
@@ -356,5 +357,45 @@ describe('fieldHighlightsOf, every play on the field', () => {
     const [, kickoff] = fieldHighlightsOf(snap({}), [followUp({ quarter: 3, path: null })]);
 
     expect(kickoff).toMatchObject({ kind: 'routine', quarter: 3 });
+  });
+});
+
+// The caption under the field reads the play on the field; the replays carried no description
+describe('fieldHighlightsOf, the caption of each replay', () => {
+  it("gives every play and follow-up its description and the team that ran it, and a quarter's end none", () => {
+    const touchdown = snap({
+      quarter: 1,
+      offense: 'away',
+      description: 'Harlan pass to Reyes for 18 yards, TOUCHDOWN',
+      points: 6,
+      scoringTeam: 'away',
+      highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+    });
+    const extraPoint: LiveFollowUpPlay = {
+      playType: 'extra_point',
+      result: 'extra_point_good',
+      description: 'Varga extra point is GOOD!',
+      team: 'away',
+      points: 1,
+      scoringTeam: 'away',
+      highlight: null,
+    };
+    const replays = fieldHighlightsOf(touchdown, [extraPoint], {
+      quarter: 2,
+      homeScore: 0,
+      awayScore: 7,
+      time: '15:00',
+      isFinal: false,
+    });
+
+    expect(replays.map(({ caption }) => caption)).toEqual([
+      { description: 'Harlan pass to Reyes for 18 yards, TOUCHDOWN', offense: 'away' },
+      { description: 'Varga extra point is GOOD!', offense: 'away' },
+      undefined,
+    ]);
+    expect(
+      fieldHighlightsOf(snap({ highlight: null, description: 'Coleman runs for 4' }), [])[0]
+        ?.caption
+    ).toEqual({ description: 'Coleman runs for 4', offense: 'home' });
   });
 });

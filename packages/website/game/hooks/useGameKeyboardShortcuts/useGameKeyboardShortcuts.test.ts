@@ -19,11 +19,9 @@ describe('useGameKeyboardShortcuts', () => {
   const callbacks = {
     setShowPauseModal: vi.fn(),
     setPendingPauseModal: vi.fn(),
-    setIsMuted: vi.fn(),
     startGame: vi.fn(),
     pauseGame: vi.fn(),
     resumeGame: vi.fn(),
-    playNextPlay: vi.fn(),
     submitDecision: vi.fn(),
     toggleFullscreen: vi.fn(),
   };
@@ -73,34 +71,18 @@ describe('useGameKeyboardShortcuts', () => {
     });
   });
 
-  describe('N', () => {
-    it('steps a single play when paused', () => {
-      renderHook(() =>
-        useGameKeyboardShortcuts({ ...baseParams, isPlaying: true, isPaused: true })
-      );
-      press('n');
-      expect(callbacks.playNextPlay).toHaveBeenCalledTimes(1);
-    });
+  // The broadcast has no stepping back or forth: the game only moves on with PLAY
+  it('N does nothing, paused or not', () => {
+    renderHook(() => useGameKeyboardShortcuts({ ...baseParams, isPlaying: true, isPaused: true }));
+    press('n');
 
-    it('does nothing while the game is running', () => {
-      renderHook(() =>
-        useGameKeyboardShortcuts({ ...baseParams, isPlaying: true, isPaused: false })
-      );
-      press('n');
-      expect(callbacks.playNextPlay).not.toHaveBeenCalled();
-    });
+    for (const callback of Object.values(callbacks)) expect(callback).not.toHaveBeenCalled();
   });
 
   it('F toggles fullscreen', () => {
     renderHook(() => useGameKeyboardShortcuts(baseParams));
     press('f');
     expect(callbacks.toggleFullscreen).toHaveBeenCalledTimes(1);
-  });
-
-  it('M toggles mute', () => {
-    renderHook(() => useGameKeyboardShortcuts(baseParams));
-    press('m');
-    expect(callbacks.setIsMuted).toHaveBeenCalledTimes(1);
   });
 
   describe('Escape', () => {
@@ -160,7 +142,6 @@ describe('useGameKeyboardShortcuts', () => {
     press('n');
     press('f');
     expect(callbacks.startGame).not.toHaveBeenCalled();
-    expect(callbacks.playNextPlay).not.toHaveBeenCalled();
     expect(callbacks.toggleFullscreen).not.toHaveBeenCalled();
   });
 

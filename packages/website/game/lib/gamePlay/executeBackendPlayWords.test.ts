@@ -89,3 +89,82 @@ describe('executeBackendPlay, the moments between plays', () => {
     expect(kick?.score).toEqual({ home: 20, away: 17 });
   });
 });
+
+// The play-by-play's "RET 30" needs the return, which a kickoff after a score carried only in its path
+describe('executeBackendPlay, the follow-ups in the log', () => {
+  it("logs a kickoff's return yards, read from its path", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            play: {
+              quarter: 4,
+              time: '0:38',
+              down: 1,
+              distance: 10,
+              yardLine: 82,
+              offense: 'home',
+              playType: 'pass',
+              result: 'touchdown',
+              yardsGained: 18,
+              description: '',
+              points: 6,
+              isFirstDown: false,
+              isTurnover: false,
+              isSack: false,
+              scoringTeam: 'home',
+              highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+            },
+            followUps: [
+              {
+                playType: 'kickoff',
+                result: 'kickoff',
+                description: '',
+                team: 'home',
+                points: 0,
+                highlight: null,
+                quarter: 4,
+                path: {
+                  segments: [
+                    { kind: 'kick', from: 35, to: 103, team: 'offense' },
+                    { kind: 'ground', from: 103, to: 70, team: 'defense' },
+                  ],
+                },
+              },
+            ],
+            gameState: {
+              possession: 'away',
+              isCompleted: false,
+              quarter: 4,
+              timeRemaining: '0:38',
+              homeScore: 6,
+              awayScore: 0,
+            },
+            nextDown: { down: 1, distance: 10, yardLine: 30 },
+          },
+        }),
+      })
+    );
+
+    const result = await executeBackendPlay(
+      'game-1',
+      'auto',
+      undefined,
+      team('home-1', 'TB'),
+      team('away-1', 'ATL'),
+      {
+        teamId: 'home-1',
+        isHome: true,
+      }
+    );
+    if (result.kind !== 'played') throw new Error(`expected a play, got ${result.kind}`);
+
+    expect(result.followUpEvents[0]?.details).toMatchObject({
+      playType: 'kickoff',
+      returnYards: 33,
+    });
+  });
+});

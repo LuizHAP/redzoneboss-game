@@ -1,4 +1,3 @@
-import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import { act, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -15,23 +14,12 @@ import { useBroadcastUiState } from './useBroadcastUiState';
 
 function params(overrides: Partial<Parameters<typeof useBroadcastUiState>[0]> = {}) {
   return {
-    gameState: null,
-    isPlaying: false,
+    summaryReady: false,
     isPaused: false,
-    pauseGame: vi.fn(),
     resumeGame: vi.fn(),
     submitDecision: vi.fn(),
     ...overrides,
   };
-}
-
-/**
- * The hook only ever reads `gameState.phase`, so a stub carrying just that field is
- * enough. It does not structurally overlap `SimulationGameState`, hence the widening
- * through `unknown` rather than a direct assertion.
- */
-function gameStateWithPhase(phase: SimulationGameState['phase']): SimulationGameState {
-  return { phase } as unknown as SimulationGameState;
 }
 
 const requestFullscreen = vi.fn(() => Promise.resolve());
@@ -104,22 +92,22 @@ describe('toggleFullscreen', () => {
 });
 
 describe('game over status modal', () => {
-  it('opens once the game reaches game_over', () => {
+  it('opens once FINAL has had its moment on the field', () => {
     const { result, rerender } = renderHook(
       (p: Parameters<typeof useBroadcastUiState>[0]) => useBroadcastUiState(p),
-      { initialProps: params({ gameState: gameStateWithPhase('normal_play') }) }
+      { initialProps: params() }
     );
 
     expect(result.current.showGameStatus).toBe(false);
 
-    rerender(params({ gameState: gameStateWithPhase('game_over') }));
+    rerender(params({ summaryReady: true }));
     expect(result.current.showGameStatus).toBe(true);
   });
 
   it('does not reopen after the user has viewed it', () => {
     const { result } = renderHook(
       (p: Parameters<typeof useBroadcastUiState>[0]) => useBroadcastUiState(p),
-      { initialProps: params({ gameState: gameStateWithPhase('game_over') }) }
+      { initialProps: params({ summaryReady: true }) }
     );
 
     expect(result.current.showGameStatus).toBe(true);
@@ -133,39 +121,12 @@ describe('game over status modal', () => {
 });
 
 describe('pause flow', () => {
-  it('pauses the game and queues the modal while playing', () => {
-    const pauseGame = vi.fn();
-    const { result } = renderHook(() =>
-      useBroadcastUiState(params({ isPlaying: true, isPaused: false, pauseGame }))
-    );
-
-    act(() => {
-      result.current.handlePauseButtonClick();
-    });
-
-    expect(pauseGame).toHaveBeenCalledTimes(1);
-    expect(result.current.pendingPauseModal).toBe(true);
-  });
-
-  it('ignores the pause button when not playing', () => {
-    const pauseGame = vi.fn();
-    const { result } = renderHook(() =>
-      useBroadcastUiState(params({ isPlaying: false, pauseGame }))
-    );
-
-    act(() => {
-      result.current.handlePauseButtonClick();
-    });
-
-    expect(pauseGame).not.toHaveBeenCalled();
-    expect(result.current.pendingPauseModal).toBe(false);
-  });
-
   it('clears both modal flags on close', () => {
-    const { result } = renderHook(() => useBroadcastUiState(params({ isPlaying: true })));
+    const { result } = renderHook(() => useBroadcastUiState(params()));
 
     act(() => {
-      result.current.handlePauseButtonClick();
+      result.current.setPendingPauseModal(true);
+      result.current.setShowPauseModal(true);
     });
     act(() => {
       result.current.closePauseModal();

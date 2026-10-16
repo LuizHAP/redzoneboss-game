@@ -39,6 +39,10 @@ vi.mock('@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts', () => (
   useGameKeyboardShortcuts: vi.fn(),
 }));
 
+vi.mock('@game/hooks/useFieldReplay/useFieldReplay', () => ({
+  useFieldReplay: () => ({ sequence: null, caption: null, summaryReady: false }),
+}));
+
 vi.mock('./useGameSlices', () => ({
   useGameSlices: () => slices,
 }));

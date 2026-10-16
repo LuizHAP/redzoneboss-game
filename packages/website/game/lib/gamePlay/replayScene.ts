@@ -80,7 +80,7 @@ function playSceneOf(highlight: FieldHighlight, path: PathSegment[]): ReplayScen
     stop: segments.at(-1)?.end ?? SETUP_MS,
     badge: routine
       ? { label: '', parts: routine.badge, team: routine.team, withAbbreviation: false }
-      : highlight.kind === 'end_of_quarter'
+      : highlight.kind === 'end_of_quarter' || highlight.kind === 'final'
         ? null
         : {
             label: highlight.label,

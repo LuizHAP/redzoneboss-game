@@ -94,6 +94,10 @@ describe('applyServedKickoff', () => {
         quarter: 1,
         offenseIsHome: true,
         teamIsHome: false,
+        caption: {
+          description: 'TB kicks it 65 yards, ATL return it 100 yards for a TOUCHDOWN!',
+          offense: 'home',
+        },
       },
     ]);
   });
@@ -128,6 +132,10 @@ describe('applyServedKickoff', () => {
         path: returned.kickoff.path,
         snap: { lineOfScrimmage: 35, firstDownMarker: null },
         routine: { badge: [{ team: 'away' }, ' RET 30 · OWN 27'], team: 'away' },
+        caption: {
+          description: 'TB kicks it 68 yards, ATL return it 27 yards to their 27.',
+          offense: 'home',
+        },
       },
     ]);
   });

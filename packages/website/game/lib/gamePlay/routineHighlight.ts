@@ -28,6 +28,7 @@ export function routineReplayOfPlay(
     snap,
     ...(score ? { score } : {}),
     routine,
+    caption: { description: play.description, offense: play.offense },
   };
 }
 
@@ -57,5 +58,6 @@ export function routineReplayOfFollowUp(
     ...(line === undefined ? {} : { snap: { lineOfScrimmage: line, firstDownMarker: null } }),
     ...(score ? { score } : {}),
     routine,
+    caption: { description: followUp.description, offense: followUp.team },
   };
 }

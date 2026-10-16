@@ -1,21 +1,18 @@
 import { HighlightReplay } from '../highlightReplay/highlightReplay';
-import { DownAndDistanceBanner } from './components/downAndDistanceBanner/downAndDistanceBanner';
 import { EndZone } from './components/endZone/endZone';
 import { FieldLine } from './components/fieldLine/fieldLine';
 import { FieldTurf } from './components/fieldTurf/fieldTurf';
 import { RestingBall } from './components/restingBall/restingBall';
 import type { FieldVisualizationProps } from './types';
 
-import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighlightSequence';
 import { attacksRight, visualYardLine } from '@game/lib/gamePlay/fieldOrientation';
-import { NO_HIGHLIGHTS } from '@game/lib/gamePlay/noHighlights';
 import { replayedField } from '@game/lib/gamePlay/replayedField';
 import { fieldColor } from '@game/lib/teamColor/fieldColor';
 import { cn } from '@game/lib/utils';
 
 /**
  * The live field, flat and seen from above: the end zones in each team's color, the line of
- * scrimmage and the first down, the ball, and the last play's replay; the down and distance under it.
+ * scrimmage and the first down, the ball, and the last play's replay.
  */
 export function FieldVisualization({
   lineOfScrimmage,
@@ -23,13 +20,10 @@ export function FieldVisualization({
   homeTeam,
   awayTeam,
   isHomePossession,
-  down,
-  distance,
   quarter,
-  highlights = NO_HIGHLIGHTS,
+  sequence,
   className,
 }: FieldVisualizationProps) {
-  const sequence = useHighlightSequence(highlights);
   const shown = replayedField(
     { quarter, lineOfScrimmage, firstDownMarker, isHomePossession },
     sequence
@@ -57,6 +51,8 @@ export function FieldVisualization({
   const replayShown =
     highlight !== null &&
     (!sequence.resting || attacksRight(true, highlight.quarter) === homeOnLeft);
+  // The game is over: FINAL stands on a field with no snap to come
+  const isOver = highlight?.kind === 'final';
 
   return (
     // The room on top is for the high arcs of kicks and long passes
@@ -73,11 +69,13 @@ export function FieldVisualization({
           <EndZone side="left" team={homeOnLeft ? homeTeam : awayTeam} />
           <EndZone side="right" team={homeOnLeft ? awayTeam : homeTeam} />
           <FieldTurf />
-          <FieldLine position={ballPosition} color="#2f7bff" testId="line-of-scrimmage" />
-          {showFirstDown && (
+          {!isOver && (
+            <FieldLine position={ballPosition} color="#2f7bff" testId="line-of-scrimmage" />
+          )}
+          {showFirstDown && !isOver && (
             <FieldLine position={firstDownPosition} color="#ffd60a" testId="first-down-line" />
           )}
-          {!(replayShown && highlight.path && !sequence.resting) && (
+          {!isOver && !(replayShown && highlight.path && !sequence.resting) && (
             <RestingBall
               position={ballPosition}
               color={offenseColor}
@@ -89,12 +87,6 @@ export function FieldVisualization({
           <HighlightReplay sequence={sequence} homeTeam={homeTeam} awayTeam={awayTeam} />
         )}
       </div>
-      <DownAndDistanceBanner
-        offense={isHomePossession ? homeTeam : awayTeam}
-        down={down}
-        distance={distance}
-        lineOfScrimmage={lineOfScrimmage}
-      />
     </div>
   );
 }

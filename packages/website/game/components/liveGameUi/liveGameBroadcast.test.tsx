@@ -8,13 +8,15 @@
  * by a manual React DevTools Profiler pass (Plan 04-08), not in the suite.
  */
 
-import type { SimulationGameState } from '@endzone/shared/types/simulation';
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types/simulation';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { LiveGameBroadcast } from './liveGameBroadcast';
 
 import { router } from '@game/__tests__/mocks/nextNavigation';
+import { SUMMARY_AFTER_FINAL_MS } from '@game/lib/gamePlay/finalHighlight';
+import { ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type {
   GameStaticState,
   GameLiveState,
@@ -38,7 +40,7 @@ vi.mock('@game/lib/gamePlay/gameLiveStateContext', () => ({
   useGameLiveState: () => liveSlice,
 }));
 vi.mock('@game/lib/gamePlay/gamePlaysContext', () => ({
-  useGamePlays: () => ({ plays: [] }),
+  useGamePlays: () => ({ plays }),
 }));
 vi.mock('@game/lib/gamePlay/gameUiStateContext', () => ({
   useGameUiState: () => uiSlice,
@@ -97,6 +99,7 @@ const actions: GameActionsValue = {
 };
 
 let staticSlice: GameStaticState;
+let plays: SimulationEvent[];
 let liveSlice: GameLiveState;
 let uiSlice: GameUiState;
 
@@ -110,6 +113,7 @@ const props = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  plays = [];
   staticSlice = {
     gameId: 'game-1',
     homeTeam,
@@ -151,33 +155,28 @@ describe('LiveGameBroadcast', () => {
     expect(screen.getByTestId('live-game-broadcast')).toBeInTheDocument();
   });
 
-  it('composes the broadcast header', () => {
+  it('opens on the live strip with the week', () => {
     render(<LiveGameBroadcast {...props} />);
 
-    expect(screen.getByText('REDZONE BOSS LIVE')).toBeInTheDocument();
-    // isPlaying && !isPaused from the ui slice drives the LIVE badge
-    expect(screen.getByText('LIVE')).toBeInTheDocument();
+    expect(screen.getByTestId('broadcast-live-strip')).toHaveTextContent('LIVE · WEEK 4');
   });
 
-  it('passes static-slice teams and live-slice score through to ScoreDisplay', () => {
-    const { container } = render(<LiveGameBroadcast {...props} />);
+  it('puts the away team on the scoreboard’s left and the home team on its right, with their scores', () => {
+    render(<LiveGameBroadcast {...props} />);
+    const left = within(screen.getByTestId('scoreboard-left'));
+    const right = within(screen.getByTestId('scoreboard-right'));
 
-    expect(container.textContent).toContain('Green Bay');
-    expect(container.textContent).toContain('Indianapolis');
-    expect(container.textContent).toContain('21');
-    expect(container.textContent).toContain('14');
+    expect(left.getByText('COLTS')).toBeInTheDocument();
+    expect(left.getByTestId('team-score')).toHaveTextContent('14');
+    expect(right.getByText('PACKERS')).toBeInTheDocument();
+    expect(right.getByTestId('team-score')).toHaveTextContent('21');
+    expect(screen.getByTestId('down-chip')).toHaveTextContent('2ND & 6');
   });
 
   it('initializes the game from the actions slice on mount', () => {
     render(<LiveGameBroadcast {...props} />);
 
     expect(actions.initializeGame).toHaveBeenCalledWith('game-1', homeTeam, awayTeam, 'team-home');
-  });
-
-  it('renders the stadium banner from props', () => {
-    const { container } = render(<LiveGameBroadcast {...props} />);
-
-    expect(container.textContent).toContain('Lambeau Field');
   });
 
   it('shows the error state instead of the broadcast when the ui slice reports an error', () => {
@@ -196,6 +195,44 @@ describe('LiveGameBroadcast', () => {
     render(<LiveGameBroadcast {...props} />);
 
     expect(screen.getByText('Game Starting Soon')).toBeInTheDocument();
+  });
+
+  // The final summary opened in the render that brought the last play, over its replay
+  it('ends a live game with FINAL on the field, then the final summary', () => {
+    vi.useFakeTimers();
+    const kneel = {
+      kind: 'routine' as const,
+      label: '',
+      quarter: 4,
+      offenseIsHome: true,
+      teamIsHome: true,
+      routine: { badge: ['KNEEL'], team: 'home' as const },
+      caption: { description: 'Jones kneels.', offense: 'home' as const },
+    };
+    const { rerender } = render(<LiveGameBroadcast {...props} />);
+    liveSlice = {
+      ...liveSlice,
+      gameState: { ...gameState, phase: 'game_over' },
+      fieldHighlights: [kneel],
+    };
+    uiSlice = { ...uiSlice, isPlaying: false };
+    rerender(<LiveGameBroadcast {...props} />);
+    const advance = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+
+    expect(screen.queryByText('Game Final')).not.toBeInTheDocument();
+    // A render comes at the end of each act, so the FINAL replay starts after the first step
+    advance(ROUTINE_REPLAY_MS);
+    advance(600);
+    expect(screen.getByTestId('big-word')).toHaveTextContent('FINAL');
+    expect(screen.queryByText('Game Final')).not.toBeInTheDocument();
+    advance(SUMMARY_AFTER_FINAL_MS - 601);
+    expect(screen.queryByText('Game Final')).not.toBeInTheDocument();
+    advance(1);
+    expect(screen.getByText('Game Final')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   // Reloading a finished game's page and pressing its summary's button closed the week.
@@ -217,70 +254,82 @@ describe('LiveGameBroadcast', () => {
   });
 });
 
-// The field started hidden on every game, so the first touchdown of a game went by with no replay.
-describe('the live field', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    localStorage.clear();
-  });
-
-  const fieldIsShown = () => screen.queryByText('Ball at') !== null;
-
-  it('shows once the kickoff is over, for a coach who never hid it', () => {
+// The live game was its own layout: a header over a scoreboard, the field, a row of controls, a
+// help banner; the Claude Design lays it out as a broadcast
+describe('LiveGameBroadcast, the broadcast layout', () => {
+  it('lays the page out as the design: the live strip, the scoreboard, the field card, the panels', () => {
     render(<LiveGameBroadcast {...props} />);
+    const order = [
+      'broadcast-live-strip',
+      'broadcast-scoreboard',
+      'broadcast-field-card',
+      'broadcast-panels',
+    ].map((id) => screen.getByTestId(id));
 
-    expect(fieldIsShown()).toBe(true);
-    expect(screen.getByTitle('Hide field')).toBeInTheDocument();
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    expect(screen.getByTestId('field-visualization')).toBeInTheDocument();
   });
 
-  it('stays hidden in the next game once the coach hides it', () => {
-    const first = render(<LiveGameBroadcast {...props} />);
-    fireEvent.click(screen.getByTitle('Hide field'));
-    expect(fieldIsShown()).toBe(false);
-    first.unmount();
-
-    render(<LiveGameBroadcast {...props} />);
-
-    expect(fieldIsShown()).toBe(false);
-    expect(screen.getByTitle('Show field')).toBeInTheDocument();
-  });
-
-  it('shows in the next game once the coach shows it again', () => {
-    const first = render(<LiveGameBroadcast {...props} />);
-    fireEvent.click(screen.getByTitle('Hide field'));
-    fireEvent.click(screen.getByTitle('Show field'));
-    first.unmount();
-
-    render(<LiveGameBroadcast {...props} />);
-
-    expect(fieldIsShown()).toBe(true);
-  });
-
-  it('shows, and still toggles, when the browser cannot keep the choice', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('storage blocked');
+  // The field and the list each read the play: the list lit the one the field had already left
+  it('lights in the play-by-play the play the field is replaying', () => {
+    const run = (description: string, yardsGained: number): SimulationEvent => ({
+      timestamp: 0,
+      gameId: 'game-1',
+      quarter: 3,
+      time: 'Q3 7:00 GB',
+      eventType: 'play',
+      description,
+      details: {
+        playType: 'run',
+        result: 'rush',
+        yardsGained,
+        down: 1,
+        distance: 10,
+        yardLine: 40,
+        offenseTeamId: 'team-home',
+      },
     });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('storage blocked');
-    });
-
-    const uncaught: unknown[] = [];
-    const onError = (event: ErrorEvent) => {
-      event.preventDefault();
-      uncaught.push(event.error);
+    plays = [run('Jones for 5 yards.', 5), run('Jones for 6 yards.', 6)];
+    liveSlice = {
+      ...liveSlice,
+      fieldHighlights: [
+        {
+          kind: 'routine',
+          label: '',
+          quarter: 3,
+          offenseIsHome: true,
+          teamIsHome: true,
+          path: { segments: [{ kind: 'ground', from: 40, to: 46, team: 'offense' }] },
+          routine: { badge: [], team: 'home' },
+          caption: { description: 'Jones for 6 yards.', offense: 'home' },
+        },
+      ],
     };
-    window.addEventListener('error', onError);
-
     render(<LiveGameBroadcast {...props} />);
-    expect(fieldIsShown()).toBe(true);
+    const [newest, older] = screen.getAllByTestId('play-row');
 
-    fireEvent.click(screen.getByTitle('Hide field'));
-    window.removeEventListener('error', onError);
-    expect(fieldIsShown()).toBe(false);
-    expect(uncaught).toEqual([]);
+    expect(newest).toHaveTextContent('Jones for 6 yards.');
+    expect(newest).toHaveAttribute('aria-current', 'true');
+    expect(older).not.toHaveAttribute('aria-current');
+  });
+
+  it('pauses the game without opening the pause window', () => {
+    render(<LiveGameBroadcast {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
+
+    expect(actions.pauseGame).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('has no field or mute toggle any more', () => {
+    render(<LiveGameBroadcast {...props} />);
+
+    expect(screen.queryByTitle('Hide field')).not.toBeInTheDocument();
+    expect(screen.queryByText('REDZONE BOSS LIVE')).not.toBeInTheDocument();
   });
 });

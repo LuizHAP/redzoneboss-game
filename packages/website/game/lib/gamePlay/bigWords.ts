@@ -33,6 +33,7 @@ function wordOf(highlight: FieldHighlight): BigWord | null {
     case 'missed_field_goal':
       return decisive ? { text: 'NO GOOD', tone: 'neutral', team: null } : null;
     case 'end_of_quarter':
+    case 'final':
       return { text: highlight.label, tone: 'neutral', team: null };
     default:
       return null;

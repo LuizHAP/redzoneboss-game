@@ -446,3 +446,29 @@
     transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
+
+/* The live game's broadcast keeps the Claude Design's warm near blacks instead of the shell's greys */
+@layer base {
+  .live-broadcast {
+    --bc-page: #f6f1ef;
+    --bc-surface: #ffffff;
+    --bc-raised: #fbf7f6;
+    --bc-line: #e5dad7;
+    --bc-ink: #1d1414;
+    --bc-muted: #6b5c5a;
+    --bc-amber: #b45309;
+    --bc-live: #dc2626;
+    --bc-loss: #b91c1c;
+  }
+  .dark .live-broadcast {
+    --bc-page: #0a0303;
+    --bc-surface: #120707;
+    --bc-raised: #1a0a0a;
+    --bc-line: #2e1717;
+    --bc-ink: #f3eaea;
+    --bc-muted: #a89494;
+    --bc-amber: #fbbf24;
+    --bc-live: #dc2626;
+    --bc-loss: #f87171;
+  }
+}

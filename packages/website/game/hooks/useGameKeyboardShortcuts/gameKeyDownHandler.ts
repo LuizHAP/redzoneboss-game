@@ -16,11 +16,9 @@ export function createGameKeyDownHandler({
   showPauseModal,
   setShowPauseModal,
   setPendingPauseModal,
-  setIsMuted,
   startGame,
   pauseGame,
   resumeGame,
-  playNextPlay,
   submitDecision,
   toggleFullscreen,
 }: GameKeyDownParams): (e: KeyboardEvent) => void {
@@ -74,16 +72,8 @@ export function createGameKeyDownHandler({
           pauseGame();
         }
         break;
-      case 'n':
-        if (isPaused || !isPlaying) {
-          playNextPlay();
-        }
-        break;
       case 'f':
         toggleFullscreen();
-        break;
-      case 'm':
-        setIsMuted((prev) => !prev);
         break;
     }
   };

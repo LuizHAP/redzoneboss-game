@@ -2,8 +2,11 @@ import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldVisualization } from './fieldVisualization';
+import type { FieldVisualizationProps } from './types';
 
+import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighlightSequence';
 import { fieldPercent } from '@game/lib/gamePlay/fieldScale';
+import { NO_HIGHLIGHTS, NO_SEQUENCE } from '@game/lib/gamePlay/noHighlights';
 import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 import { readableTeamColor } from '@game/lib/teamColor/readableTeamColor';
@@ -28,11 +31,18 @@ const field = (props: { isHomePossession: boolean; lineOfScrimmage: number; quar
       homeTeam={HOME}
       awayTeam={AWAY}
       isHomePossession={props.isHomePossession}
-      down={1}
-      distance={10}
       quarter={props.quarter ?? 1}
+      sequence={NO_SEQUENCE}
     />
   );
+
+// The page holds the replays' sequence and hands it to the field
+function Replaying({
+  highlights,
+  ...props
+}: Omit<FieldVisualizationProps, 'sequence'> & { highlights: FieldHighlight[] }) {
+  return <FieldVisualization {...props} sequence={useHighlightSequence(highlights)} />;
+}
 
 const rgb = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -43,12 +53,6 @@ const rgb = (hex: string) => {
 // team's: away at its own 25 showed "Opp 25", and the first-down marker vanished whenever the
 // offense attacked to the left.
 describe('FieldVisualization', () => {
-  it('labels the ball from the side of the team that has it', () => {
-    field({ isHomePossession: false, lineOfScrimmage: 25 });
-    expect(screen.getByText('Own 25')).toBeInTheDocument();
-    expect(screen.getByText('(75 yards to end zone)')).toBeInTheDocument();
-  });
-
   it('shows the first-down marker whichever way the offense attacks', () => {
     field({ isHomePossession: false, lineOfScrimmage: 25, quarter: 1 });
     expect(screen.getByTestId('first-down-line').style.left).toBe(fieldPercent(65));
@@ -132,14 +136,6 @@ describe('FieldVisualization, the design', () => {
       expect.arrayContaining(['h-[190px]', 'sm:h-[230px]', 'lg:h-[260px]'])
     );
   });
-
-  it('puts the down and distance below the field, off the turf', () => {
-    field({ isHomePossession: true, lineOfScrimmage: 25 });
-
-    expect(screen.getByTestId('field')).not.toContainElement(
-      screen.getByTestId('down-and-distance')
-    );
-  });
 });
 
 // The resting ball was the same brown ball for both teams: only the banner under the field said
@@ -192,14 +188,12 @@ describe('FieldVisualization, during a replay', () => {
   const replaying = (highlights: FieldHighlight[], quarter = 3) => {
     vi.useFakeTimers();
     render(
-      <FieldVisualization
+      <Replaying
         lineOfScrimmage={25}
         firstDownMarker={35}
         homeTeam={HOME}
         awayTeam={AWAY}
         isHomePossession
-        down={1}
-        distance={10}
         quarter={quarter}
         highlights={highlights}
       />
@@ -269,13 +263,51 @@ describe('FieldVisualization, during a replay', () => {
       homeTeam: HOME,
       awayTeam: AWAY,
       isHomePossession: true,
-      down: 1,
-      distance: 10,
       quarter: 1,
+      highlights: NO_HIGHLIGHTS,
     };
-    const { rerender } = render(<FieldVisualization lineOfScrimmage={25} {...props} />);
-    rerender(<FieldVisualization lineOfScrimmage={30} {...props} />);
+    const { rerender } = render(<Replaying lineOfScrimmage={25} {...props} />);
+    rerender(<Replaying lineOfScrimmage={30} {...props} />);
 
     expect(screen.getByTestId('line-of-scrimmage').style.left).toBe(fieldPercent(30));
+  });
+});
+
+// The field kept the last snap's lines and ball under the game's end
+describe('FieldVisualization, at the end of the game', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('draws FINAL on a field with no lines and no ball, and keeps it there', () => {
+    vi.useFakeTimers();
+    render(
+      <Replaying
+        lineOfScrimmage={25}
+        firstDownMarker={35}
+        homeTeam={HOME}
+        awayTeam={AWAY}
+        isHomePossession
+        quarter={4}
+        highlights={[
+          {
+            kind: 'final',
+            label: 'FINAL',
+            quarter: 4,
+            offenseIsHome: true,
+            teamIsHome: true,
+            score: { home: 24, away: 21 },
+          },
+        ]}
+      />
+    );
+    act(() => {
+      vi.advanceTimersByTime(HIGHLIGHT_REPLAY_MS + 1000);
+    });
+
+    expect(screen.getByTestId('big-word')).toHaveTextContent('FINAL');
+    expect(screen.queryByTestId('line-of-scrimmage')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('first-down-line')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('resting-ball')).not.toBeInTheDocument();
   });
 });

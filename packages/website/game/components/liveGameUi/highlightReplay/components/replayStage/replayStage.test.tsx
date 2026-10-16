@@ -28,6 +28,14 @@ const play = (segments: PathSegment[], extra: Partial<FieldHighlight> = {}): Fie
   ...extra,
 });
 const pass: PathSegment = { kind: 'air', from: 30, to: 50, team: 'offense' };
+const final: FieldHighlight = {
+  kind: 'final',
+  label: 'FINAL',
+  quarter: 4,
+  offenseIsHome: true,
+  teamIsHome: true,
+  score: { home: 17, away: 21 },
+};
 
 const stage = (highlight: FieldHighlight) =>
   render(<ReplayStage highlight={highlight} homeTeam={HOME} awayTeam={AWAY} />);
@@ -434,5 +442,34 @@ describe('ReplayStage, with less motion', () => {
     advance(100);
     expect(screen.queryByTestId('big-word')).not.toBeInTheDocument();
     expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '0.6');
+  });
+
+  it('shows FINAL at once, without moving', () => {
+    stage(final);
+
+    expect(screen.getByTestId('big-word-band').style.transform).toBe('scaleX(1.000)');
+    expect(screen.getByTestId('big-word-text').style.opacity).toBe('1');
+    expect(screen.getByTestId('big-word')).toHaveTextContent('FINAL');
+  });
+});
+
+// The game ended with the last play's replay and nothing on the field said it was over
+describe('ReplayStage, the end of the game', () => {
+  it('writes FINAL over the score, the team ahead first, in the neutral band', () => {
+    stage(final);
+    advance(600);
+
+    expect(screen.getByTestId('big-word')).toHaveTextContent('FINAL');
+    expect(screen.getByTestId('big-word-line')).toHaveTextContent('CHI 21 – 17 TB');
+    expect(screen.getByTestId('big-word-band').style.backgroundColor).toBe('rgba(15, 5, 5, 0.9)');
+    expect(screen.queryByTestId('replay-badge')).not.toBeInTheDocument();
+  });
+
+  it('keeps FINAL on the field once its replay is over', () => {
+    stage(final);
+    advance(10_000);
+
+    expect(screen.getByTestId('big-word').style.opacity).toBe('1');
+    expect(screen.getByTestId('big-word')).toHaveTextContent('FINAL');
   });
 });

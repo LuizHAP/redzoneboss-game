@@ -10,11 +10,11 @@ export function GameHighlight({ game }: { game: WeekGame }) {
   return (
     <div
       data-testid="game-highlight"
-      className="flex items-center justify-center gap-1.5 text-[10px] leading-tight text-amber-300"
+      className="flex items-center justify-center gap-1.5 text-[10px] leading-tight text-broadcast-amber"
     >
       <span className="font-bold">{team}</span>
       <span className="font-semibold tracking-wide">{highlight.label}</span>
-      <span className="text-muted-foreground">
+      <span className="text-broadcast-muted">
         Q{highlight.quarter} {highlight.time}
       </span>
     </div>

@@ -59,6 +59,17 @@ export default {
           darker: '#0f0505',
           darkest: '#7f1d1d',
         },
+        broadcast: {
+          page: 'var(--bc-page)',
+          surface: 'var(--bc-surface)',
+          raised: 'var(--bc-raised)',
+          line: 'var(--bc-line)',
+          ink: 'var(--bc-ink)',
+          muted: 'var(--bc-muted)',
+          amber: 'var(--bc-amber)',
+          live: 'var(--bc-live)',
+          loss: 'var(--bc-loss)',
+        },
         site: {
           page: '#0f0505',
           surface: '#1a0a0a',

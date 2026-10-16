@@ -74,18 +74,19 @@ export function mixColors(top: string, bottom: string, alpha: number): string {
 export function readableTeamColor(
   color: string,
   surface: 'light' | 'dark' | string,
-  tint = 0
+  tint = 0,
+  minContrast = MIN_CONTRAST
 ): string {
   const base = surface === 'light' || surface === 'dark' ? THEME_SURFACES[surface] : surface;
   const background = tint > 0 ? mixColors(color, base, tint) : base;
-  if (contrastRatio(color, background) >= MIN_CONTRAST) return color;
+  if (contrastRatio(color, background) >= minContrast) return color;
 
   const [h, s, l] = toHsl(toRgb(color));
   const lighten = luminance(background) < 0.18;
   for (let step = 1; step <= 100; step++) {
     const lightness = lighten ? Math.min(1, l + step / 100) : Math.max(0, l - step / 100);
     const candidate = toHex(fromHsl([h, s, lightness]));
-    if (contrastRatio(candidate, background) >= MIN_CONTRAST) return candidate;
+    if (contrastRatio(candidate, background) >= minContrast) return candidate;
   }
   return lighten ? '#FFFFFF' : '#000000';
 }

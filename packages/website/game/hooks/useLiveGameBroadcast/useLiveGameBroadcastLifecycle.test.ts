@@ -21,6 +21,10 @@ vi.mock('@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts', () => (
 
 const initializeGame = vi.fn(() => Promise.resolve());
 
+vi.mock('@game/hooks/useFieldReplay/useFieldReplay', () => ({
+  useFieldReplay: () => ({ sequence: null, caption: null, summaryReady: false }),
+}));
+
 vi.mock('./useGameSlices', () => ({
   useGameSlices: () => ({
     gameState: null,

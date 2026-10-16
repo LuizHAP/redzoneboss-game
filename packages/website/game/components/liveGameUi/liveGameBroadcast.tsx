@@ -7,7 +7,6 @@
  */
 
 import { BroadcastErrorState } from './broadcastErrorState/broadcastErrorState';
-import { BroadcastHeader } from './broadcastHeader/broadcastHeader';
 import { BroadcastMain } from './broadcastMain/broadcastMain';
 import { BroadcastOverlays } from './broadcastOverlays/broadcastOverlays';
 import type { LiveGameBroadcastProps } from './types';
@@ -24,7 +23,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
   const {
     game,
     ui,
-    isHomePossession,
+    replay,
     currentTeam,
     isAdvancing,
     advanceMessage,
@@ -38,39 +37,30 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
 
   return (
     <div
-      className={cn('min-h-screen bg-gradient-to-b from-black via-zinc-900 to-black', className)}
+      className={cn('live-broadcast min-h-screen bg-broadcast-page text-broadcast-ink', className)}
       data-testid="live-game-broadcast"
     >
-      <BroadcastHeader
-        isLive={game.isPlaying && !game.isPaused}
-        showField={ui.showField}
-        isMuted={ui.isMuted}
-        onToggleField={() => ui.setShowField(!ui.showField)}
-        onToggleMute={() => ui.setIsMuted(!ui.isMuted)}
-        onToggleFullscreen={ui.toggleFullscreen}
-      />
-
       <BroadcastMain
         gameId={gameId}
         homeTeam={homeTeam}
         awayTeam={awayTeam}
         gameState={game.gameState}
-        stadium={stadium}
-        isHomePossession={isHomePossession}
         isPlaying={game.isPlaying}
         isPaused={game.isPaused}
         isLoading={game.isLoading}
         speed={game.speed}
         ceremonyPhase={game.ceremonyPhase}
-        showField={ui.showField}
         backgroundGames={game.backgroundGames}
         currentWeek={game.currentWeek}
-        fieldHighlights={game.fieldHighlights}
+        sequence={replay.sequence}
+        caption={replay.caption}
+        plays={game.plays}
+        homeTeamStats={game.homeTeamStats}
+        awayTeamStats={game.awayTeamStats}
         playError={game.playError}
         onStart={game.startGame}
-        onPause={ui.handlePauseButtonClick}
+        onPause={game.pauseGame}
         onResume={game.resumeGame}
-        onNextPlay={game.playNextPlay}
         onSpeedChange={game.setSimulationSpeed}
         onSimulateInstantly={() => {
           void game.simulateInstantly();

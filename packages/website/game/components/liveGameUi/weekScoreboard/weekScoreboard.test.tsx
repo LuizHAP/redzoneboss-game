@@ -58,7 +58,7 @@ describe('WeekScoreboard', () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
     expect(screen.getByTestId('week-scoreboard')).toBeInTheDocument();
-    expect(screen.getByText(/NFL - Week 1/)).toBeInTheDocument();
+    expect(screen.getByText('NFL · WEEK 1')).toBeInTheDocument();
   });
 
   it('should display all games', () => {
@@ -231,8 +231,9 @@ describe('WeekScoreboard', () => {
   it('should display game progress bar for live games', () => {
     const { container } = render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
-    const progressBars = container.querySelectorAll('.bg-gradient-to-r');
-    expect(progressBars.length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('[data-testid="week-game-progress"]').length).toBeGreaterThan(
+      0
+    );
   });
 
   // Only the score of the other games reached the screen.
@@ -274,37 +275,35 @@ describe('WeekScoreboard', () => {
   });
 });
 
-// The bars are dark slate in both themes, but their names and scores took the theme's text, near
-// black in the light theme (1.9:1 to 2.6:1); a winner's score was light green on green (2.7:1).
-describe('the week ticker in either theme', () => {
-  const barOf = (text: string) =>
-    screen.getByText(text).closest('.bg-gradient-to-r, .bg-gradient-to-l');
+// The bars were slate grey with their own green and red under the broadcast; they take the
+// broadcast's colors now, read in both themes through its tokens
+describe('the week ticker in the broadcast colors', () => {
+  const rowOf = (text: string) => screen.getByText(text).closest('[class*="grid-cols"]');
 
-  it('writes the team names and scores in white on the dark bars', () => {
+  it("sets every game on the broadcast's surface, in its ink", () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
-    expect(barOf('NYJ')).toHaveClass('text-white');
-    expect(barOf('NE')).toHaveClass('text-white');
+    expect(rowOf('NYJ')).toHaveClass('bg-broadcast-surface', 'text-broadcast-ink');
+    expect(rowOf('NE')).toHaveClass('bg-broadcast-surface', 'text-broadcast-ink');
   });
 
-  it("darkens a winner's bar and lightens its score so both read", () => {
+  it("marks a winner's score in amber", () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
-    expect(barOf('KC')).toHaveClass('from-green-800', 'to-green-700', 'text-white');
-    expect(screen.getByText('24')).toHaveClass('text-green-100');
+    expect(screen.getByText('24')).toHaveClass('text-broadcast-amber');
   });
 
-  it("gives the coach's own game solid dark red bars", () => {
+  it("rings the coach's own game in the live red", () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
-    expect(barOf('LAC')).toHaveClass('from-red-900', 'to-red-800', 'text-white');
+    expect(rowOf('LAC')).toHaveClass('ring-2', 'ring-broadcast-live');
   });
 
-  it('draws LIVE, the quarter and FINAL on a dark cell', () => {
+  it('writes LIVE in the live red, the quarter muted and FINAL in amber', () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
-    expect(screen.getByText('LIVE').closest('[class*="min-w-"]')).toHaveClass('bg-slate-900');
-    expect(screen.getByText('Q2')).toHaveClass('text-slate-300');
-    expect(screen.getByText('FINAL').closest('[class*="min-w-"]')).toHaveClass('bg-slate-900');
+    expect(screen.getByText('LIVE').parentElement).toHaveClass('text-broadcast-live');
+    expect(screen.getByText('Q2')).toHaveClass('text-broadcast-muted');
+    expect(screen.getByText('FINAL')).toHaveClass('text-broadcast-amber');
   });
 });

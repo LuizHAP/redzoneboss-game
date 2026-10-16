@@ -9,6 +9,7 @@ import type {
 } from '@endzone/shared/types/simulation';
 
 import { fieldHighlightsOf } from './fieldHighlights';
+import { kickReturnYards } from './kickReturnYards';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
@@ -41,6 +42,12 @@ interface LiveGameState extends ServerScore {
   isCompleted: boolean;
   homeTimeouts?: number;
   awayTimeouts?: number;
+}
+
+/** A kickoff's return, read from its path, for the play-by-play's "RET 30" */
+function returnOf(followUp: LiveFollowUpPlay): { returnYards?: number } {
+  const returnYards = kickReturnYards(followUp.path);
+  return returnYards === undefined ? {} : { returnYards };
 }
 
 export async function executeBackendPlay(
@@ -304,6 +311,7 @@ export async function executeBackendPlay(
           offenseTeamId: teamId(followUp.team),
           ...(followUp.scoringTeam ? { scoringTeamId: teamId(followUp.scoringTeam) } : {}),
           highlight: followUp.highlight,
+          ...returnOf(followUp),
         },
       })
     );

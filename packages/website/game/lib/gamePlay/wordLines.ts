@@ -1,6 +1,7 @@
 import type { PathSegment } from '@endzone/shared/types/playPath';
 
 import { decisiveKickLine } from './decisiveKickLine';
+import { spotParts } from './fieldSpot';
 import type { TeamSide, WordPart } from './replayTypes';
 import { scoreParts } from './scoreParts';
 import type { FieldHighlight } from './types';
@@ -25,13 +26,6 @@ function scoringPlay({ kind, label, path, snap }: FieldHighlight): string | null
   // The path starts behind the line, at the drop or the handoff; the yards count from the line
   const line = snap?.lineOfScrimmage ?? first.from;
   return `${Math.round(100 - line)}-YD ${first.kind === 'air' ? 'PASS' : 'RUN'}`;
-}
-
-/** A yard line in the offense's frame as the field reads it, "PIT 41": its side, then the number. */
-function spotParts(yard: number, offense: TeamSide, defense: TeamSide): WordPart[] {
-  const at = Math.min(99, Math.max(1, Math.round(yard)));
-  if (at === 50) return ['MIDFIELD'];
-  return at < 50 ? [{ team: offense }, ` ${at}`] : [{ team: defense }, ` ${100 - at}`];
 }
 
 const joined = (groups: (WordPart[] | null)[]): WordPart[] =>
@@ -74,6 +68,7 @@ export function wordLineOf(highlight: FieldHighlight): WordPart[] | undefined {
     case 'safety':
       return joined([[{ team: madeBy }, ' +2'], score ? scoreParts(score, madeBy) : null]);
     case 'end_of_quarter':
+    case 'final':
       return score ? scoreParts(score, 'away', ' – ') : undefined;
     case 'field_goal':
     case 'missed_field_goal':

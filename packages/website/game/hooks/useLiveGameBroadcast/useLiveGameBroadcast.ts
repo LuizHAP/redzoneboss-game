@@ -13,6 +13,7 @@ import { useGameSlices } from './useGameSlices';
 import { usePostGameAdvance } from './usePostGameAdvance';
 
 import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
+import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { gamePaths } from '@game/navigation/gamePaths';
@@ -38,11 +39,10 @@ export function useLiveGameBroadcast({
     [initializeGame]
   );
 
+  const replay = useFieldReplay(game, homeTeam.id);
   const ui = useBroadcastUiState({
-    gameState,
-    isPlaying,
+    summaryReady: replay.summaryReady,
     isPaused,
-    pauseGame,
     resumeGame,
     submitDecision,
   });
@@ -80,12 +80,10 @@ export function useLiveGameBroadcast({
     tacticalPrompt: game.tacticalPrompt,
     aiDecisionMaker: game.aiDecisionMaker,
     startGame: game.startGame,
-    playNextPlay: game.playNextPlay,
     showPauseModal: ui.showPauseModal,
     pendingPauseModal: ui.pendingPauseModal,
     setShowPauseModal: ui.setShowPauseModal,
     setPendingPauseModal: ui.setPendingPauseModal,
-    setIsMuted: ui.setIsMuted,
     toggleFullscreen: ui.toggleFullscreen,
   });
 
@@ -98,6 +96,7 @@ export function useLiveGameBroadcast({
   return {
     game,
     ui,
+    replay,
     isHomePossession,
     currentTeam,
     isAdvancing,

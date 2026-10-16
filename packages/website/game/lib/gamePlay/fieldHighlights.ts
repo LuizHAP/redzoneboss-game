@@ -39,6 +39,7 @@ export function followUpReplayOf(
     ...(followUp.path ? { path: followUp.path } : {}),
     ...(kick ? { snap: { lineOfScrimmage: kick.from, firstDownMarker: null } } : {}),
     ...(score ? { score } : {}),
+    caption: { description: followUp.description, offense: followUp.team },
   };
 }
 
@@ -75,6 +76,7 @@ export function fieldHighlightsOf(
       ...(decisive ? { decisive } : {}),
       snap: snapOf(play),
       ...(score ? { score } : {}),
+      caption: { description: play.description, offense: play.offense },
     });
   }
   followUps.forEach((followUp, index) => {
