@@ -100,7 +100,9 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 - **Game and site**: React 19 + Next.js App Router (the game under `/play` in the site's app) +
   Tailwind CSS + Radix UI
-- **Backend**: Express.js + Drizzle ORM + Supabase Postgres
+- **Backend**: Express.js + Drizzle ORM + Supabase Postgres. It runs only on the developer's
+  machine; in production the game's server moves into the site's Next app as Server Components and
+  Server Actions (decision and deliveries in `specs/018-backend-in-production`)
 - **Shared**: Zod schemas and TypeScript types shared between frontend/backend
 - **Auth**: Supabase
 
@@ -173,7 +175,8 @@ Supabase; the real project is never reached from a developer machine.
 
 ### Monorepo Structure (Yarn workspaces)
 
-- `packages/backend` (@endzone/backend) - REST API and simulation engine
+- `packages/backend` (@endzone/backend) - REST API and simulation engine, local only; it leaves
+  once its routes have moved into `packages/website` (`specs/018-backend-in-production`)
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
 - `packages/website` (@endzone/website) - Landing page at redzoneboss.com and the game under
   `/play` (Next.js, React 19); the App Router names under `app/` are a style guide exception
