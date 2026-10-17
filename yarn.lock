@@ -765,6 +765,7 @@ __metadata:
     uuid: "npm:13.0.0"
     vite-tsconfig-paths: "npm:6.0.4"
     vitest: "npm:^3.2.4"
+    zod: "npm:4.3.5"
   languageName: unknown
   linkType: soft
 

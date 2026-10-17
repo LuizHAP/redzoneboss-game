@@ -1,0 +1,71 @@
+import { and, eq, ne } from 'drizzle-orm';
+
+import { elapsedSeconds } from '../elapsedSeconds';
+import { createSnapSink } from '../snapSink/snapSink';
+import type { BackgroundGameWorker } from '../types';
+import type { WeekGamePlayer } from './types';
+
+import type { Database } from '@/db/connection';
+import { games, type NewDecidedPlay } from '@/db/schema/schema';
+
+// A game with overtime runs a few hundred snaps; this only stops one that never ends.
+const MAX_SNAPS = 2000;
+
+/** Plays each of the week's other scheduled games to its end in memory, for the reveal to show. */
+export async function decideWeekGames(
+  db: Database,
+  live: Pick<BackgroundGameWorker, 'gameId' | 'seasonId' | 'week'>,
+  player: WeekGamePlayer
+): Promise<NewDecidedPlay[]> {
+  const others = await db
+    .select()
+    .from(games)
+    .where(
+      and(
+        eq(games.seasonId, live.seasonId),
+        eq(games.week, live.week),
+        eq(games.status, 'scheduled'),
+        ne(games.id, live.gameId)
+      )
+    );
+  const decided: NewDecidedPlay[] = [];
+  for (const game of others) {
+    decided.push(...(await decideGame(await player.prepare(game), player.playSnap)));
+  }
+  return decided;
+}
+
+/** Every row a snap writes starts when the snap does and carries the game as the snap left it. */
+export async function decideGame(
+  worker: BackgroundGameWorker,
+  playSnap: WeekGamePlayer['playSnap']
+): Promise<NewDecidedPlay[]> {
+  const decided: NewDecidedPlay[] = [];
+  for (let snap = 0; snap < MAX_SNAPS && !worker.isCompleted; snap++) {
+    const elapsedStart = elapsedSeconds(worker);
+    const sink = createSnapSink(worker.gameId);
+    worker.sink = sink;
+    try {
+      await playSnap(worker, snap);
+    } finally {
+      delete worker.sink;
+    }
+    const rows = sink.writes.flatMap((write) => (write.kind === 'play' ? [write.row] : []));
+    rows.forEach((row, index) => {
+      decided.push({
+        gameId: worker.gameId,
+        ordinal: decided.length,
+        elapsedStart,
+        row,
+        homeScore: worker.homeScore,
+        awayScore: worker.awayScore,
+        quarter: worker.quarter,
+        timeRemaining: worker.timeRemaining,
+        isFinal: worker.isCompleted && index === rows.length - 1,
+        highlight: worker.lastHighlight ?? null,
+        lastScoringTeam: worker.lastScoringTeam ?? null,
+      });
+    });
+  }
+  return decided;
+}

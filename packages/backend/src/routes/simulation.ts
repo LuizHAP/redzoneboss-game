@@ -8,6 +8,7 @@ import { Router, Request, Response } from 'express';
 
 import { asyncHandler } from '@/middleware/asyncHandler';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
+import { StaleSnapError } from '@/services/backgroundGameSimulation/liveGameStore/staleSnapError';
 import { simulationService, recalculateSeasonStats } from '@/simulation/simulationService';
 
 const router = Router();
@@ -224,7 +225,7 @@ router.post(
   '/game/:gameId/kickoff',
   asyncHandler(async (req: Request, res: Response) => {
     const gameId = req.params.gameId;
-    const { receivingTeam } = req.body;
+    const { receivingTeam, snap } = req.body;
     if (gameId === undefined || gameId === '') {
       res.status(400).json({ success: false, error: 'gameId is required' });
       return;
@@ -233,10 +234,22 @@ router.post(
       res.status(400).json({ success: false, error: 'receivingTeam must be home or away' });
       return;
     }
+    if (!isSnapNumber(snap)) {
+      res.status(400).json({ success: false, error: 'snap must be a whole number from 0' });
+      return;
+    }
     try {
-      const data = await backgroundGameSimulation.executeLiveOpeningKickoff(gameId, receivingTeam);
+      const data = await backgroundGameSimulation.executeLiveOpeningKickoff(
+        gameId,
+        receivingTeam,
+        snap
+      );
       res.json({ success: true, data });
     } catch (error) {
+      if (error instanceof StaleSnapError) {
+        sendStaleSnap(res, error);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Kickoff failed';
       res.status(message === 'Game has already kicked off' ? 409 : 500).json({
         success: false,
@@ -260,7 +273,7 @@ router.post(
         res.status(400).json({ success: false, error: 'gameId is required' });
         return;
       }
-      const { playType, tacticalDecision } = req.body;
+      const { playType, tacticalDecision, snap } = req.body;
 
       // Validate playType
       const validPlayTypes = [
@@ -293,6 +306,11 @@ router.post(
         return;
       }
 
+      if (!isSnapNumber(snap)) {
+        res.status(400).json({ success: false, error: 'snap must be a whole number from 0' });
+        return;
+      }
+
       // Execute the play using the background game simulation service
       const result = await backgroundGameSimulation.executeLivePlay(
         gameId,
@@ -307,7 +325,8 @@ router.post(
           | 'kneel'
           | 'spike'
           | 'auto',
-        tacticalDecision as 'punt' | 'field_goal' | 'go_for_it' | undefined
+        tacticalDecision as 'punt' | 'field_goal' | 'go_for_it' | undefined,
+        snap
       );
 
       res.json({
@@ -315,6 +334,10 @@ router.post(
         data: result,
       });
     } catch (error) {
+      if (error instanceof StaleSnapError) {
+        sendStaleSnap(res, error);
+        return;
+      }
       console.error('Live play execution error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Play execution failed';
       const isGameOver =
@@ -330,6 +353,23 @@ router.post(
 );
 
 /**
+ * GET /api/simulation/game/:gameId/state
+ * The live game where it stands, so a reopened page continues it instead of starting it over
+ */
+router.get(
+  '/game/:gameId/state',
+  asyncHandler(async (req: Request, res: Response) => {
+    const gameId = req.params.gameId;
+    if (gameId === undefined || gameId === '') {
+      res.status(400).json({ success: false, error: 'gameId is required' });
+      return;
+    }
+    const data = await backgroundGameSimulation.readLiveGame(gameId);
+    res.json({ success: true, data });
+  })
+);
+
+/**
  * POST /api/simulation/game/:gameId/finish
  * Plays the rest of a live game on the server, which calls every play, and returns how it ended
  */
@@ -341,9 +381,23 @@ router.post(
       res.status(400).json({ success: false, error: 'gameId is required' });
       return;
     }
-    const gameState = await backgroundGameSimulation.finishLiveGame(gameId);
-    res.json({ success: true, data: { gameState } });
+    const data = await backgroundGameSimulation.finishLiveGame(gameId);
+    res.json({ success: true, data });
   })
 );
+
+// A request names the change it asks for, so a retry or a second tab never plays twice.
+function isSnapNumber(snap: unknown): snap is number | undefined {
+  return snap === undefined || (Number.isInteger(snap) && (snap as number) >= 0);
+}
+
+function sendStaleSnap(res: Response, error: StaleSnapError): void {
+  res.status(409).json({
+    success: false,
+    error: error.message,
+    code: 'STALE_SNAP',
+    currentSnap: error.currentSnap,
+  });
+}
 
 export default router;

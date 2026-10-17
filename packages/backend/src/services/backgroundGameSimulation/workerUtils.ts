@@ -2,18 +2,10 @@
  * Worker utilities - Helper functions for managing game workers
  */
 
-import type { BackgroundGameWorker, SimulationSpeed, TeamGameStats } from './types';
+import { seedFromGameId } from './snapSeed/snapSeed';
+import type { BackgroundGameWorker, TeamGameStats } from './types';
 
 import { RandomGenerator } from '@/simulation/randomGenerator';
-
-function seedFromGameId(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
 
 export function createInitialTeamStats(): TeamGameStats {
   return {
@@ -76,8 +68,4 @@ export function createWorker(
     overtimeState: undefined,
     overtimeConfig: undefined,
   };
-}
-
-export function getIntervalForSpeed(speed: SimulationSpeed): number {
-  return { instant: 0, fast: 500, normal: 2000, slow: 4000 }[speed] ?? 2000;
 }

@@ -33,7 +33,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.restoreAllMocks();
-  await backgroundGameSimulation.stopAll();
 });
 
 describe('the opening kickoff of a live game', () => {

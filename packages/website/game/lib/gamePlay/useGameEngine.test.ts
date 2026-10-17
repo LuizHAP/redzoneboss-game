@@ -60,7 +60,9 @@ describe('useGameEngine — initializeGame', () => {
     vi.restoreAllMocks();
   });
 
-  it('loads background games for the current week and enters the coin-toss ceremony phase', async () => {
+  // The page started the week's other games on a server timer and paused them until the kickoff;
+  // the server now plays them when the game kicks off.
+  it('loads the week games, enters the coin-toss ceremony phase and starts no week timer', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { season: { currentWeek: 4 } } })) // season/current
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { status: 'scheduled' } })) // games/:id
@@ -83,8 +85,6 @@ describe('useGameEngine — initializeGame', () => {
           },
         })
       ); // schedule/week/4
-    // Remaining calls (start/pause background simulation, fire-and-forget) fall
-    // back to the default `mockResolvedValue` above.
 
     const { result } = renderHook(() => useGameEngine());
 
@@ -115,6 +115,8 @@ describe('useGameEngine — initializeGame', () => {
       teamId: AWAY.id,
       gameId: 'user-game',
     });
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls.some((url) => url.includes('background-simulation'))).toBe(false);
   });
 
   it('still surfaces the coin-toss phase and an empty scoreboard when the season lookup fails', async () => {
@@ -247,7 +249,7 @@ describe('useGameEngine — proceedToKickoff', () => {
 
     const kickoffCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/kickoff'));
     expect(kickoffCall?.[0]).toContain('/simulation/game/user-game/kickoff');
-    expect(JSON.parse(String(kickoffCall?.[1]?.body))).toEqual({ receivingTeam: 'away' });
+    expect(JSON.parse(String(kickoffCall?.[1]?.body))).toEqual({ receivingTeam: 'away', snap: 0 });
     expect(result.current.state.kickoffResult).toMatchObject({
       kickingTeamId: HOME.id,
       receivingTeamId: AWAY.id,

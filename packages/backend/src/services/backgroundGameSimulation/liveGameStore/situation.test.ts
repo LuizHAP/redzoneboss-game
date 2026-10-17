@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+
+import type { BackgroundGameWorker } from '../types';
+import { createWorker } from '../workerUtils';
+import { applySituation, parseSituation, toSituation } from './situation';
+
+function midGameWorker(): BackgroundGameWorker {
+  const worker = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+  Object.assign(worker, {
+    homeScore: 17,
+    awayScore: 20,
+    homeByQuarter: [7, 3, 7, 0, 0],
+    awayByQuarter: [0, 10, 3, 7, 0],
+    quarter: 5,
+    timeRemaining: 412,
+    clockRunning: true,
+    down: 3,
+    distance: 4,
+    yardLine: 63,
+    possession: 'away',
+    homeTimeouts: 1,
+    awayTimeouts: 2,
+    secondHalfReceiver: 'home',
+    isOvertime: true,
+    overtimeNumber: 1,
+    homeTeamHasPossessedInOT: true,
+    awayTeamHasPossessedInOT: false,
+    overtimeState: {
+      period: 1,
+      possession: 'away',
+      homeHasPossessed: true,
+      awayHasPossessed: false,
+      homePossessionComplete: true,
+      awayPossessionComplete: false,
+      firstPossessionComplete: true,
+      initialScore: { home: 17, away: 17 },
+    },
+    playCount: 141,
+    isCompleted: false,
+    lastPlayDescription: 'Reyes 9-yard run',
+    lastScoringTeam: 'away',
+    lastHighlight: { kind: 'field_goal', text: 'FG GOOD', team: 'away', quarter: 4, time: '0:02' },
+    sharedModifiers: {
+      weather: { type: 'rain', intensity: 'light', temperature: 9 },
+      homeFieldAdvantage: 3,
+      teamMorale: { home: 60, away: 55 },
+      crowdNoise: 70,
+    },
+  });
+  worker.homeStats.totalYards = 341;
+  worker.awayStats.turnovers = 2;
+  worker.playersWithStats = new Set(['qb-1', 'rb-2']);
+  return worker;
+}
+
+describe('a saved situation', () => {
+  it('brings back every field a game changes, through JSON', () => {
+    const before = midGameWorker();
+    const saved = JSON.parse(JSON.stringify(toSituation(before))) as unknown;
+
+    const after = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    applySituation(after, parseSituation(saved));
+
+    const { rng: _a, lastUpdate: _b, playerNames: _c, playerOVRs: _d, ...expected } = before;
+    const { rng: _e, lastUpdate: _f, playerNames: _g, playerOVRs: _h, ...actual } = after;
+    expect(actual).toEqual(expected);
+  });
+
+  it('refuses a row that lacks a field', () => {
+    const { playCount: _missing, ...partial } = toSituation(midGameWorker());
+
+    expect(() => parseSituation(partial)).toThrow();
+  });
+});

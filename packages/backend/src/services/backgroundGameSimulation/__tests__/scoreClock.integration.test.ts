@@ -1,17 +1,21 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { LiveGameService } from '../liveGameService';
+import type { Situation } from '../liveGameStore/types';
+import { seedOf } from '../snapSeed/snapSeed';
 import type { BackgroundGameWorker } from '../types';
-import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
 import { games, plays, seasons } from '@/db/schema/schema';
+import { RandomGenerator } from '@/simulation/randomGenerator';
+import { editLiveSituation, useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { weekGameOf } from '@/tests/weekGameTestHelpers';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOne: string[];
+let weekTwo: string[];
 let facade: BackgroundGameSimulationFacade;
 
 beforeAll(async () => {
@@ -19,22 +23,18 @@ beforeAll(async () => {
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
-  weekOne = (
-    await db
-      .select()
-      .from(games)
-      .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
-  ).map((game) => game.id);
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekOne[0]!, 'slow');
+  const weekOf = async (week: number) =>
+    (
+      await db
+        .select()
+        .from(games)
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, week)))
+    ).map((game) => game.id);
+  weekOne = await weekOf(1);
+  weekTwo = await weekOf(2);
   facade = (
     backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
   ).getInstance();
-});
-
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-  vi.useRealTimers();
 });
 
 const rowsOf = (gameId: string) =>
@@ -44,38 +44,57 @@ const rowsOf = (gameId: string) =>
     .where(eq(plays.gameId, gameId))
     .orderBy(plays.sequence);
 
+const likelyRolls = (id: string, change: number) => {
+  const rng = new RandomGenerator(seedOf(id, change));
+  vi.spyOn(rng, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
+  return rng;
+};
+
 // Reaching into the worker is the only way to put a game on a given play. Long shots fail and
 // likely rolls succeed, so a 4th-and-10 at the 10 is a field goal, and it is good.
-async function kickFieldGoal(
-  gameId: string,
-  play: (gameId: string) => Promise<unknown>,
-  workerOf: (gameId: string) => BackgroundGameWorker,
-  state: Partial<BackgroundGameWorker>
-) {
-  await play(gameId);
-  const worker = workerOf(gameId);
-  vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
-  Object.assign(worker, { possession: 'home', down: 4, distance: 10, yardLine: 90, ...state });
-  const before = (await rowsOf(gameId)).length;
-  await play(gameId);
-  return { worker, rows: (await rowsOf(gameId)).slice(before) };
+async function kickInBackgroundGame(gameId: string, state: Partial<BackgroundGameWorker>) {
+  const game = await weekGameOf(facade, gameId);
+  await game.play();
+  const restoreRandom = useLiveRandom(facade, likelyRolls);
+  try {
+    Object.assign(game.worker, {
+      possession: 'home',
+      down: 4,
+      distance: 10,
+      yardLine: 90,
+      ...state,
+    });
+    const before = (await rowsOf(gameId)).length;
+    await game.play();
+    return { worker: game.worker, rows: (await rowsOf(gameId)).slice(before) };
+  } finally {
+    restoreRandom();
+  }
 }
 
-const kickInBackgroundGame = (game: number, state: Partial<BackgroundGameWorker>) =>
-  kickFieldGoal(
-    weekOne[game]!,
-    (gameId) => facade.executeBackgroundPlay(gameId),
-    (gameId) =>
-      (
-        facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-      ).workerOrchestrationService.getWorker(gameId)!,
-    state
-  );
+async function kickLiveFieldGoal(gameId: string, state: Partial<Situation>) {
+  await facade.executeLivePlay(gameId, 'auto');
+  const restoreRandom = useLiveRandom(facade, likelyRolls);
+  try {
+    await editLiveSituation(gameId, {
+      possession: 'home',
+      down: 4,
+      distance: 10,
+      yardLine: 90,
+      ...state,
+    });
+    const before = (await rowsOf(gameId)).length;
+    await facade.executeLivePlay(gameId, 'auto');
+    return { rows: (await rowsOf(gameId)).slice(before) };
+  } finally {
+    restoreRandom();
+  }
+}
 
 describe('the clock after a score in background and live games', () => {
   // The kickoff after a score was stored with the clock of the scoring play's snap.
   it('kicks off from the clock the field goal left', async () => {
-    const { rows } = await kickInBackgroundGame(1, { quarter: 1, timeRemaining: 480 });
+    const { rows } = await kickInBackgroundGame(weekTwo[0]!, { quarter: 1, timeRemaining: 480 });
 
     expect(rows.map((row) => `${row.play_type} ${row.time}`)).toEqual([
       'field_goal 8:00',
@@ -85,7 +104,7 @@ describe('the clock after a score in background and live games', () => {
 
   // A score as the half ran out was followed by a kickoff in the half that had ended.
   it('does not kick off again in the half a field goal ended', async () => {
-    const { worker, rows } = await kickInBackgroundGame(2, {
+    const { worker, rows } = await kickInBackgroundGame(weekTwo[1]!, {
       quarter: 2,
       timeRemaining: 3,
       secondHalfReceiver: 'away',
@@ -99,15 +118,7 @@ describe('the clock after a score in background and live games', () => {
   });
 
   it('kicks off from the clock the field goal left in a live game', async () => {
-    const { rows } = await kickFieldGoal(
-      weekOne[0]!,
-      (gameId) => facade.executeLivePlay(gameId, 'auto'),
-      (gameId) =>
-        (facade as unknown as { liveGameService: LiveGameService }).liveGameService.getState(
-          gameId
-        )!.worker,
-      { quarter: 1, timeRemaining: 480 }
-    );
+    const { rows } = await kickLiveFieldGoal(weekOne[0]!, { quarter: 1, timeRemaining: 480 });
 
     expect(rows.map((row) => `${row.play_type} ${row.time}`)).toEqual([
       'field_goal 8:00',

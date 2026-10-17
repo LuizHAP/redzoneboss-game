@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
@@ -6,6 +6,7 @@ import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import { games, seasons } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
@@ -21,12 +22,7 @@ describe('overtime in a regular-season live game', () => {
     const seasonId = (
       await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
     )[0]!.id;
-    weekOne = (
-      await db
-        .select()
-        .from(games)
-        .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
-    ).map((game) => game.id);
+    weekOne = (await oneGamePerWeek(seasonId, 3)).map((game) => game.id);
   });
 
   afterAll(() => {

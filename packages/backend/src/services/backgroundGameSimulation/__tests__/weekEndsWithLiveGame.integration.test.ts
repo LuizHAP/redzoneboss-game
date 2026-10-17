@@ -1,16 +1,14 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
-import { games, seasons } from '@/db/schema/schema';
+import { decidedPlays, games, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
-// The week's other games are played up to the live game's clock. A game tied at the end of
+// The week's other games are shown up to the live game's clock. A game tied at the end of
 // regulation went into overtime, past the clock of a live game that had just ended, and was
 // never played again: it stayed "LIVE" on the scoreboard until the user advanced the week.
 describe('the week when the live game ends', () => {
@@ -29,26 +27,19 @@ describe('the week when the live game ends', () => {
         .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
         .limit(1)
     )[0]!.id;
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGameId, 'fast');
   });
 
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll();
-    vi.useRealTimers();
-  });
-
-  it('plays out a game of the week that goes to overtime', async () => {
-    const orchestration = (
-      (
-        backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
-      ).getInstance() as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-    ).workerOrchestrationService;
-    const tiedGameId = [...orchestration.getWeekGameIds(1)!].find((id) => id !== userGameId)!;
-    const tied = orchestration.getWorker(tiedGameId)!;
-    // No roll succeeds, so nobody scores in the last seconds and the game goes to overtime
-    vi.spyOn(tied.rng, 'rollSuccess').mockReturnValue(false);
-    Object.assign(tied, { quarter: 4, timeRemaining: 5, homeScore: 10, awayScore: 10 });
+  it('shows a game of the week that ends past the live clock to its end', async () => {
+    await backgroundGameSimulation.executeLiveOpeningKickoff(userGameId, 'home', 0);
+    const [late] = await db
+      .select({ gameId: decidedPlays.gameId })
+      .from(decidedPlays)
+      .where(eq(decidedPlays.isFinal, true))
+      .limit(1);
+    await db
+      .update(decidedPlays)
+      .set({ elapsedStart: 99_999 })
+      .where(and(eq(decidedPlays.gameId, late!.gameId), eq(decidedPlays.isFinal, true)));
 
     await backgroundGameSimulation.finishLiveGame(userGameId);
 
@@ -56,10 +47,7 @@ describe('the week when the live game ends', () => {
       .select()
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1), ne(games.id, userGameId)));
-    expect(weekGames.find((game) => game.id === tiedGameId)).toMatchObject({
-      status: 'completed',
-      quarter: 5,
-    });
+    expect(weekGames.find((game) => game.id === late!.gameId)?.status).toBe('completed');
     expect(weekGames.filter((game) => game.status !== 'completed')).toEqual([]);
   });
 });

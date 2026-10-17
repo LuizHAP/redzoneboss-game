@@ -1,5 +1,5 @@
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BroadcastFieldCard } from './broadcastFieldCard';
@@ -178,19 +178,34 @@ describe('BroadcastFieldCard, the controls', () => {
     ]);
   });
 
-  it('simulates the rest of the game once the coach confirms', () => {
+  // The browser's own confirm box froze the whole page, and any tool driving it, until answered.
+  it('asks in the page, with the game paused, before simulating the rest of it', () => {
     const playing = controls();
     card({ controls: playing });
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = vi.spyOn(window, 'confirm');
 
     fireEvent.click(screen.getByRole('button', { name: 'FAST SIM' }));
+    const question = screen.getByRole('dialog', { name: 'Simulate the rest of this game?' });
+    expect(playing.onPause).toHaveBeenCalledOnce();
+    fireEvent.click(within(question).getByRole('button', { name: 'Keep playing' }));
+    expect(playing.onResume).toHaveBeenCalledOnce();
     expect(playing.onSimulateInstantly).not.toHaveBeenCalled();
+
     fireEvent.click(screen.getByRole('button', { name: 'FAST SIM' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Simulate' }));
     expect(playing.onSimulateInstantly).toHaveBeenCalledOnce();
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('leaves a paused game paused when the coach keeps playing', () => {
+    const paused = controls({ isPaused: true });
+    card({ controls: paused });
+
+    fireEvent.click(screen.getByRole('button', { name: 'FAST SIM' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
+
+    expect(paused.onPause).not.toHaveBeenCalled();
+    expect(paused.onResume).not.toHaveBeenCalled();
   });
 
   it('offers no simulation before the game starts, during the ceremony or once it is over', () => {

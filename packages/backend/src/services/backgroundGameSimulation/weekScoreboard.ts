@@ -1,4 +1,10 @@
-import type { BackgroundGameWorker, GameHighlight } from './types';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
+
+import type { WeekOf } from './revealWeekGames/types';
+import type { GameHighlight } from './types';
+
+import type { Database } from '@/db/connection';
+import { decidedPlays, games } from '@/db/schema/schema';
 
 /** A game of the week as the scoreboard shows it. */
 export interface WeekScoreboardGame {
@@ -8,26 +14,63 @@ export interface WeekScoreboardGame {
   quarter: number;
   timeRemaining: string;
   status: 'in_progress' | 'completed';
-  lastPlayDescription?: string;
   lastScoringTeam?: 'home' | 'away';
   lastHighlight?: GameHighlight;
 }
 
-/** Reads a game's scoreboard line from its worker alone, without touching the database. */
-export function scoreboardGame(worker: BackgroundGameWorker): WeekScoreboardGame {
-  const minutes = Math.floor(worker.timeRemaining / 60);
-  const seconds = worker.timeRemaining % 60;
-  return {
-    id: worker.gameId,
-    homeScore: worker.homeScore,
-    awayScore: worker.awayScore,
-    quarter: worker.quarter,
-    timeRemaining: `${minutes}:${seconds.toString().padStart(2, '0')}`,
-    status: worker.isCompleted ? 'completed' : 'in_progress',
-    ...(worker.lastPlayDescription !== undefined
-      ? { lastPlayDescription: worker.lastPlayDescription }
-      : {}),
-    ...(worker.lastScoringTeam !== undefined ? { lastScoringTeam: worker.lastScoringTeam } : {}),
-    ...(worker.lastHighlight !== undefined ? { lastHighlight: worker.lastHighlight } : {}),
-  };
+/** The week's decided games as far as they were revealed, the live game left out. */
+export async function readWeekScoreboard(
+  db: Database,
+  week: WeekOf,
+  liveGameId: string
+): Promise<WeekScoreboardGame[]> {
+  const lines = await db
+    .select({
+      id: games.id,
+      homeScore: games.homeScore,
+      awayScore: games.awayScore,
+      quarter: games.quarter,
+      timeRemaining: games.timeRemaining,
+      status: games.status,
+    })
+    .from(games)
+    .where(
+      and(eq(games.seasonId, week.seasonId), eq(games.week, week.week), ne(games.id, liveGameId))
+    )
+    .orderBy(asc(games.id));
+  if (lines.length === 0) return [];
+
+  // One row per decided game: its last revealed play, or any play while none is revealed yet.
+  const latest = await db
+    .selectDistinctOn([decidedPlays.gameId], {
+      gameId: decidedPlays.gameId,
+      revealed: decidedPlays.revealed,
+      highlight: decidedPlays.highlight,
+      lastScoringTeam: decidedPlays.lastScoringTeam,
+    })
+    .from(decidedPlays)
+    .where(
+      inArray(
+        decidedPlays.gameId,
+        lines.map((line) => line.id)
+      )
+    )
+    .orderBy(decidedPlays.gameId, desc(decidedPlays.revealed), desc(decidedPlays.ordinal));
+  const latestOf = new Map(latest.map((play) => [play.gameId, play]));
+
+  return lines.flatMap((line) => {
+    const decided = latestOf.get(line.id);
+    if (decided === undefined) return [];
+    const last = decided.revealed ? decided : undefined;
+    return {
+      id: line.id,
+      homeScore: line.homeScore,
+      awayScore: line.awayScore,
+      quarter: Math.max(1, line.quarter ?? 1),
+      timeRemaining: line.timeRemaining ?? '15:00',
+      status: line.status === 'completed' ? 'completed' : 'in_progress',
+      ...(last?.lastScoringTeam != null ? { lastScoringTeam: last.lastScoringTeam } : {}),
+      ...(last?.highlight != null ? { lastHighlight: last.highlight as GameHighlight } : {}),
+    } satisfies WeekScoreboardGame;
+  });
 }

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { initialState, type GameEngineState } from './engineState';
-import { applyServedKickoff, type ServedKickoff } from './openingKickoff';
+import { applyServedKickoff, executeBackendKickoff, type ServedKickoff } from './openingKickoff';
 
 const prev: GameEngineState = {
   ...initialState,
@@ -157,5 +157,37 @@ describe('applyServedKickoff', () => {
     expect(applyServedKickoff(prev, touchback).fieldHighlights[0]?.routine?.badge).toEqual([
       'TOUCHBACK',
     ]);
+  });
+});
+
+describe('executeBackendKickoff', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const serve = () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: { ...returnedForTouchdown, nextSnap: 1 } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return (call: number) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
+  };
+
+  it('kicks off a fresh game as snap 0 and keeps the next number', async () => {
+    const bodyOf = serve();
+
+    const served = await executeBackendKickoff('g1', 'away', 0);
+
+    expect(bodyOf(0)).toEqual({ receivingTeam: 'away', snap: 0 });
+    expect(served?.nextSnap).toBe(1);
+  });
+
+  it('sends no snap when it has none', async () => {
+    const bodyOf = serve();
+
+    await executeBackendKickoff('g1', 'home', null);
+
+    expect(bodyOf(0)).toEqual({ receivingTeam: 'home' });
   });
 });

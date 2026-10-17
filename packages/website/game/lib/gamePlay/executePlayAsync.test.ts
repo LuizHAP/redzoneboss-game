@@ -107,6 +107,7 @@ function makeDeferredHarness(state: GameEngineState) {
     stateRef,
     playIntervalRef: { current: null },
     playCountRef: { current: 0 },
+    snapRef: { current: null },
   };
   const render = () => {
     reactState = queued.splice(0).reduce((prev, update) => update(prev), reactState);
@@ -131,6 +132,7 @@ function makeHarness(state: GameEngineState) {
     stateRef,
     playIntervalRef: { current: null },
     playCountRef: { current: 0 },
+    snapRef: { current: null },
   };
   return { ctx, stateRef };
 }
@@ -144,6 +146,7 @@ function makeBackendResult(): {
   followUpEvents: SimulationEvent[];
   highlights: FieldHighlight[];
   week: LiveStatusGame[];
+  nextSnap: number | null;
 } {
   const outcome: PlayOutcome = {
     playType: 'pass',
@@ -180,7 +183,16 @@ function makeBackendResult(): {
     downAndDistance: { down: 1, distance: 10, lineOfScrimmage: 37, firstDownMarker: 47 },
     clock: { quarter: 1, timeRemaining: 880, playClockRemaining: 40, isRunning: true },
   });
-  return { kind: 'played', event, outcome, newState, followUpEvents: [], highlights: [], week: [] };
+  return {
+    kind: 'played',
+    event,
+    outcome,
+    newState,
+    followUpEvents: [],
+    highlights: [],
+    week: [],
+    nextSnap: null,
+  };
 }
 
 describe('executePlayAsync', () => {
@@ -748,5 +760,121 @@ describe('executePlayAsync', () => {
 
     expect(backend.mock.calls[0]?.slice(1, 3)).toEqual(['auto', undefined]);
     expect(stateRef.current.pendingTacticalDecision).toBeUndefined();
+  });
+
+  describe('the snap number', () => {
+    const sentSnaps = (backend: ReturnType<typeof vi.fn>) =>
+      backend.mock.calls.map((call) => call[6]);
+
+    // An old number on a snap scheduled before the next render is answered as a retry of the
+    // previous play, which then shows twice.
+    it('sends the next number on a snap that starts before React renders', async () => {
+      const { ctx } = makeDeferredHarness(makeEngineState());
+      ctx.snapRef.current = 3;
+      const backend = vi
+        .fn()
+        .mockResolvedValueOnce({ ...makeBackendResult(), nextSnap: 4 })
+        .mockResolvedValueOnce({ ...makeBackendResult(), nextSnap: 5 });
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(sentSnaps(backend)).toEqual([3, 4]);
+      expect(ctx.snapRef.current).toBe(5);
+    });
+
+    it('sends the same number again when Try again follows a failed play', async () => {
+      const { ctx, stateRef } = makeHarness(makeEngineState());
+      ctx.snapRef.current = 3;
+      const backend = vi
+        .fn()
+        .mockResolvedValueOnce({ kind: 'failed', message: 'Database is locked' })
+        .mockResolvedValueOnce({ ...makeBackendResult(), nextSnap: 4 });
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+      expect(ctx.snapRef.current).toBe(3);
+      stateRef.current = { ...stateRef.current, isPaused: false, playError: null };
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(sentSnaps(backend)).toEqual([3, 3]);
+      expect(ctx.snapRef.current).toBe(4);
+    });
+
+    describe('when another window moved the game on', () => {
+      const stale = () => vi.fn().mockResolvedValue({ kind: 'stale', currentSnap: 9 });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('reopens the game where the server has it, paused, from its next snap', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              gameState: {
+                homeScore: 7,
+                awayScore: 0,
+                quarter: 1,
+                timeRemaining: '9:05',
+                possession: 'away',
+                isCompleted: false,
+              },
+              nextDown: { down: 2, distance: 7, yardLine: 33 },
+              plays: [
+                {
+                  quarter: 1,
+                  time: '9:40',
+                  down: 1,
+                  distance: 10,
+                  yardLine: 30,
+                  playType: 'run',
+                  result: 'rush',
+                  yardsGained: 3,
+                  description: 'Robinson runs for 3 yards',
+                  teamId: AWAY.id,
+                  isScoring: false,
+                },
+              ],
+              week: [],
+              nextSnap: 9,
+            },
+          }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const { ctx, stateRef } = makeHarness(makeEngineState());
+        ctx.snapRef.current = 3;
+
+        await executePlayAsync({ ...ctx, executeBackendPlay: stale() });
+
+        expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/simulation\/game\/game-1\/state$/);
+        expect(stateRef.current).toMatchObject({ isPaused: true, playError: null });
+        expect(stateRef.current.gameState).toMatchObject({
+          score: { home: 7, away: 0 },
+          possession: { teamId: AWAY.id },
+          downAndDistance: { down: 2, distance: 7, lineOfScrimmage: 33 },
+        });
+        expect(stateRef.current.plays.map((play) => play.description)).toEqual([
+          'Robinson runs for 3 yards',
+        ]);
+        expect(ctx.snapRef.current).toBe(9);
+      });
+
+      it("pauses with a reload message when the game can't be read", async () => {
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+        const { ctx, stateRef } = makeHarness(makeEngineState());
+        ctx.snapRef.current = 3;
+
+        await executePlayAsync({ ...ctx, executeBackendPlay: stale() });
+
+        expect(stateRef.current).toMatchObject({
+          isPaused: true,
+          playError: 'This game moved on in another window. Reload the page to continue.',
+        });
+        expect(stateRef.current.plays).toHaveLength(0);
+        expect(ctx.snapRef.current).toBe(3);
+      });
+    });
   });
 });

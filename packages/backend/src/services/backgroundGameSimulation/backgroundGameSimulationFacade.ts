@@ -8,7 +8,7 @@
 
 import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import {
@@ -18,7 +18,15 @@ import {
   toPlayCall,
 } from './chooseBackgroundPlay';
 import { clientPlayCall } from './clientPlayCall';
-import { LiveGameService } from './liveGameService';
+import { decideWeekGames } from './decideWeekGames/decideWeekGames';
+import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
+import type { WeekGamePlayer } from './decideWeekGames/types';
+import { elapsedSeconds } from './elapsedSeconds';
+import { lockLiveGame, saveLiveGame } from './liveGameStore/liveGameStore';
+import { applySituation, parseSituation, toSituation } from './liveGameStore/situation';
+import { StaleSnapError } from './liveGameStore/staleSnapError';
+import { startOverWithoutSituation } from './liveGameStore/startOver';
+import { createWorkerFromGame } from './liveGameWorkerFactory';
 import { loadTeamAbbreviations } from './loadTeamAbbreviations';
 import { fallbackExtraPoint } from './playExecution/fallbackExtraPoint';
 import {
@@ -33,27 +41,26 @@ import {
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { extraPointPathOf, kickoffPathOf, playPathOf, twoPointPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
-import { replayOrphanedGames } from './replayOrphanedGames';
-import { syncBackgroundGames } from './syncBackgroundGames';
+import { revealWeekGames } from './revealWeekGames/revealWeekGames';
+import { seedOf } from './snapSeed/snapSeed';
+import { createSnapSink, flushSnapSink } from './snapSink/snapSink';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type {
-  BackgroundGameStatus,
   BackgroundGameWorker,
   FollowUpPlayView,
   LiveGameStateView,
   LiveKickoff,
   LivePlayView,
-  SimulationSpeed,
+  LiveGameRead,
 } from './types';
-import { scoreboardGame, type WeekScoreboardGame } from './weekScoreboard';
-import { WorkerOrchestrationService } from './workerOrchestrationService';
+import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
+import { createWorker } from './workerUtils';
 
 import { getDatabase } from '@/db/connection';
-import { games, plays, teamStats, players } from '@/db/schema/schema';
+import { games, liveGames, plays, players, type Game, type NewPlay } from '@/db/schema/schema';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
-import { withGameLock } from '@/services/gameLock/gameLock';
 import { ovrModifierService } from '@/services/ovrModifiers/ovrModifiers';
 import { clockAfter } from '@/simulation/gameState/helpers';
 import { resolveKickoff } from '@/simulation/kickoff/kickoff';
@@ -66,10 +73,8 @@ import {
 import { specialTeamsPlayer } from '@/simulation/playGenerator/helpers/specialTeamsPlayer';
 import { goesForTwo } from '@/simulation/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@/simulation/playGenerator/playGenerator';
-import { simulateGameQuick, prepareTeamRoster } from '@/simulation/simulationService';
-
-// A full game with overtime runs a few hundred plays; this only stops a game that never ends.
-const MAX_ACCELERATED_PLAYS = 2000;
+import { RandomGenerator } from '@/simulation/randomGenerator';
+import { prepareTeamRoster } from '@/simulation/simulationService';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
@@ -78,250 +83,41 @@ const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver
 const MAX_PLAYS_TO_FINISH = 600;
 
 export class BackgroundGameSimulationFacade {
-  constructor(
-    // private gameStateService: GameStateService, // Reserved for future use
-    private playExecutionService: PlayExecutionService,
-    private workerOrchestrationService: WorkerOrchestrationService,
-    private liveGameService: LiveGameService
-  ) {
-    // All dependencies injected for executeLivePlay implementation
-  }
+  private liveRandom = (gameId: string, change: number): RandomGenerator =>
+    new RandomGenerator(seedOf(gameId, change));
 
-  /**
-   * Start simulating all games in a week except the user's game
-   * Delegates to WorkerOrchestrationService
-   */
-  async startWeekSimulation(
-    week: number,
-    seasonId: string,
-    excludeGameId: string,
-    speed: SimulationSpeed = 'normal'
-  ): Promise<void> {
-    return this.workerOrchestrationService.startWeekSimulation(
-      week,
-      seasonId,
-      excludeGameId,
-      speed
+  readonly weekGamePlayer: WeekGamePlayer = {
+    prepare: (game) => this.prepareWeekGame(game),
+    playSnap: (worker, snap) => this.playBackgroundSnap(worker, snap),
+  };
+
+  constructor(private playExecutionService: PlayExecutionService) {}
+
+  /** One of the week's other games, ready to be played from its kickoff by the server. */
+  private async prepareWeekGame(game: Game): Promise<BackgroundGameWorker> {
+    const db = getDatabase();
+    if (!db) throw new Error('Database not available');
+    const worker = createWorker(
+      game.id,
+      game.homeTeamId,
+      game.awayTeamId,
+      game.seasonId,
+      game.week
     );
+    await this.loadPlayersForWorker(db, worker);
+    return worker;
   }
 
-  /**
-   * Stop simulating all games in a week
-   * Delegates to WorkerOrchestrationService
-   */
-  async stopWeekSimulation(week: number): Promise<void> {
-    await this.workerOrchestrationService.stopWeekSimulation(week);
+  private async playBackgroundSnap(worker: BackgroundGameWorker, snap: number): Promise<void> {
+    this.seedForChange(worker, snap);
+    await this.playBackgroundPlay(worker);
   }
 
-  /**
-   * Resume simulating all games in a week
-   * Delegates to WorkerOrchestrationService
-   */
-  resumeWeekSimulation(week: number, speed: SimulationSpeed = 'normal'): void {
-    // While the user plays a game of this week, its background games follow that game's clock.
-    if (this.hasLiveGameInWeek(week)) return;
-    this.workerOrchestrationService.resumeWeekSimulation(week, speed);
-  }
-
-  private hasLiveGameInWeek(week: number): boolean {
-    return [...this.liveGameService.getAllGames().values()].some(
-      ({ worker }) => worker.week === week && !worker.isCompleted
-    );
-  }
-
-  /**
-   * Pause simulating all games in a week
-   * Delegates to WorkerOrchestrationService
-   */
-  pauseWeekSimulation(week: number): void {
-    this.workerOrchestrationService.pauseWeekSimulation(week);
-  }
-
-  /**
-   * Accelerate simulating all games in a week
-   * Delegates to WorkerOrchestrationService
-   * TODO: Implement in WorkerOrchestrationService
-   */
-  /**
-   * Plays every unfinished background game of the week to its end right away. They finish
-   * play by play, so advancing the week never freezes a game at a mid-game score.
-   */
-  async accelerateWeekSimulation(week: number, seasonId: string): Promise<void> {
-    this.workerOrchestrationService.pauseWeekSimulation(week);
-    for (const gameId of this.workerOrchestrationService.getWeekGameIds(week) ?? []) {
-      for (let play = 0; play < MAX_ACCELERATED_PLAYS; play++) {
-        const worker = this.workerOrchestrationService.getWorker(gameId);
-        if (worker === undefined || worker.isCompleted) break;
-        await this.executeBackgroundPlay(gameId);
-      }
-    }
-
-    await replayOrphanedGames(
-      week,
-      seasonId,
-      (gameId) =>
-        this.workerOrchestrationService.getWorker(gameId) !== undefined ||
-        this.liveGameService.getState(gameId) !== undefined
-    );
-  }
-
-  /**
-   * Get simulation status for all games in a week
-   * Aggregates status from all workers for the week
-   */
-  /** The week's background games as the scoreboard shows them, from memory. */
-  getWeekScoreboard(week: number): WeekScoreboardGame[] {
-    const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
-    if (gameIds === undefined) return [];
-    const workers = this.workerOrchestrationService.getAllWorkers();
-    return [...gameIds].flatMap((gameId) => {
-      const worker = workers.get(gameId);
-      return worker === undefined ? [] : [scoreboardGame(worker)];
-    });
-  }
-
-  async getSimulationStatus(week: number): Promise<BackgroundGameStatus[]> {
-    const gameIds = this.workerOrchestrationService.getWeekGameIds(week);
-    if (gameIds === undefined) {
-      return [];
-    }
+  private async playBackgroundPlay(worker: BackgroundGameWorker): Promise<void> {
+    if (worker.isCompleted) return;
 
     const db = getDatabase();
-    if (db === undefined) {
-      console.warn('[BackgroundSim] Database not available for getSimulationStatus');
-      return [];
-    }
-
-    // TypeScript knows db is non-null here after the check
-    const dbNonNull = db!;
-    const workers = this.workerOrchestrationService.getAllWorkers();
-
-    const statuses: BackgroundGameStatus[] = [];
-
-    for (const gameId of gameIds) {
-      const worker = workers.get(gameId);
-      if (worker === undefined) continue;
-
-      // Format time remaining as MM:SS
-      const minutes = Math.floor(worker.timeRemaining / 60);
-      const seconds = worker.timeRemaining % 60;
-      const timeRemaining = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-
-      // Fetch team stats for records
-      const [homeStats, awayStats] = await Promise.all([
-        dbNonNull
-          .select()
-          .from(teamStats)
-          .where(
-            and(eq(teamStats.teamId, worker.homeTeamId), eq(teamStats.seasonId, worker.seasonId))
-          )
-          .limit(1),
-        dbNonNull
-          .select()
-          .from(teamStats)
-          .where(
-            and(eq(teamStats.teamId, worker.awayTeamId), eq(teamStats.seasonId, worker.seasonId))
-          )
-          .limit(1),
-      ]);
-
-      const homeRow = homeStats[0];
-      const awayRow = awayStats[0];
-      const homeRecord =
-        homeRow !== undefined
-          ? `${homeRow.wins}-${homeRow.losses}${(homeRow.ties ?? 0) > 0 ? `-${homeRow.ties}` : ''}`
-          : '0-0';
-      const awayRecord =
-        awayRow !== undefined
-          ? `${awayRow.wins}-${awayRow.losses}${(awayRow.ties ?? 0) > 0 ? `-${awayRow.ties}` : ''}`
-          : '0-0';
-
-      statuses.push({
-        gameId,
-        homeTeamId: worker.homeTeamId,
-        awayTeamId: worker.awayTeamId,
-        ...(worker.homeTeamAbbreviation !== undefined
-          ? { homeTeamAbbreviation: worker.homeTeamAbbreviation }
-          : {}),
-        ...(worker.awayTeamAbbreviation !== undefined
-          ? { awayTeamAbbreviation: worker.awayTeamAbbreviation }
-          : {}),
-        homeTeamRecord: homeRecord,
-        awayTeamRecord: awayRecord,
-        homeScore: worker.homeScore,
-        awayScore: worker.awayScore,
-        quarter: worker.quarter,
-        timeRemaining,
-        status: worker.isCompleted ? 'completed' : 'in_progress',
-        ...(worker.lastPlayDescription !== undefined
-          ? { lastPlayDescription: worker.lastPlayDescription }
-          : {}),
-        ...(worker.lastScoringTeam !== undefined
-          ? { lastScoringTeam: worker.lastScoringTeam }
-          : {}),
-        ...(worker.lastHighlight !== undefined ? { lastHighlight: worker.lastHighlight } : {}),
-      });
-    }
-
-    return statuses;
-  }
-
-  /**
-   * Simulate a complete game instantly (synchronous, no delays)
-   * Delegates to simulationService.simulateGameQuick
-   */
-  async simulateGameInstant(gameId: string): Promise<{
-    finalScore: { home: number; away: number };
-    playsGenerated: number;
-  }> {
-    const db = getDatabase();
-    if (db === undefined) {
-      throw new Error('Database not initialized');
-    }
-
-    const dbNonNull = db!;
-
-    console.log(`[BackgroundSim] Simulating game ${gameId} instantly`);
-
-    // Get the game
-    const game = await dbNonNull.select().from(games).where(eq(games.id, gameId)).limit(1);
-    const gameData = game[0];
-    if (gameData === undefined) {
-      throw new Error(`Game ${gameId} not found`);
-    }
-
-    // Use the simulation service to simulate the game instantly
-    const result = await simulateGameQuick(gameId);
-
-    return {
-      finalScore: {
-        home: result.finalScore.home,
-        away: result.finalScore.away,
-      },
-      playsGenerated: result.plays.length,
-    };
-  }
-
-  /**
-   * Execute a single play in a background game (automatic, no user input)
-   * This is called by the WorkerOrchestrationService interval callback
-   */
-  async executeBackgroundPlay(gameId: string): Promise<void> {
-    return withGameLock(gameId, () => this.playBackgroundPlay(gameId));
-  }
-
-  private async playBackgroundPlay(gameId: string): Promise<void> {
-    const worker = this.workerOrchestrationService.getWorker(gameId);
-    if (!worker || worker.isCompleted) return;
-
-    const db = getDatabase();
-    if (!db) return;
-
-    // Load players on first play if not already loaded
-    if (worker.playCount === 0 && (!worker.homeQB || !worker.awayQB)) {
-      await this.loadPlayersForWorker(db, worker);
-      this.workerOrchestrationService.setWorker(gameId, worker);
-    }
+    if (!db) throw new Error('Database not available');
 
     if (worker.playCount === 0) {
       await this.executeOpeningKickoff(db, worker);
@@ -369,42 +165,24 @@ export class BackgroundGameSimulationFacade {
     // Handle quarter transitions
     await this.handleEndOfQuarter(db, worker);
 
-    // Update worker in orchestration service
-    this.workerOrchestrationService.setWorker(gameId, worker);
-
     // Update database
-    await this.updateGameInDatabase(gameId, worker);
+    await this.updateGameInDatabase(worker.gameId, worker);
 
     // CRITICAL: Check if game was completed during updateGameStateAfterPlay (e.g., overtime TD)
     // This needs to happen AFTER updateGameStateAfterPlay because that's where overtime completion is checked
-    if (worker.isCompleted) {
-      if (worker.intervalId) {
-        clearInterval(worker.intervalId);
-        worker.intervalId = null;
-      }
-      this.workerOrchestrationService.setWorker(gameId, worker);
-      return;
-    }
+    if (worker.isCompleted) return;
 
     // Check if game is over
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
       // Regular season: one overtime period, and a game still tied after it is a tie.
       if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
         await this.startOvertime(db, worker);
-        this.workerOrchestrationService.setWorker(gameId, worker);
-        await this.updateGameInDatabase(gameId, worker);
+        await this.updateGameInDatabase(worker.gameId, worker);
         return;
       }
 
       worker.isCompleted = true;
-      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
-
-      if (worker.intervalId) {
-        clearInterval(worker.intervalId);
-        worker.intervalId = null;
-      }
-
-      this.workerOrchestrationService.setWorker(gameId, worker);
+      await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
     }
   }
 
@@ -416,25 +194,21 @@ export class BackgroundGameSimulationFacade {
    * Plays a live game out on the server, the server calling every play, until it ends: one
    * request instead of one per play.
    */
-  async finishLiveGame(gameId: string): Promise<LiveGameStateView> {
+  async finishLiveGame(
+    gameId: string
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
     for (let play = 0; play < MAX_PLAYS_TO_FINISH; play++) {
       try {
-        const { gameState } = await this.executeLivePlay(gameId, 'auto');
-        if (gameState.isCompleted) return gameState;
+        const { gameState, nextSnap } = await this.executeLivePlay(gameId, 'auto');
+        if (gameState.isCompleted) return { gameState, nextSnap };
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
         if (message !== 'Game is over' && message !== 'Game is already completed') throw error;
         break;
       }
     }
-    const worker = this.liveGameService.getState(gameId)?.worker;
-    if (worker === undefined) throw new Error('Live game not found');
-    return this.formatLiveGameState(worker);
-  }
-
-  /** Drops the game's live state, so its next kickoff starts from what the database holds */
-  forgetLiveGame(gameId: string): void {
-    this.liveGameService.cleanup(gameId);
+    const { worker, snap } = await this.rebuildLiveWorker(gameId);
+    return { gameState: this.formatLiveGameState(worker), nextSnap: snap };
   }
 
   async executeLivePlay(
@@ -450,34 +224,30 @@ export class BackgroundGameSimulationFacade {
       | 'kneel'
       | 'spike'
       | 'auto',
-    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
-  ): Promise<ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']>> {
-    return withGameLock(gameId, () => this.playLivePlay(gameId, playType, tacticalDecision));
+    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it',
+    snap?: number
+  ): Promise<
+    ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']> & { nextSnap: number }
+  > {
+    const { worker, answer, nextSnap, week } = await this.runLiveChange(gameId, snap, (live) =>
+      this.playLivePlay(live, playType, tacticalDecision)
+    );
+    return {
+      ...this.formatLivePlayResponse(worker, answer.play, answer.followUps, week),
+      nextSnap,
+    };
   }
 
   private async playLivePlay(
-    gameId: string,
+    worker: BackgroundGameWorker,
     playType: Parameters<BackgroundGameSimulationFacade['executeLivePlay']>[1],
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
-  ): Promise<ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']>> {
+  ): Promise<{ play: LivePlayView; followUps: FollowUpPlayView[] }> {
     const db = getDatabase();
     if (db === undefined || db === null) {
       throw new Error('Database not available');
     }
-
-    // 1. Get or create live game state
-    let liveState = this.liveGameService.getState(gameId);
-    if (!liveState) {
-      liveState = await this.liveGameService.initializeGame(gameId);
-    }
-
-    const { worker } = liveState;
-
-    // 1.5. Load players on first play if not already loaded
-    if (worker.playCount === 0 && (!worker.homeQB || !worker.awayQB)) {
-      await this.loadPlayersForWorker(db, worker);
-      this.liveGameService.updateState(gameId, worker);
-    }
+    const gameId = worker.gameId;
 
     // 2. Execute opening kickoff if this is the first play
     if (worker.playCount === 0 && !hasKickedOff(worker)) {
@@ -492,7 +262,6 @@ export class BackgroundGameSimulationFacade {
     // This prevents the game from getting stuck when time reaches 00:00
     if (worker.timeRemaining <= 0 && worker.quarter < 4) {
       await this.handleEndOfQuarter(db, worker);
-      this.liveGameService.updateState(gameId, worker);
     }
 
     // 4. Check if game is already over
@@ -502,9 +271,8 @@ export class BackgroundGameSimulationFacade {
 
     // Check if game should be over (4th quarter, time expired)
     if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
+      await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
       worker.isCompleted = true;
-      this.liveGameService.updateState(gameId, worker);
       throw new Error('Game is over');
     }
 
@@ -597,9 +365,6 @@ export class BackgroundGameSimulationFacade {
     worker.playCount++;
     worker.lastUpdate = new Date();
 
-    // 15. Update live state
-    this.liveGameService.updateState(gameId, worker);
-
     // 16. Update database
     await this.updateGameInDatabase(gameId, worker);
 
@@ -608,21 +373,14 @@ export class BackgroundGameSimulationFacade {
       // Regular season: one overtime period, and a game still tied after it is a tie.
       if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
         await this.startOvertime(db, worker);
-        this.liveGameService.updateState(gameId, worker);
         await this.updateGameInDatabase(gameId, worker);
       } else {
-        await this.completeGame(gameId, { home: worker.homeScore, away: worker.awayScore });
+        await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
         worker.isCompleted = true;
-        this.liveGameService.updateState(gameId, worker);
       }
     }
 
-    await syncBackgroundGames(worker, this.workerOrchestrationService, (id) =>
-      this.executeBackgroundPlay(id)
-    );
-
-    // 18. Format response
-    return this.formatLivePlayResponse(worker, playResponse, followUps);
+    return { play: playResponse, followUps };
   }
 
   /**
@@ -664,7 +422,7 @@ export class BackgroundGameSimulationFacade {
           ? `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards for a TOUCHDOWN!`
           : `${kickingAbbr} kicks it ${kickoff.kickDistance} yards, ${receivingAbbr} return it ${kickoff.returnYards} yards to their ${kickoff.startingYardLine}.`);
 
-    await db.insert(plays).values({
+    await this.insertPlay(db, worker, {
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -753,31 +511,170 @@ export class BackgroundGameSimulationFacade {
   /** Kicks off a live game to the team the coin toss gave the ball, before its first snap. */
   async executeLiveOpeningKickoff(
     gameId: string,
-    receivingTeam: 'home' | 'away'
-  ): Promise<{ kickoff: LiveKickoff; gameState: LiveGameStateView }> {
-    return withGameLock(gameId, () => this.playLiveOpeningKickoff(gameId, receivingTeam));
+    receivingTeam: 'home' | 'away',
+    snap?: number
+  ): Promise<{
+    kickoff: LiveKickoff;
+    gameState: LiveGameStateView;
+    nextSnap: number;
+    week: WeekScoreboardGame[];
+  }> {
+    const { worker, answer, nextSnap, week } = await this.runLiveChange(gameId, snap, (live) =>
+      this.playLiveOpeningKickoff(live, receivingTeam)
+    );
+    return { kickoff: answer.kickoff, gameState: this.formatLiveGameState(worker), nextSnap, week };
   }
 
   private async playLiveOpeningKickoff(
-    gameId: string,
+    worker: BackgroundGameWorker,
     receivingTeam: 'home' | 'away'
-  ): Promise<{ kickoff: LiveKickoff; gameState: LiveGameStateView }> {
+  ): Promise<{ kickoff: LiveKickoff }> {
     const db = getDatabase();
     if (!db) throw new Error('Database not available');
-
-    const { worker } =
-      this.liveGameService.getState(gameId) ?? (await this.liveGameService.initializeGame(gameId));
     if (worker.playCount > 0 || hasKickedOff(worker)) {
       throw new Error('Game has already kicked off');
     }
-    if (!worker.homeQB || !worker.awayQB) await this.loadPlayersForWorker(db, worker);
 
     worker.possession = receivingTeam;
     const kickoff = await this.executeOpeningKickoff(db, worker);
-    this.liveGameService.updateState(gameId, worker);
-    await this.updateGameInDatabase(gameId, worker);
+    await this.updateGameInDatabase(worker.gameId, worker);
 
-    return { kickoff, gameState: this.formatLiveGameState(worker) };
+    return { kickoff };
+  }
+
+  /**
+   * One change to a live game: everything it needs is loaded first (at the kickoff, the week's
+   * other games are played too), then the game's saved situation is locked, the change is decided
+   * from it with randomness seeded by the change's number, and the plays, the game row, the week's
+   * games up to the new clock, the new situation and the answer are written together.
+   */
+  private async runLiveChange<A>(
+    gameId: string,
+    snap: number | undefined,
+    decide: (worker: BackgroundGameWorker) => Promise<A>
+  ): Promise<{
+    worker: BackgroundGameWorker;
+    answer: A;
+    nextSnap: number;
+    week: WeekScoreboardGame[];
+  }> {
+    const db = getDatabase();
+    if (!db) throw new Error('Database not available');
+    const worker = await this.loadLiveWorker(db, gameId);
+    const week = { seasonId: worker.seasonId, week: worker.week };
+    const [saved] = await db
+      .select({ snap: liveGames.snap })
+      .from(liveGames)
+      .where(eq(liveGames.gameId, gameId));
+    const weekGames =
+      saved === undefined ? await decideWeekGames(db, worker, this.weekGamePlayer) : [];
+
+    const outcome = await db.transaction(async (tx) => {
+      const record = await lockLiveGame(tx, gameId);
+      const current = record?.snap ?? 0;
+      if (snap !== undefined && snap !== current) {
+        if (record !== null && snap === current - 1) {
+          applySituation(worker, record.situation);
+          const answer = record.answer as A;
+          return {
+            answer,
+            nextSnap: current,
+            gameOver: false,
+            week: await readWeekScoreboard(tx, week, gameId),
+          };
+        }
+        throw new StaleSnapError(current);
+      }
+      if (record !== null) applySituation(worker, record.situation);
+      else await saveDecidedPlays(tx, weekGames);
+      this.seedForChange(worker, current);
+      worker.sink = createSnapSink(gameId);
+
+      let answer: A | null = null;
+      let gameOver = false;
+      try {
+        answer = await decide(worker);
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== 'Game is over') throw error;
+        gameOver = true;
+      }
+      await flushSnapSink(tx, worker.sink);
+      delete worker.sink;
+      await revealWeekGames(tx, week, worker.isCompleted ? Infinity : elapsedSeconds(worker));
+      await saveLiveGame(tx, gameId, current + 1, toSituation(worker), answer);
+      return {
+        answer: answer as A,
+        nextSnap: current + 1,
+        gameOver,
+        week: await readWeekScoreboard(tx, week, gameId),
+      };
+    });
+
+    if (outcome.gameOver) throw new Error('Game is over');
+    return { worker, answer: outcome.answer, nextSnap: outcome.nextSnap, week: outcome.week };
+  }
+
+  private seedForChange(worker: BackgroundGameWorker, change: number): void {
+    worker.rng = this.liveRandom(worker.gameId, change);
+    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
+    worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
+  }
+
+  private async loadLiveWorker(
+    db: NonNullable<ReturnType<typeof getDatabase>>,
+    gameId: string
+  ): Promise<BackgroundGameWorker> {
+    const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+    if (game === undefined) throw new Error(`Game ${gameId} not found`);
+    const worker = createWorkerFromGame(game);
+    await this.loadPlayersForWorker(db, worker);
+    return worker;
+  }
+
+  /** What a reopened game page needs to continue the game where it stopped. */
+  async readLiveGame(gameId: string): Promise<LiveGameRead> {
+    const db = getDatabase();
+    if (!db) throw new Error('Database not available');
+    const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+    if (game === undefined) throw new Error(`Game ${gameId} not found`);
+    const [saved] = await db.select().from(liveGames).where(eq(liveGames.gameId, gameId));
+    if (game.status === 'in_progress' && saved === undefined) {
+      await startOverWithoutSituation(db, gameId);
+    }
+
+    const { worker, snap } = await this.rebuildLiveWorker(gameId);
+    const gamePlays = await db
+      .select()
+      .from(plays)
+      .where(eq(plays.gameId, gameId))
+      .orderBy(asc(plays.sequence));
+    return {
+      gameState: this.formatLiveGameState(worker),
+      nextDown: {
+        down: worker.down,
+        distance: worker.distance,
+        yardLine: worker.yardLine,
+        possession: worker.possession,
+        fieldPosition: this.formatFieldPosition(worker.yardLine),
+      },
+      plays: gamePlays,
+      week: await readWeekScoreboard(db, { seasonId: worker.seasonId, week: worker.week }, gameId),
+      nextSnap: snap,
+    };
+  }
+
+  /** The live game as its saved situation leaves it, without changing anything. */
+  private async rebuildLiveWorker(
+    gameId: string
+  ): Promise<{ worker: BackgroundGameWorker; snap: number }> {
+    const db = getDatabase();
+    if (!db) throw new Error('Database not available');
+    const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+    if (game === undefined) throw new Error(`Game ${gameId} not found`);
+    const worker = createWorkerFromGame(game);
+    const [row] = await db.select().from(liveGames).where(eq(liveGames.gameId, gameId));
+    if (row !== undefined) applySituation(worker, parseSituation(row.situation));
+    return { worker, snap: row?.snap ?? 0 };
   }
 
   /**
@@ -916,7 +813,7 @@ export class BackgroundGameSimulationFacade {
 
       // Check if this field goal ends the game in overtime
       if (this.checkOvertimeGameOver(worker, 'field_goal', scoringTeam)) {
-        await this.completeGame(worker.gameId, {
+        await this.completeGame(worker, {
           home: worker.homeScore,
           away: worker.awayScore,
         });
@@ -1034,7 +931,7 @@ export class BackgroundGameSimulationFacade {
         // The shared engine already credited the 6 points; the extra point and
         // kickoff are modeled here.
         if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
-          await this.completeGame(worker.gameId, {
+          await this.completeGame(worker, {
             home: worker.homeScore,
             away: worker.awayScore,
           });
@@ -1094,7 +991,7 @@ export class BackgroundGameSimulationFacade {
     if (made) {
       worker.lastScoringTeam = scoringTeam;
       if (this.checkOvertimeGameOver(worker, 'field_goal', scoringTeam)) {
-        await this.completeGame(worker.gameId, {
+        await this.completeGame(worker, {
           home: worker.homeScore,
           away: worker.awayScore,
         });
@@ -1126,7 +1023,7 @@ export class BackgroundGameSimulationFacade {
     this.handleScoringPlay(worker, scoringTeam, SCORING.TOUCHDOWN);
 
     if (this.checkOvertimeGameOver(worker, 'touchdown', scoringTeam)) {
-      await this.completeGame(worker.gameId, {
+      await this.completeGame(worker, {
         home: worker.homeScore,
         away: worker.awayScore,
       });
@@ -1202,7 +1099,7 @@ export class BackgroundGameSimulationFacade {
       ? `${kickedBy} extra point is GOOD!`
       : `${kickedBy} extra point is NO GOOD!`;
 
-    await dbNonNull.insert(plays).values({
+    await this.insertPlay(dbNonNull, worker, {
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -1253,7 +1150,7 @@ export class BackgroundGameSimulationFacade {
       scoringTeam === 'home'
         ? (worker.homeTeamAbbreviation ?? 'Home')
         : (worker.awayTeamAbbreviation ?? 'Away');
-    await db.insert(plays).values({
+    await this.insertPlay(db, worker, {
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -1361,7 +1258,7 @@ export class BackgroundGameSimulationFacade {
 
     const isScoring = playResult.points > 0 || safety;
 
-    await db.insert(plays).values({
+    await this.insertPlay(db, worker, {
       id: uuidv4(),
       gameId: worker.gameId,
       quarter: worker.quarter,
@@ -1397,20 +1294,35 @@ export class BackgroundGameSimulationFacade {
     gameId: string,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
+    const row = {
+      homeScore: worker.homeScore,
+      awayScore: worker.awayScore,
+      quarter: worker.quarter,
+      timeRemaining: this.formatTime(worker.timeRemaining),
+      status: worker.isCompleted ? ('completed' as const) : ('in_progress' as const),
+      updatedAt: new Date().toISOString(),
+    };
+    if (worker.sink) {
+      worker.sink.writes.push({ kind: 'game', row });
+      return;
+    }
     const db = getDatabase();
     if (db === undefined || db === null) return;
 
-    await db
-      .update(games)
-      .set({
-        homeScore: worker.homeScore,
-        awayScore: worker.awayScore,
-        quarter: worker.quarter,
-        timeRemaining: this.formatTime(worker.timeRemaining),
-        status: worker.isCompleted ? 'completed' : 'in_progress',
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(games.id, gameId));
+    await db.update(games).set(row).where(eq(games.id, gameId));
+  }
+
+  private async insertPlay(
+    db: ReturnType<typeof getDatabase>,
+    worker: import('./types').BackgroundGameWorker,
+    row: NewPlay
+  ): Promise<void> {
+    if (worker.sink) {
+      worker.sink.writes.push({ kind: 'play', row });
+      return;
+    }
+    if (!db) throw new Error('Database not available');
+    await db.insert(plays).values(row);
   }
 
   /**
@@ -1419,13 +1331,17 @@ export class BackgroundGameSimulationFacade {
    * skips games already completed).
    */
   private async completeGame(
-    gameId: string,
-    finalScore?: { home: number; away: number }
+    worker: import('./types').BackgroundGameWorker,
+    finalScore: { home: number; away: number }
   ): Promise<void> {
+    if (worker.sink) {
+      worker.sink.writes.push({ kind: 'complete', finalScore });
+      return;
+    }
     try {
-      await finalizeGame(gameId, finalScore);
+      await finalizeGame(worker.gameId, finalScore);
     } catch (error) {
-      console.error(`[BackgroundSim] Error finalizing game ${gameId}:`, error);
+      console.error(`[BackgroundSim] Error finalizing game ${worker.gameId}:`, error);
     }
   }
 
@@ -1528,7 +1444,8 @@ export class BackgroundGameSimulationFacade {
   private formatLivePlayResponse(
     worker: import('./types').BackgroundGameWorker,
     playResponse: LivePlayView,
-    followUps: FollowUpPlayView[]
+    followUps: FollowUpPlayView[],
+    week: WeekScoreboardGame[]
   ): {
     play: LivePlayView;
     followUps: FollowUpPlayView[];
@@ -1548,8 +1465,8 @@ export class BackgroundGameSimulationFacade {
       play: playResponse,
       followUps,
       gameState: this.formatLiveGameState(worker),
-      // The other games the play just synced, so the front need not poll for them
-      week: this.getWeekScoreboard(worker.week).filter((game) => game.id !== worker.gameId),
+      // The other games the play just revealed, so the front need not poll for them
+      week,
       nextDown: {
         down: worker.down,
         distance: worker.distance,
@@ -1588,90 +1505,77 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) return;
 
-    try {
-      // Get all active players for both teams
-      const homePlayers = await db
-        .select()
-        .from(players)
-        .where(and(eq(players.teamId, worker.homeTeamId), eq(players.status, 'active')));
+    // Get all active players for both teams
+    const homePlayers = await db
+      .select()
+      .from(players)
+      .where(and(eq(players.teamId, worker.homeTeamId), eq(players.status, 'active')));
 
-      const awayPlayers = await db
-        .select()
-        .from(players)
-        .where(and(eq(players.teamId, worker.awayTeamId), eq(players.status, 'active')));
+    const awayPlayers = await db
+      .select()
+      .from(players)
+      .where(and(eq(players.teamId, worker.awayTeamId), eq(players.status, 'active')));
 
-      // Filter by position and create name map
-      const homeQBs = homePlayers.filter((p) => p.position === 'QB');
-      const homeRBs = homePlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
-      const homeWRs = homePlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
+    // Filter by position and create name map
+    const homeQBs = homePlayers.filter((p) => p.position === 'QB');
+    const homeRBs = homePlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
+    const homeWRs = homePlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
 
-      const awayQBs = awayPlayers.filter((p) => p.position === 'QB');
-      const awayRBs = awayPlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
-      const awayWRs = awayPlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
+    const awayQBs = awayPlayers.filter((p) => p.position === 'QB');
+    const awayRBs = awayPlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
+    const awayWRs = awayPlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
 
-      // Select best QB by overall rating
-      const homeQB =
-        homeQBs.length > 0
-          ? homeQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
-          : null;
-      const awayQB =
-        awayQBs.length > 0
-          ? awayQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
-          : null;
+    // Select best QB by overall rating
+    const homeQB =
+      homeQBs.length > 0
+        ? homeQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
+        : null;
+    const awayQB =
+      awayQBs.length > 0
+        ? awayQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
+        : null;
 
-      // Get top 5 RBs and WRs by overall rating
-      const topHomeRBs = homeRBs
-        .sort((a, b) => b.overallRating - a.overallRating)
-        .slice(0, 5)
-        .map((p) => p.id);
-      const topHomeWRs = homeWRs
-        .sort((a, b) => b.overallRating - a.overallRating)
-        .slice(0, 5)
-        .map((p) => p.id);
-      const topAwayRBs = awayRBs
-        .sort((a, b) => b.overallRating - a.overallRating)
-        .slice(0, 5)
-        .map((p) => p.id);
-      const topAwayWRs = awayWRs
-        .sort((a, b) => b.overallRating - a.overallRating)
-        .slice(0, 5)
-        .map((p) => p.id);
+    // Get top 5 RBs and WRs by overall rating
+    const topHomeRBs = homeRBs
+      .sort((a, b) => b.overallRating - a.overallRating)
+      .slice(0, 5)
+      .map((p) => p.id);
+    const topHomeWRs = homeWRs
+      .sort((a, b) => b.overallRating - a.overallRating)
+      .slice(0, 5)
+      .map((p) => p.id);
+    const topAwayRBs = awayRBs
+      .sort((a, b) => b.overallRating - a.overallRating)
+      .slice(0, 5)
+      .map((p) => p.id);
+    const topAwayWRs = awayWRs
+      .sort((a, b) => b.overallRating - a.overallRating)
+      .slice(0, 5)
+      .map((p) => p.id);
 
-      // Create player name map and OVR map
-      const allPlayers = [...homePlayers, ...awayPlayers];
-      if (!worker.playerNames) worker.playerNames = new Map();
-      if (!worker.playerOVRs) worker.playerOVRs = new Map();
-      for (const player of allPlayers) {
-        worker.playerNames.set(player.id, `${player.firstName} ${player.lastName}`);
-        worker.playerOVRs.set(player.id, player.overallRating);
-      }
-
-      // Assign to worker (only if not undefined)
-      if (homeQB?.id) worker.homeQB = homeQB.id;
-      if (awayQB?.id) worker.awayQB = awayQB.id;
-      worker.homeRBs = topHomeRBs;
-      worker.awayRBs = topAwayRBs;
-      worker.homeWRs = topHomeWRs;
-      worker.awayWRs = topAwayWRs;
-
-      // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
-      // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
-      worker.sharedHomeRoster = await prepareTeamRoster(worker.homeTeamId);
-      worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
-      worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
-      worker.sharedModifiers = createGameModifiersGenerator(worker.rng).generate();
-      await loadTeamAbbreviations(db, worker);
-    } catch (error) {
-      console.error(`[loadPlayersForWorker] Error loading players for ${worker.gameId}:`, error);
+    // Create player name map and OVR map
+    const allPlayers = [...homePlayers, ...awayPlayers];
+    if (!worker.playerNames) worker.playerNames = new Map();
+    if (!worker.playerOVRs) worker.playerOVRs = new Map();
+    for (const player of allPlayers) {
+      worker.playerNames.set(player.id, `${player.firstName} ${player.lastName}`);
+      worker.playerOVRs.set(player.id, player.overallRating);
     }
-  }
 
-  /**
-   * Stop all simulations
-   * Stops all workers and clears all state
-   */
-  async stopAll(): Promise<void> {
-    console.log('[BackgroundSim] Stopping all simulations');
-    await this.workerOrchestrationService.stopAll();
+    // Assign to worker (only if not undefined)
+    if (homeQB?.id) worker.homeQB = homeQB.id;
+    if (awayQB?.id) worker.awayQB = awayQB.id;
+    worker.homeRBs = topHomeRBs;
+    worker.awayRBs = topAwayRBs;
+    worker.homeWRs = topHomeWRs;
+    worker.awayWRs = topAwayWRs;
+
+    // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
+    // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
+    worker.sharedHomeRoster = await prepareTeamRoster(worker.homeTeamId);
+    worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
+    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
+    // The conditions are rolled once, at the game's first change, and saved with it.
+    await loadTeamAbbreviations(db, worker);
   }
 }

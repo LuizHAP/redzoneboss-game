@@ -48,8 +48,8 @@ test('cannot advance the week while a game is in progress', async ({ request }) 
   const blockedBody = await json(blocked);
   expect(JSON.stringify(blockedBody)).toMatch(/in progress/i);
 
-  // Reset the game so nothing is in progress anymore.
-  await request.post(`${API_BASE}/schedule/game/${gameId}/reset`, { data: {} });
+  // Finish the game so nothing is in progress anymore.
+  await request.post(`${API_BASE}/simulation/game/${gameId}/finish`, { data: {} });
 
   // Now advancing is no longer blocked by the guard.
   const allowed = await request.post(`${API_BASE}/schedule/advance-week`, {

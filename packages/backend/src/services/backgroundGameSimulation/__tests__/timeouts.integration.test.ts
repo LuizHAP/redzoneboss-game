@@ -1,12 +1,11 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { LiveGameService } from '../liveGameService';
-import type { BackgroundGameWorker } from '../types';
 
 import { games, seasons } from '@/db/schema/schema';
+import { editLiveSituation, readLiveSituation } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let gameId: string;
@@ -29,23 +28,14 @@ beforeAll(async () => {
   await facade.executeLivePlay(gameId, 'auto');
 });
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
-
-const liveWorker = (): BackgroundGameWorker =>
-  (facade as unknown as { liveGameService: LiveGameService }).liveGameService.getState(gameId)!
-    .worker;
-
 // Live and background games had no timeouts: a defense behind late watched the leader run 30-40
 // seconds off the clock on every snap.
 describe('timeouts in a live game', () => {
   it('lets a defense behind late stop the clock after a run in bounds', async () => {
-    const worker = liveWorker();
     let ranInBounds = false;
     // A run can score, fumble or draw a flag; the test runs it again until one ends in bounds.
     for (let attempt = 0; attempt < 20 && !ranInBounds; attempt++) {
-      Object.assign(worker, {
+      await editLiveSituation(gameId, {
         quarter: 4,
         timeRemaining: 110,
         possession: 'home',
@@ -58,19 +48,22 @@ describe('timeouts in a live game', () => {
         awayTimeouts: 3,
       });
       const { play, gameState } = await facade.executeLivePlay(gameId, 'run');
-      ranInBounds = play.result === 'rush' && play.points === 0 && worker.possession === 'home';
+      ranInBounds =
+        play.result === 'rush' &&
+        play.points === 0 &&
+        (await readLiveSituation(gameId)).possession === 'home';
       if (ranInBounds) expect(gameState).toMatchObject({ homeTimeouts: 3, awayTimeouts: 2 });
     }
 
+    const situation = await readLiveSituation(gameId);
     expect(ranInBounds).toBe(true);
-    expect(worker.awayTimeouts).toBe(2);
-    expect(worker.timeRemaining).toBeGreaterThanOrEqual(102);
-    expect(worker.timeRemaining).toBeLessThanOrEqual(105);
+    expect(situation.awayTimeouts).toBe(2);
+    expect(situation.timeRemaining).toBeGreaterThanOrEqual(102);
+    expect(situation.timeRemaining).toBeLessThanOrEqual(105);
   });
 
   it('gives both teams their three timeouts back at halftime', async () => {
-    const worker = liveWorker();
-    Object.assign(worker, {
+    await editLiveSituation(gameId, {
       quarter: 2,
       timeRemaining: 3,
       possession: 'home',
@@ -85,8 +78,9 @@ describe('timeouts in a live game', () => {
 
     await facade.executeLivePlay(gameId, 'run');
 
-    expect(worker.quarter).toBe(3);
-    expect(worker.homeTimeouts).toBe(3);
-    expect(worker.awayTimeouts).toBe(3);
+    const situation = await readLiveSituation(gameId);
+    expect(situation.quarter).toBe(3);
+    expect(situation.homeTimeouts).toBe(3);
+    expect(situation.awayTimeouts).toBe(3);
   });
 });

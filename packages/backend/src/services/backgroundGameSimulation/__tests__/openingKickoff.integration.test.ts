@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 
 import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { weekGameOf } from '@/tests/weekGameTestHelpers';
 
 type Database = Awaited<ReturnType<typeof initTestDatabase>>;
 
@@ -22,16 +23,9 @@ beforeAll(async () => {
     .select()
     .from(games)
     .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekOne[0]!.id, 'slow');
   facade = (
     backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
   ).getInstance();
-});
-
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-  vi.useRealTimers();
 });
 
 describe('the start of a background game', () => {
@@ -39,7 +33,7 @@ describe('the start of a background game', () => {
   // away team that got the ball first started at the opponent's 20.
   it('is a kickoff, and the first drive starts where the return ends', async () => {
     for (const game of weekOne.slice(1)) {
-      await facade.executeBackgroundPlay(game.id);
+      await (await weekGameOf(facade, game.id)).play();
       const [kickoff, firstSnap] = await db
         .select({
           playType: plays.playType,

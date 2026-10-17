@@ -1,11 +1,12 @@
-import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from './backgroundGameSimulation';
 import type { FollowUpPlayView, LiveKickoff, LivePlayView } from './types';
 
-import { games, seasons } from '@/db/schema/schema';
+import { seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';
 
 const GAMES = 6;
 const onField = (yardLine: number) => Math.min(110, Math.max(-10, yardLine));
@@ -18,13 +19,7 @@ beforeAll(async () => {
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
-  const weekOne = (
-    await db
-      .select()
-      .from(games)
-      .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
-      .limit(GAMES)
-  ).map((game) => game.id);
+  const weekOne = (await oneGamePerWeek(seasonId, GAMES)).map((game) => game.id);
 
   for (const gameId of weekOne) {
     const { kickoff } = await backgroundGameSimulation.executeLiveOpeningKickoff(gameId, 'home');
@@ -40,10 +35,6 @@ beforeAll(async () => {
     }
   }
 }, 180_000);
-
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
 
 const lastTo = (play: LivePlayView) => play.path!.segments.at(-1)!.to;
 

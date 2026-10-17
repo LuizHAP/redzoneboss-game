@@ -1,12 +1,11 @@
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-
-import { backgroundGameSimulation } from '../backgroundGameSimulation';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { games, players, playerStats, seasons } from '@/db/schema/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 import { simulateGameQuick } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { playWeekGamesToEnd } from '@/tests/weekGameTestHelpers';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
@@ -46,14 +45,7 @@ describe('a week simulated in the background', () => {
     db = await initTestDatabase();
     seasonId = await regularSeasonId(db);
     const userGame = await weekOneGame(db, seasonId);
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGame.id, 'slow');
-    try {
-      await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
-    } finally {
-      await backgroundGameSimulation.stopAll();
-      vi.useRealTimers();
-    }
+    await playWeekGamesToEnd(userGame.id);
   });
 
   it('credits punts to punters and extra points to kickers', async () => {

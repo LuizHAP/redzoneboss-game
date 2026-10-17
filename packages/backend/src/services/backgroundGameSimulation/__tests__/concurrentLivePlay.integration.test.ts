@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
@@ -42,10 +42,6 @@ describe('two plays of a live game requested at once', () => {
         .limit(1)
     )[0]!.id;
     await backgroundGameSimulation.executeLivePlay(gameId, 'run');
-  });
-
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll();
   });
 
   it('plays them one after the other, each from the state the last one left', async () => {

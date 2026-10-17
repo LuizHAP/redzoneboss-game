@@ -46,3 +46,11 @@ export function mergeLiveStatus(game: BackgroundGame, updated: LiveStatusGame): 
     ...(updated.lastHighlight ? { lastHighlight: updated.lastHighlight } : {}),
   };
 }
+
+/** The week's other games, each moved to the line the server sent for it. */
+export function mergeWeek(games: BackgroundGame[], week: LiveStatusGame[]): BackgroundGame[] {
+  return games.map((game) => {
+    const synced = week.find((line) => line.id === game.id);
+    return synced ? mergeLiveStatus(game, synced) : game;
+  });
+}

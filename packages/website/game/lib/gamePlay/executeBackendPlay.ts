@@ -11,7 +11,7 @@ import type {
 import { fieldHighlightsOf } from './fieldHighlights';
 import { kickReturnYards } from './kickReturnYards';
 import type { LiveStatusGame } from './mergeLiveStatus';
-import { scoreFromServer, type ServerScore } from './scoreFromServer';
+import { simulationStateOf, type ServerGameState, type ServerNextDown } from './serverGameState';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
 import { env } from '@game/lib/env';
@@ -31,18 +31,11 @@ export type BackendPlayResult =
       followUpEvents: SimulationEvent[];
       highlights: FieldHighlight[];
       week: LiveStatusGame[];
+      nextSnap: number | null;
     }
   | { kind: 'game_over' }
+  | { kind: 'stale'; currentSnap: number }
   | { kind: 'failed'; message: string };
-
-interface LiveGameState extends ServerScore {
-  quarter: number;
-  timeRemaining: string;
-  possession: 'home' | 'away';
-  isCompleted: boolean;
-  homeTimeouts?: number;
-  awayTimeouts?: number;
-}
 
 /** A kickoff's return, read from its path, for the play-by-play's "RET 30" */
 function returnOf(followUp: LiveFollowUpPlay): { returnYards?: number } {
@@ -56,7 +49,8 @@ export async function executeBackendPlay(
   tacticalDecision: 'punt' | 'field_goal' | 'go_for_it' | undefined,
   homeTeam: TeamInfo,
   awayTeam: TeamInfo,
-  possession: { teamId: string; isHome: boolean }
+  possession: { teamId: string; isHome: boolean },
+  snap: number | null
 ): Promise<BackendPlayResult> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), PLAY_TIMEOUT_MS);
@@ -66,7 +60,7 @@ export async function executeBackendPlay(
     const response = await fetch(`${apiUrl}/simulation/game/${gameId}/play`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ playType, tacticalDecision }),
+      body: JSON.stringify({ playType, tacticalDecision, snap: snap ?? undefined }),
       signal: timeout.signal,
     });
 
@@ -74,8 +68,17 @@ export async function executeBackendPlay(
       const errorData = (await response.json().catch(() => ({}))) as {
         isGameOver?: boolean;
         error?: string;
+        code?: string;
+        currentSnap?: number;
       };
       if (errorData.isGameOver === true) return { kind: 'game_over' };
+      if (
+        response.status === 409 &&
+        errorData.code === 'STALE_SNAP' &&
+        typeof errorData.currentSnap === 'number'
+      ) {
+        return { kind: 'stale', currentSnap: errorData.currentSnap };
+      }
       return {
         kind: 'failed',
         message: errorData.error ?? `The server answered ${response.status}`,
@@ -90,11 +93,13 @@ export async function executeBackendPlay(
 
     const { play, gameState, nextDown } = data.data as {
       play: LivePlay;
-      gameState: LiveGameState;
-      nextDown: { down: number; distance: number; yardLine: number; fieldPosition?: string };
+      gameState: ServerGameState;
+      nextDown: ServerNextDown;
     };
     const followUps: LiveFollowUpPlay[] = data.data.followUps ?? [];
     const week: LiveStatusGame[] = data.data.week ?? [];
+    const nextSnap: number | null =
+      typeof data.data.nextSnap === 'number' ? data.data.nextSnap : null;
     const teamId = (side: 'home' | 'away') => (side === 'home' ? homeTeam.id : awayTeam.id);
 
     // Get team information from backend response (fallback to frontend data if not available)
@@ -256,44 +261,7 @@ export async function executeBackendPlay(
     // Add outcome to details for filtering
     event.details.outcome = outcome;
 
-    // Map backend response to frontend SimulationGameState format
-    const [timeMinutes = '0', timeSeconds = '0'] = gameState.timeRemaining.split(':');
-    const timeRemaining = parseInt(timeMinutes) * 60 + parseInt(timeSeconds);
-
-    const newState: SimulationGameState = {
-      gameId,
-      homeTeamId: '',
-      awayTeamId: '',
-      receivingTeamId: '',
-      phase: gameState.isCompleted ? 'game_over' : 'normal_play',
-      score: scoreFromServer(gameState),
-      possession: {
-        teamId: teamId(gameState.possession),
-        isHome: gameState.possession === 'home',
-        driveNumber: 1,
-        drivePlays: 0,
-        driveYards: 0,
-        driveStartTime: timeRemaining,
-        driveStartYardLine: nextDown.yardLine,
-      },
-      downAndDistance: {
-        down: nextDown.down as 1 | 2 | 3 | 4,
-        distance: nextDown.distance,
-        lineOfScrimmage: nextDown.yardLine,
-        firstDownMarker: Math.min(100, nextDown.yardLine + nextDown.distance),
-      },
-      clock: {
-        quarter: gameState.quarter as 1 | 2 | 3 | 4,
-        timeRemaining,
-        playClockRemaining: 40,
-        isRunning: !gameState.isCompleted,
-      },
-      homeTimeouts: gameState.homeTimeouts ?? 3,
-      awayTimeouts: gameState.awayTimeouts ?? 3,
-      homeChallenges: 2,
-      awayChallenges: 2,
-      isKickoff: false,
-    };
+    const newState = simulationStateOf(gameId, gameState, nextDown, teamId);
 
     const followUpEvents = followUps.map(
       (followUp): SimulationEvent => ({
@@ -332,6 +300,7 @@ export async function executeBackendPlay(
         isFinal: gameState.isCompleted,
       }),
       week,
+      nextSnap,
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);

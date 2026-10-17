@@ -51,11 +51,10 @@ import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
 import { loadBoxScore } from './loadFinishedGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
+import { reopenedGameState } from './reopenedGame';
 import { replayPause } from './replayLength';
 import { scoreFromServer } from './scoreFromServer';
 import type { FieldHighlight, GameActionsValue, SimulationSpeed, TeamInfo } from './types';
-
-import { env } from '@game/lib/env';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -66,6 +65,9 @@ export function useGameEngine(): GameEngine {
   const [state, setState] = useState<GameEngineState>(initialState);
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const playCountRef = useRef(0);
+  // A ref, not state: a snap scheduled before the next render must already send the new number,
+  // or the server answers it as a retry of the play before
+  const snapRef = useRef<number | null>(null);
   // The play the server is running, so nothing else drives the live game at the same time
   const playInFlightRef = useRef<Promise<void>>(Promise.resolve());
   const playRunningRef = useRef(false);
@@ -168,7 +170,8 @@ export function useGameEngine(): GameEngine {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const { weekGames, currentWeek, finishedGame } = await loadGameInitialization(gameId);
+        const { weekGames, currentWeek, finishedGame, liveGame } =
+          await loadGameInitialization(gameId);
 
         if (finishedGame) {
           setState({
@@ -212,9 +215,11 @@ export function useGameEngine(): GameEngine {
           currentWeek,
           ceremonyPhase: 'coin_toss', // Start with coin toss
           isLoading: false,
+          ...(liveGame ? reopenedGameState(gameId, homeTeam, awayTeam, liveGame, weekGames) : {}),
         });
 
         playCountRef.current = 0;
+        snapRef.current = liveGame?.nextSnap ?? 0;
         console.log('[GamePlay] Game initialized, waiting for coin toss', {
           gameId,
           ceremonyPhase: 'coin_toss',
@@ -222,37 +227,6 @@ export function useGameEngine(): GameEngine {
           currentWeek,
           isLoading: false,
         });
-
-        // Start background game simulation when entering Live game
-        // This will start the other games in the week automatically
-        if (currentWeek > 0 && gameId) {
-          const apiUrl = env.apiUrl;
-          fetch(`${apiUrl}/schedule/week/${currentWeek}/start-background-simulation`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              excludeGameId: gameId,
-              simulationSpeed: 'fast',
-            }),
-          })
-            .then((res) => res.json())
-            .then((data) => {
-              console.log('[GamePlay] Background simulation started on initialize:', data);
-              // Immediately pause background games until user's kickoff completes
-              return fetch(`${apiUrl}/schedule/week/${currentWeek}/pause-background-simulation`, {
-                method: 'POST',
-              });
-            })
-            .then(() => {
-              console.log('[GamePlay] Background simulation paused until kickoff');
-            })
-            .catch((err) => {
-              console.error(
-                '[GamePlay] Failed to start/pause background simulation on initialize:',
-                err
-              );
-            });
-        }
       } catch (error) {
         console.error('[GamePlay] Error initializing game:', error);
         setState((prev) => ({
@@ -386,6 +360,7 @@ export function useGameEngine(): GameEngine {
       stateRef,
       playIntervalRef,
       playCountRef,
+      snapRef,
     });
     playInFlightRef.current = play.then(
       () => undefined,
@@ -473,15 +448,16 @@ export function useGameEngine(): GameEngine {
     console.log('[GamePlay] proceedToKickoff called');
     const { gameId, homeTeam, coinTossResult } = stateRef.current;
     const receivingTeam = coinTossResult?.receivingTeamId === homeTeam?.id ? 'home' : 'away';
-    void (gameId ? executeBackendKickoff(gameId, receivingTeam) : Promise.resolve(null)).then(
-      (served) => {
-        if (served) {
-          setState((prev) => applyServedKickoff(prev, served));
-          return;
-        }
-        drawLocalKickoff();
+    void (
+      gameId ? executeBackendKickoff(gameId, receivingTeam, snapRef.current) : Promise.resolve(null)
+    ).then((served) => {
+      if (served) {
+        snapRef.current = served.nextSnap ?? null;
+        setState((prev) => applyServedKickoff(prev, served));
+        return;
       }
-    );
+      drawLocalKickoff();
+    });
   }, []);
 
   // Without the server, the ceremony draws its own kickoff so the game can still start.
@@ -779,6 +755,7 @@ export function useGameEngine(): GameEngine {
       playIntervalRef.current = null;
     }
     playCountRef.current = 0;
+    snapRef.current = null;
     setState(initialState);
   }, []);
 
@@ -806,6 +783,7 @@ export function useGameEngine(): GameEngine {
     await playInFlightRef.current;
 
     const finished = await finishLiveGame(current.gameId);
+    if (finished.kind === 'finished') snapRef.current = finished.nextSnap;
     // The browser only counted the plays it ran: the summary takes the whole game's box score
     const boxScore = finished.kind === 'finished' ? await loadBoxScore(current.gameId) : null;
     const { gameId, homeTeam, awayTeam } = current;

@@ -1,13 +1,16 @@
 import { and, desc, eq, ne } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { LiveGameService } from '../liveGameService';
+import { seedOf } from '../snapSeed/snapSeed';
 import type { LiveGameStateView } from '../types';
 
 import { games, plays, seasons, teams } from '@/db/schema/schema';
+import { RandomGenerator } from '@/simulation/randomGenerator';
+import { editLiveSituation, liveWorkerOf, useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOneGames: Array<typeof games.$inferSelect>;
@@ -18,22 +21,11 @@ beforeAll(async () => {
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
-  weekOneGames = await db
-    .select()
-    .from(games)
-    .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
+  weekOneGames = await oneGamePerWeek(seasonId, 5);
   facade = (
     backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
   ).getInstance();
 });
-
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
-
-const workerOf = (gameId: string) =>
-  (facade as unknown as { liveGameService: LiveGameService }).liveGameService.getState(gameId)!
-    .worker;
 
 /** Runs the home team in from the 1, 3-0 up, until it scores. */
 async function scoreTouchdown(
@@ -41,24 +33,31 @@ async function scoreTouchdown(
   clock: { quarter: number; timeRemaining: number }
 ): Promise<LiveGameStateView> {
   await facade.executeLivePlay(gameId, 'auto');
-  const worker = workerOf(gameId);
   // Likely rolls succeed, so the run usually scores; when it comes up short, or penalties
   // (rolled on their own stream) flag it, the test runs it again.
-  vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
+  const restoreRandom = useLiveRandom(facade, (id, change) => {
+    const rng = new RandomGenerator(seedOf(id, change));
+    vi.spyOn(rng, 'rollSuccess').mockImplementation((probability) => probability > 0.5);
+    return rng;
+  });
   let state: LiveGameStateView | undefined;
-  for (let attempt = 0; attempt < 20 && (state?.homeScore ?? 0) < 9; attempt++) {
-    Object.assign(worker, {
-      ...clock,
-      possession: 'home',
-      down: 1,
-      distance: 1,
-      yardLine: 99,
-      homeScore: 3,
-      awayScore: 0,
-      homeByQuarter: [3, 0, 0, 0, 0],
-      awayByQuarter: [0, 0, 0, 0, 0],
-    });
-    ({ gameState: state } = await facade.executeLivePlay(gameId, 'run'));
+  try {
+    for (let attempt = 0; attempt < 20 && (state?.homeScore ?? 0) < 9; attempt++) {
+      await editLiveSituation(gameId, {
+        ...clock,
+        possession: 'home',
+        down: 1,
+        distance: 1,
+        yardLine: 99,
+        homeScore: 3,
+        awayScore: 0,
+        homeByQuarter: [3, 0, 0, 0, 0],
+        awayByQuarter: [0, 0, 0, 0, 0],
+      });
+      ({ gameState: state } = await facade.executeLivePlay(gameId, 'run'));
+    }
+  } finally {
+    restoreRandom();
   }
   return state!;
 }
@@ -78,7 +77,7 @@ describe('the score by quarter in a live game', () => {
     const gameId = weekOneGames[1]!.id;
     await facade.executeLivePlay(gameId, 'auto');
 
-    const final = await facade.finishLiveGame(gameId);
+    const { gameState: final } = await facade.finishLiveGame(gameId);
 
     const sum = (points: number[]) => points.reduce((total, p) => total + p, 0);
     expect(final.isCompleted).toBe(true);
@@ -98,8 +97,8 @@ describe('the play-by-play of a live game', () => {
         .limit(1)
     )[0]!;
 
-  const homeStarter = (gameId: string, role: 'k' | 'p') => {
-    const roster = workerOf(gameId).sharedHomeRoster!;
+  const homeStarter = async (gameId: string, role: 'k' | 'p') => {
+    const roster = (await liveWorkerOf(facade, gameId)).sharedHomeRoster!;
     return roster.players.find((player) => player.id === roster.starters.specialTeams[role])!;
   };
 
@@ -110,7 +109,7 @@ describe('the play-by-play of a live game', () => {
 
     await scoreTouchdown(gameId, { quarter: 2, timeRemaining: 400 });
 
-    const kicker = homeStarter(gameId, 'k');
+    const kicker = await homeStarter(gameId, 'k');
     expect(await lastPlay(gameId, 'extra_point')).toEqual({
       description: `${kicker.lastName} extra point is GOOD!`,
       playerId: kicker.id,
@@ -124,7 +123,7 @@ describe('the play-by-play of a live game', () => {
       .from(teams)
       .where(eq(teams.id, game.awayTeamId));
     await facade.executeLivePlay(game.id, 'auto');
-    Object.assign(workerOf(game.id), {
+    await editLiveSituation(game.id, {
       quarter: 1,
       timeRemaining: 600,
       possession: 'home',
@@ -135,7 +134,7 @@ describe('the play-by-play of a live game', () => {
 
     await facade.executeLivePlay(game.id, 'punt');
 
-    const punter = homeStarter(game.id, 'p');
+    const punter = await homeStarter(game.id, 'p');
     const punt = await lastPlay(game.id, 'punt');
     expect(punt.playerId).toBe(punter.id);
     expect(punt.description.startsWith(`${punter.lastName} punts `)).toBe(true);
@@ -150,11 +149,10 @@ describe('a safety in the play-by-play', () => {
   it('is saved as a score that says so', async () => {
     const gameId = weekOneGames[4]!.id;
     await facade.executeLivePlay(gameId, 'auto');
-    const worker = workerOf(gameId);
 
     let safety = false;
     for (let attempt = 0; attempt < 300 && !safety; attempt++) {
-      Object.assign(worker, {
+      await editLiveSituation(gameId, {
         quarter: 2,
         timeRemaining: 600,
         possession: 'home',

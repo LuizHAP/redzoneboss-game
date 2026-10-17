@@ -13,6 +13,7 @@
 import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 
 import { loadFinishedGame } from './loadFinishedGame';
+import { readLiveGame, type SavedLiveGame } from './readLiveGame';
 import type { BackgroundGame, FinishedGame } from './types';
 
 import { env } from '@game/lib/env';
@@ -60,7 +61,7 @@ export function buildInitialTeamStats(teamId: string, gameId: string): TeamSimul
 
 /**
  * Resolve the current week and the other games in it (for the scoreboard),
- * resetting the user's game first if it was left in progress.
+ * and where the server has the user's game if it was left in progress.
  *
  * Never throws: any failure inside the week-games fetch chain is logged and
  * yields an empty scoreboard with week 1, matching the monolith.
@@ -87,11 +88,13 @@ export async function loadGameInitialization(gameId: string): Promise<{
   weekGames: BackgroundGame[];
   currentWeek: number;
   finishedGame: FinishedGame | null;
+  liveGame: SavedLiveGame | null;
 }> {
   const apiUrl = env.apiUrl;
   let weekGames: BackgroundGame[] = [];
   let currentWeek = 1;
   let finishedGame: FinishedGame | null = null;
+  let liveGame: SavedLiveGame | null = null;
 
   try {
     // Get current season to know the week
@@ -102,7 +105,6 @@ export async function loadGameInitialization(gameId: string): Promise<{
       const season = seasonData.success ? seasonData.data.season : seasonData;
       currentWeek = season.currentWeek;
 
-      // Check if the user's game is already in progress and needs reset
       const gameResponse = await fetch(`${apiUrl}/games/${gameId}`);
 
       if (gameResponse.ok) {
@@ -111,10 +113,10 @@ export async function loadGameInitialization(gameId: string): Promise<{
         if (gameData.success && gameData.data) {
           const userGame = gameData.data;
 
-          // If game is already in progress, reset it so user can start fresh
+          // A game the server started over is at snap 0 and opens with the coin toss
           if (userGame.status === 'in_progress') {
-            console.log('[GamePlay] Game is already in progress, resetting for fresh start...');
-            await fetch(`${apiUrl}/schedule/game/${gameId}/reset`, { method: 'POST' });
+            const saved = await readLiveGame(gameId);
+            if (saved !== null && saved.nextSnap > 0) liveGame = saved;
           }
           if (userGame.status === 'completed') {
             finishedGame = await loadFinishedGame(gameId, userGame);
@@ -122,7 +124,7 @@ export async function loadGameInitialization(gameId: string): Promise<{
         }
       }
 
-      // Get all games for the current week (after potential reset)
+      // Get all games for the current week
       const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
 
       if (weekGamesResponse.ok) {
@@ -162,5 +164,5 @@ export async function loadGameInitialization(gameId: string): Promise<{
     // Continue with empty week games
   }
 
-  return { weekGames, currentWeek, finishedGame };
+  return { weekGames, currentWeek, finishedGame, liveGame };
 }

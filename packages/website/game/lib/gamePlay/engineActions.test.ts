@@ -3,7 +3,7 @@
  *
  * REQ-009 (04-04 Task 2): initializeGame's network/load flow was extracted
  * verbatim into `loadGameInitialization` — same endpoints, same order, same
- * "reset an in-progress game" and "swallow errors" behavior as the monolith.
+ * "swallow errors" behavior as the monolith.
  * These tests pin that contract directly against the extracted function.
  */
 
@@ -93,22 +93,38 @@ describe('loadGameInitialization', () => {
     });
   });
 
-  it('resets an in-progress user game before reading the week schedule', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: { season: { currentWeek: 2 } } }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: { status: 'in_progress' } })) // triggers reset
-      .mockResolvedValueOnce(jsonResponse({ success: true })) // reset POST
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: { games: [] } }));
+  // A game left in progress was reset when its page opened again: its plays were deleted and it
+  // started over from the coin toss.
+  describe('a game left in progress', () => {
+    const inProgress = (saved: object) => {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.endsWith('/schedule/season/current'))
+          return jsonResponse({ success: true, data: { season: { currentWeek: 2 } } });
+        if (url.endsWith('/games/open-game'))
+          return jsonResponse({ success: true, data: { status: 'in_progress' } });
+        if (url.endsWith('/simulation/game/open-game/state'))
+          return jsonResponse({ success: true, data: saved });
+        return jsonResponse({ success: true, data: { games: [] } });
+      });
+    };
+    const urls = () => fetchMock.mock.calls.map((call) => call[0] as string);
 
-    await loadGameInitialization('stale-game');
+    it('reads where the server has it instead of resetting it', async () => {
+      const saved = { gameState: { quarter: 2 }, plays: [{ id: 'p1' }], week: [], nextSnap: 14 };
+      inProgress(saved);
 
-    const urls = fetchMock.mock.calls.map((call) => call[0] as string);
-    expect(urls).toContain(`${API}/schedule/game/stale-game/reset`);
+      const result = await loadGameInitialization('open-game');
 
-    const resetCall = fetchMock.mock.calls.find(
-      (call) => call[0] === `${API}/schedule/game/stale-game/reset`
-    );
-    expect((resetCall?.[1] as RequestInit).method).toBe('POST');
+      expect(result.liveGame).toEqual(saved);
+      expect(urls()).toContain(`${API}/simulation/game/open-game/state`);
+      expect(urls().some((url) => url.endsWith('/reset'))).toBe(false);
+    });
+
+    it('opens the coin toss when the server started the game over', async () => {
+      inProgress({ gameState: { quarter: 1 }, plays: [], week: [], nextSnap: 0 });
+
+      expect((await loadGameInitialization('open-game')).liveGame).toBeNull();
+    });
   });
 
   // Reloading a finished game restarted it, and its result was counted again when replayed.

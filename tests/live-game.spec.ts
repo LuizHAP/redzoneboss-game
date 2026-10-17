@@ -54,9 +54,6 @@ test.describe('Live game', () => {
     const gameId = await findOrCreateGameId(request);
     expect(gameId).toBeTruthy();
 
-    // Fresh game so the run is deterministic from kickoff.
-    await request.post(`${API_BASE}/schedule/game/${gameId}/reset`, { data: {} });
-
     let current: GameState = {
       homeScore: 0,
       awayScore: 0,

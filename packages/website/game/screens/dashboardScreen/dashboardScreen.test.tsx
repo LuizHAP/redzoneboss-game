@@ -194,9 +194,6 @@ describe('advancing the week', () => {
       http.post(`${API_BASE_URL}/schedule/game/:id/simulate`, () =>
         HttpResponse.json({ success: true })
       ),
-      http.post(`${API_BASE_URL}/schedule/week/7/accelerate-background-simulation`, () =>
-        HttpResponse.json({ success: true })
-      ),
       http.post(`${API_BASE_URL}/schedule/advance-week`, async ({ request }) => {
         advanceBodies.push(await request.json());
         return advance();
@@ -225,7 +222,6 @@ describe('advancing the week', () => {
       'GET /api/hub/team-gb',
       'GET /api/schedule/week/7',
       'POST /api/schedule/game/x/simulate',
-      'POST /api/schedule/week/7/accelerate-background-simulation',
       'POST /api/schedule/advance-week',
       'GET /api/hub/team-gb',
     ]);

@@ -124,8 +124,10 @@ CLAUDE.md`.
   deployment change, cache rules); RED-81, RED-83 and RED-32 patched where they named `/play/api/`;
   the comments on RED-11, RED-7 and RED-30 edited the same way.
 
-- [ ] T014 OpenQodex review, then push and PR `RED-18: <title>` only on the owner's ok; CI, main's
+- [x] T014 OpenQodex review, then push and PR `RED-18: <title>` only on the owner's ok; CI, main's
       run after the merge, and `/finish-issue RED-18`.
+
+  **Done**: (2026-10-16) The OpenQodex review raised three documentation findings over two rounds (the week's accelerate route said to have no server route, the route count, the advisory lock's reason), all fixed; the third round passed with no findings. With the owner's "sim", pushed (the pre-push suite green: backend 1,648, shared 937, website 1,389) and opened PR #40 "RED-18: Decidir onde o Express roda em produção". The owner merged it as 3ce3ac63 at 20:52 UTC; the PR's run 38964785064 finished green after the merge, and main's run 38965383791 was green with Publish site published. `/finish-issue RED-18` deleted the issue from Linear and removed the worktree and the local branch (its `.openqodex/` kept in the job's tmp). Recorded on RED-81's branch.
 
 ---
 

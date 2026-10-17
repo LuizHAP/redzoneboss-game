@@ -14,15 +14,6 @@ import {
   simulateGame,
   advanceWeek,
   resetSeason,
-  simulateWeekBackgroundGames,
-  getWeekGamesLiveStatus,
-  startBackgroundSimulation,
-  stopBackgroundSimulation,
-  accelerateBackgroundSimulation,
-  pauseBackgroundSimulation,
-  resumeBackgroundSimulation,
-  getWeekGamesLiveStatusEnhanced,
-  resetGame,
 } from '@/controllers/scheduleController/scheduleController';
 import { asyncHandler } from '@/middleware/asyncHandler';
 
@@ -46,26 +37,12 @@ router.post('/generate', asyncHandler(generateSchedule));
 
 // Schedule viewing
 router.get('/week/:week', asyncHandler(getWeekSchedule));
-router.get('/week/:week/live-status', asyncHandler(getWeekGamesLiveStatus));
-router.get('/week/:week/live-status-enhanced', asyncHandler(getWeekGamesLiveStatusEnhanced));
 router.get('/team/:teamId', asyncHandler(getTeamSchedule));
 
 // Game management
 router.post('/game/:gameId/simulate', asyncHandler(simulateGame));
 router.post('/game/:gameId/save-live-result', asyncHandler(saveLiveGameResult));
-router.post('/game/:gameId/reset', asyncHandler(resetGame));
-router.post('/week/:week/simulate-background', asyncHandler(simulateWeekBackgroundGames));
 router.post('/advance-week', asyncHandler(advanceWeek));
-
-// Background simulation (gradual play-by-play)
-router.post('/week/:week/start-background-simulation', asyncHandler(startBackgroundSimulation));
-router.post('/week/:week/stop-background-simulation', asyncHandler(stopBackgroundSimulation));
-router.post(
-  '/week/:week/accelerate-background-simulation',
-  asyncHandler(accelerateBackgroundSimulation)
-);
-router.post('/week/:week/pause-background-simulation', asyncHandler(pauseBackgroundSimulation));
-router.post('/week/:week/resume-background-simulation', asyncHandler(resumeBackgroundSimulation));
 
 // Playoffs
 router.get('/playoffs/seeding', asyncHandler(getPlayoffSeeding));

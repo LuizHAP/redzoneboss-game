@@ -97,10 +97,8 @@ Endzone Simulator API
 │   ├── PUT /schedule/season/current
 │   ├── POST /schedule/generate
 │   ├── GET /schedule/week/:week
-│   ├── GET /schedule/week/:week/live-status
 │   ├── GET /schedule/team/:teamId
 │   ├── POST /schedule/game/:gameId/simulate
-│   ├── POST /schedule/game/:gameId/reset
 │   ├── POST /schedule/advance-week
 │   ├── POST /schedule/playoffs/generate
 │   ├── GET /schedule/playoffs/bracket

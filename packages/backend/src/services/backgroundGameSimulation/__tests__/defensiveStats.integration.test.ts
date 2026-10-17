@@ -1,12 +1,11 @@
 import { and, eq, gt } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-
-import { backgroundGameSimulation } from '../backgroundGameSimulation';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { games, players, playerStats, seasons } from '@/db/schema/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 import { simulateGameQuick } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { playWeekGamesToEnd } from '@/tests/weekGameTestHelpers';
 
 const DEFENSIVE_POSITIONS = ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS'];
 
@@ -25,14 +24,7 @@ describe('a week simulated in the background', () => {
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
       .limit(1);
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGame!.id, 'slow');
-    try {
-      await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
-    } finally {
-      await backgroundGameSimulation.stopAll();
-      vi.useRealTimers();
-    }
+    await playWeekGamesToEnd(userGame!.id);
   });
 
   it('credits tackles, sacks and interceptions to defensive players', async () => {

@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
@@ -47,10 +47,6 @@ beforeAll(async () => {
   gameId = game.id;
   await crowdRoster(game.homeTeamId);
   await crowdRoster(game.awayTeamId);
-});
-
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
 });
 
 describe('a live game’s player names', () => {

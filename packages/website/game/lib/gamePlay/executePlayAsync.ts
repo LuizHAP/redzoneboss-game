@@ -19,17 +19,22 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
 import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
-import { mergeLiveStatus } from './mergeLiveStatus';
+import { mergeWeek } from './mergeLiveStatus';
+import { readLiveGame } from './readLiveGame';
+import { reopenedGameState } from './reopenedGame';
 import type { FieldHighlight, TacticalPrompt } from './types';
 
 const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
   yardsToEndzone + 17 <= FIELD_GOAL.MAX_ATTEMPT_DISTANCE;
+
+const STALE_GAME_MESSAGE = 'This game moved on in another window. Reload the page to continue.';
 
 export interface EnginePlayContext {
   setState: Dispatch<SetStateAction<GameEngineState>>;
   stateRef: MutableRefObject<GameEngineState>;
   playIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
   playCountRef: MutableRefObject<number>;
+  snapRef: MutableRefObject<number | null>;
   /** Test seam only. Defaults to the real backend call. */
   executeBackendPlay?: typeof defaultExecuteBackendPlay;
 }
@@ -44,6 +49,7 @@ export async function executePlayAsync(
     stateRef,
     playIntervalRef,
     playCountRef,
+    snapRef,
     executeBackendPlay = defaultExecuteBackendPlay,
   } = ctx;
 
@@ -174,7 +180,8 @@ export async function executePlayAsync(
     {
       teamId: isPossessionHome ? currentState.homeTeam.id : currentState.awayTeam.id,
       isHome: isPossessionHome,
-    }
+    },
+    snapRef.current
   );
 
   if (result.kind === 'game_over') {
@@ -189,6 +196,23 @@ export async function executePlayAsync(
     setState((prev) => ({ ...prev, isPaused: true, playError: result.message }));
     return;
   }
+  if (result.kind === 'stale') {
+    const { gameId } = currentState.gameState;
+    const { homeTeam, awayTeam } = currentState;
+    const saved = await readLiveGame(gameId);
+    if (saved === null) {
+      setState((prev) => ({ ...prev, isPaused: true, playError: STALE_GAME_MESSAGE }));
+      return;
+    }
+    snapRef.current = saved.nextSnap;
+    setState((prev) => ({
+      ...prev,
+      ...reopenedGameState(gameId, homeTeam, awayTeam, saved, prev.backgroundGames),
+    }));
+    return;
+  }
+
+  snapRef.current = result.nextSnap;
 
   const { event, outcome, newState, followUpEvents, highlights, week } = result;
 
@@ -354,10 +378,7 @@ export async function executePlayAsync(
     plays: [...prev.plays, event, ...followUpEvents],
     lastPlayOutcome: outcome,
     fieldHighlights: highlights,
-    backgroundGames: prev.backgroundGames.map((game) => {
-      const synced = week.find((line) => line.id === game.id);
-      return synced ? mergeLiveStatus(game, synced) : game;
-    }),
+    backgroundGames: mergeWeek(prev.backgroundGames, week),
     homeTeamStats: newHomeStats,
     awayTeamStats: newAwayStats,
     isAwaitingDecision: shouldShowPrompt,

@@ -1,4 +1,5 @@
 import type { BroadcastControlsProps } from '../../types';
+import { FastSimButton } from './components/fastSimButton/fastSimButton';
 
 import type { SimulationSpeed } from '@game/lib/gamePlay/types';
 
@@ -42,17 +43,14 @@ export function BroadcastControls({
         {running ? 'PAUSE' : 'PLAY'}
       </button>
       {isPlaying && !isGameOver && !inCeremony && (
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm('Simulate the rest of this game?')) onSimulateInstantly();
-          }}
-          disabled={isLoading}
-          title="Play the rest of the game at once"
+        <FastSimButton
           className={`${QUIET} px-3 font-semibold`}
-        >
-          FAST SIM
-        </button>
+          disabled={isLoading}
+          running={running}
+          onPause={onPause}
+          onResume={onResume}
+          onConfirm={onSimulateInstantly}
+        />
       )}
       <button
         type="button"

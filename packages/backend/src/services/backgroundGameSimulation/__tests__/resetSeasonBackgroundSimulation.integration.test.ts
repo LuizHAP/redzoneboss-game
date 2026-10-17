@@ -1,15 +1,15 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { resetSeason } from '@/controllers/scheduleController/scheduleController';
-import { games, seasons } from '@/db/schema/schema';
+import { decidedPlays, games, liveGames, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
-describe('resetSeason while the week is simulating in the background', () => {
+describe('resetSeason while the week is being played', () => {
   let db: Db;
   let seasonId: string;
 
@@ -19,14 +19,7 @@ describe('resetSeason while the week is simulating in the background', () => {
       .id;
   });
 
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll();
-    vi.useRealTimers();
-  });
-
-  // A background play for a game the reset deleted fails its foreign key inside a timer,
-  // and that unhandled rejection takes the whole backend down.
-  it('stops the background games before deleting them', async () => {
+  it('goes with the decided games and the saved situation of the games it deletes', async () => {
     const userGame = (
       await db
         .select()
@@ -34,16 +27,15 @@ describe('resetSeason while the week is simulating in the background', () => {
         .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
         .limit(1)
     )[0]!;
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGame.id, 'slow');
-    expect(await backgroundGameSimulation.getSimulationStatus(1)).toHaveLength(15);
+    await backgroundGameSimulation.executeLiveOpeningKickoff(userGame.id, 'home', 0);
+    expect((await db.select().from(decidedPlays)).length).toBeGreaterThan(0);
 
     await resetSeason(
       { body: { seasonId } } as unknown as Parameters<typeof resetSeason>[0],
       { json: () => undefined } as unknown as Parameters<typeof resetSeason>[1]
     );
 
-    expect(await backgroundGameSimulation.getSimulationStatus(1)).toEqual([]);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(await db.select().from(decidedPlays)).toEqual([]);
+    expect(await db.select().from(liveGames)).toEqual([]);
   });
 });

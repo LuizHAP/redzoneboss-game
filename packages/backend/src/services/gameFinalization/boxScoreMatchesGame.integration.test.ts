@@ -1,18 +1,19 @@
-import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-import { games, seasons, teamGameStats } from '@/db/schema/schema';
+import { seasons, teamGameStats } from '@/db/schema/schema';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
-import type { LiveGameService } from '@/services/backgroundGameSimulation/liveGameService';
 import type {
   BackgroundGameWorker,
   TeamGameStats,
 } from '@/services/backgroundGameSimulation/types';
 import { loadGameBoxScore } from '@/services/gameBoxScore/loadGameBoxScore';
+import { liveWorkerOf } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';
 
-const GAMES = 16;
+const GAMES = 8;
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOne: string[];
@@ -22,26 +23,17 @@ beforeAll(async () => {
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
-  weekOne = (
-    await db
-      .select()
-      .from(games)
-      .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
-      .limit(GAMES)
-  ).map((game) => game.id);
+  weekOne = (await oneGamePerWeek(seasonId, GAMES)).map((game) => game.id);
   for (const gameId of weekOne) await backgroundGameSimulation.finishLiveGame(gameId);
-}, 120_000);
+}, 240_000);
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
-
-const workerOf = (gameId: string): BackgroundGameWorker =>
-  (
+const workerOf = (gameId: string): Promise<BackgroundGameWorker> =>
+  liveWorkerOf(
     (
       backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
-    ).getInstance() as unknown as { liveGameService: LiveGameService }
-  ).liveGameService.getState(gameId)!.worker;
+    ).getInstance(),
+    gameId
+  );
 
 const seconds = (clock: string | null) => {
   const [minutes, rest] = (clock ?? '0:00').split(':').map(Number);
@@ -60,7 +52,7 @@ const counted = (stats: TeamGameStats) => ({
 describe("a finished game's box score", () => {
   it('keeps the first downs, third downs and possessions the game counted', async () => {
     for (const gameId of weekOne) {
-      const worker = workerOf(gameId);
+      const worker = await workerOf(gameId);
       const stored = await db.select().from(teamGameStats).where(eq(teamGameStats.gameId, gameId));
       const home = stored.find((row) => row.teamId === worker.homeTeamId)!;
       const away = stored.find((row) => row.teamId === worker.awayTeamId)!;
@@ -80,7 +72,7 @@ describe("a finished game's box score", () => {
 
   it("reaches the end-of-game screens through the game's details", async () => {
     for (const gameId of weekOne) {
-      const worker = workerOf(gameId);
+      const worker = await workerOf(gameId);
       const boxScore = await loadGameBoxScore(db, {
         id: gameId,
         homeTeamId: worker.homeTeamId,
@@ -104,7 +96,7 @@ describe("a finished game's box score", () => {
   // two-minute warning; the box score keeps the clock that ran.
   it('keeps a time of possession within the clock that ran', async () => {
     for (const gameId of weekOne) {
-      const worker = workerOf(gameId);
+      const worker = await workerOf(gameId);
       const stored = await db.select().from(teamGameStats).where(eq(teamGameStats.gameId, gameId));
       const home = seconds(
         stored.find((row) => row.teamId === worker.homeTeamId)!.timeOfPossession

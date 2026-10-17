@@ -34,19 +34,21 @@ export interface ServedKickoff {
     yardLine: number;
     possession: Side;
   };
+  nextSnap?: number;
 }
 
 /** Asks the server to kick off the live game to the team the coin toss gave the ball. */
 export async function executeBackendKickoff(
   gameId: string,
-  receivingTeam: Side
+  receivingTeam: Side,
+  snap: number | null
 ): Promise<ServedKickoff | null> {
   const apiUrl = env.apiUrl;
   try {
     const response = await fetch(`${apiUrl}/simulation/game/${gameId}/kickoff`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ receivingTeam }),
+      body: JSON.stringify({ receivingTeam, snap: snap ?? undefined }),
     });
     const body = (await response.json()) as { success?: boolean; data?: ServedKickoff };
     return response.ok && body.success === true && body.data ? body.data : null;

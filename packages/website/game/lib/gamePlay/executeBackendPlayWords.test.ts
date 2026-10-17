@@ -50,7 +50,8 @@ const highlightsOf = async () => {
     undefined,
     team('home-1', 'TB'),
     team('away-1', 'ATL'),
-    { teamId: 'home-1', isHome: true }
+    { teamId: 'home-1', isHome: true },
+    null
   );
   if (result.kind !== 'played') throw new Error(`expected a play, got ${result.kind}`);
   return result.highlights;
@@ -158,7 +159,8 @@ describe('executeBackendPlay, the follow-ups in the log', () => {
       {
         teamId: 'home-1',
         isHome: true,
-      }
+      },
+      null
     );
     if (result.kind !== 'played') throw new Error(`expected a play, got ${result.kind}`);
 

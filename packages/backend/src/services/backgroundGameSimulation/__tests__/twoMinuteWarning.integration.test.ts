@@ -1,10 +1,9 @@
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-
-import { backgroundGameSimulation } from '../backgroundGameSimulation';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { playWeekGamesToEnd } from '@/tests/weekGameTestHelpers';
 
 interface PlayRow {
   quarter: number;
@@ -33,14 +32,7 @@ describe('the two-minute warning in background games', () => {
       .select()
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekGames[0]!.id, 'slow');
-    try {
-      await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
-    } finally {
-      await backgroundGameSimulation.stopAll();
-      vi.useRealTimers();
-    }
+    await playWeekGamesToEnd(weekGames[0]!.id);
 
     for (const game of weekGames.slice(1)) {
       const rows: PlayRow[] = await db

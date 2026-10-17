@@ -1,5 +1,5 @@
 import { and, count, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
@@ -23,17 +23,13 @@ beforeAll(async () => {
   )[0]!.id;
 });
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
-
 // "Simulate instantly" played the rest of the user's game in the browser with made-up plays,
 // and their score was saved as the game's result.
 describe('finishing a live game on the server', () => {
   it('plays it out with the server calling every play, and saves how it ended', async () => {
     await backgroundGameSimulation.executeLivePlay(gameId, 'auto');
 
-    const final = await backgroundGameSimulation.finishLiveGame(gameId);
+    const { gameState: final } = await backgroundGameSimulation.finishLiveGame(gameId);
 
     expect(final.isCompleted).toBe(true);
     const saved = (await db.select().from(games).where(eq(games.id, gameId)))[0]!;
@@ -48,7 +44,7 @@ describe('finishing a live game on the server', () => {
 
   it('returns the final state again once the game is over', async () => {
     const first = (await db.select().from(games).where(eq(games.id, gameId)))[0]!;
-    const again = await backgroundGameSimulation.finishLiveGame(gameId);
+    const { gameState: again } = await backgroundGameSimulation.finishLiveGame(gameId);
 
     expect(again).toMatchObject({
       isCompleted: true,

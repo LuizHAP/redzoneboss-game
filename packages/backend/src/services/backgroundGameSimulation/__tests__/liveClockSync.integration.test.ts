@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
@@ -29,13 +29,6 @@ describe('background games while the user plays a game of the same week', () => 
         .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
         .limit(1)
     )[0]!.id;
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGameId, 'fast');
-  });
-
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll();
-    vi.useRealTimers();
   });
 
   // On wall-clock timers they lagged a fast player (still in Q1 when the user's game
@@ -64,7 +57,7 @@ describe('background games while the user plays a game of the same week', () => 
     }
 
     // The front polled the week's status every 5 seconds, each poll reading two team records
-    // per game from the database; the live play now sends the games it just synced.
+    // per game from the database; the live play now sends the games it just revealed.
     expect(live.week.map((game) => game.id).sort()).toEqual(
       backgroundGames.map((game) => game.id).sort()
     );
@@ -73,11 +66,5 @@ describe('background games while the user plays a game of the same week', () => 
       expect(sent).toMatchObject({ homeScore: game.homeScore, awayScore: game.awayScore });
       expect(elapsedSeconds(sent.quarter, sent.timeRemaining)).toBeGreaterThanOrEqual(liveElapsed);
     }
-  });
-
-  it('ignores a resume, so the timers cannot run ahead of the live game', () => {
-    backgroundGameSimulation.resumeWeekSimulation(1, 'fast');
-
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

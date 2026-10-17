@@ -1,24 +1,15 @@
 import { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
-import { GameStateService } from './gameStateService';
-import { LiveGameService } from './liveGameService';
 import { PlayExecutionService } from './playExecutionService';
-import { WorkerOrchestrationService } from './workerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
-import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 
 // Export existing modules
 export * from './types';
-export * from './simulationControl';
 export * from './teamStatsTracker';
 
 // Export new services (replacing old monolithic backgroundGameSimulation)
-export { GameStateService } from './gameStateService';
-export { LiveGameService } from './liveGameService';
 export { PlayExecutionService } from './playExecutionService';
-export { WorkerOrchestrationService } from './workerOrchestrationService';
-export { TimeManagementService } from './timeManagementService';
 
 // Export facade for backward compatibility
 export { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
@@ -29,7 +20,7 @@ export { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade
  *
  * Usage:
  * import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
- * await backgroundGameSimulation.startWeekSimulation(...);
+ * await backgroundGameSimulation.executeLivePlay(...);
  */
 class BackgroundGameSimulationProxy {
   private _instance: BackgroundGameSimulationFacade | null = null;
@@ -41,74 +32,11 @@ class BackgroundGameSimulationProxy {
         throw new Error('Database not initialized');
       }
 
-      const gameRepo = new DrizzleGameRepository(db);
-      const playerRepo = new DrizzlePlayerRepository(db);
-
-      const gameStateService = new GameStateService(gameRepo);
-      const liveGameService = new LiveGameService(gameRepo);
-      const playExecutionService = new PlayExecutionService(playerRepo);
-      const workerOrchestrationService = new WorkerOrchestrationService(
-        gameRepo,
-        gameStateService,
-        playExecutionService
-      );
-
-      this._instance = new BackgroundGameSimulationFacade(
-        playExecutionService,
-        workerOrchestrationService,
-        liveGameService
-      );
-
-      // CRITICAL: Set the play callback so background games actually execute plays
-      workerOrchestrationService.setPlayCallback(async (gameId: string) => {
-        const instance = this._instance;
-        if (instance !== null) {
-          await instance.executeBackgroundPlay(gameId);
-        }
-      });
+      const playExecutionService = new PlayExecutionService(new DrizzlePlayerRepository(db));
+      this._instance = new BackgroundGameSimulationFacade(playExecutionService);
     }
 
     return this._instance;
-  }
-
-  async startWeekSimulation(
-    week: number,
-    seasonId: string,
-    excludeGameId: string,
-    speed?: import('./types').SimulationSpeed
-  ): Promise<void> {
-    return this.getInstance().startWeekSimulation(week, seasonId, excludeGameId, speed);
-  }
-
-  async stopWeekSimulation(week: number): Promise<void> {
-    return this.getInstance().stopWeekSimulation(week);
-  }
-
-  pauseWeekSimulation(week: number): void {
-    this.getInstance().pauseWeekSimulation(week);
-  }
-
-  resumeWeekSimulation(week: number, speed?: import('./types').SimulationSpeed): void {
-    this.getInstance().resumeWeekSimulation(week, speed);
-  }
-
-  async accelerateWeekSimulation(week: number, seasonId: string): Promise<void> {
-    return this.getInstance().accelerateWeekSimulation(week, seasonId);
-  }
-
-  getWeekScoreboard(week: number): import('./weekScoreboard').WeekScoreboardGame[] {
-    return this.getInstance().getWeekScoreboard(week);
-  }
-
-  async getSimulationStatus(week: number): Promise<import('./types').BackgroundGameStatus[]> {
-    return this.getInstance().getSimulationStatus(week);
-  }
-
-  async simulateGameInstant(gameId: string): Promise<{
-    finalScore: { home: number; away: number };
-    playsGenerated: number;
-  }> {
-    return this.getInstance().simulateGameInstant(gameId);
   }
 
   async executeLivePlay(
@@ -124,28 +52,28 @@ class BackgroundGameSimulationProxy {
       | 'kneel'
       | 'spike'
       | 'auto',
-    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
+    tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it',
+    snap?: number
   ): ReturnType<BackgroundGameSimulationFacade['executeLivePlay']> {
-    return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision);
+    return this.getInstance().executeLivePlay(gameId, playType, tacticalDecision, snap);
   }
 
-  forgetLiveGame(gameId: string): void {
-    this.getInstance().forgetLiveGame(gameId);
-  }
-
-  async finishLiveGame(gameId: string): Promise<import('./types').LiveGameStateView> {
+  async finishLiveGame(
+    gameId: string
+  ): ReturnType<BackgroundGameSimulationFacade['finishLiveGame']> {
     return this.getInstance().finishLiveGame(gameId);
   }
 
   async executeLiveOpeningKickoff(
     gameId: string,
-    receivingTeam: 'home' | 'away'
+    receivingTeam: 'home' | 'away',
+    snap?: number
   ): ReturnType<BackgroundGameSimulationFacade['executeLiveOpeningKickoff']> {
-    return this.getInstance().executeLiveOpeningKickoff(gameId, receivingTeam);
+    return this.getInstance().executeLiveOpeningKickoff(gameId, receivingTeam, snap);
   }
 
-  async stopAll(): Promise<void> {
-    return this.getInstance().stopAll();
+  async readLiveGame(gameId: string): ReturnType<BackgroundGameSimulationFacade['readLiveGame']> {
+    return this.getInstance().readLiveGame(gameId);
   }
 }
 

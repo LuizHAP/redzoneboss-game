@@ -1,18 +1,22 @@
 import type { PlayOutcome } from '@endzone/shared/types/simulation';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import type { WorkerOrchestrationService } from '../workerOrchestrationService';
+import { seedOf } from '../snapSeed/snapSeed';
 
 import { games, seasons } from '@/db/schema/schema';
+import { RandomGenerator } from '@/simulation/randomGenerator';
+import { recordLiveResolvePlay, useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { weekGameOf } from '@/tests/weekGameTestHelpers';
 
 describe('an interception returned for a touchdown in a background game', () => {
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll();
-    vi.useRealTimers();
+  const restores: Array<() => void> = [];
+
+  afterEach(() => {
+    restores.splice(0).forEach((restore) => restore());
   });
 
   // The extra point and the kickoff after it went to the team that threw the interception.
@@ -25,19 +29,14 @@ describe('an interception returned for a touchdown in a background game', () => 
       .select()
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekOne[0]!.id, 'slow');
 
     // Reaching into the worker is the only way to put a background game on a given play.
     const facade = (
       backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
     ).getInstance();
-    const orchestration = (
-      facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-    ).workerOrchestrationService;
-    const gameId = weekOne[1]!.id;
-    await facade.executeBackgroundPlay(gameId);
-    const worker = orchestration.getWorker(gameId)!;
+    const game = await weekGameOf(facade, weekOne[1]!.id);
+    await game.play();
+    const worker = game.worker;
     Object.assign(worker, {
       quarter: 2,
       timeRemaining: 600,
@@ -49,7 +48,13 @@ describe('an interception returned for a touchdown in a background game', () => 
       awayScore: 0,
     });
     // Every roll that can succeed does, so the extra point is good.
-    vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0);
+    restores.push(
+      useLiveRandom(facade, (id, change) => {
+        const rng = new RandomGenerator(seedOf(id, change));
+        vi.spyOn(rng, 'rollSuccess').mockImplementation((probability) => probability > 0);
+        return rng;
+      })
+    );
     const pickSix: PlayOutcome = {
       playType: 'pass',
       result: 'interception',
@@ -63,9 +68,11 @@ describe('an interception returned for a touchdown in a background game', () => 
       description: "QB's pass intended for WR1 INTERCEPTED! CB returns it for a TOUCHDOWN!",
       timeElapsed: 8,
     };
-    vi.spyOn(worker.sharedPlayGen!, 'resolvePlay').mockReturnValueOnce(pickSix);
+    const { resolvePlay, restore } = recordLiveResolvePlay(facade);
+    restores.push(restore);
+    resolvePlay.mockReturnValueOnce(pickSix);
 
-    await facade.executeBackgroundPlay(gameId);
+    await game.play();
 
     expect(worker.homeScore).toBe(0);
     expect(worker.awayScore).toBe(7);

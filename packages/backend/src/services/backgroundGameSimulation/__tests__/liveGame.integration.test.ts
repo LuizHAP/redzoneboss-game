@@ -16,7 +16,7 @@
  * Run with: npm run test --workspace=@endzone/backend -- liveGame.integration
  */
 import { eq } from 'drizzle-orm';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
@@ -147,10 +147,6 @@ describe('Live game flow (executeLivePlay end-to-end)', () => {
 
     game = await driveLiveGame();
   }, 120000);
-
-  afterAll(async () => {
-    await backgroundGameSimulation.stopAll().catch(() => {});
-  });
 
   it('runs plays without erroring and produces state each play', () => {
     expect(game.snapshots.length).toBeGreaterThan(10);

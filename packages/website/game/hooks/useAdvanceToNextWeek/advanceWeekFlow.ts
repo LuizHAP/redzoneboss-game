@@ -1,13 +1,11 @@
 /**
  * Advance-week flow, started from a week number (HQ) or from the game just played.
  *
- * Orchestrates: the game's week → week/:n → simulate others →
- * finish background games → advance-week. Each step lives in its own co-located module so no
- * file exceeds its STYLE_GUIDE.md limit.
+ * Orchestrates: the game's week → week/:n → simulate others → advance-week. Each step lives in
+ * its own co-located module so no file exceeds its STYLE_GUIDE.md limit.
  */
 
 import { advanceSeasonWeek } from './advanceSeasonWeek';
-import { finishBackgroundGames } from './finishBackgroundGames';
 import { simulateRemainingGames } from './simulateRemainingGames';
 import type { AdvanceWeekResult, AdvanceWeekStart } from './types';
 
@@ -69,10 +67,7 @@ export async function runAdvanceWeekFlow({
     // 3. Simulate all games that are not completed (excluding the current game)
     await simulateRemainingGames({ apiUrl, gameId, weekGames, setMessage });
 
-    // 4. Finish the games still being played in the background
-    await finishBackgroundGames({ apiUrl, week: currentWeek, setMessage });
-
-    // 5. Advance to next week
+    // 4. Advance to next week
     return await advanceSeasonWeek({ apiUrl, week: currentWeek, setMessage });
   } catch (error) {
     console.error('[LiveGame] Error in post-game flow:', error);

@@ -1,0 +1,21 @@
+import type { NewPlay } from '@/db/schema/schema';
+import type { FinalScore } from '@/services/gameFinalization/types';
+
+export interface GameRowUpdate {
+  homeScore: number;
+  awayScore: number;
+  quarter: number;
+  timeRemaining: string;
+  status: 'in_progress' | 'completed';
+  updatedAt: string;
+}
+
+export type SnapWrite =
+  | { kind: 'play'; row: NewPlay }
+  | { kind: 'game'; row: GameRowUpdate }
+  | { kind: 'complete'; finalScore: FinalScore };
+
+export interface SnapSink {
+  gameId: string;
+  writes: SnapWrite[];
+}

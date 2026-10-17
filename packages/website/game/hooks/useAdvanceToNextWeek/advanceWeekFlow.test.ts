@@ -66,7 +66,6 @@ describe('runAdvanceWeekFlow', () => {
       `${API}/schedule/week/7`,
       `${API}/schedule/game/a/simulate`,
       `${API}/schedule/game/c/simulate`,
-      `${API}/schedule/week/7/accelerate-background-simulation`,
       `${API}/schedule/advance-week`,
     ]);
     expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ week: 7 });
@@ -74,7 +73,6 @@ describe('runAdvanceWeekFlow', () => {
       'Getting week games...',
       'Simulating remaining games (1/2)...',
       'Simulating remaining games (2/2)...',
-      'Finishing the other games...',
       'Advancing to next week...',
       'Advanced to Week 8!',
     ]);

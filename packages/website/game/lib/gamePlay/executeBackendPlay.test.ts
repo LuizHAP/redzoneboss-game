@@ -70,7 +70,8 @@ describe('executeBackendPlay', () => {
         undefined,
         team('home-1', 'TB'),
         team('away-1', 'ATL'),
-        { teamId: 'home-1', isHome: true }
+        { teamId: 'home-1', isHome: true },
+        null
       )
     );
 
@@ -123,7 +124,8 @@ describe('executeBackendPlay', () => {
         undefined,
         team('home-1', 'GB'),
         team('away-1', 'TEN'),
-        { teamId: 'home-1', isHome: true }
+        { teamId: 'home-1', isHome: true },
+        null
       )
     );
 
@@ -204,7 +206,8 @@ describe('executeBackendPlay', () => {
         undefined,
         team('home-1', 'TB'),
         team('away-1', 'ATL'),
-        { teamId: 'away-1', isHome: false }
+        { teamId: 'away-1', isHome: false },
+        null
       )
     );
 
@@ -262,7 +265,8 @@ describe('executeBackendPlay', () => {
         undefined,
         team('home-1', 'TB'),
         team('away-1', 'ATL'),
-        { teamId: 'home-1', isHome: true }
+        { teamId: 'home-1', isHome: true },
+        null
       )
     );
 
@@ -273,10 +277,15 @@ describe('executeBackendPlay', () => {
 
   it('says whether a play failed or the game was already over, rather than nothing', async () => {
     const call = () =>
-      executeBackendPlay('game-1', 'auto', undefined, team('home-1', 'TB'), team('away-1', 'ATL'), {
-        teamId: 'home-1',
-        isHome: true,
-      });
+      executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'home-1', isHome: true },
+        null
+      );
 
     vi.stubGlobal(
       'fetch',
@@ -302,6 +311,90 @@ describe('executeBackendPlay', () => {
     expect(await call()).toEqual({ kind: 'failed', message: 'Could not reach the server' });
   });
 
+  describe('the snap number', () => {
+    const call = (snap: number | null) =>
+      executeBackendPlay(
+        'game-1',
+        'auto',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'home-1', isHome: true },
+        snap
+      );
+    const answer = (extra: object) =>
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            play: {
+              quarter: 1,
+              time: '14:20',
+              down: 1,
+              distance: 10,
+              yardLine: 25,
+              playType: 'run',
+              result: 'rush',
+              yardsGained: 3,
+              description: 'Runs for 3 yards',
+              points: 0,
+            },
+            gameState: {
+              homeScore: 0,
+              awayScore: 0,
+              quarter: 1,
+              timeRemaining: '13:45',
+              possession: 'home',
+              isCompleted: false,
+            },
+            nextDown: { down: 2, distance: 7, yardLine: 28 },
+            ...extra,
+          },
+        }),
+      });
+    const bodyOf = (fetchMock: ReturnType<typeof vi.fn>) =>
+      JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+
+    it('sends the snap it expects and keeps the next one the server names', async () => {
+      const fetchMock = answer({ nextSnap: 5 });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = played(await call(4));
+
+      expect(bodyOf(fetchMock)).toEqual({ playType: 'auto', snap: 4 });
+      expect(result.nextSnap).toBe(5);
+    });
+
+    it('sends no snap when it has none', async () => {
+      const fetchMock = answer({});
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = played(await call(null));
+
+      expect(bodyOf(fetchMock)).toEqual({ playType: 'auto' });
+      expect(result.nextSnap).toBeNull();
+    });
+
+    it('says the game moved on when the server refuses the snap as stale', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 409,
+          json: async () => ({
+            success: false,
+            error: 'The game is at snap 9',
+            code: 'STALE_SNAP',
+            currentSnap: 9,
+          }),
+        })
+      );
+
+      expect(await call(4)).toEqual({ kind: 'stale', currentSnap: 9 });
+    });
+  });
+
   // The play was requested with no time limit, so a server that never answered froze the game.
   it('gives up on a play the server does not answer in time', async () => {
     vi.useFakeTimers();
@@ -323,7 +416,8 @@ describe('executeBackendPlay', () => {
       undefined,
       team('home-1', 'TB'),
       team('away-1', 'ATL'),
-      { teamId: 'home-1', isHome: true }
+      { teamId: 'home-1', isHome: true },
+      null
     );
     await vi.advanceTimersByTimeAsync(15_000);
 
@@ -394,7 +488,8 @@ describe('executeBackendPlay', () => {
         {
           teamId: 'home-1',
           isHome: true,
-        }
+        },
+        null
       )
     );
 

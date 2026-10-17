@@ -1,19 +1,24 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 import { chooseBackgroundPlay } from '../chooseBackgroundPlay';
-import type { LiveGameService } from '../liveGameService';
-import type { BackgroundGameWorker } from '../types';
-import type { WorkerOrchestrationService } from '../workerOrchestrationService';
+import type { Situation } from '../liveGameStore/types';
 
 import { games, plays, seasons } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
+import {
+  editLiveSituation,
+  liveWorkerOf,
+  recordLiveResolvePlay,
+  useLiveRandom,
+} from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { weekGameOf } from '@/tests/weekGameTestHelpers';
 
 // Leading by a touchdown with 35 seconds to play: instant games kneel it out.
-const LATE_LEAD: Partial<BackgroundGameWorker> = {
+const LATE_LEAD: Partial<Situation> = {
   quarter: 4,
   timeRemaining: 35,
   possession: 'home',
@@ -25,7 +30,7 @@ const LATE_LEAD: Partial<BackgroundGameWorker> = {
   awayTimeouts: 0,
 };
 
-const THIRD_AND_FIFTEEN: Partial<BackgroundGameWorker> = {
+const THIRD_AND_FIFTEEN: Partial<Situation> = {
   quarter: 2,
   timeRemaining: 600,
   possession: 'home',
@@ -38,51 +43,45 @@ const THIRD_AND_FIFTEEN: Partial<BackgroundGameWorker> = {
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;
 let weekOne: string[];
+let weekTwo: string[];
 let facade: BackgroundGameSimulationFacade;
+const restores: Array<() => void> = [];
 
 beforeAll(async () => {
   db = await initTestDatabase();
   const seasonId = (
     await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1)
   )[0]!.id;
-  weekOne = (
-    await db
-      .select()
-      .from(games)
-      .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
-  ).map((game) => game.id);
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekOne[0]!, 'slow');
+  const weekOf = async (week: number) =>
+    (
+      await db
+        .select()
+        .from(games)
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, week)))
+    ).map((game) => game.id);
+  weekOne = await weekOf(1);
+  weekTwo = await weekOf(2);
   facade = (
     backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
   ).getInstance();
 });
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-  vi.useRealTimers();
+afterEach(() => {
+  restores.splice(0).forEach((restore) => restore());
 });
-
-// Puts the worker on a 3rd-and-15 with a seeded generator, and returns the play the play
-// caller picks there for that seed.
-function onThirdAndFifteen(worker: BackgroundGameWorker) {
-  Object.assign(worker, THIRD_AND_FIFTEEN, { rng: new RandomGenerator(42) });
-  const expected = chooseBackgroundPlay({ ...worker, rng: new RandomGenerator(42) });
-  const resolvePlay = vi.spyOn(worker.sharedPlayGen!, 'resolvePlay');
-  return { expected, resolvePlay };
-}
 
 describe('the play called in background and live games', () => {
   // The worker kept only the play type and drew the pass depth at random, whatever the down.
   it('is the play caller own call, depth included, in a background game', async () => {
-    const orchestration = (
-      facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-    ).workerOrchestrationService;
-    await facade.executeBackgroundPlay(weekOne[1]!);
-    const worker = orchestration.getWorker(weekOne[1]!)!;
-    const { expected, resolvePlay } = onThirdAndFifteen(worker);
+    const game = await weekGameOf(facade, weekTwo[0]!);
+    await game.play();
+    Object.assign(game.worker, THIRD_AND_FIFTEEN);
+    const expected = chooseBackgroundPlay({ ...game.worker, rng: new RandomGenerator(42) });
+    restores.push(useLiveRandom(facade, () => new RandomGenerator(42)));
+    const { resolvePlay, restore } = recordLiveResolvePlay(facade);
+    restores.push(restore);
 
-    await facade.executeBackgroundPlay(weekOne[1]!);
+    await game.play();
 
     expect(resolvePlay.mock.calls[0]![0]).toEqual(expected);
   });
@@ -91,9 +90,12 @@ describe('the play called in background and live games', () => {
   it('is called by the server when a live game asks for it', async () => {
     const gameId = weekOne[0]!;
     await facade.executeLivePlay(gameId, 'run');
-    const live = (facade as unknown as { liveGameService: LiveGameService }).liveGameService;
-    const worker = live.getState(gameId)!.worker;
-    const { expected, resolvePlay } = onThirdAndFifteen(worker);
+    await editLiveSituation(gameId, THIRD_AND_FIFTEEN);
+    const worker = await liveWorkerOf(facade, gameId);
+    const expected = chooseBackgroundPlay({ ...worker, rng: new RandomGenerator(42) });
+    restores.push(useLiveRandom(facade, () => new RandomGenerator(42)));
+    const { resolvePlay, restore } = recordLiveResolvePlay(facade);
+    restores.push(restore);
 
     await facade.executeLivePlay(gameId, 'auto');
 
@@ -103,14 +105,12 @@ describe('the play called in background and live games', () => {
   // The server's play caller left out the kneel and the spike, so a team protecting a late lead
   // kept running plays that instant games never run, and could still score or turn it over.
   it('kneels out the clock with a late lead in a background game', async () => {
-    const orchestration = (
-      facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-    ).workerOrchestrationService;
-    const gameId = weekOne[2]!;
-    await facade.executeBackgroundPlay(gameId);
-    Object.assign(orchestration.getWorker(gameId)!, LATE_LEAD);
+    const gameId = weekTwo[1]!;
+    const game = await weekGameOf(facade, gameId);
+    await game.play();
+    Object.assign(game.worker, LATE_LEAD);
 
-    await facade.executeBackgroundPlay(gameId);
+    await game.play();
 
     const [last] = await db
       .select({ play_type: plays.playType, yards_gained: plays.yardsGained })
@@ -119,14 +119,13 @@ describe('the play called in background and live games', () => {
       .orderBy(desc(plays.sequence))
       .limit(1);
     expect(last).toEqual({ play_type: 'kneel', yards_gained: -1 });
-    expect(orchestration.getWorker(gameId)!.isCompleted).toBe(true);
+    expect(game.worker.isCompleted).toBe(true);
   });
 
   it('kneels out the clock with a late lead in a live game', async () => {
     const gameId = weekOne[0]!;
     await facade.executeLivePlay(gameId, 'auto');
-    const live = (facade as unknown as { liveGameService: LiveGameService }).liveGameService;
-    Object.assign(live.getState(gameId)!.worker, LATE_LEAD);
+    await editLiveSituation(gameId, LATE_LEAD);
 
     const { play, gameState } = await facade.executeLivePlay(gameId, 'auto');
 

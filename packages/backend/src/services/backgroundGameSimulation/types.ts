@@ -1,6 +1,8 @@
 import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
+import type { SnapSink } from './snapSink/types';
+
 import type { KickoffResult } from '@/simulation/kickoff/kickoff';
 import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime/overtime';
 import type { RandomGenerator } from '@/simulation/randomGenerator';
@@ -100,6 +102,8 @@ export interface BackgroundGameWorker {
   // Proper overtime state tracking (uses NFL overtime rules module)
   overtimeState?: OvertimeState | undefined;
   overtimeConfig?: OvertimeConfig | undefined;
+  /** Collects the request's writes, so they reach the database together or not at all */
+  sink?: SnapSink;
 }
 
 export interface TeamGameStats {
@@ -214,4 +218,19 @@ export interface LiveGameStateView {
   awayTimeouts: number;
   homeByQuarter: number[];
   awayByQuarter: number[];
+}
+
+/** A live game as a reopened page reads it: where it stands, its plays and the week around it. */
+export interface LiveGameRead {
+  gameState: LiveGameStateView;
+  nextDown: {
+    down: number;
+    distance: number;
+    yardLine: number;
+    possession: 'home' | 'away';
+    fieldPosition: string;
+  };
+  plays: import('@/db/schema/schema').Play[];
+  week: import('./weekScoreboard').WeekScoreboardGame[];
+  nextSnap: number;
 }

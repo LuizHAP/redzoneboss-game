@@ -1,19 +1,21 @@
 import { RETURN_TOUCHDOWN } from '@endzone/shared/constants/nfl.constants';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
+import { seedOf } from '../snapSeed/snapSeed';
 import type { BackgroundGameWorker, LiveKickoff } from '../types';
-import type { WorkerOrchestrationService } from '../workerOrchestrationService';
 
 import { getDatabase } from '@/db/connection';
 import { games, plays, seasons } from '@/db/schema/schema';
 import { TOUCHBACK_PROBABILITY } from '@/simulation/kickoff/kickoff';
+import { RandomGenerator } from '@/simulation/randomGenerator';
+import { useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
+import { weekGameOf } from '@/tests/weekGameTestHelpers';
 
 interface KickingFacade {
-  executeBackgroundPlay(gameId: string): Promise<void>;
   applyKickoff(
     db: NonNullable<ReturnType<typeof getDatabase>>,
     worker: BackgroundGameWorker,
@@ -38,28 +40,24 @@ beforeAll(async () => {
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)))
   ).map((game) => game.id);
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  await backgroundGameSimulation.startWeekSimulation(1, seasonId, weekOne[0]!, 'slow');
   facade = (
     backgroundGameSimulation as unknown as { getInstance(): BackgroundGameSimulationFacade }
   ).getInstance();
 });
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-  vi.useRealTimers();
+const restores: Array<() => void> = [];
+
+afterEach(() => {
+  restores.splice(0).forEach((restore) => restore());
 });
 
 // Reaching into the worker is the only way to put a background game on a given play.
 async function backgroundGameAt(game: number, state: Partial<BackgroundGameWorker>) {
-  const orchestration = (
-    facade as unknown as { workerOrchestrationService: WorkerOrchestrationService }
-  ).workerOrchestrationService;
-  const gameId = weekOne[game]!;
-  await facade.executeBackgroundPlay(gameId);
-  const worker = orchestration.getWorker(gameId)!;
+  const weekGame = await weekGameOf(facade, weekOne[game]!);
+  await weekGame.play();
+  const worker = weekGame.worker;
   Object.assign(worker, { quarter: 2, timeRemaining: 600, homeScore: 0, awayScore: 0, ...state });
-  return { worker, kicking: facade as unknown as KickingFacade };
+  return { worker, play: weekGame.play, kicking: facade as unknown as KickingFacade };
 }
 
 async function kickPlays(gameId: string) {
@@ -92,17 +90,23 @@ describe('a kick returned for a touchdown in a background game', () => {
   });
 
   it('scores a returned punt for the receiving team, which converts and kicks off', async () => {
-    const { worker, kicking } = await backgroundGameAt(2, {
+    const { worker, play } = await backgroundGameAt(2, {
       possession: 'home',
       down: 4,
       distance: 25,
       yardLine: 20,
     });
     // The longest punt and return, and every roll that can succeed does: the return scores.
-    vi.spyOn(worker.rng!, 'nextInt').mockImplementation((_min, max) => max);
-    vi.spyOn(worker.rng!, 'rollSuccess').mockImplementation((probability) => probability > 0);
+    restores.push(
+      useLiveRandom(facade, (id, change) => {
+        const rng = new RandomGenerator(seedOf(id, change));
+        vi.spyOn(rng, 'nextInt').mockImplementation((_min, max) => max);
+        vi.spyOn(rng, 'rollSuccess').mockImplementation((probability) => probability > 0);
+        return rng;
+      })
+    );
 
-    await kicking.executeBackgroundPlay(worker.gameId);
+    await play();
 
     expect(worker).toMatchObject({ homeScore: 0, awayScore: 7, lastScoringTeam: 'away' });
     expect(worker.possession).toBe('home');

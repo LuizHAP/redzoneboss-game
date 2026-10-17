@@ -1,0 +1,56 @@
+import type { GameModifiers } from '@endzone/shared/types/simulation';
+import { z } from 'zod';
+
+import type { GameHighlight } from '../types';
+
+import type { OvertimeState } from '@/simulation/overtime/overtime';
+
+const side = z.enum(['home', 'away']);
+const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;
+
+const teamGameStats = z.object({
+  totalYards: z.number(),
+  passingYards: z.number(),
+  rushingYards: z.number(),
+  fieldGoalsMade: z.number(),
+  fieldGoalsAttempted: z.number(),
+  turnovers: z.number(),
+  firstDowns: z.number(),
+  thirdDownConversions: z.number(),
+  thirdDownAttempts: z.number(),
+  penalties: z.number(),
+  penaltyYards: z.number(),
+  timeOfPossessionSeconds: z.number(),
+  possessions: z.number(),
+});
+
+export const situationSchema = z.object({
+  homeScore: z.number(),
+  awayScore: z.number(),
+  homeByQuarter: z.array(z.number()).optional(),
+  awayByQuarter: z.array(z.number()).optional(),
+  quarter: z.number(),
+  timeRemaining: z.number(),
+  clockRunning: z.boolean().optional(),
+  down: z.number(),
+  distance: z.number(),
+  yardLine: z.number(),
+  possession: side,
+  homeTimeouts: z.number().optional(),
+  awayTimeouts: z.number().optional(),
+  secondHalfReceiver: side.optional(),
+  isOvertime: z.boolean(),
+  overtimeNumber: z.number(),
+  homeTeamHasPossessedInOT: z.boolean(),
+  awayTeamHasPossessedInOT: z.boolean(),
+  overtimeState: z.custom<OvertimeState>(isObject).optional(),
+  playCount: z.number(),
+  isCompleted: z.boolean(),
+  lastPlayDescription: z.string().optional(),
+  lastScoringTeam: side.optional(),
+  lastHighlight: z.custom<GameHighlight>(isObject).optional(),
+  homeStats: teamGameStats,
+  awayStats: teamGameStats,
+  playersWithStats: z.array(z.string()),
+  modifiers: z.custom<GameModifiers>(isObject).optional(),
+});

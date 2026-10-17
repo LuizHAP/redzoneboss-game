@@ -4,19 +4,11 @@
  * Extracted from LiveGameService to keep files under STYLE_GUIDE.md limits
  */
 
+import { seedFromGameId } from './snapSeed/snapSeed';
 import type { BackgroundGameWorker } from './types';
 
 import { games } from '@/db/schema/schema';
 import { RandomGenerator } from '@/simulation/randomGenerator';
-
-function seedFromGameId(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
 
 /**
  * Default team stats for new games

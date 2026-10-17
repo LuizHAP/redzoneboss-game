@@ -7,7 +7,7 @@
  *  - Week 2: the whole week simulated instantly (CPU vs CPU).
  */
 import { and, eq, inArray } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   advanceWeek,
@@ -85,34 +85,22 @@ describe('season integrity across live, background and instant games', () => {
       .from(games)
       .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
     const userGame = weekOne[0]!;
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    try {
-      await backgroundGameSimulation.startWeekSimulation(1, seasonId, userGame.id, 'fast');
-      await playLiveGameToTheEnd(userGame.id);
-      const final = (await db.select().from(games).where(eq(games.id, userGame.id)))[0]!;
-      await call(saveLiveGameResult, {
-        params: { gameId: userGame.id },
-        body: { homeScore: final.homeScore, awayScore: final.awayScore, plays: [] },
-      });
-      await backgroundGameSimulation.accelerateWeekSimulation(1, seasonId);
-      await call(advanceWeek, { body: {} });
+    await playLiveGameToTheEnd(userGame.id);
+    const final = (await db.select().from(games).where(eq(games.id, userGame.id)))[0]!;
+    await call(saveLiveGameResult, {
+      params: { gameId: userGame.id },
+      body: { homeScore: final.homeScore, awayScore: final.awayScore, plays: [] },
+    });
+    await call(advanceWeek, { body: {} });
 
-      await simulateWeek(seasonId, 2);
-      await call(advanceWeek, { body: {} });
-    } finally {
-      await backgroundGameSimulation.stopAll();
-      vi.useRealTimers();
-    }
+    await simulateWeek(seasonId, 2);
+    await call(advanceWeek, { body: {} });
 
     played = await db
       .select()
       .from(games)
       .where(and(eq(games.seasonId, seasonId), inArray(games.week, [1, 2])));
   }, 120_000);
-
-  afterAll(() => {
-    vi.useRealTimers();
-  });
 
   describe('games', () => {
     it('completes every game of both weeks', () => {

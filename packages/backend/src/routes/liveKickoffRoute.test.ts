@@ -1,13 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import express from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import simulationRouter from './simulation';
 
 import { games, seasons } from '@/db/schema/schema';
 import { errorHandler } from '@/middleware/errorHandler';
-import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let gameId: string;
@@ -29,10 +28,6 @@ beforeAll(async () => {
   )[0]!.id;
 });
 
-afterAll(async () => {
-  await backgroundGameSimulation.stopAll();
-});
-
 describe('POST /api/simulation/game/:gameId/kickoff', () => {
   it('refuses a receiving team other than home or away', async () => {
     const response = await request(app)
@@ -52,6 +47,7 @@ describe('POST /api/simulation/game/:gameId/kickoff', () => {
       kickingTeam: 'home',
       receivingTeam: 'away',
     });
+    expect(response.body.data.week).toHaveLength(15);
   });
 
   it('refuses to kick off the same game twice', async () => {

@@ -52,7 +52,6 @@ describe('useAdvanceToNextWeek', () => {
         })
       )
       .mockResolvedValueOnce(jsonResponse({ success: true })) // simulate game-2
-      .mockResolvedValueOnce(jsonResponse({ success: true })) // accelerate background games
       .mockResolvedValueOnce(jsonResponse({ success: true, data: { currentWeek: 6 } })); // advance
   }
 
@@ -74,31 +73,18 @@ describe('useAdvanceToNextWeek', () => {
       `${API}/games/game-1`,
       `${API}/schedule/week/5`,
       `${API}/schedule/game/game-2/simulate`,
-      `${API}/schedule/week/5/accelerate-background-simulation`,
       `${API}/schedule/advance-week`,
     ]);
   });
 
-  // Quick-simulating a game the background simulation is still playing gives it two results.
-  it('never simulates a game the background simulation is still playing', async () => {
+  // Quick-simulating a game the server already decided gives it two results.
+  it('never simulates a game already being played', async () => {
     mockHappyPath();
 
     await advanceFromGame();
 
     const urls = fetchMock.mock.calls.map((call) => call[0]);
     expect(urls).not.toContain(`${API}/schedule/game/game-4/simulate`);
-  });
-
-  // advance-week refuses (409) while any game of the week is still being played.
-  it('finishes the background games before advancing the week', async () => {
-    mockHappyPath();
-
-    await advanceFromGame();
-
-    const urls = fetchMock.mock.calls.map((call) => call[0]);
-    const accelerate = urls.indexOf(`${API}/schedule/week/5/accelerate-background-simulation`);
-    expect(accelerate).toBeGreaterThan(-1);
-    expect(accelerate).toBeLessThan(urls.indexOf(`${API}/schedule/advance-week`));
   });
 
   // Every game ended with a 500 "request entity too large": the flow posted all the game's
@@ -208,7 +194,6 @@ describe('useAdvanceToNextWeek', () => {
 
     const urls = fetchMock.mock.calls.map((call) => call[0]);
     expect(urls).not.toContain(`${API}/schedule/game/next-user-game/simulate`);
-    expect(urls).toContain(`${API}/schedule/week/1/accelerate-background-simulation`);
     expect(urls).toContain(`${API}/schedule/advance-week`);
   });
 });
