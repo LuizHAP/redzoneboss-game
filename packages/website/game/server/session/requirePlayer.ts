@@ -1,0 +1,24 @@
+import 'server-only';
+
+import { redirect } from 'next/navigation';
+
+import type { TeamPlayer, VerifiedPlayer } from './types';
+import { verifyPlayer } from './verifyPlayer';
+
+import { gamePaths, loginWithReturnUrl } from '@game/navigation/gamePaths';
+
+export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> {
+  const player = await verifyPlayer();
+  if (player === null) {
+    redirect(loginWithReturnUrl(returnUrl));
+  }
+  return player;
+}
+
+export async function requireTeamPlayer(returnUrl: string): Promise<TeamPlayer> {
+  const player = await requirePlayer(returnUrl);
+  if (player.teamId === null) {
+    redirect(gamePaths.franchise);
+  }
+  return { ...player, teamId: player.teamId };
+}

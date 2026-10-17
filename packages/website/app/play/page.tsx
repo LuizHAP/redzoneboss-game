@@ -1,11 +1,12 @@
-import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 
-import { EntryScreen } from '@game/screens/entryScreen/entryScreen';
+import { gamePaths } from '@game/navigation/gamePaths';
+import { verifyPlayer } from '@game/server/session/verifyPlayer';
 
-export default function GameEntryPage() {
-  return (
-    <Suspense>
-      <EntryScreen />
-    </Suspense>
-  );
+export default async function GameEntryPage(): Promise<never> {
+  const player = await verifyPlayer();
+  if (player === null) {
+    redirect(gamePaths.login);
+  }
+  redirect(player.teamId === null ? gamePaths.franchise : gamePaths.dashboard);
 }

@@ -1,10 +1,10 @@
+import { decidedPlays, games } from '@endzone/database/schema/schema';
 import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 
 import type { WeekOf } from './revealWeekGames/types';
 import type { GameHighlight } from './types';
 
 import type { Database } from '@/db/connection';
-import { decidedPlays, games } from '@/db/schema/schema';
 
 /** A game of the week as the scoreboard shows it. */
 export interface WeekScoreboardGame {

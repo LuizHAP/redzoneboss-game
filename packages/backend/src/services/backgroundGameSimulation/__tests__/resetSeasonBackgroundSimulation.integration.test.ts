@@ -1,10 +1,10 @@
+import { decidedPlays, games, liveGames, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { resetSeason } from '@/controllers/scheduleController/scheduleController';
-import { decidedPlays, games, liveGames, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;

@@ -1,11 +1,11 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { RETURN_TOUCHDOWN } from '@endzone/shared/constants/nfl.constants';
 import { and, count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { games, plays, seasons } from '@/db/schema/schema';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;

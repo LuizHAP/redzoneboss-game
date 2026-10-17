@@ -1,8 +1,8 @@
+import { games, plays } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 
 import type { SnapSink } from './types';
 
-import { games, plays } from '@/db/schema/schema';
 import type { Transaction } from '@/repositories/game/iGameRepository';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 

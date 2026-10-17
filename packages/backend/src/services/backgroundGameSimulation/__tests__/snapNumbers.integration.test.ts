@@ -1,3 +1,4 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,6 @@ import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacad
 import { StaleSnapError } from '../liveGameStore/staleSnapError';
 import { PlayExecutionService } from '../playExecutionService';
 
-import { games, plays, seasons } from '@/db/schema/schema';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 

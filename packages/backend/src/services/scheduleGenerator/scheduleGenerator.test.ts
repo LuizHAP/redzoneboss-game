@@ -1,13 +1,13 @@
+import { games } from '@endzone/database/schema/games';
+import { seasons } from '@endzone/database/schema/seasons';
+import { stadiums } from '@endzone/database/schema/stadiums';
+import { teams } from '@endzone/database/schema/teams';
 import { count, eq, gt } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { ScheduleGeneratorService } from './scheduleGeneratorService';
 
 import type { Database } from '@/db/connection';
-import { games } from '@/db/schema/games';
-import { seasons } from '@/db/schema/seasons';
-import { stadiums } from '@/db/schema/stadiums';
-import { teams } from '@/db/schema/teams';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';

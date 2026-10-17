@@ -1,0 +1,92 @@
+import type { Database } from '@endzone/database/types';
+import { refresh } from 'next/cache';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+import { ActionRefusal } from './actionRefusal';
+import { playerAction } from './playerAction';
+
+import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
+import { signUpForTest } from '@game/server/testing/signUpForTest';
+import { closeGameForTest } from '@game/server/testing/testGameFlag';
+import { signInForTest } from '@game/server/testing/testSession';
+
+const PLAYER = '7a1c2b3a-0000-4000-8000-000000000002';
+const schema = z.object({ amount: z.number().int() });
+
+describe('a player action', () => {
+  let db: Database;
+  const change = vi.fn(async (player: { userId: string }, input: { amount: number }) => ({
+    who: player.userId,
+    amount: input.amount,
+  }));
+
+  beforeEach(async () => {
+    db = await openServerTestDatabase({ seed: false });
+    await signUpForTest(db, PLAYER);
+  });
+
+  it('does the change for the verified player and refreshes the pages', async () => {
+    signInForTest(PLAYER);
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: true,
+      data: { who: PLAYER, amount: 3 },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('answers game_closed with the flag off, before anything else', async () => {
+    signInForTest(PLAYER);
+    closeGameForTest();
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: false,
+      error: 'game_closed',
+    });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('answers not_signed_in without a session', async () => {
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: false,
+      error: 'not_signed_in',
+    });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('answers invalid_input with the schema message when the input fails its schema', async () => {
+    signInForTest(PLAYER);
+
+    expect(await playerAction(schema, change)({ amount: 1.5 })).toEqual({
+      ok: false,
+      error: 'invalid_input',
+      message: expect.stringMatching(/int/i),
+    });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('answers a refusal the change throws, and failed for anything else, refreshing nothing', async () => {
+    signInForTest(PLAYER);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const refused = playerAction(schema, async () => {
+      throw new ActionRefusal('not_allowed');
+    });
+    const named = playerAction(schema, async () => {
+      throw new ActionRefusal('invalid_input', 'That name is taken');
+    });
+    const broken = playerAction(schema, async () => {
+      throw new Error('database down');
+    });
+
+    expect(await refused({ amount: 1 })).toEqual({ ok: false, error: 'not_allowed' });
+    expect(await named({ amount: 1 })).toEqual({
+      ok: false,
+      error: 'invalid_input',
+      message: 'That name is taken',
+    });
+    expect(await broken({ amount: 1 })).toEqual({ ok: false, error: 'failed' });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});

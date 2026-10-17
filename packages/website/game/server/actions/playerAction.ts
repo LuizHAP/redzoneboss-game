@@ -1,0 +1,44 @@
+import 'server-only';
+
+import { refresh } from 'next/cache';
+import type { z } from 'zod';
+
+import { ActionRefusal } from './actionRefusal';
+import type { ActionResult } from './types';
+
+import type { VerifiedPlayer } from '@game/server/session/types';
+import { verifyPlayer } from '@game/server/session/verifyPlayer';
+
+import { isGameOpen } from '@/lib/gameAvailability';
+
+// A Server Action's thrown error reaches the browser without its message in production, so every
+// expected failure is a result the screen can act on.
+export function playerAction<Schema extends z.ZodType, Data>(
+  schema: Schema,
+  change: (player: VerifiedPlayer, input: z.output<Schema>) => Promise<Data>
+): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
+  return async (input) => {
+    if (!(await isGameOpen())) {
+      return { ok: false, error: 'game_closed' };
+    }
+    const player = await verifyPlayer();
+    if (player === null) {
+      return { ok: false, error: 'not_signed_in' };
+    }
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) {
+      return new ActionRefusal('invalid_input', parsed.error.issues[0]?.message).toFailure();
+    }
+    try {
+      const data = await change(player, parsed.data);
+      refresh();
+      return { ok: true, data };
+    } catch (error) {
+      if (error instanceof ActionRefusal) {
+        return error.toFailure();
+      }
+      console.error('[playerAction] The change failed:', error);
+      return { ok: false, error: 'failed' };
+    }
+  };
+}

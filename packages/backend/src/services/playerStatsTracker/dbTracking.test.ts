@@ -7,13 +7,13 @@
  *  2. incrementGamesPlayed inserted 0 for a brand-new row, so a player's
  *     first game was never counted
  */
+import { players, playerStats, seasons } from '@endzone/database/schema/schema';
 import { eq, and } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { playerStatsTrackerService } from './playerStatsTracker';
 
 import { getDatabase, closeDatabase } from '@/db/connection';
-import { players, playerStats, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 async function seedPlayersAndSeason(): Promise<void> {

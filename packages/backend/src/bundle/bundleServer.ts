@@ -6,14 +6,17 @@ import { build } from 'esbuild';
 
 export const BACKEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-// @endzone/shared publishes TypeScript source, which plain Node cannot load, so it is bundled in.
+// The workspace packages publish TypeScript source, which plain Node cannot load, so they are
+// bundled in.
 // Every other dependency stays external and is installed on the host, as it is in development.
+const SOURCE_PACKAGES = ['@endzone/database', '@endzone/engine', '@endzone/shared'];
+
 function externalPackages(): string[] {
   const manifest = JSON.parse(fs.readFileSync(path.join(BACKEND_ROOT, 'package.json'), 'utf8')) as {
     dependencies: Record<string, string>;
   };
   return Object.keys(manifest.dependencies)
-    .filter((name) => name !== '@endzone/shared')
+    .filter((name) => !SOURCE_PACKAGES.includes(name))
     .flatMap((name) => [name, `${name}/*`]);
 }
 

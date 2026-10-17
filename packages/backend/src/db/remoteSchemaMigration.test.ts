@@ -3,9 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { SUPABASE_PLATFORM_STUBS } from '@endzone/database/testing/supabasePlatformStubs';
 import { afterEach, describe, expect, it } from 'vitest';
-
-import { SUPABASE_PLATFORM_STUBS } from '@/tests/supabasePlatformStubs';
 
 const MIGRATIONS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

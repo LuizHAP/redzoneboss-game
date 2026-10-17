@@ -1,3 +1,6 @@
+import { goForItPlay } from '@endzone/engine/playGenerator/playCalling/fourthDown';
+import { generateOffensivePlayCall } from '@endzone/engine/playGenerator/playCalling/playCalling';
+import { isRedZone } from '@endzone/engine/playGenerator/playCalling/redZone';
 import type {
   DownAndDistance,
   GameClock,
@@ -7,10 +10,6 @@ import type {
 import type { PlayCall } from './playExecutionService';
 import type { BackgroundGameWorker, PlayResult } from './types';
 import { possessionTimeouts } from './workerTimeouts';
-
-import { goForItPlay } from '@/simulation/playGenerator/playCalling/fourthDown';
-import { generateOffensivePlayCall } from '@/simulation/playGenerator/playCalling/playCalling';
-import { isRedZone } from '@/simulation/playGenerator/playCalling/redZone';
 
 function downAndDistanceOf(worker: BackgroundGameWorker): DownAndDistance {
   return {

@@ -1,8 +1,8 @@
+import { players } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase } from '@/db/connection';
-import { players } from '@/db/schema/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { depthChartService } from '@/services/depthChart/depthChart';
 import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';

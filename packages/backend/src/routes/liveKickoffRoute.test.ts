@@ -1,3 +1,4 @@
+import { games, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import express from 'express';
 import request from 'supertest';
@@ -5,7 +6,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import simulationRouter from './simulation';
 
-import { games, seasons } from '@/db/schema/schema';
 import { errorHandler } from '@/middleware/errorHandler';
 import { initTestDatabase } from '@/tests/testDatabase';
 

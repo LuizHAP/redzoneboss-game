@@ -86,12 +86,6 @@ function runTests(testFiles) {
   testFiles.forEach((testFile) => console.log(`- ${testFile}`));
   console.log('');
 
-  // Run tests from the appropriate workspace
-  // Detect which workspace the test files belong to
-  const backendTests = testFiles.filter((f) => f.includes('packages/backend'));
-  const websiteTests = testFiles.filter((f) => f.includes('packages/website'));
-  const sharedTests = testFiles.filter((f) => f.includes('packages/shared'));
-
   const runForWorkspace = (workspace, files) => {
     if (files.length === 0) return 0;
     // Remove the packages/workspace/ prefix - the path already contains src/
@@ -108,14 +102,9 @@ function runTests(testFiles) {
   };
 
   let exitCode = 0;
-  if (backendTests.length > 0) {
-    exitCode = runForWorkspace('backend', backendTests) || exitCode;
-  }
-  if (websiteTests.length > 0) {
-    exitCode = runForWorkspace('website', websiteTests) || exitCode;
-  }
-  if (sharedTests.length > 0) {
-    exitCode = runForWorkspace('shared', sharedTests) || exitCode;
+  for (const workspace of ['backend', 'website', 'shared', 'engine', 'database']) {
+    const workspaceTests = testFiles.filter((f) => f.startsWith(`packages/${workspace}/`));
+    exitCode = runForWorkspace(workspace, workspaceTests) || exitCode;
   }
 
   if (exitCode !== 0) {

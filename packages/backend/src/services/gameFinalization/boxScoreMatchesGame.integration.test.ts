@@ -1,7 +1,7 @@
+import { seasons, teamGameStats } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { seasons, teamGameStats } from '@/db/schema/schema';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import type {

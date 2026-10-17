@@ -1,11 +1,11 @@
+import { stadiums } from '@endzone/database/schema/stadiums';
+import { teams } from '@endzone/database/schema/teams';
+import type { NewTeam } from '@endzone/database/schema/teams';
 import { beforeAll, afterEach, describe, expect, it } from 'vitest';
 
 import { DrizzleTeamRepository } from './drizzleTeamRepository';
 
 import type { Database } from '@/db/connection';
-import { stadiums } from '@/db/schema/stadiums';
-import { teams } from '@/db/schema/teams';
-import type { NewTeam } from '@/db/schema/teams';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 async function seedTestData(db: Database): Promise<{ stadiumId: string }> {

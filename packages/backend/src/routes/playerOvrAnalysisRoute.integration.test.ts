@@ -1,3 +1,5 @@
+import { players } from '@endzone/database/schema/schema';
+import { generatePlayerAttributes } from '@endzone/engine/roster/attributeGenerator';
 import { eq } from 'drizzle-orm';
 import express from 'express';
 import request from 'supertest';
@@ -5,9 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { ovrRouter } from './ovr';
 
-import { players } from '@/db/schema/schema';
 import { errorHandler } from '@/middleware/errorHandler';
-import { generatePlayerAttributes } from '@/simulation/roster/attributeGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const app = express();

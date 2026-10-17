@@ -1,105 +1,86 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { ProfileScreen } from './profileScreen';
 
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
-
-/**
- * Characterization tests for the profile route.
- *
- * Added alongside three fire-and-forget fixes here: the Save Profile, Replay Tutorial
- * and Save Settings buttons all had an async handler passed straight into a void-typed
- * onClick. Each is now an arrow wrapper with `void`. Nothing about what runs changes,
- * so every assertion below holds identically before and after.
- */
+import type { Profile } from '@game/server/data/me/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
-const auth = {
-  user: { id: 'user-1', email: 'coach@example.com' } as Record<string, string> | null,
-  isLoading: false,
-  isConfigured: true,
-};
 const onboarding = { resetTutorial: vi.fn(), startTutorial: vi.fn() };
-vi.mock('@game/lib/auth', () => ({ useAuth: () => auth }));
 vi.mock('@game/lib/onboarding', () => ({ useOnboarding: () => onboarding }));
 
-const PROFILE = {
+const updateProfile = vi.fn();
+const updateSettings = vi.fn();
+vi.mock('@game/server/actions/me/updateProfile', () => ({
+  updateProfile: (input: unknown) => updateProfile(input),
+}));
+vi.mock('@game/server/actions/me/updateSettings', () => ({
+  updateSettings: (input: unknown) => updateSettings(input),
+}));
+
+const PROFILE: Profile = {
   user: {
     id: 'user-1',
     username: 'coach',
     email: 'coach@example.com',
     displayName: 'Coach',
+    avatarUrl: null,
+    createdAt: '2026-10-01T12:00:00.000Z',
+    updatedAt: '2026-10-01T12:00:00.000Z',
+    lastLoginAt: null,
   },
+  favoriteTeam: null,
   settings: {
-    autoSave: true,
-    difficulty: 'normal',
-    simulationSpeed: 'normal',
     theme: 'dark',
+    soundEnabled: true,
+    notificationsEnabled: true,
+    autoSaveEnabled: true,
+    difficultyLevel: 'pro',
+    gameSpeed: 'normal',
   },
 };
-
-let profilePuts = 0;
-let settingsPuts = 0;
-
-function mockProfileApis() {
-  profilePuts = 0;
-  settingsPuts = 0;
-  server.use(
-    http.get(`${API_BASE_URL}/users/user-1/profile`, () =>
-      HttpResponse.json({ success: true, data: PROFILE })
-    ),
-    http.put(`${API_BASE_URL}/users/user-1/profile`, () => {
-      profilePuts += 1;
-      return HttpResponse.json({ success: true, data: { user: PROFILE.user } });
-    }),
-    http.put(`${API_BASE_URL}/users/user-1/settings`, () => {
-      settingsPuts += 1;
-      return HttpResponse.json({ success: true, data: { settings: PROFILE.settings } });
-    })
-  );
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  auth.user = { id: 'user-1', email: 'coach@example.com' };
-  auth.isLoading = false;
-  auth.isConfigured = true;
   onboarding.resetTutorial.mockResolvedValue(undefined);
-  mockProfileApis();
+  updateProfile.mockResolvedValue({ ok: true, data: { ...PROFILE.user, username: 'head_coach' } });
+  updateSettings.mockResolvedValue({ ok: true, data: { ...PROFILE.settings, gameSpeed: 'fast' } });
 });
 
 describe('page load', () => {
-  it('renders the loaded profile', async () => {
-    render(<ProfileScreen />);
+  it('renders the profile the page read', () => {
+    render(<ProfileScreen profile={PROFILE} />);
 
-    expect(await screen.findByTestId('profile-card')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-card')).toBeInTheDocument();
     expect(screen.getByTestId('username-value')).toHaveTextContent('coach');
   });
 });
 
 describe('save profile', () => {
-  it('PUTs the profile when Save is clicked', async () => {
+  it('saves the form through the action, naming no player', async () => {
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
     await user.click(screen.getByTestId('edit-profile-button'));
 
     await user.click(await screen.findByTestId('save-profile-button'));
 
-    await waitFor(() => expect(profilePuts).toBe(1));
+    await waitFor(() =>
+      expect(updateProfile).toHaveBeenCalledWith({
+        username: 'coach',
+        email: 'coach@example.com',
+        displayName: 'Coach',
+      })
+    );
+    expect(await screen.findByTestId('username-value')).toHaveTextContent('head_coach');
   });
 
   it('leaves edit mode and reports success', async () => {
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
     await user.click(screen.getByTestId('edit-profile-button'));
 
     await user.click(await screen.findByTestId('save-profile-button'));
@@ -107,41 +88,41 @@ describe('save profile', () => {
     expect(await screen.findByTestId('success-message')).toBeInTheDocument();
   });
 
-  it('surfaces an error when the PUT fails', async () => {
-    server.use(
-      http.put(`${API_BASE_URL}/users/user-1/profile`, () =>
-        HttpResponse.json({ success: false, error: { message: 'nope' } }, { status: 400 })
-      )
-    );
+  it("shows the server's reason when the save is refused", async () => {
+    updateProfile.mockResolvedValue({
+      ok: false,
+      error: 'invalid_input',
+      message: "Username 'coach' is already taken",
+    });
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
     await user.click(screen.getByTestId('edit-profile-button'));
 
     await user.click(await screen.findByTestId('save-profile-button'));
 
-    expect(await screen.findByTestId('error-message')).toBeInTheDocument();
+    expect(await screen.findByTestId('error-message')).toHaveTextContent(
+      "Username 'coach' is already taken"
+    );
   });
 });
 
 describe('save settings', () => {
-  it('PUTs the settings when Save is clicked', async () => {
+  it('saves the settings through the action', async () => {
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
     await user.click(await screen.findByTestId('edit-settings-button'));
 
     await user.click(await screen.findByTestId('save-settings-button'));
 
-    await waitFor(() => expect(settingsPuts).toBe(1));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledWith(PROFILE.settings));
+    expect(await screen.findByTestId('success-message')).toBeInTheDocument();
   });
 });
 
 describe('replay tutorial', () => {
   it('resets the tutorial, goes to the dashboard, then restarts it', async () => {
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
 
     await user.click(await screen.findByTestId('replay-tutorial-button'));
 
@@ -160,8 +141,7 @@ describe('replay tutorial', () => {
   it('does not navigate when resetTutorial rejects', async () => {
     onboarding.resetTutorial.mockRejectedValue(new Error('reset failed'));
     const user = userEvent.setup();
-    render(<ProfileScreen />);
-    await screen.findByTestId('profile-card');
+    render(<ProfileScreen profile={PROFILE} />);
 
     await user.click(await screen.findByTestId('replay-tutorial-button'));
 

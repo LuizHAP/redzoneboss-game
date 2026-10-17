@@ -1,6 +1,6 @@
+import { decidedPlays, games, type NewDecidedPlay } from '@endzone/database/schema/schema';
 import { and, eq, inArray } from 'drizzle-orm';
 
-import { decidedPlays, games, type NewDecidedPlay } from '@/db/schema/schema';
 import type { Transaction } from '@/repositories/game/iGameRepository';
 
 // A week is a few thousand rows, past what one statement takes as parameters.

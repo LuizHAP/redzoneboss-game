@@ -1,11 +1,18 @@
+import {
+  games,
+  players,
+  plays,
+  seasons,
+  teamGameStats,
+  teamStats,
+} from '@endzone/database/schema/schema';
+import type { Game } from '@endzone/database/schema/schema';
 import { and, count, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { finalizeGame } from './gameFinalization';
 
 import type { Database } from '@/db/connection';
-import { games, players, plays, seasons, teamGameStats, teamStats } from '@/db/schema/schema';
-import type { Game } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('finalizing the same game twice at once', () => {

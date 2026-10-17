@@ -19,7 +19,7 @@ vi.mock('@/db/connection', () => ({
   initDatabase: vi.fn(),
 }));
 
-vi.mock('@/db/schema/schema', () => ({
+vi.mock('@endzone/database/schema/schema', () => ({
   users: { id: 'id' },
   userSettings: { userId: 'userId' },
 }));

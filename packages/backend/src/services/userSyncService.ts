@@ -8,10 +8,10 @@
 
 import crypto from 'crypto';
 
+import { users, userSettings } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, userSettings } from '@/db/schema/schema';
 import { isSupabaseConfigured, getSupabaseAdminClient } from '@/lib/supabase';
 import { toUsername, withSuffix } from '@/services/usernameRules/usernameRules';
 

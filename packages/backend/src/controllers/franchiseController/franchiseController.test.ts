@@ -25,7 +25,7 @@ vi.mock('@/db/connection', () => ({
 }));
 
 // Mock the schema
-vi.mock('@/db/schema/schema', () => ({
+vi.mock('@endzone/database/schema/schema', () => ({
   teams: { id: 'id', name: 'name', city: 'city' },
   stadiums: { id: 'id', name: 'name' },
   players: { id: 'id', teamId: 'teamId' },

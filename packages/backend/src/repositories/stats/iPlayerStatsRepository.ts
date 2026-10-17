@@ -1,4 +1,4 @@
-import type { PlayerStats, NewPlayerStats } from '@/db/schema/playerStats';
+import type { PlayerStats, NewPlayerStats } from '@endzone/database/schema/playerStats';
 
 /**
  * Repository interface for PlayerStats entity.

@@ -1,8 +1,9 @@
+import type { NewPlayer } from '@endzone/database/schema/schema';
+import { createRandomGenerator } from '@endzone/engine/randomGenerator';
+
 import type { GamePosition } from './types';
 
-import type { NewPlayer } from '@/db/schema/schema';
 import { generateAllPlayers } from '@/db/seeds/data/players';
-import { createRandomGenerator } from '@/simulation/randomGenerator';
 
 // The seed of the roster the simulation's reference bands were measured on
 // (20261007122718_reference_data.sql).

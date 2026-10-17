@@ -1,3 +1,5 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { and, count, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -5,8 +7,6 @@ import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 import { seedOf } from '../snapSeed/snapSeed';
 
-import { games, plays, seasons } from '@/db/schema/schema';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import { editLiveSituation, useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
 

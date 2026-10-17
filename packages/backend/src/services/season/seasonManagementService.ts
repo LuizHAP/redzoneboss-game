@@ -1,5 +1,6 @@
-import type { Game } from '@/db/schema/games';
-import type { TeamStats } from '@/db/schema/seasons';
+import type { Game } from '@endzone/database/schema/games';
+import type { TeamStats } from '@endzone/database/schema/seasons';
+
 import type { IGameRepository } from '@/repositories/game/iGameRepository';
 import type { ISeasonRepository } from '@/repositories/season/iSeasonRepository';
 import type { ITeamRepository } from '@/repositories/team/iTeamRepository';

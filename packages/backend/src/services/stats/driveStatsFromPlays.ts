@@ -1,6 +1,6 @@
-import { isMadeFieldGoalResult, isPassPlayType, isRunPlayType } from './statsCalculators';
+import type { Play } from '@endzone/database/schema/schema';
 
-import type { Play } from '@/db/schema/schema';
+import { isMadeFieldGoalResult, isPassPlayType, isRunPlayType } from './statsCalculators';
 
 export interface DriveStats {
   firstDowns: number;

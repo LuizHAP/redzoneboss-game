@@ -1,8 +1,8 @@
+import type { Team as DbTeam } from '@endzone/database/schema/teams';
 import type { Player, Team } from '@endzone/shared';
 
 import type { GroupedRoster, RosterCounts, RosterRules } from './types';
 
-import type { Team as DbTeam } from '@/db/schema/teams';
 import { NotFoundError } from '@/middleware/errorHandler';
 
 export const emptyRoster: GroupedRoster = {

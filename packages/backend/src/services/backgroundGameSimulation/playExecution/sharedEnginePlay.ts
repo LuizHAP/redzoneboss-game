@@ -10,6 +10,7 @@
  * differs slightly from the shared engine's, so outcomes are mapped back on the
  * way out while the raw `sharedOutcome` rides along for the state transition.
  */
+import type { PlayGeneratorInstance } from '@endzone/engine/playGenerator/playGenerator';
 import type {
   OffensivePlayCall,
   DefensivePlayCall,
@@ -22,8 +23,6 @@ import type {
 
 import type { PlayCall } from '../playExecutionService';
 import type { PlayResult, BackgroundGameWorker } from '../types';
-
-import type { PlayGeneratorInstance } from '@/simulation/playGenerator/playGenerator';
 
 const SKILL_PLAYS = new Set<PlayCall>([
   'run',

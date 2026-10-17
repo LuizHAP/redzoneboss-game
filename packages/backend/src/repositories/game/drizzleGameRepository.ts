@@ -1,10 +1,10 @@
+import type { Game, NewGame } from '@endzone/database/schema/games';
+import { games } from '@endzone/database/schema/games';
 import { eq, and, or } from 'drizzle-orm';
 
 import type { IGameRepository } from './iGameRepository';
 
 import type { Database } from '@/db/connection';
-import type { Game, NewGame } from '@/db/schema/games';
-import { games } from '@/db/schema/games';
 
 /**
  * Drizzle ORM implementation of IGameRepository.

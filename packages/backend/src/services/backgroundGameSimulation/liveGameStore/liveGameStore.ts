@@ -1,9 +1,9 @@
+import { games, liveGames } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 
 import { parseSituation } from './situation';
 import type { LiveGameRecord, Situation } from './types';
 
-import { games, liveGames } from '@/db/schema/schema';
 import type { Transaction } from '@/repositories/game/iGameRepository';
 
 // The game's row lock is what keeps two requests for the same game, on any server, from playing at

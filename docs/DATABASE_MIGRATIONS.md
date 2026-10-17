@@ -1,6 +1,6 @@
 # Database Migrations
 
-The game's schema is defined in `packages/backend/src/db/schema`. Every change reaches a database as
+The game's schema is defined in `packages/database/src/schema`. Every change reaches a database as
 a migration in `supabase/migrations`: a SQL file named `<14-digit timestamp>_<name>.sql`, applied in
 timestamp order. `yarn db:reset` rebuilds the local database from all of them.
 

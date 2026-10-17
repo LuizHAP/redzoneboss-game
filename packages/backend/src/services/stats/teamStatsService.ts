@@ -1,4 +1,5 @@
-import type { TeamStats } from '@/db/schema/seasons';
+import type { TeamStats } from '@endzone/database/schema/seasons';
+
 import { winPercentage } from '@/domains/standings/winPercentage';
 import type { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 

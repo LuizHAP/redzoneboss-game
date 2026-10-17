@@ -178,13 +178,17 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Game: `@game/` → `packages/website/game/`
 - Backend: `@/` → `packages/backend/src/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
+- Engine: `@endzone/engine/<path>` → `packages/engine/src/<path>`
+- Database: `@endzone/database/<path>` → `packages/database/src/<path>`
 
 ## Monorepo Structure
 
 ```
 packages/
 ├── website/      # Next.js: the site (app/(site)), the game's pages (app/play) and code (game/)
-├── backend/      # Express.js API + Simulation
+├── backend/      # Express.js API (local only)
+├── engine/       # The simulation engine, no database access
+├── database/     # Drizzle schema, connection, PGlite test database
 └── shared/       # Types, schemas, constants
 ```
 
@@ -208,7 +212,7 @@ packages/
 
 ## Simulation Engine
 
-Located in `packages/backend/src/simulation/`:
+Located in `packages/engine/src/`:
 
 - GameState - Immutable game state
 - PlayGenerator - Play outcomes based on attributes

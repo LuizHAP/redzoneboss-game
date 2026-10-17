@@ -1,7 +1,6 @@
+import type { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { NFL_SCORING } from '@endzone/shared/constants/nfl.constants';
 import type { PlayOutcome } from '@endzone/shared/types/simulation';
-
-import type { RandomGenerator } from '@/simulation/randomGenerator';
 
 /**
  * An extra point at the league's rate, for a game whose rosters aren't wired: the roll that decides

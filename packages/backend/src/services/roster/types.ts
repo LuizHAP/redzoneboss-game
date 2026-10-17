@@ -1,6 +1,5 @@
+import type { LeagueRules } from '@endzone/database/schema/leagueRules';
 import type { Player, Team } from '@endzone/shared';
-
-import type { LeagueRules } from '@/db/schema/leagueRules';
 
 export interface RosterOptions {
   teamId: string;

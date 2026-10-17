@@ -1,8 +1,8 @@
+import { users, userSettings } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, userSettings } from '@/db/schema/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 
 /**

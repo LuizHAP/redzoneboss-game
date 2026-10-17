@@ -1,8 +1,8 @@
+import type { Play, Player } from '@endzone/database/schema/schema';
 import { describe, expect, it, vi } from 'vitest';
 
 import { LiveGameStatsService } from './liveGameStatsService';
 
-import type { Play, Player } from '@/db/schema/schema';
 import type { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
 import type { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 

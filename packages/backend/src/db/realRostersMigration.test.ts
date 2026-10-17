@@ -1,3 +1,4 @@
+import { leagueRules, players } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -8,7 +9,6 @@ import { STARTING_SLOTS } from '@/db/realRosters/fillStartingSlots';
 import { generatedRatings } from '@/db/realRosters/generatedRatings';
 import { findStar, STAR_LIST } from '@/db/realRosters/importReport';
 import type { ImportedPlayer } from '@/db/realRosters/types';
-import { leagueRules, players } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let db: Database;

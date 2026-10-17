@@ -1,8 +1,8 @@
+import { games, seasons } from '@endzone/database/schema/schema';
 import { and, eq, ne } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { getCurrentSeason } from '@/controllers/scheduleController/scheduleController';
-import { games, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;

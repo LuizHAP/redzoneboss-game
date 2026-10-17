@@ -1,10 +1,10 @@
+import { players, stadiums, teams } from '@endzone/database/schema/schema';
 import { count, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { buildReferenceDataSql } from './buildReferenceDataSql';
 import { formatSqlValue } from './formatSqlValue';
 
-import { players, stadiums, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('buildReferenceDataSql', () => {

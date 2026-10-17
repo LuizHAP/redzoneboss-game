@@ -1,4 +1,4 @@
-import type { NewStadium } from '@/db/schema/schema';
+import type { NewStadium } from '@endzone/database/schema/schema';
 
 /**
  * NFL Stadium data for all 32 teams

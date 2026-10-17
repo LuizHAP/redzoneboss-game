@@ -1,10 +1,10 @@
+import { seasons } from '@endzone/database/schema/seasons';
+import type { NewSeason } from '@endzone/database/schema/seasons';
 import { beforeAll, afterEach, describe, expect, it } from 'vitest';
 
 import { DrizzleSeasonRepository } from './drizzleSeasonRepository';
 
 import type { Database } from '@/db/connection';
-import { seasons } from '@/db/schema/seasons';
-import type { NewSeason } from '@/db/schema/seasons';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('DrizzleSeasonRepository', () => {

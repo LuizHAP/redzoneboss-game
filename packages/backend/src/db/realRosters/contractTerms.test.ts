@@ -1,10 +1,10 @@
+import { leagueRules } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { contractTerms, LEAGUE_MINIMUMS } from './contractTerms';
 import type { ContractRecord } from './types';
 
-import { leagueRules } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const contract = (overrides: Partial<ContractRecord> = {}): ContractRecord => ({

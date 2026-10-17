@@ -1,3 +1,11 @@
+import {
+  featureFlags,
+  leagueIdentity,
+  players,
+  seasons,
+  stadiums,
+  teams,
+} from '@endzone/database/schema/schema';
 import { eq, sql } from 'drizzle-orm';
 
 import { demoLeagueIdentity } from './demoLeagueIdentity';
@@ -7,14 +15,6 @@ import { readNameList } from './readNameList';
 import type { DemoLeagueIdentity, DemoTeam } from './types';
 
 import type { Database } from '@/db/connection';
-import {
-  featureFlags,
-  leagueIdentity,
-  players,
-  seasons,
-  stadiums,
-  teams,
-} from '@/db/schema/schema';
 
 export interface DemoLeagueData {
   teams: DemoTeam[];

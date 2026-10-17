@@ -1,8 +1,16 @@
+import {
+  games,
+  players,
+  plays,
+  seasons,
+  stadiums,
+  teams,
+  teamStats,
+} from '@endzone/database/schema/schema';
 import { count, like } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
-import { games, players, plays, seasons, stadiums, teams, teamStats } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('the migrations alone', () => {

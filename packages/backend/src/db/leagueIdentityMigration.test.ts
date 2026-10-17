@@ -1,7 +1,7 @@
+import { leagueIdentity } from '@endzone/database/schema/schema';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { leagueIdentity } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('league_identity migration', () => {

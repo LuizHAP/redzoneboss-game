@@ -1,9 +1,8 @@
+import { createRandomGenerator } from '@endzone/engine/randomGenerator';
 import { describe, expect, it } from 'vitest';
 
 import { executeNFLPunt } from './nflSpecialTeamsLogic';
 import type { BackgroundGameWorker } from '../types';
-
-import { createRandomGenerator } from '@/simulation/randomGenerator';
 
 const puntFrom = (yardLine: number, seed: number) =>
   executeNFLPunt({

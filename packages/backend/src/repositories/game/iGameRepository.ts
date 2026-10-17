@@ -1,5 +1,6 @@
+import type { Game, NewGame } from '@endzone/database/schema/games';
+
 import type { Database } from '@/db/connection';
-import type { Game, NewGame } from '@/db/schema/games';
 
 export type GameStatus = 'scheduled' | 'in_progress' | 'completed' | 'postponed';
 

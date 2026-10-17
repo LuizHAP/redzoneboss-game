@@ -1,10 +1,10 @@
+import { gameSettings, games, seasons, teams } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import express from 'express';
 import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 
 import type { Database } from '@/db/connection';
-import { gameSettings, games, seasons, teams } from '@/db/schema/schema';
 import { errorHandler } from '@/middleware/errorHandler';
 import { scheduleRouter } from '@/routes/schedule';
 import { initTestDatabase } from '@/tests/testDatabase';

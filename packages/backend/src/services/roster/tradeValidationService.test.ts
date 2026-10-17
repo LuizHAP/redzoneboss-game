@@ -1,10 +1,10 @@
+import { leagueRules, players, teams } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TradeValidationService } from './tradeValidationService';
 
 import type { Database } from '@/db/connection';
-import { leagueRules, players, teams } from '@/db/schema/schema';
 import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';

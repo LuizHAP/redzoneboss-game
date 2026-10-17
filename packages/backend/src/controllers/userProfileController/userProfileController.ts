@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 
+import { users, userSettings, teams, stadiums } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, userSettings, teams, stadiums } from '@/db/schema/schema';
 import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
 import { isValidUsername, USERNAME_RULE } from '@/services/usernameRules/usernameRules';
 import {

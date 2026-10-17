@@ -1,14 +1,14 @@
+import { games } from '@endzone/database/schema/games';
+import type { NewGame } from '@endzone/database/schema/games';
+import { seasons } from '@endzone/database/schema/seasons';
+import { stadiums } from '@endzone/database/schema/stadiums';
+import { teams } from '@endzone/database/schema/teams';
 import { count } from 'drizzle-orm';
 import { beforeAll, afterEach, describe, expect, it } from 'vitest';
 
 import { DrizzleGameRepository } from './drizzleGameRepository';
 
 import type { Database } from '@/db/connection';
-import { games } from '@/db/schema/games';
-import type { NewGame } from '@/db/schema/games';
-import { seasons } from '@/db/schema/seasons';
-import { stadiums } from '@/db/schema/stadiums';
-import { teams } from '@/db/schema/teams';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 /**

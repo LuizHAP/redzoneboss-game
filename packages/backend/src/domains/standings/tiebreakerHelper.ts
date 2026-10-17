@@ -1,9 +1,9 @@
+import type { Game } from '@endzone/database/schema/games';
+import type { TeamStats } from '@endzone/database/schema/seasons';
+import type { Team } from '@endzone/database/schema/teams';
+
 import type { DivisionStanding } from './types';
 import { winPercentage } from './winPercentage';
-
-import type { Game } from '@/db/schema/games';
-import type { TeamStats } from '@/db/schema/seasons';
-import type { Team } from '@/db/schema/teams';
 
 /**
  * Helper functions for standings tiebreaker logic

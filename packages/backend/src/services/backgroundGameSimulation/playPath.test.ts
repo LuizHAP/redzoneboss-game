@@ -1,3 +1,4 @@
+import type { KickoffResult } from '@endzone/engine/kickoff/kickoff';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,8 +8,6 @@ import {
   twoPointPathOf,
   type PlayPathInput,
 } from './playPath';
-
-import type { KickoffResult } from '@/simulation/kickoff/kickoff';
 
 const snap = (input: Partial<PlayPathInput>): PlayPathInput => ({
   playType: 'pass',

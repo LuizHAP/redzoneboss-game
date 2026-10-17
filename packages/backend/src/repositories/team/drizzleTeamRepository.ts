@@ -1,10 +1,10 @@
+import type { Team } from '@endzone/database/schema/teams';
+import { teams } from '@endzone/database/schema/teams';
 import { eq, and } from 'drizzle-orm';
 
 import type { ITeamRepository, Conference, Division } from './iTeamRepository';
 
 import type { Database } from '@/db/connection';
-import type { Team } from '@/db/schema/teams';
-import { teams } from '@/db/schema/teams';
 
 /**
  * Drizzle ORM implementation of ITeamRepository.

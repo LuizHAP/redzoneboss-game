@@ -1,3 +1,4 @@
+import { games } from '@endzone/database/schema/schema';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,6 @@ import { createWorker } from '../workerUtils';
 import { lockLiveGame, saveLiveGame } from './liveGameStore';
 import { toSituation } from './situation';
 
-import { games } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('the live game store', () => {

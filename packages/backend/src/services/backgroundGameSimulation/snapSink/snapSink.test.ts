@@ -1,10 +1,10 @@
+import { games, plays } from '@endzone/database/schema/schema';
 import { asc, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 import { describe, expect, it } from 'vitest';
 
 import { createSnapSink, flushSnapSink } from './snapSink';
 
-import { games, plays } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 async function firstGame(db: Awaited<ReturnType<typeof initTestDatabase>>) {

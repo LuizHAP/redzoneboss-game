@@ -3,13 +3,13 @@
  * a real (in-memory) database: game completion, incremental team-record math,
  * season reset, and completed-game listing.
  */
+import { games, seasons, stadiums, teams, teamStats } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 import { createGameCompletionStore, createSeasonRecordStore } from './drizzleSeasonStores';
 
 import { getDatabase, closeDatabase } from '@/db/connection';
-import { games, seasons, stadiums, teams, teamStats } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const SEASON = 'season-1';

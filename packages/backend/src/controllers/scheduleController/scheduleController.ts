@@ -1,8 +1,3 @@
-import { eq, and, desc, sql, or, ne } from 'drizzle-orm';
-import type { Request, Response } from 'express';
-import { v4 as uuidv4 } from 'uuid';
-
-import { getDatabase, initDatabase, type Database } from '@/db/connection';
 import {
   games,
   teams,
@@ -13,7 +8,12 @@ import {
   plays,
   teamGameStats,
   playerStats,
-} from '@/db/schema/schema';
+} from '@endzone/database/schema/schema';
+import { eq, and, desc, sql, or, ne } from 'drizzle-orm';
+import type { Request, Response } from 'express';
+import { v4 as uuidv4 } from 'uuid';
+
+import { getDatabase, initDatabase, type Database } from '@/db/connection';
 import { findCurrentWeek } from '@/domains/season/findCurrentWeek/findCurrentWeek';
 import { NotFoundError, BadRequestError, ConflictError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';

@@ -1,3 +1,4 @@
+import { gameSettings } from '@endzone/database/schema/schema';
 import type { HubGame, HubSnapshot } from '@endzone/shared/types/hub';
 import {
   divisionOrder,
@@ -16,7 +17,6 @@ import {
 } from './hubSeasonFixture';
 
 import type { Database } from '@/db/connection';
-import { gameSettings } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const app = hubApp();

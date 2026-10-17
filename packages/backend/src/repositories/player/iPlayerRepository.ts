@@ -1,4 +1,4 @@
-import type { Player } from '@/db/schema/players';
+import type { Player } from '@endzone/database/schema/players';
 
 /**
  * Repository interface for Player entity.

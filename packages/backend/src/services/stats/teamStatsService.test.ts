@@ -1,8 +1,8 @@
+import type { TeamStats } from '@endzone/database/schema/seasons';
 import { describe, it, expect } from 'vitest';
 
 import { TeamStatsService } from './teamStatsService';
 
-import type { TeamStats } from '@/db/schema/seasons';
 import type { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 
 describe('TeamStatsService', () => {

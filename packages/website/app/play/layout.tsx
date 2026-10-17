@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Barlow, Oswald } from 'next/font/google';
 import { Suspense } from 'react';
 
-import { GameShell } from '@game/components/gameShell/gameShell';
+import { PlayerGameShell } from '@game/components/playerGameShell/playerGameShell';
 
 import { GameLeagueIdentity } from '@/components/gameLeagueIdentity/gameLeagueIdentity';
 
@@ -47,7 +47,7 @@ export default function GameLayout({
     <div className={`game-shell ${barlow.variable} ${oswald.variable}`}>
       <Suspense>
         <GameLeagueIdentity>
-          <GameShell>{children}</GameShell>
+          <PlayerGameShell>{children}</PlayerGameShell>
         </GameLeagueIdentity>
       </Suspense>
     </div>

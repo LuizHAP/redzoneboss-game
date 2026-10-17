@@ -1,3 +1,4 @@
+import { games, teamStats } from '@endzone/database/schema/schema';
 import { and, eq, ne, sql } from 'drizzle-orm';
 
 import type {
@@ -9,7 +10,6 @@ import type {
 } from './types';
 
 import { getDatabase } from '@/db/connection';
-import { games, teamStats } from '@/db/schema/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 
 type Db = NonNullable<ReturnType<typeof getDatabase>>;

@@ -1,10 +1,10 @@
+import { playerStats, players, teams } from '@endzone/database/schema/schema';
 import type { PositionValue } from '@endzone/shared/schemas/player';
 import { eq, and, sql } from 'drizzle-orm';
 
 import type { PlayerSeasonStats, TopStatLeaders, StatImpact, StatType } from './types';
 
 import { getDatabase, type Database } from '@/db/connection';
-import { playerStats, players, teams } from '@/db/schema/schema';
 
 /**
  * Player Stats Tracker Service

@@ -1,6 +1,6 @@
-import type { LineupPlayer } from './types';
+import { determineStarters } from '@endzone/engine/roster/starterSelector';
 
-import { determineStarters } from '@/simulation/roster/starterSelector';
+import type { LineupPlayer } from './types';
 
 function startingPlayers(roster: LineupPlayer[]): LineupPlayer[] {
   const marked = roster.filter((p) => p.isStarter);

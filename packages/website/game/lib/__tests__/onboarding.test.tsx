@@ -20,6 +20,11 @@ vi.mock('@game/lib/env', () => ({
 }));
 
 // Mock the auth hook
+const resetTutorialProgress = vi.fn();
+vi.mock('@game/server/actions/me/resetTutorial', () => ({
+  resetTutorial: () => resetTutorialProgress(),
+}));
+
 vi.mock('@game/lib/auth', () => ({
   useAuth: vi.fn(),
 }));
@@ -492,8 +497,7 @@ describe('OnboardingProvider', () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Mock failed PUT request
-      (global.fetch as Mock).mockRejectedValueOnce(new Error('Network error'));
+      resetTutorialProgress.mockResolvedValueOnce({ ok: false, error: 'failed' });
 
       await act(async () => {
         await result.current.completeStep('roster-management', 'roster-overview');
@@ -698,11 +702,7 @@ describe('OnboardingProvider', () => {
 
       expect(result.current.isFirstTimeUser).toBe(false);
 
-      // Mock PUT request for reset
-      (global.fetch as Mock).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ success: true }),
-      });
+      resetTutorialProgress.mockResolvedValueOnce({ ok: true, data: null });
 
       await act(async () => {
         await result.current.resetTutorial();
@@ -711,20 +711,8 @@ describe('OnboardingProvider', () => {
       expect(result.current.isFirstTimeUser).toBe(true);
       expect(result.current.currentStep).toBe(null);
       expect(result.current.completedSteps).toEqual({});
-
-      await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith(
-          'http://localhost:3000/users/user123/onboarding',
-          expect.objectContaining({
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              tutorialProgress: {},
-              lastTutorialStep: '',
-            }),
-          })
-        );
-      });
+      expect(resetTutorialProgress).toHaveBeenCalledOnce();
+      expect(result.current.error).toBeNull();
     });
 
     it('should handle API errors when resetting tutorial', async () => {
@@ -742,8 +730,7 @@ describe('OnboardingProvider', () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Mock failed PUT request
-      (global.fetch as Mock).mockRejectedValueOnce(new Error('Network error'));
+      resetTutorialProgress.mockResolvedValueOnce({ ok: false, error: 'failed' });
 
       await act(async () => {
         await result.current.resetTutorial();

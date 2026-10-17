@@ -1,6 +1,6 @@
+import type { NewGame } from '@endzone/database/schema/games';
 import { v4 as uuidv4 } from 'uuid';
 
-import type { NewGame } from '@/db/schema/games';
 import type { TeamWithStats } from '@/repositories/season/iSeasonRepository';
 
 /**

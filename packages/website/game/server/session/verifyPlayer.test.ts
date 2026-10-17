@@ -1,0 +1,95 @@
+import { teams } from '@endzone/database/schema/teams';
+import type { Database } from '@endzone/database/types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { requirePlayer, requireTeamPlayer } from './requirePlayer';
+import { verifyPlayer } from './verifyPlayer';
+
+import { E2E_USER_ID } from '@game/lib/e2eIdentity';
+import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
+import { signUpForTest } from '@game/server/testing/signUpForTest';
+import { signInForTest } from '@game/server/testing/testSession';
+
+const e2eCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === 'e2e-auth-session' && e2eCookie.value !== undefined
+        ? { name, value: e2eCookie.value }
+        : undefined,
+  }),
+}));
+
+const PLAYER = '7a1c2b3a-0000-4000-8000-000000000001';
+
+function redirectTo(path: string) {
+  return expect.objectContaining({ digest: expect.stringContaining(`;${path};`) });
+}
+
+describe('the verified player', () => {
+  let db: Database;
+  let teamId: string;
+
+  beforeEach(async () => {
+    db = await openServerTestDatabase();
+    teamId = (await db.select({ id: teams.id }).from(teams).limit(1))[0]!.id;
+    e2eCookie.value = undefined;
+    vi.unstubAllEnvs();
+  });
+
+  it('is nobody without a session, and a page sends the visitor to sign in', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+
+    expect(await verifyPlayer()).toBeNull();
+    await expect(requirePlayer('/play/profile')).rejects.toEqual(
+      redirectTo('/play/login?returnUrl=%2Fplay%2Fprofile')
+    );
+  });
+
+  it('is the player the session names, with the team on their record', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toEqual({ authUserId: PLAYER, userId: PLAYER, teamId });
+    expect(await requireTeamPlayer('/play/roster')).toEqual({
+      authUserId: PLAYER,
+      userId: PLAYER,
+      teamId,
+    });
+  });
+
+  it('sends a player without a team to choose one where the screen needs it', async () => {
+    await signUpForTest(db, PLAYER);
+    signInForTest(PLAYER);
+
+    expect(await requirePlayer('/play/profile')).toEqual({
+      authUserId: PLAYER,
+      userId: PLAYER,
+      teamId: null,
+    });
+    await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
+  });
+
+  it('stands the E2E user in for the session in development, while the browser is signed in', async () => {
+    await signUpForTest(db, E2E_USER_ID);
+    vi.stubEnv('NEXT_PUBLIC_E2E_AUTH', '1');
+    vi.stubEnv('NODE_ENV', 'development');
+
+    expect(await verifyPlayer()).toBeNull();
+    e2eCookie.value = '1';
+    expect(await verifyPlayer()).toEqual({
+      authUserId: E2E_USER_ID,
+      userId: E2E_USER_ID,
+      teamId: null,
+    });
+  });
+
+  it('never takes the E2E user in production', async () => {
+    await signUpForTest(db, E2E_USER_ID);
+    vi.stubEnv('NEXT_PUBLIC_E2E_AUTH', '1');
+    vi.stubEnv('NODE_ENV', 'production');
+    e2eCookie.value = '1';
+
+    expect(await verifyPlayer()).toBeNull();
+  });
+});

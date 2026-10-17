@@ -1,9 +1,8 @@
+import type { Timeouts } from '@endzone/engine/playGenerator/playCalling/playCalling';
+import { leftClockRunning, timeoutAfterPlay } from '@endzone/engine/timeouts/timeouts';
 import { TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 
 import type { BackgroundGameWorker, PlayResult } from './types';
-
-import type { Timeouts } from '@/simulation/playGenerator/playCalling/playCalling';
-import { leftClockRunning, timeoutAfterPlay } from '@/simulation/timeouts/timeouts';
 
 type Team = 'home' | 'away';
 

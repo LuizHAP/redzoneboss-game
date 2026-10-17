@@ -1,10 +1,10 @@
+import { games, seasons } from '@endzone/database/schema/schema';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
-import { games, seasons } from '@/db/schema/schema';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import { initTestDatabase } from '@/tests/testDatabase';
 import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';
 

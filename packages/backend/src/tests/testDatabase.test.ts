@@ -1,12 +1,11 @@
+import * as schema from '@endzone/database/schema/schema';
+import { games, seasons, stadiums, teamStats, teams } from '@endzone/database/schema/schema';
 import { count, getTableName, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
-import { initTestDatabase } from './testDatabase';
-
 import type { Database } from '@/db/connection';
-import * as schema from '@/db/schema/schema';
-import { games, seasons, stadiums, teamStats, teams } from '@/db/schema/schema';
+import { initTestDatabase } from '@/tests/testDatabase';
 
 const schemaTables = Object.values(schema)
   .filter((value) => is(value, PgTable))

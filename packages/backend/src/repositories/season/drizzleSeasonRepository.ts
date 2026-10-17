@@ -1,11 +1,11 @@
+import type { Season, NewSeason, TeamStats } from '@endzone/database/schema/seasons';
+import { seasons, teamStats } from '@endzone/database/schema/seasons';
+import { teams } from '@endzone/database/schema/teams';
 import { eq, and, desc } from 'drizzle-orm';
 
 import type { ISeasonRepository, TeamWithStats } from './iSeasonRepository';
 
 import type { Database } from '@/db/connection';
-import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
-import { seasons, teamStats } from '@/db/schema/seasons';
-import { teams } from '@/db/schema/teams';
 
 /**
  * Drizzle ORM implementation of ISeasonRepository.

@@ -17,6 +17,9 @@ import { resetNavigation, router, setSearchParams } from '@game/__tests__/mocks/
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
+const loadPage = vi.fn();
+vi.mock('@game/navigation/loadPage', () => ({ loadPage: (url: string) => loadPage(url) }));
+
 const auth = {
   signIn: vi.fn(),
   isLoading: false,
@@ -46,7 +49,7 @@ describe('redirect when already authenticated', () => {
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play');
+    expect(loadPage).toHaveBeenCalledWith('/play');
   });
 
   it('honors an internal returnUrl', () => {
@@ -55,7 +58,7 @@ describe('redirect when already authenticated', () => {
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play/roster');
+    expect(loadPage).toHaveBeenCalledWith('/play/roster');
   });
 
   it('refuses an external returnUrl and falls back to the game entry', () => {
@@ -64,7 +67,7 @@ describe('redirect when already authenticated', () => {
 
     render(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play');
+    expect(loadPage).toHaveBeenCalledWith('/play');
   });
 
   it('renders nothing while redirecting', () => {
@@ -82,7 +85,7 @@ describe('redirect when already authenticated', () => {
     auth.user = { id: 'user-1' };
     rerender(<LoginScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play/roster');
+    expect(loadPage).toHaveBeenCalledWith('/play/roster');
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -101,7 +104,7 @@ describe('successful sign-in', () => {
       expect(auth.signIn).toHaveBeenCalledWith('coach@example.com', 'secret123');
     });
     await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/standings');
+      expect(loadPage).toHaveBeenCalledWith('/play/standings');
     });
   });
 
@@ -117,7 +120,7 @@ describe('successful sign-in', () => {
     await waitFor(() => {
       expect(auth.signIn).toHaveBeenCalled();
     });
-    expect(router.push).not.toHaveBeenCalled();
+    expect(loadPage).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
 });

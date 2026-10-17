@@ -1,10 +1,10 @@
+import { games, teamGameStats } from '@endzone/database/schema/schema';
 import { asc } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { getGameDetails } from './gamesController';
 
-import { games, teamGameStats } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let game: typeof games.$inferSelect;

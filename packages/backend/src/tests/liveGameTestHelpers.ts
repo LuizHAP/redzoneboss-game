@@ -3,11 +3,13 @@
  * a play up by editing the saved situation, read it back, and may swap the random source the
  * facade gives each change.
  */
+import { liveGames } from '@endzone/database/schema/schema';
+import type { PlayGeneratorInstance } from '@endzone/engine/playGenerator/playGenerator';
+import type { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { eq } from 'drizzle-orm';
 import { vi, type Mock } from 'vitest';
 
 import { getDatabase } from '@/db/connection';
-import { liveGames } from '@/db/schema/schema';
 import type { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import {
   applySituation,
@@ -15,8 +17,6 @@ import {
 } from '@/services/backgroundGameSimulation/liveGameStore/situation';
 import type { Situation } from '@/services/backgroundGameSimulation/liveGameStore/types';
 import type { BackgroundGameWorker } from '@/services/backgroundGameSimulation/types';
-import type { PlayGeneratorInstance } from '@/simulation/playGenerator/playGenerator';
-import type { RandomGenerator } from '@/simulation/randomGenerator';
 
 function database() {
   const db = getDatabase();

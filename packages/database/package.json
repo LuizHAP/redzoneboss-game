@@ -1,0 +1,35 @@
+{
+  "name": "@endzone/database",
+  "version": "1.0.0",
+  "description": "The game's Drizzle schema, its connection and the test database built from the migrations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./src/*.ts",
+      "import": "./src/*.ts",
+      "require": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf node_modules",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@endzone/shared": "*",
+    "drizzle-orm": "^0.36.4",
+    "postgres": "3.4.9"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.4.6",
+    "@types/node": "^20.10.6",
+    "typescript": "^5.3.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=24.18.0",
+    "yarn": ">=4.0.0"
+  }
+}

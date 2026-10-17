@@ -1,7 +1,12 @@
+import {
+  teamStats,
+  teams,
+  type TeamStats,
+  type NewTeamStats,
+} from '@endzone/database/schema/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/connection';
-import { teamStats, teams, type TeamStats, type NewTeamStats } from '@/db/schema/schema';
 import { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 
 /**

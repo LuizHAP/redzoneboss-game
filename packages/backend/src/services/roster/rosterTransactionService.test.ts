@@ -1,3 +1,4 @@
+import { leagueRules, players, teams } from '@endzone/database/schema/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { RosterTransactionService } from './rosterTransactionService';
@@ -5,7 +6,6 @@ import { TradeValidationService } from './tradeValidationService';
 import { TransactionExecutionService } from './transactionExecutionService';
 
 import type { Database } from '@/db/connection';
-import { leagueRules, players, teams } from '@/db/schema/schema';
 import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';

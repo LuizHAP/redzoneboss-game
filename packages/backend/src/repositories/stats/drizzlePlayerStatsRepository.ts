@@ -1,8 +1,13 @@
+import {
+  playerStats,
+  players,
+  type PlayerStats,
+  type NewPlayerStats,
+} from '@endzone/database/schema/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db/connection';
-import { playerStats, players, type PlayerStats, type NewPlayerStats } from '@/db/schema/schema';
 import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
 
 /**

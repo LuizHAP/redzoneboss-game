@@ -14,11 +14,10 @@
  * so this slice only unifies the *play* rules — scoring plumbing (extra points,
  * kickoffs) and the clock remain the worker's responsibility.
  */
+import { createGameStateFromJSON } from '@endzone/engine/gameState';
 import type { SimulationGameState, PlayOutcome } from '@endzone/shared/types/simulation';
 
 import type { BackgroundGameWorker } from '../types';
-
-import { createGameStateFromJSON } from '@/simulation/gameState';
 
 /**
  * What the shared engine did with the play, so the Facade knows which

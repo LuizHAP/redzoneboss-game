@@ -1,8 +1,15 @@
+import {
+  games,
+  players,
+  seasons,
+  stadiums,
+  teamStats,
+  teams,
+} from '@endzone/database/schema/schema';
 import type { HubSnapshot, HubTeam } from '@endzone/shared/types/hub';
 import { eq } from 'drizzle-orm';
 
 import { getDatabase, type Database } from '@/db/connection';
-import { games, players, seasons, stadiums, teamStats, teams } from '@/db/schema/schema';
 import { buildHubSnapshot } from '@/domains/hub/buildHubSnapshot/buildHubSnapshot';
 import type { HubPlayer } from '@/domains/hub/buildHubSnapshot/types';
 import { toHubTeamSummary } from '@/domains/hub/toHubGame/toHubTeamSummary';

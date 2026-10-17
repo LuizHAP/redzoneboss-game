@@ -3,13 +3,12 @@
  * NFL-realistic field goal, punt, and kickoff execution
  */
 
+import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specialTeamsPlayer';
+import { resolvePunt } from '@endzone/engine/punt/punt';
 import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
 import type { PlayResult, BackgroundGameWorker } from '../types';
-
-import { specialTeamsPlayer } from '@/simulation/playGenerator/helpers/specialTeamsPlayer';
-import { resolvePunt } from '@/simulation/punt/punt';
 
 /**
  * Execute NFL field goal

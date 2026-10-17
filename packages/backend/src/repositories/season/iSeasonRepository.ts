@@ -1,4 +1,4 @@
-import type { Season, NewSeason, TeamStats } from '@/db/schema/seasons';
+import type { Season, NewSeason, TeamStats } from '@endzone/database/schema/seasons';
 
 /**
  * Repository interface for Season entity.

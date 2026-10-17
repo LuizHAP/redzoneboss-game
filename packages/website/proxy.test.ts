@@ -32,6 +32,19 @@ describe('proxy', () => {
     }
   );
 
+  it('answers a Server Action as one the server does not know while the game is closed', async () => {
+    const response = await proxy(
+      new NextRequest(new URL('/play/profile', 'http://localhost:3000'), {
+        method: 'POST',
+        headers: { 'next-action': '7f3a' },
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('x-nextjs-action-not-found')).toBe('1');
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+  });
+
   it('lets the request through while the game is open', async () => {
     open = true;
 

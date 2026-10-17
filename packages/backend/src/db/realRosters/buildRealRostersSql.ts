@@ -1,9 +1,9 @@
+import { players } from '@endzone/database/schema/schema';
 import { getTableColumns } from 'drizzle-orm';
 
 import type { ImportedPlayer } from './types';
 
 import { formatSqlValue } from '@/db/referenceData/formatSqlValue';
-import { players } from '@/db/schema/schema';
 
 // The generated roster used these ids; real players carry their public id.
 const GENERATED_IDS = `"id" LIKE 'player-%'`;

@@ -1,10 +1,10 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 
-import { games, plays, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 import { weekGameOf } from '@/tests/weekGameTestHelpers';
 

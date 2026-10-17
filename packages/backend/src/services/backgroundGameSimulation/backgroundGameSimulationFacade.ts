@@ -6,6 +6,27 @@
  * delegating to the new focused services.
  */
 
+import {
+  games,
+  liveGames,
+  plays,
+  players,
+  type Game,
+  type NewPlay,
+} from '@endzone/database/schema/schema';
+import { clockAfter } from '@endzone/engine/gameState/helpers';
+import { resolveKickoff } from '@endzone/engine/kickoff/kickoff';
+import { createGameModifiersGenerator } from '@endzone/engine/matchEngine/gameModifiersGenerator';
+import {
+  createOvertimeState,
+  switchPossession,
+  simulateOvertimeCoinToss,
+} from '@endzone/engine/overtime/overtime';
+import { ovrModifierService } from '@endzone/engine/ovrModifiers/ovrModifiers';
+import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specialTeamsPlayer';
+import { goesForTwo } from '@endzone/engine/playGenerator/playCalling/twoPoint';
+import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, asc, eq } from 'drizzle-orm';
@@ -59,21 +80,7 @@ import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeo
 import { createWorker } from './workerUtils';
 
 import { getDatabase } from '@/db/connection';
-import { games, liveGames, plays, players, type Game, type NewPlay } from '@/db/schema/schema';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
-import { ovrModifierService } from '@/services/ovrModifiers/ovrModifiers';
-import { clockAfter } from '@/simulation/gameState/helpers';
-import { resolveKickoff } from '@/simulation/kickoff/kickoff';
-import { createGameModifiersGenerator } from '@/simulation/matchEngine/gameModifiersGenerator';
-import {
-  createOvertimeState,
-  switchPossession,
-  simulateOvertimeCoinToss,
-} from '@/simulation/overtime/overtime';
-import { specialTeamsPlayer } from '@/simulation/playGenerator/helpers/specialTeamsPlayer';
-import { goesForTwo } from '@/simulation/playGenerator/playCalling/twoPoint';
-import { createPlayGenerator } from '@/simulation/playGenerator/playGenerator';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import { prepareTeamRoster } from '@/simulation/simulationService';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.

@@ -6,54 +6,13 @@
  */
 
 import type { User, Session, AuthError } from '@supabase/supabase-js';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 
+import { E2E_SESSION_COOKIE, E2E_USER_ID } from './e2eIdentity';
 import { env } from './env';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 
 import { gamePaths } from '@game/navigation/gamePaths';
-
-/**
- * Sync user to backend after Supabase authentication
- * This creates a user record in the game database that references the Supabase user
- */
-async function syncUserToBackend(userId: string): Promise<boolean> {
-  try {
-    const apiUrl = env.apiUrl.endsWith('/') ? env.apiUrl.slice(0, -1) : env.apiUrl;
-    const response = await fetch(`${apiUrl}/users/sync`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ supabaseUserId: userId }),
-    });
-
-    if (!response.ok) {
-      console.warn('[Auth] Failed to sync user to backend:', await response.json());
-      return false;
-    }
-
-    console.log('[Auth] User synced to backend successfully');
-    return true;
-  } catch (error) {
-    console.warn('[Auth] Error syncing user to backend:', error);
-    return false;
-  }
-}
-
-/**
- * [E2E test-auth] Deterministic identity used only when NEXT_PUBLIC_E2E_AUTH=1, so
- * Playwright can drive login/logout without Supabase. The stable UUID lets the
- * backend `/api/users/sync` upsert a matching local user (and its franchise) so
- * user-scoped data persists across the test run. Never used in production.
- */
-const E2E_USER_ID = 'e2e00000-0000-4000-8000-000000000001';
 
 /** localStorage flag so the mock session survives full page reloads (like Supabase). */
 const E2E_SESSION_KEY = 'e2e-auth-session';
@@ -70,6 +29,9 @@ function setE2eSessionActive(active: boolean): void {
   try {
     if (active) window.localStorage.setItem(E2E_SESSION_KEY, '1');
     else window.localStorage.removeItem(E2E_SESSION_KEY);
+    document.cookie = active
+      ? `${E2E_SESSION_COOKIE}=1; path=/; SameSite=Lax`
+      : `${E2E_SESSION_COOKIE}=; path=/; max-age=0`;
   } catch {
     /* ignore */
   }
@@ -177,9 +139,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     sessionExpired: false,
   });
 
-  // Track synced user IDs to avoid duplicate sync calls
-  const syncedUserIds = useRef<Set<string>>(new Set());
-
   /**
    * Initialize authentication state from stored session
    */
@@ -189,7 +148,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (env.e2eAuth) {
       if (e2eSessionActive()) {
         const { user, session } = makeE2ESession();
-        void syncUserToBackend(user.id);
         setState((prev) => ({ ...prev, user, session, isLoading: false }));
       } else {
         setState((prev) => ({ ...prev, user: null, session: null, isLoading: false }));
@@ -205,13 +163,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const supabase = getSupabaseClient();
 
     // Get initial session
-    const sessionInit = supabase.auth.getSession().then(async ({ data: { session }, error }) => {
-      // Sync user to backend if we have a session
-      if (session?.user?.id && !syncedUserIds.current.has(session.user.id)) {
-        syncedUserIds.current.add(session.user.id);
-        await syncUserToBackend(session.user.id);
-      }
-
+    const sessionInit = supabase.auth.getSession().then(({ data: { session }, error }) => {
       setState((prev) => ({
         ...prev,
         session,
@@ -220,7 +172,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         error: error ?? null,
       }));
     });
-    // Without this catch, a rejection here (e.g. syncUserToBackend failing) left
+    // Without this catch, a rejection here (e.g. a network failure on cold start) left
     // isLoading stuck at true and the app hung on the loading screen forever.
     void sessionInit.catch((err: unknown) => {
       console.error('[Auth] Failed to initialize session:', err);
@@ -232,21 +184,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('[Auth] Auth state changed:', event);
-
-      // Sync user to backend on sign in
-      if (
-        event === 'SIGNED_IN' &&
-        session?.user?.id &&
-        !syncedUserIds.current.has(session.user.id)
-      ) {
-        syncedUserIds.current.add(session.user.id);
-        await syncUserToBackend(session.user.id);
-      }
-
-      // Clear synced user on sign out
-      if (event === 'SIGNED_OUT') {
-        syncedUserIds.current.clear();
-      }
 
       // Handle session expiration - when token refresh fails
       const isSessionExpired = event === 'TOKEN_REFRESHED' && !session;
@@ -275,7 +212,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (env.e2eAuth) {
         const { user, session } = makeE2ESession();
         setE2eSessionActive(true);
-        await syncUserToBackend(user.id);
         setState((prev) => ({ ...prev, user, session, isLoading: false, error: null }));
         return { error: null };
       }
@@ -315,7 +251,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (env.e2eAuth) {
         const { user, session } = makeE2ESession();
         setE2eSessionActive(true);
-        await syncUserToBackend(user.id);
         setState((prev) => ({
           ...prev,
           user,

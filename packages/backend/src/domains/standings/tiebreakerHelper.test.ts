@@ -1,3 +1,6 @@
+import type { Game } from '@endzone/database/schema/games';
+import type { TeamStats } from '@endzone/database/schema/seasons';
+import type { Team } from '@endzone/database/schema/teams';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
@@ -7,10 +10,6 @@ import {
   resolveHeadToHeadTiebreaker,
 } from './tiebreakerHelper';
 import type { DivisionStanding } from './types';
-
-import type { Game } from '@/db/schema/games';
-import type { TeamStats } from '@/db/schema/seasons';
-import type { Team } from '@/db/schema/teams';
 
 /**
  * Characterization tests for the standings tiebreaker helpers.

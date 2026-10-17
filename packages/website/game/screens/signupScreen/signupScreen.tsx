@@ -8,7 +8,6 @@
 
 import { Loader2, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
@@ -25,9 +24,9 @@ import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
 import { useAuth } from '@game/lib/auth';
 import { gamePaths } from '@game/navigation/gamePaths';
+import { loadPage } from '@game/navigation/loadPage';
 
 export function SignupScreen() {
-  const router = useRouter();
   const { signUp, isLoading, error, clearError, isConfigured, user } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -39,9 +38,9 @@ export function SignupScreen() {
   // Redirect if already authenticated
   useEffect(() => {
     if (user) {
-      router.push(gamePaths.entry);
+      loadPage(gamePaths.entry);
     }
-  }, [user, router]);
+  }, [user]);
 
   const handleSubmit = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {

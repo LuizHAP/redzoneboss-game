@@ -15,13 +15,13 @@
  *
  * Run with: npm run test --workspace=@endzone/backend -- liveGame.integration
  */
+import { games, seasons, teams } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeAll } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { getDatabase } from '@/db/connection';
-import { games, seasons, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const GAME_ID = 'live-integration-game';

@@ -1,10 +1,10 @@
+import { leagueRules, players, teams } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { SalaryCapService } from './salaryCapService';
 
 import type { Database } from '@/db/connection';
-import { leagueRules, players, teams } from '@/db/schema/schema';
 import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';

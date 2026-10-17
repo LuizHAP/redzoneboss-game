@@ -1,10 +1,10 @@
+import { games, plays } from '@endzone/database/schema/schema';
 import type { Request, Response } from 'express';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { getGamePlays } from './gamesController';
 
 import { getGamePlays as getStandingsGamePlays } from '@/controllers/standingsController/standingsController';
-import { games, plays } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let gameId: string;

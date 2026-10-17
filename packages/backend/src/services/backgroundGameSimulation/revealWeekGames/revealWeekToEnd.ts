@@ -1,9 +1,9 @@
+import { games, liveGames } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 
 import { revealWeekGames } from './revealWeekGames';
 import type { WeekOf } from './types';
 
-import { games, liveGames } from '@/db/schema/schema';
 import type { Transaction } from '@/repositories/game/iGameRepository';
 
 /**

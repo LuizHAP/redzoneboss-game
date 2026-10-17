@@ -1,4 +1,4 @@
-import type { Team } from '@/db/schema/teams';
+import type { Team } from '@endzone/database/schema/teams';
 
 export type Conference = 'AFC' | 'NFC';
 export type Division = 'North' | 'South' | 'East' | 'West';

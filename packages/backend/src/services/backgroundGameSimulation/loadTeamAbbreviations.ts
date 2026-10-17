@@ -1,9 +1,9 @@
+import { teams } from '@endzone/database/schema/schema';
 import { inArray } from 'drizzle-orm';
 
 import type { BackgroundGameWorker } from './types';
 
 import type { getDatabase } from '@/db/connection';
-import { teams } from '@/db/schema/schema';
 
 /** The play-by-play names the teams by these, and reads "Home" and "Away" without them. */
 export async function loadTeamAbbreviations(

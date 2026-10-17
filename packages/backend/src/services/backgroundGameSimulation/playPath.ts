@@ -1,7 +1,6 @@
+import type { KickoffResult } from '@endzone/engine/kickoff/kickoff';
 import type { PathSegment, PlayPath } from '@endzone/shared/types/playPath';
 import type { PlayOutcome } from '@endzone/shared/types/simulation';
-
-import type { KickoffResult } from '@/simulation/kickoff/kickoff';
 
 export interface PlayPathInput {
   playType: string;

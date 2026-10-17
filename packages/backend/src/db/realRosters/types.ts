@@ -1,4 +1,4 @@
-import type { playerStatuses, positions } from '@/db/schema/players';
+import type { playerStatuses, positions } from '@endzone/database/schema/players';
 
 export type GamePosition = (typeof positions)[number];
 export type PlayerStatus = (typeof playerStatuses)[number];

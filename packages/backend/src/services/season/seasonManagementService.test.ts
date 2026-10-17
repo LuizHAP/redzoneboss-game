@@ -1,8 +1,8 @@
+import type { Game } from '@endzone/database/schema/games';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SeasonManagementService } from './seasonManagementService';
 
-import type { Game } from '@/db/schema/games';
 import type { IGameRepository } from '@/repositories/game/iGameRepository';
 import type { ISeasonRepository } from '@/repositories/season/iSeasonRepository';
 import type { ITeamRepository } from '@/repositories/team/iTeamRepository';

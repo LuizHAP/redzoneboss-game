@@ -1,4 +1,5 @@
-import type { NewPlay } from '@/db/schema/schema';
+import type { NewPlay } from '@endzone/database/schema/schema';
+
 import type { FinalScore } from '@/services/gameFinalization/types';
 
 export interface GameRowUpdate {

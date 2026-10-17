@@ -1,3 +1,5 @@
+import type { NewTeamGameStats, Play } from '@endzone/database/schema/schema';
+
 import { driveStatsFromPlays, type DriveStats } from './driveStatsFromPlays';
 import {
   isMadeFieldGoalResult,
@@ -5,8 +7,6 @@ import {
   isRunPlayType,
   isStripSackPlay,
 } from './statsCalculators';
-
-import type { NewTeamGameStats, Play } from '@/db/schema/schema';
 
 export type TeamGameStatsTotals = Omit<
   NewTeamGameStats,

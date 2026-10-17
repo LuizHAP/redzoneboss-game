@@ -1,8 +1,8 @@
+import { teams, stadiums, players } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { Request, Response, NextFunction } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { teams, stadiums, players } from '@/db/schema/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 
 /**

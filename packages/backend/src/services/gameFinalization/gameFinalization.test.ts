@@ -9,12 +9,6 @@
  *  - is idempotent (a second call must not double count anything)
  *  - accumulates stats across multiple games (week-over-week progression)
  */
-import { eq, and } from 'drizzle-orm';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-
-import { finalizeGame } from './gameFinalization';
-
-import { getDatabase, closeDatabase } from '@/db/connection';
 import {
   games,
   plays,
@@ -25,7 +19,13 @@ import {
   teams,
   teamStats,
   teamGameStats,
-} from '@/db/schema/schema';
+} from '@endzone/database/schema/schema';
+import { eq, and } from 'drizzle-orm';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
+import { finalizeGame } from './gameFinalization';
+
+import { getDatabase, closeDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const SEASON = 'season-1';

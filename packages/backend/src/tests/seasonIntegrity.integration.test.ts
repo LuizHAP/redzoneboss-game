@@ -6,14 +6,6 @@
  *    following its clock, then the post-game flow (save, finish the week, advance).
  *  - Week 2: the whole week simulated instantly (CPU vs CPU).
  */
-import { and, eq, inArray } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
-
-import {
-  advanceWeek,
-  saveLiveGameResult,
-} from '@/controllers/scheduleController/scheduleController';
-import { getStandings } from '@/controllers/standingsController/standingsController';
 import {
   games,
   players,
@@ -22,7 +14,15 @@ import {
   seasons,
   teamGameStats,
   teamStats,
-} from '@/db/schema/schema';
+} from '@endzone/database/schema/schema';
+import { and, eq, inArray } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  advanceWeek,
+  saveLiveGameResult,
+} from '@/controllers/scheduleController/scheduleController';
+import { getStandings } from '@/controllers/standingsController/standingsController';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import { simulateWeek } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';

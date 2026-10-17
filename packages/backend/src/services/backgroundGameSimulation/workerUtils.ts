@@ -2,10 +2,10 @@
  * Worker utilities - Helper functions for managing game workers
  */
 
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
+
 import { seedFromGameId } from './snapSeed/snapSeed';
 import type { BackgroundGameWorker, TeamGameStats } from './types';
-
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 export function createInitialTeamStats(): TeamGameStats {
   return {

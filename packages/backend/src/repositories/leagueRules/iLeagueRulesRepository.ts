@@ -1,4 +1,4 @@
-import type { LeagueRules } from '@/db/schema/leagueRules';
+import type { LeagueRules } from '@endzone/database/schema/leagueRules';
 
 /**
  * Repository interface for the league rules (salary cap, roster limits, season format).

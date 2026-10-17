@@ -1,12 +1,12 @@
+import type { NewTeamStats } from '@endzone/database/schema/seasons';
+import { teamStats, seasons } from '@endzone/database/schema/seasons';
+import { stadiums } from '@endzone/database/schema/stadiums';
+import { teams } from '@endzone/database/schema/teams';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { DrizzleTeamStatsRepository } from './drizzleTeamStatsRepository';
 
 import type { Database } from '@/db/connection';
-import type { NewTeamStats } from '@/db/schema/seasons';
-import { teamStats, seasons } from '@/db/schema/seasons';
-import { stadiums } from '@/db/schema/stadiums';
-import { teams } from '@/db/schema/teams';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 /**

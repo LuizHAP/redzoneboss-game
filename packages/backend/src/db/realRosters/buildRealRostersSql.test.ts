@@ -1,3 +1,4 @@
+import { playerStats, players, seasons } from '@endzone/database/schema/schema';
 import { count, eq, like, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,6 @@ import { buildRealRostersSql } from './buildRealRostersSql';
 import type { ImportedPlayer } from './types';
 
 import type { Database } from '@/db/connection';
-import { playerStats, players, seasons } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const player = (id: string, teamId: string, overrides: Partial<ImportedPlayer> = {}) =>

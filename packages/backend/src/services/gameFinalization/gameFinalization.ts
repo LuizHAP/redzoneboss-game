@@ -1,10 +1,10 @@
+import { games, players, plays, teamGameStats } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import type { FinalScore, FinalizeGameResult } from './types';
 
 import { getDatabase, type Database } from '@/db/connection';
-import { games, players, plays, teamGameStats } from '@/db/schema/schema';
 import {
   createGameCompletionStore,
   createPlayerSeasonStatsStore,

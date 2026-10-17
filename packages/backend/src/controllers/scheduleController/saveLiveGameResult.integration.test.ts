@@ -1,9 +1,9 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { saveLiveGameResult } from './scheduleController';
 
-import { games, plays, seasons } from '@/db/schema/schema';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
 import { initTestDatabase } from '@/tests/testDatabase';
 

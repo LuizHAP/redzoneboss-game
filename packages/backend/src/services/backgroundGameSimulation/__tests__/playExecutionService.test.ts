@@ -2,13 +2,13 @@
  * Tests for PlayExecutionService
  */
 
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { PlayExecutionService } from '../playExecutionService';
 import type { BackgroundGameWorker } from '../types';
 
 import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 const mockPlayerRepo = {} as unknown as IPlayerRepository;
 

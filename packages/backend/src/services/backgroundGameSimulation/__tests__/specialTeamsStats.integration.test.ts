@@ -1,7 +1,7 @@
+import { games, players, playerStats, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { games, players, playerStats, seasons } from '@/db/schema/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 import { simulateGameQuick } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';

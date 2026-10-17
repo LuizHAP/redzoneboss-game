@@ -1,10 +1,10 @@
+import type { Player } from '@endzone/database/schema/players';
+import { players } from '@endzone/database/schema/players';
 import { eq, sql, ne, and } from 'drizzle-orm';
 
 import type { IPlayerRepository } from './iPlayerRepository';
 
 import type { Database } from '@/db/connection';
-import type { Player } from '@/db/schema/players';
-import { players } from '@/db/schema/players';
 
 // Type for player status
 type PlayerStatus =

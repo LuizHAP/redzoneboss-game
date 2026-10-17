@@ -1,9 +1,8 @@
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { describe, it, expect } from 'vitest';
 
 import { createTeamStats, trackTeamStats } from '../teamStatsTracker';
 import type { BackgroundGameWorker, PlayResult } from '../types';
-
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 function createMockWorker(): BackgroundGameWorker {
   return {

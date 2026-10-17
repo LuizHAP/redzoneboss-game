@@ -4,11 +4,11 @@
  * Extracted from LiveGameService to keep files under STYLE_GUIDE.md limits
  */
 
+import { games } from '@endzone/database/schema/schema';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
+
 import { seedFromGameId } from './snapSeed/snapSeed';
 import type { BackgroundGameWorker } from './types';
-
-import { games } from '@/db/schema/schema';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 /**
  * Default team stats for new games

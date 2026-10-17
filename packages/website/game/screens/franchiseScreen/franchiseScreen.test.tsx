@@ -1,41 +1,21 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { FranchiseScreen } from './franchiseScreen';
 
 import { resetNavigation, router, setSearchParams } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
-
-/**
- * Characterization tests for the franchise selection route.
- *
- * Added alongside five fire-and-forget fixes here: `void navigate({ to: '/dashboard' })`
- * in the already-selected guard and after a successful selection, plus arrow wrappers
- * around the two team-card onClick handlers and the modal's onSelect. None of them
- * changes what is called, so every assertion below holds identically before and after.
- */
+import type { Franchise } from '@game/server/data/league/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
-const auth = {
-  user: { id: 'user-1' } as { id: string } | null,
-  isLoading: false,
-  isConfigured: true,
-};
 const franchise = {
   selectFranchise: vi.fn(),
-  hasSelectedFranchise: false,
   selectedFranchise: null as Record<string, string> | null,
-  isLoading: false,
-  isAuthenticated: true,
 };
-vi.mock('@game/lib/auth', () => ({ useAuth: () => auth }));
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
-const PACKERS = {
+const PACKERS: Franchise = {
   id: 'team-1',
   name: 'Packers',
   city: 'Green Bay',
@@ -44,120 +24,86 @@ const PACKERS = {
   division: 'North',
   primaryColor: '#203731',
   secondaryColor: '#FFB612',
+  stadiumId: 'stadium-1',
 };
+const PACKERS_DETAILS = { ...PACKERS, stadium: null, roster: [] };
 
-function mockTeams(teams = [PACKERS]) {
-  server.use(
-    http.get(`${API_BASE_URL}/franchises`, () =>
-      HttpResponse.json({ success: true, data: { franchises: teams } })
-    ),
-    http.get(`${API_BASE_URL}/franchises/team-1`, () =>
-      HttpResponse.json({ success: true, data: { ...PACKERS, stadium: null } })
-    ),
-    http.get(`${API_BASE_URL}/franchises/team-1/roster`, () =>
-      HttpResponse.json({ success: true, data: { roster: [] } })
-    )
+function renderScreen(props: Partial<Parameters<typeof FranchiseScreen>[0]> = {}) {
+  return render(
+    <FranchiseScreen
+      franchises={[PACKERS]}
+      teamDetails={null}
+      isChangingFranchise={false}
+      {...props}
+    />
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  auth.user = { id: 'user-1' };
-  auth.isLoading = false;
-  auth.isConfigured = true;
-  franchise.hasSelectedFranchise = false;
   franchise.selectedFranchise = null;
-  franchise.isLoading = false;
-  franchise.isAuthenticated = true;
   franchise.selectFranchise.mockResolvedValue(undefined);
-  mockTeams();
-});
-
-describe('already-selected guard', () => {
-  it('redirects to the dashboard when a franchise is already selected', async () => {
-    franchise.hasSelectedFranchise = true;
-
-    render(<FranchiseScreen />);
-
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/dashboard');
-    });
-  });
-
-  it('stays on the page when arriving with change: true', async () => {
-    franchise.hasSelectedFranchise = true;
-    setSearchParams('change=true');
-
-    render(<FranchiseScreen />);
-
-    await screen.findByTestId('franchise-page');
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
-
-  it('does not redirect while the franchise is still loading', () => {
-    franchise.hasSelectedFranchise = true;
-    franchise.isLoading = true;
-
-    render(<FranchiseScreen />);
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
-
-  it('does not redirect an unauthenticated user', async () => {
-    franchise.hasSelectedFranchise = true;
-    franchise.isAuthenticated = false;
-
-    render(<FranchiseScreen />);
-
-    await screen.findByTestId('franchise-page');
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
 });
 
 describe('team list', () => {
-  it('renders the teams returned by the API', async () => {
-    render(<FranchiseScreen />);
+  it('renders the teams the page read', () => {
+    renderScreen();
 
-    expect(await screen.findByTestId('division-NFC-North')).toBeInTheDocument();
+    expect(screen.getByTestId('division-NFC-North')).toBeInTheDocument();
     expect(screen.getAllByText(/Packers/).length).toBeGreaterThan(0);
   });
 
-  // The error branch renders its own layout, without the franchise-page testid.
-  it('shows an error instead of the team list when the request fails', async () => {
-    server.use(http.get(`${API_BASE_URL}/franchises`, () => HttpResponse.error()));
+  it('says it is changing the franchise when the address asks to', () => {
+    franchise.selectedFranchise = { city: 'Chicago', name: 'Bears', primaryColor: '#0B162A' };
 
-    render(<FranchiseScreen />);
+    renderScreen({ isChangingFranchise: true });
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByTestId('division-NFC-North')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Change Your Franchise' })).toBeInTheDocument();
+    expect(screen.getByText('Chicago Bears')).toBeInTheDocument();
+  });
+});
+
+describe('the team details', () => {
+  it('opens the modal at once and asks the page for the team through the address', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getAllByText(/Packers/)[0]!);
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(router.replace).toHaveBeenCalledWith('/play/franchise?team=team-1', { scroll: false });
+  });
+
+  it('keeps the change in the address', async () => {
+    setSearchParams('change=true');
+    const user = userEvent.setup();
+    renderScreen({ isChangingFranchise: true });
+
+    await user.click(screen.getAllByText(/Packers/)[0]!);
+
+    expect(router.replace).toHaveBeenCalledWith('/play/franchise?change=true&team=team-1', {
+      scroll: false,
+    });
+  });
+
+  it('drops the team from the address when the modal closes', async () => {
+    setSearchParams('team=team-1');
+    const user = userEvent.setup();
+    renderScreen({ teamDetails: PACKERS_DETAILS });
+
+    await user.keyboard('{Escape}');
+
+    expect(router.replace).toHaveBeenCalledWith('/play/franchise', { scroll: false });
   });
 });
 
 describe('selecting a franchise', () => {
-  it('opens the details modal when a team card is clicked', async () => {
-    const user = userEvent.setup();
-    render(<FranchiseScreen />);
-    await screen.findByTestId('division-NFC-North');
-
-    await user.click(screen.getAllByText(/Packers/)[0]!);
-
-    await waitFor(() => {
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-    });
-  });
-
   it('persists the franchise and navigates to the dashboard on confirm', async () => {
     const user = userEvent.setup();
-    render(<FranchiseScreen />);
-    await screen.findByTestId('division-NFC-North');
-    await user.click(screen.getAllByText(/Packers/)[0]!);
-    const confirm = await screen.findByTestId('select-franchise-button');
+    renderScreen({ teamDetails: PACKERS_DETAILS });
 
-    await user.click(confirm);
+    await user.click(await screen.findByTestId('select-franchise-button'));
 
     await waitFor(() => {
       expect(franchise.selectFranchise).toHaveBeenCalledWith(
@@ -169,22 +115,18 @@ describe('selecting a franchise', () => {
     });
   });
 
-  // selectFranchise persists to the database; a failure there must not send the
-  // user to a dashboard for a franchise that was never saved.
+  // selectFranchise saves through a Server Action; a refusal must not send the player to a
+  // dashboard for a franchise that was never saved.
   it('does not navigate when selectFranchise rejects', async () => {
     franchise.selectFranchise.mockRejectedValue(new Error('save failed'));
     const user = userEvent.setup();
-    render(<FranchiseScreen />);
-    await screen.findByTestId('division-NFC-North');
-    await user.click(screen.getAllByText(/Packers/)[0]!);
-    const confirm = await screen.findByTestId('select-franchise-button');
+    renderScreen({ teamDetails: PACKERS_DETAILS });
 
-    await user.click(confirm);
+    await user.click(await screen.findByTestId('select-franchise-button'));
 
     await waitFor(() => {
       expect(franchise.selectFranchise).toHaveBeenCalled();
     });
     expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
   });
 });

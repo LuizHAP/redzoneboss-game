@@ -29,6 +29,8 @@
     "measure:live-game": "tsx src/measurements/timeLiveGame/timeLiveGame.ts"
   },
   "dependencies": {
+    "@endzone/database": "*",
+    "@endzone/engine": "*",
     "@endzone/shared": "*",
     "@supabase/supabase-js": "2.90.1",
     "cors": "^2.8.5",

@@ -15,6 +15,9 @@ import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
+const loadPage = vi.fn();
+vi.mock('@game/navigation/loadPage', () => ({ loadPage: (url: string) => loadPage(url) }));
+
 const auth = {
   signUp: vi.fn(),
   isLoading: false,
@@ -43,7 +46,7 @@ describe('already authenticated', () => {
 
     render(<SignupScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play');
+    expect(loadPage).toHaveBeenCalledWith('/play');
   });
 
   it('renders nothing while redirecting', () => {
@@ -60,7 +63,7 @@ describe('already authenticated', () => {
     auth.user = { id: 'user-1' };
     rerender(<SignupScreen />);
 
-    expect(router.push).toHaveBeenCalledWith('/play');
+    expect(loadPage).toHaveBeenCalledWith('/play');
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -69,7 +72,7 @@ describe('anonymous visitor', () => {
   it('shows the signup form without redirecting', () => {
     render(<SignupScreen />);
 
-    expect(router.push).not.toHaveBeenCalled();
+    expect(loadPage).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/^Email/i)).toBeInTheDocument();
   });

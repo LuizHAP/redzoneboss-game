@@ -1,11 +1,10 @@
+import type { KickoffResult } from '@endzone/engine/kickoff/kickoff';
+import type { OvertimeState, OvertimeConfig } from '@endzone/engine/overtime/overtime';
+import type { RandomGenerator } from '@endzone/engine/randomGenerator';
 import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { SnapSink } from './snapSink/types';
-
-import type { KickoffResult } from '@/simulation/kickoff/kickoff';
-import type { OvertimeState, OvertimeConfig } from '@/simulation/overtime/overtime';
-import type { RandomGenerator } from '@/simulation/randomGenerator';
 
 export interface PlayResult {
   yards: number;
@@ -83,7 +82,7 @@ export interface BackgroundGameWorker {
   // the live/background worker resolves plays identically to MatchEngine.
   sharedHomeRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
   sharedAwayRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
-  sharedPlayGen?: import('@/simulation/playGenerator/playGenerator').PlayGeneratorInstance;
+  sharedPlayGen?: import('@endzone/engine/playGenerator/playGenerator').PlayGeneratorInstance;
   sharedModifiers?: import('@endzone/shared/types/simulation').GameModifiers;
   playersWithStats: Set<string>;
   homeStats: TeamGameStats;
@@ -230,7 +229,7 @@ export interface LiveGameRead {
     possession: 'home' | 'away';
     fieldPosition: string;
   };
-  plays: import('@/db/schema/schema').Play[];
+  plays: import('@endzone/database/schema/schema').Play[];
   week: import('./weekScoreboard').WeekScoreboardGame[];
   nextSnap: number;
 }

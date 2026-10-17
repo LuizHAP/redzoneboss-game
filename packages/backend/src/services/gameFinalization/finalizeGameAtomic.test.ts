@@ -1,11 +1,11 @@
+import { games, players, plays, seasons, teamStats } from '@endzone/database/schema/schema';
+import type { Game } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { finalizeGame } from './gameFinalization';
 
 import type { Database } from '@/db/connection';
-import { games, players, plays, seasons, teamStats } from '@/db/schema/schema';
-import type { Game } from '@/db/schema/schema';
 import { LiveGameStatsService } from '@/services/stats/liveGameStatsService';
 import { initTestDatabase } from '@/tests/testDatabase';
 

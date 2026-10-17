@@ -1,3 +1,4 @@
+import { games, plays, seasons, teamGameStats } from '@endzone/database/schema/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,6 @@ import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacad
 import { PlayExecutionService } from '../playExecutionService';
 import { revealWeekToEnd } from '../revealWeekGames/revealWeekToEnd';
 
-import { games, plays, seasons, teamGameStats } from '@/db/schema/schema';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 

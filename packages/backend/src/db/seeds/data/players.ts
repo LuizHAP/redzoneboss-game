@@ -1,5 +1,6 @@
-import type { positions } from '@/db/schema/players';
-import type { NewPlayer } from '@/db/schema/schema';
+import type { positions } from '@endzone/database/schema/players';
+import type { NewPlayer } from '@endzone/database/schema/schema';
+
 import { playerGeneratorService } from '@/services/playerGenerator/playerGenerator';
 
 type Position = (typeof positions)[number];

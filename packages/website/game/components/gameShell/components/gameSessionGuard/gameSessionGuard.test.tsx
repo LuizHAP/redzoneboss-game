@@ -30,8 +30,8 @@ describe('GameSessionGuard', () => {
     auth = { user: null, isLoading: false, isConfigured: true };
   });
 
-  it.each(['/play', '/play/login', '/play/signup'])(
-    'lets a visitor without a session reach %s',
+  it.each(['/play', '/play/login', '/play/signup', '/play/franchise', '/play/profile'])(
+    'lets a visitor without a session reach %s, which decides on its own',
     (path) => {
       pathname = path;
       render(<GameSessionGuard>screen</GameSessionGuard>);

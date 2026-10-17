@@ -1,9 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import {
+  teams,
+  seasons,
+  games,
+  teamGameStats,
+  players,
+  plays,
+} from '@endzone/database/schema/schema';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { teams, seasons, games, teamGameStats, players, plays } from '@/db/schema/schema';
 import { StandingsCalculatorService } from '@/domains/standings/standingsCalculatorService';
 import { winPercentage } from '@/domains/standings/winPercentage';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';

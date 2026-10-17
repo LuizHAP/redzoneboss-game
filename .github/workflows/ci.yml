@@ -32,7 +32,12 @@ jobs:
     needs: lint
     strategy:
       matrix:
-        workspace: ['@endzone/shared', '@endzone/backend', '@endzone/website']
+        workspace:
+          - '@endzone/shared'
+          - '@endzone/engine'
+          - '@endzone/database'
+          - '@endzone/backend'
+          - '@endzone/website'
     steps:
       - uses: actions/checkout@v4
       - run: corepack enable
@@ -43,20 +48,6 @@ jobs:
       - run: yarn install --immutable
       - name: Test ${{ matrix.workspace }}
         run: yarn workspace ${{ matrix.workspace }} run test
-
-  build:
-    name: Build Workspaces
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - uses: actions/checkout@v4
-      - run: corepack enable
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
-      - run: yarn install --immutable
-      - run: yarn build
 
   migrations:
     name: Migrations
@@ -102,7 +93,7 @@ jobs:
   publish:
     name: Publish site
     runs-on: ubuntu-latest
-    needs: [lint, test, build, migrations]
+    needs: [lint, test, migrations]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     concurrency:
       group: publish-site

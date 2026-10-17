@@ -36,7 +36,7 @@ vi.mock('@/repositories/leagueRules/drizzleLeagueRulesRepository', () => ({
   })),
 }));
 
-vi.mock('@/db/schema/schema', () => ({
+vi.mock('@endzone/database/schema/schema', () => ({
   teams: { id: 'id' },
   players: { id: 'id' },
   playerStatuses: ['active', 'inactive', 'injured_reserve', 'practice_squad', 'free_agent'],

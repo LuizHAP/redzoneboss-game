@@ -1,7 +1,7 @@
-import { defensiveStatsFromPlay } from './defensiveStatsFromPlay';
-import { initializePlayerStats, isStripSackPlay } from './statsCalculators';
+import type { NewPlayerStats, Play } from '@endzone/database/schema/schema';
+import { defensiveStatsFromPlay } from '@endzone/engine/stats/defensiveStatsFromPlay';
 
-import type { NewPlayerStats, Play } from '@/db/schema/schema';
+import { initializePlayerStats, isStripSackPlay } from './statsCalculators';
 
 export function updateDefenderStatsFromPlay(
   statsMap: Map<string, Omit<NewPlayerStats, 'seasonId'>>,

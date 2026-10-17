@@ -1,4 +1,4 @@
-import type { Play, NewPlayerStats, Player } from '@/db/schema/schema';
+import type { Play, NewPlayerStats, Player } from '@endzone/database/schema/schema';
 
 /**
  * Helper functions for live game stats calculations

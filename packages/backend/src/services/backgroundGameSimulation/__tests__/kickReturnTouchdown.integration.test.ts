@@ -1,3 +1,6 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
+import { TOUCHBACK_PROBABILITY } from '@endzone/engine/kickoff/kickoff';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { RETURN_TOUCHDOWN } from '@endzone/shared/constants/nfl.constants';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -8,9 +11,6 @@ import { seedOf } from '../snapSeed/snapSeed';
 import type { BackgroundGameWorker, LiveKickoff } from '../types';
 
 import { getDatabase } from '@/db/connection';
-import { games, plays, seasons } from '@/db/schema/schema';
-import { TOUCHBACK_PROBABILITY } from '@/simulation/kickoff/kickoff';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import { useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
 import { weekGameOf } from '@/tests/weekGameTestHelpers';

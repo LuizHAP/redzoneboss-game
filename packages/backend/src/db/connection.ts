@@ -1,12 +1,7 @@
-import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { createDatabase } from '@endzone/database/createDatabase';
+import type { Database, DatabaseConnection } from '@endzone/database/types';
 
-import * as schema from './schema/schema';
-
-// The shared base of the postgres-js and PGlite drivers, so tests can inject PGlite and every
-// repository accepts a transaction too.
-export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
+export type { Database } from '@endzone/database/types';
 
 export interface DatabaseConfig {
   url?: string;
@@ -14,7 +9,7 @@ export interface DatabaseConfig {
 }
 
 let db: Database | null = null;
-let sqlClient: postgres.Sql | null = null;
+let connection: DatabaseConnection | null = null;
 
 export function initDatabase(config: DatabaseConfig = {}): Database {
   if (db) {
@@ -31,8 +26,8 @@ export function initDatabase(config: DatabaseConfig = {}): Database {
     throw new Error('DATABASE_URL is not set. Set the local value in .env.development.local.');
   }
 
-  sqlClient = postgres(url, { max: 10, connect_timeout: 5, onnotice: () => {} });
-  db = drizzle(sqlClient, { schema });
+  connection = createDatabase(url, { max: 10 });
+  db = connection.db;
 
   console.log(`[Database] Connected to ${new URL(url).host}`);
 
@@ -44,12 +39,12 @@ export function getDatabase(): Database | null {
 }
 
 export async function closeDatabase(): Promise<void> {
-  const client = sqlClient;
+  const open = connection;
   db = null;
-  sqlClient = null;
+  connection = null;
 
-  if (client) {
-    await client.end();
+  if (open) {
+    await open.close();
     console.log('[Database] Connection closed');
   }
 }

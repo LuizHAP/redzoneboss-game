@@ -1,8 +1,8 @@
+import { gameSettings, games, seasons, teamStats, teams } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import express from 'express';
 
 import type { Database } from '@/db/connection';
-import { gameSettings, games, seasons, teamStats, teams } from '@/db/schema/schema';
 import { errorHandler } from '@/middleware/errorHandler';
 import { hubRouter } from '@/routes/hub';
 import { scheduleRouter } from '@/routes/schedule';

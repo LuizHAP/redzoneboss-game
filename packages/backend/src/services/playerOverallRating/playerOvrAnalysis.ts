@@ -1,7 +1,7 @@
+import { deriveAttributes } from '@endzone/engine/roster/attributeGenerator';
+
 import { POSITION_WEIGHTS } from './config';
 import type { OVRCalculationResult } from './types';
-
-import { deriveAttributes } from '@/simulation/roster/attributeGenerator';
 
 /**
  * One player's OVR analysis: the card's OVR, and each attribute the game plays them with, weighed

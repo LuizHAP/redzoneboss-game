@@ -1,6 +1,6 @@
-import type { BackgroundGameWorker } from '../types';
+import type { Game } from '@endzone/database/schema/schema';
 
-import type { Game } from '@/db/schema/schema';
+import type { BackgroundGameWorker } from '../types';
 
 export interface WeekGamePlayer {
   prepare(game: Game): Promise<BackgroundGameWorker>;

@@ -1,8 +1,8 @@
+import { teams, games, seasons, players } from '@endzone/database/schema/schema';
 import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
 import { getDatabase } from '@/db/connection';
-import { teams, games, seasons, players } from '@/db/schema/schema';
 import { app } from '@/server';
 import { initTestDatabase } from '@/tests/testDatabase';
 

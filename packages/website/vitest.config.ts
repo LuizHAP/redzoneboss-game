@@ -5,6 +5,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      // Next resolves `server-only` to this empty module on the server; the screens' tests import
+      // the game's Server Actions as plain modules.
+      'server-only': require.resolve('next/dist/compiled/server-only/empty.js'),
       '@game': path.resolve(__dirname, './game'),
       '@': path.resolve(__dirname, '.'),
     },
@@ -39,7 +42,20 @@ export default defineConfig({
           environment: 'jsdom',
           globals: true,
           include: ['game/**/*.test.{ts,tsx}', 'app/play/**/*.test.{ts,tsx}'],
+          exclude: ['game/server/**', 'node_modules/**'],
           setupFiles: ['./game/__tests__/setup.tsx'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'server',
+          environment: 'node',
+          include: ['game/server/**/*.test.ts'],
+          setupFiles: ['./game/server/testing/serverTestSetup.ts'],
+          // Every test database applies all of supabase/migrations to a fresh PGlite.
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
         },
       },
     ],

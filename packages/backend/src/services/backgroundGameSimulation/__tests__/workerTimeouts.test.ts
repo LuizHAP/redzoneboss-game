@@ -1,10 +1,9 @@
+import { createRandomGenerator } from '@endzone/engine/randomGenerator';
 import type { PlayOutcome } from '@endzone/shared/types/simulation';
 import { describe, expect, it } from 'vitest';
 
 import type { BackgroundGameWorker, PlayResult } from '../types';
 import { callTimeoutAfterPlay } from '../workerTimeouts';
-
-import { createRandomGenerator } from '@/simulation/randomGenerator';
 
 const worker = (state: Partial<BackgroundGameWorker>) =>
   ({

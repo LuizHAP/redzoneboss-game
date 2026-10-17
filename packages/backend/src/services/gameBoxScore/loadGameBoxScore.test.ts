@@ -1,9 +1,9 @@
+import { games, plays, teamGameStats } from '@endzone/database/schema/schema';
 import { asc } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadGameBoxScore } from './loadGameBoxScore';
 
-import { games, plays, teamGameStats } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 let db: Awaited<ReturnType<typeof initTestDatabase>>;

@@ -9,7 +9,7 @@ import { GameSessionGuard } from './components/gameSessionGuard/gameSessionGuard
 import { CareerBar } from '@game/components/career/careerBar/careerBar';
 import { AuthProvider } from '@game/lib/auth';
 import { CareerProvider } from '@game/lib/career/careerProvider';
-import { FranchiseProvider } from '@game/lib/franchise';
+import { FranchiseProvider, type SelectedFranchise } from '@game/lib/franchise';
 import { OnboardingProvider } from '@game/lib/onboarding';
 
 const subscribeToNothing = () => () => {};
@@ -24,7 +24,13 @@ function useIsMounted(): boolean {
   );
 }
 
-export function GameShell({ children }: { children: ReactNode }) {
+export function GameShell({
+  team,
+  children,
+}: {
+  team: SelectedFranchise | null;
+  children: ReactNode;
+}) {
   const isMounted = useIsMounted();
 
   if (!isMounted) {
@@ -33,7 +39,7 @@ export function GameShell({ children }: { children: ReactNode }) {
 
   return (
     <AuthProvider>
-      <FranchiseProvider>
+      <FranchiseProvider team={team}>
         <OnboardingProvider>
           <NuqsAdapter>
             <GameHeader />

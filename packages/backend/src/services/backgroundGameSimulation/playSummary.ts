@@ -1,3 +1,4 @@
+import { isStripSack } from '@endzone/engine/playGenerator/fumbles/fumbles';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import {
   highlightOf,
@@ -6,8 +7,6 @@ import {
 } from '@endzone/shared/utils/playHighlight';
 
 import type { BackgroundGameWorker, PlayResult } from './types';
-
-import { isStripSack } from '@/simulation/playGenerator/fumbles/fumbles';
 
 type Side = 'home' | 'away';
 

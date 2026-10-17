@@ -1,3 +1,4 @@
+import { players } from '@endzone/database/schema/schema';
 import type { Player } from '@endzone/shared/types/player';
 import { eq, sql } from 'drizzle-orm';
 
@@ -11,7 +12,6 @@ import type {
 } from './types';
 
 import { getDatabase } from '@/db/connection';
-import { players } from '@/db/schema/schema';
 import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 
 /**

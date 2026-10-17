@@ -1,10 +1,10 @@
+import { users } from '@endzone/database/schema/schema';
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createUser } from './userTeamController';
 
 import type { Database } from '@/db/connection';
-import { users } from '@/db/schema/schema';
 import { createMockContext } from '@/tests/helpers/helpers';
 import { initTestDatabase } from '@/tests/testDatabase';
 

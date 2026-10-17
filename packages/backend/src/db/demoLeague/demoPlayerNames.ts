@@ -1,9 +1,9 @@
+import { createRandomGenerator } from '@endzone/engine/randomGenerator';
+
 import { findAthlete, indexAthletes } from './athleteIndex';
 import { demoFirstNames, demoLastNames } from './demoNamePools';
 import { normalizeName } from './normalizeName';
 import type { DemoPlayerName } from './types';
-
-import { createRandomGenerator } from '@/simulation/randomGenerator';
 
 const SEED = 57;
 const ATTEMPTS_PER_PLAYER = 1000;

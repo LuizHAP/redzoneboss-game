@@ -1,8 +1,8 @@
+import { games, stadiums, plays } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { games, stadiums, plays } from '@/db/schema/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';

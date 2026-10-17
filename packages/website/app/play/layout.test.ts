@@ -6,7 +6,9 @@ vi.mock('next/font/google', () => ({
   Barlow: () => ({ variable: 'font-barlow' }),
   Oswald: () => ({ variable: 'font-oswald' }),
 }));
-vi.mock('@game/components/gameShell/gameShell', () => ({ GameShell: () => null }));
+vi.mock('@game/components/playerGameShell/playerGameShell', () => ({
+  PlayerGameShell: () => null,
+}));
 vi.mock('@/components/gameLeagueIdentity/gameLeagueIdentity', () => ({
   GameLeagueIdentity: () => null,
 }));

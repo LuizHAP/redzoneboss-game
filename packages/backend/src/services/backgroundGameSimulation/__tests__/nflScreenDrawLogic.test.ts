@@ -12,6 +12,7 @@
  * mocking supports for any global — no implementation changes required.
  */
 
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 
 import { executeNFLPlay } from '../playExecution/nflPlayLogic';
@@ -22,8 +23,6 @@ import {
   executeNFLQBSneak,
 } from '../playExecution/nflScreenDrawLogic';
 import type { BackgroundGameWorker } from '../types';
-
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 type Worker = BackgroundGameWorker & {
   homeQB?: string;

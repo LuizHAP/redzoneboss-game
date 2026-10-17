@@ -1,4 +1,5 @@
-import type { Season } from '@/db/schema/seasons';
+import type { Season } from '@endzone/database/schema/seasons';
+
 import type { TeamWithStats } from '@/repositories/season/iSeasonRepository';
 
 /**

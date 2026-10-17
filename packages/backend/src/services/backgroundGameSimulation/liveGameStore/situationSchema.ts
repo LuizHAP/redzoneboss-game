@@ -1,9 +1,8 @@
+import type { OvertimeState } from '@endzone/engine/overtime/overtime';
 import type { GameModifiers } from '@endzone/shared/types/simulation';
 import { z } from 'zod';
 
 import type { GameHighlight } from '../types';
-
-import type { OvertimeState } from '@/simulation/overtime/overtime';
 
 const side = z.enum(['home', 'away']);
 const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;

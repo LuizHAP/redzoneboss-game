@@ -8,7 +8,7 @@
 
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
@@ -25,9 +25,9 @@ import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
 import { useAuth } from '@game/lib/auth';
 import { gamePaths, isGameReturnUrl } from '@game/navigation/gamePaths';
+import { loadPage } from '@game/navigation/loadPage';
 
 export function LoginScreen() {
-  const router = useRouter();
   const returnUrl = useSearchParams().get('returnUrl');
   const { signIn, isLoading, error, clearError, isConfigured, user } = useAuth();
 
@@ -47,9 +47,9 @@ export function LoginScreen() {
   // Redirect if already authenticated
   useEffect(() => {
     if (user) {
-      router.push(getRedirectUrl());
+      loadPage(getRedirectUrl());
     }
-  }, [user, router, getRedirectUrl]);
+  }, [user, getRedirectUrl]);
 
   const handleSubmit = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {
@@ -70,10 +70,10 @@ export function LoginScreen() {
       const { error: signInError } = await signIn(email, password);
 
       if (!signInError) {
-        router.push(getRedirectUrl());
+        loadPage(getRedirectUrl());
       }
     },
-    [email, password, signIn, router, clearError, getRedirectUrl]
+    [email, password, signIn, clearError, getRedirectUrl]
   );
 
   if (user) {

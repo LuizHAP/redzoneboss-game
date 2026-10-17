@@ -1,12 +1,12 @@
+import { games } from '@endzone/database/schema/games';
+import { seasons, teamStats } from '@endzone/database/schema/seasons';
+import { stadiums } from '@endzone/database/schema/stadiums';
+import { teams } from '@endzone/database/schema/teams';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { StandingsCalculatorService } from './standingsCalculatorService';
 
 import type { Database } from '@/db/connection';
-import { games } from '@/db/schema/games';
-import { seasons, teamStats } from '@/db/schema/seasons';
-import { stadiums } from '@/db/schema/stadiums';
-import { teams } from '@/db/schema/teams';
 import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';

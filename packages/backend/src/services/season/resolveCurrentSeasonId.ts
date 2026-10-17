@@ -1,7 +1,7 @@
+import { gameSettings, seasons } from '@endzone/database/schema/schema';
 import { eq, desc } from 'drizzle-orm';
 
 import { getDatabase } from '@/db/connection';
-import { gameSettings, seasons } from '@/db/schema/schema';
 
 /**
  * Resolve which season an action should operate on.

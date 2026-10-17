@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { decidedPlays, games, liveGames } from '@/db/schema/schema';
-import { initTestDatabase } from '@/tests/testDatabase';
+import { decidedPlays, games, liveGames } from './schema';
+import { createTestDatabase } from '../testing/testDatabase';
 
 describe('live game tables', () => {
   it('keep a game situation and its decided plays, and go with the game', async () => {
-    const db = await initTestDatabase();
+    const db = await createTestDatabase();
     const gameId = (await db.select({ id: games.id }).from(games).limit(1))[0]!.id;
 
     await db.insert(liveGames).values({ gameId, snap: 3, situation: { quarter: 1 } });

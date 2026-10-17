@@ -9,7 +9,7 @@ import { loadEnvironment } from './src/config/loadEnvironment';
 loadEnvironment(path.resolve(process.cwd(), '../..'));
 
 export default {
-  schema: './src/db/schema/schema.ts',
+  schema: '../database/src/schema/schema.ts',
   out: '../../supabase/migrations',
   dialect: 'postgresql',
   migrations: { prefix: 'supabase' },

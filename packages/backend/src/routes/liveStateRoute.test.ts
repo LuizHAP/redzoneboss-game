@@ -1,11 +1,3 @@
-import { and, asc, eq } from 'drizzle-orm';
-import express from 'express';
-import request from 'supertest';
-import { v4 as uuidv4 } from 'uuid';
-import { beforeEach, describe, expect, it } from 'vitest';
-
-import simulationRouter from './simulation';
-
 import {
   games,
   liveGames,
@@ -14,7 +6,15 @@ import {
   seasons,
   teamGameStats,
   teamStats,
-} from '@/db/schema/schema';
+} from '@endzone/database/schema/schema';
+import { and, asc, eq } from 'drizzle-orm';
+import express from 'express';
+import request from 'supertest';
+import { v4 as uuidv4 } from 'uuid';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import simulationRouter from './simulation';
+
 import { errorHandler } from '@/middleware/errorHandler';
 import { initTestDatabase } from '@/tests/testDatabase';
 

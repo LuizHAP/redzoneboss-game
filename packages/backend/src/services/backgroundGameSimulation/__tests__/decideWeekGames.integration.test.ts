@@ -1,3 +1,4 @@
+import { decidedPlays, games, seasons, type NewPlay } from '@endzone/database/schema/schema';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -5,7 +6,6 @@ import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacad
 import { decideGame } from '../decideWeekGames/decideWeekGames';
 import { PlayExecutionService } from '../playExecutionService';
 
-import { decidedPlays, games, seasons, type NewPlay } from '@/db/schema/schema';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 

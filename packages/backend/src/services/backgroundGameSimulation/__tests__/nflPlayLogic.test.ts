@@ -2,6 +2,7 @@
  * NFL Play Logic Tests
  */
 
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -11,8 +12,6 @@ import {
   calculateINTChance,
 } from '../playExecution/nflPlayLogic';
 import type { BackgroundGameWorker } from '../types';
-
-import { RandomGenerator } from '@/simulation/randomGenerator';
 
 describe('nflPlayLogic', () => {
   describe('selectPlayerByOVR', () => {

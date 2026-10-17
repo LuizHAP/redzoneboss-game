@@ -1,3 +1,6 @@
+import type { NewPlayerStats } from '@endzone/database/schema/playerStats';
+import type { Play, Player } from '@endzone/database/schema/schema';
+
 import {
   autoAssignPlayer,
   getPlayerByPosition,
@@ -10,8 +13,6 @@ import {
 } from './statsCalculators';
 import { updateDefenderStatsFromPlay } from './updateDefenderStatsFromPlay';
 
-import type { NewPlayerStats } from '@/db/schema/playerStats';
-import type { Play, Player } from '@/db/schema/schema';
 import type { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
 import type { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
 

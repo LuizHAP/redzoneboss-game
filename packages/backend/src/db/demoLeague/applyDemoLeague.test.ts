@@ -1,3 +1,13 @@
+import {
+  featureFlags,
+  games,
+  leagueIdentity,
+  players,
+  seasons,
+  stadiums,
+  teams,
+  users,
+} from '@endzone/database/schema/schema';
 import { asc, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -8,16 +18,6 @@ import { demoTeams } from './demoTeams';
 import { readRealMarks } from './readRealMarks';
 
 import type { Database } from '@/db/connection';
-import {
-  featureFlags,
-  games,
-  leagueIdentity,
-  players,
-  seasons,
-  stadiums,
-  teams,
-  users,
-} from '@/db/schema/schema';
 import { teamsData } from '@/db/seeds/data/teams';
 import { initTestDatabase } from '@/tests/testDatabase';
 

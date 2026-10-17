@@ -7,8 +7,7 @@
  * including account settings and preferences.
  */
 
-import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { Loader2, CheckCircle, X, ShieldAlert, RotateCcw } from 'lucide-react';
+import { Loader2, CheckCircle, X, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -33,54 +32,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@game/components/ui/select/select';
-import { useAuth } from '@game/lib/auth';
 import { useOnboarding } from '@game/lib/onboarding';
-import { gamePaths, loginWithReturnUrl } from '@game/navigation/gamePaths';
-
-interface UserProfile {
-  user: {
-    id: string;
-    username: string;
-    email: string | null;
-    displayName: string | null;
-    avatarUrl: string | null;
-    createdAt: string;
-    updatedAt: string;
-    lastLoginAt: string | null;
-  };
-  favoriteTeam: {
-    id: string;
-    name: string;
-    city: string;
-    abbreviation: string;
-    conference: string;
-    division: string;
-    logoUrl: string | null;
-    primaryColor: string;
-    secondaryColor: string;
-  } | null;
-  settings: {
-    theme: 'light' | 'dark' | 'system';
-    soundEnabled: boolean;
-    notificationsEnabled: boolean;
-    autoSaveEnabled: boolean;
-    difficultyLevel: 'rookie' | 'pro' | 'all_pro' | 'all_madden';
-    gameSpeed: 'slow' | 'normal' | 'fast';
-  } | null;
-}
+import { gamePaths } from '@game/navigation/gamePaths';
+import { updateProfile } from '@game/server/actions/me/updateProfile';
+import { updateSettings } from '@game/server/actions/me/updateSettings';
+import type { Profile } from '@game/server/data/me/types';
 
 type Theme = 'light' | 'dark' | 'system';
 type DifficultyLevel = 'rookie' | 'pro' | 'all_pro' | 'all_madden';
 type GameSpeed = 'slow' | 'normal' | 'fast';
 
-export function ProfileScreen() {
-  const { user: authUser, isLoading: authLoading, isConfigured } = useAuth();
+function formDataOf(profile: Profile) {
+  return {
+    username: profile.user.username || '',
+    email: profile.user.email || '',
+    displayName: profile.user.displayName || '',
+  };
+}
+
+function settingsDataOf(profile: Profile) {
+  return {
+    theme: profile.settings?.theme ?? ('system' as Theme),
+    soundEnabled: profile.settings?.soundEnabled ?? true,
+    notificationsEnabled: profile.settings?.notificationsEnabled ?? true,
+    autoSaveEnabled: profile.settings?.autoSaveEnabled ?? true,
+    difficultyLevel: profile.settings?.difficultyLevel ?? ('pro' as DifficultyLevel),
+    gameSpeed: profile.settings?.gameSpeed ?? ('normal' as GameSpeed),
+  };
+}
+
+export function ProfileScreen({ profile: initialProfile }: { profile: Profile }) {
   const router = useRouter();
   const { resetTutorial, startTutorial } = useOnboarding();
 
-  // Profile data state
-  const [profile, setProfile] = React.useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [profile, setProfile] = React.useState<Profile>(initialProfile);
   const [error, setError] = React.useState<string | null>(null);
 
   // Edit mode states
@@ -90,164 +75,10 @@ export function ProfileScreen() {
   const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null);
 
   // Form state for profile editing
-  const [formData, setFormData] = React.useState({
-    username: '',
-    email: '',
-    displayName: '',
-  });
+  const [formData, setFormData] = React.useState(() => formDataOf(initialProfile));
 
   // Form state for settings editing
-  const [settingsData, setSettingsData] = React.useState({
-    theme: 'system' as Theme,
-    soundEnabled: true,
-    notificationsEnabled: true,
-    autoSaveEnabled: true,
-    difficultyLevel: 'pro' as DifficultyLevel,
-    gameSpeed: 'normal' as GameSpeed,
-  });
-
-  // Track if we've already tried to create/sync the user
-  const [hasAttemptedSync, setHasAttemptedSync] = React.useState(false);
-
-  // Get the current user ID - require authentication
-  const getCurrentUserId = React.useCallback(() => {
-    if (authUser?.id) {
-      return authUser.id;
-    }
-    return null;
-  }, [authUser]);
-
-  // Redirect unauthenticated users to login
-  const isAuthenticated = isConfigured && authUser;
-  const shouldRedirect = !authLoading && isConfigured && !authUser;
-
-  // Fetch user profile on mount - only for authenticated users
-  React.useEffect(() => {
-    const fetchProfile = async () => {
-      const userId = getCurrentUserId();
-
-      // Don't fetch if user is not authenticated
-      if (!userId) {
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        console.log('[Profile] Fetching profile for user:', userId);
-
-        // First, try to fetch the profile directly
-        // The backend will automatically sync with Supabase if needed
-        const response = await fetch(`${API_BASE_URL}/users/${userId}/profile`);
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          console.log('[Profile] Initial fetch failed:', response.status, errorData);
-
-          if (response.status === 404 && !hasAttemptedSync) {
-            // Profile not found, try to create/sync the user
-            setHasAttemptedSync(true);
-            const syncResult = await syncOrCreateUser(userId);
-
-            if (syncResult.success) {
-              // Retry fetching the profile
-              const retryResponse = await fetch(`${API_BASE_URL}/users/${userId}/profile`);
-              if (retryResponse.ok) {
-                const data = await retryResponse.json();
-                if (data.success) {
-                  setProfile(data.data);
-                  initFormData(data.data);
-                  console.log('[Profile] Successfully loaded profile after sync');
-                  return;
-                }
-              }
-            }
-
-            throw new Error(errorData.error?.message || 'Failed to fetch or create profile');
-          } else {
-            throw new Error(errorData.error?.message || 'Failed to fetch profile');
-          }
-        } else {
-          const data = await response.json();
-          if (data.success) {
-            setProfile(data.data);
-            initFormData(data.data);
-            console.log('[Profile] Successfully loaded profile');
-          }
-        }
-      } catch (err) {
-        console.error('[Profile] Error fetching profile:', err);
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (!authLoading && isAuthenticated) {
-      fetchProfile().catch((err) => console.error('[Profile] fetchProfile:', err));
-    } else if (!authLoading) {
-      setIsLoading(false);
-    }
-  }, [authUser, authLoading, getCurrentUserId, hasAttemptedSync, isAuthenticated]);
-
-  /**
-   * Sync or create user in the backend
-   * Only handles authenticated Supabase users
-   */
-  const syncOrCreateUser = async (
-    userId: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    try {
-      console.log('[Profile] Attempting to sync/create user:', userId);
-
-      const userPayload = {
-        id: userId,
-        username: authUser?.email?.split('@')[0] || `user_${userId.substring(0, 8)}`,
-        email: authUser?.email || null,
-        displayName: authUser?.user_metadata?.full_name || null,
-      };
-
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userPayload),
-      });
-
-      const data = await response.json();
-      console.log('[Profile] Sync/create user response:', data);
-
-      if (response.ok || data.success) {
-        return { success: true };
-      }
-
-      return { success: false, error: data.error?.message || 'Failed to sync user' };
-    } catch (err) {
-      console.error('[Profile] Error syncing/creating user:', err);
-      return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
-    }
-  };
-
-  // Initialize form data from profile
-  const initFormData = (profileData: UserProfile) => {
-    setFormData({
-      username: profileData.user.username || '',
-      email: profileData.user.email || '',
-      displayName: profileData.user.displayName || '',
-    });
-
-    if (profileData.settings) {
-      setSettingsData({
-        theme: profileData.settings.theme,
-        soundEnabled: profileData.settings.soundEnabled,
-        notificationsEnabled: profileData.settings.notificationsEnabled,
-        autoSaveEnabled: profileData.settings.autoSaveEnabled,
-        difficultyLevel: profileData.settings.difficultyLevel,
-        gameSpeed: profileData.settings.gameSpeed,
-      });
-    }
-  };
+  const [settingsData, setSettingsData] = React.useState(() => settingsDataOf(initialProfile));
 
   // Handle profile form change
   const handleProfileChange = (field: keyof typeof formData, value: string) => {
@@ -261,41 +92,23 @@ export function ProfileScreen() {
 
   // Save profile changes
   const handleSaveProfile = async () => {
-    if (!profile) return;
-
     try {
       setIsSaving(true);
       setSaveSuccess(null);
 
-      const response = await fetch(`${API_BASE_URL}/users/${profile.user.id}/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email || null,
-          displayName: formData.displayName || null,
-        }),
+      const result = await updateProfile({
+        username: formData.username,
+        email: formData.email || null,
+        displayName: formData.displayName || null,
       });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to update profile');
+      if (!result.ok) {
+        throw new Error(result.message ?? 'Failed to update profile');
       }
 
-      const data = await response.json();
-      if (data.success) {
-        setProfile((prev) =>
-          prev
-            ? {
-                ...prev,
-                user: { ...prev.user, ...data.data.user },
-              }
-            : null
-        );
-        setIsEditingProfile(false);
-        setSaveSuccess('Profile updated successfully!');
-        setTimeout(() => setSaveSuccess(null), 3000);
-      }
+      setProfile((prev) => ({ ...prev, user: result.data }));
+      setIsEditingProfile(false);
+      setSaveSuccess('Profile updated successfully!');
+      setTimeout(() => setSaveSuccess(null), 3000);
     } catch (err) {
       console.error('Error saving profile:', err);
       setError(err instanceof Error ? err.message : 'Failed to save profile');
@@ -306,37 +119,19 @@ export function ProfileScreen() {
 
   // Save settings changes
   const handleSaveSettings = async () => {
-    if (!profile) return;
-
     try {
       setIsSaving(true);
       setSaveSuccess(null);
 
-      const response = await fetch(`${API_BASE_URL}/users/${profile.user.id}/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settingsData),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to update settings');
+      const result = await updateSettings(settingsData);
+      if (!result.ok) {
+        throw new Error(result.message ?? 'Failed to update settings');
       }
 
-      const data = await response.json();
-      if (data.success) {
-        setProfile((prev) =>
-          prev
-            ? {
-                ...prev,
-                settings: data.data.settings,
-              }
-            : null
-        );
-        setIsEditingSettings(false);
-        setSaveSuccess('Settings updated successfully!');
-        setTimeout(() => setSaveSuccess(null), 3000);
-      }
+      setProfile((prev) => ({ ...prev, settings: result.data }));
+      setIsEditingSettings(false);
+      setSaveSuccess('Settings updated successfully!');
+      setTimeout(() => setSaveSuccess(null), 3000);
     } catch (err) {
       console.error('Error saving settings:', err);
       setError(err instanceof Error ? err.message : 'Failed to save settings');
@@ -347,27 +142,12 @@ export function ProfileScreen() {
 
   // Cancel editing
   const handleCancelProfile = () => {
-    if (profile) {
-      setFormData({
-        username: profile.user.username || '',
-        email: profile.user.email || '',
-        displayName: profile.user.displayName || '',
-      });
-    }
+    setFormData(formDataOf(profile));
     setIsEditingProfile(false);
   };
 
   const handleCancelSettings = () => {
-    if (profile?.settings) {
-      setSettingsData({
-        theme: profile.settings.theme,
-        soundEnabled: profile.settings.soundEnabled,
-        notificationsEnabled: profile.settings.notificationsEnabled,
-        autoSaveEnabled: profile.settings.autoSaveEnabled,
-        difficultyLevel: profile.settings.difficultyLevel,
-        gameSpeed: profile.settings.gameSpeed,
-      });
-    }
+    setSettingsData(settingsDataOf(profile));
     setIsEditingSettings(false);
   };
 
@@ -396,82 +176,6 @@ export function ProfileScreen() {
       setIsSaving(false);
     }
   };
-
-  // Render loading state
-  if (isLoading || authLoading) {
-    return (
-      <div className="page" data-testid="profile-page">
-        <header className="page-header">
-          <h1 className="page-title">User Profile</h1>
-        </header>
-        <main className="page-content">
-          <div className="loading">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  // Render unauthenticated state - redirect to login
-  if (shouldRedirect) {
-    return (
-      <div className="page" data-testid="profile-page">
-        <header className="page-header">
-          <h1 className="page-title">User Profile</h1>
-        </header>
-        <main className="page-content">
-          <Card className="max-w-md mx-auto">
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-4">
-                <ShieldAlert className="h-12 w-12 text-muted-foreground" />
-              </div>
-              <CardTitle>Authentication Required</CardTitle>
-              <CardDescription>You must be signed in to view your profile.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 items-center">
-              <Link href={loginWithReturnUrl(gamePaths.profile)}>
-                <Button variant="gradient">Sign In</Button>
-              </Link>
-              <p className="text-sm text-muted-foreground">
-                Don't have an account?{' '}
-                <Link href={gamePaths.signup} className="text-primary hover:underline font-medium">
-                  Sign up
-                </Link>
-              </p>
-              <Link href={gamePaths.site}>
-                <Button variant="ghost" size="sm">
-                  Back to Home
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-    );
-  }
-
-  // Render error state
-  if (error && !profile) {
-    return (
-      <div className="page" data-testid="profile-page">
-        <header className="page-header">
-          <h1 className="page-title">User Profile</h1>
-        </header>
-        <main className="page-content">
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>Error: {error}</AlertDescription>
-          </Alert>
-          <Button variant="outline" onClick={() => window.location.reload()} className="mb-4">
-            Try Again
-          </Button>
-          <Link href={gamePaths.entry}>
-            <Button variant="gradient">Back to Home</Button>
-          </Link>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="page" data-testid="profile-page">

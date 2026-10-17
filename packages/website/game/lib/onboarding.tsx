@@ -19,6 +19,8 @@ import {
 import { useAuth } from './auth';
 import { env } from './env';
 
+import { resetTutorial as resetTutorialProgress } from '@game/server/actions/me/resetTutorial';
+
 /**
  * Tutorial progress data structure
  * Maps topic IDs to arrays of completed step IDs
@@ -432,8 +434,10 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
     try {
       if (isAuthenticated && userId) {
-        // Reset in backend by updating with empty progress
-        await updateOnboardingProgress(userId, {}, '');
+        const result = await resetTutorialProgress();
+        if (!result.ok) {
+          throw new Error(`Resetting the tutorial failed: ${result.error}`);
+        }
         console.log('[Onboarding] Reset saved to backend');
       } else {
         // Clear localStorage for guest users

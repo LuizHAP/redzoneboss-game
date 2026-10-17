@@ -4,12 +4,12 @@
  *
  * Run with: npm run test --workspace=@endzone/backend -- advanceWeekGuard
  */
+import { games, seasons, teams } from '@endzone/database/schema/schema';
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeAll } from 'vitest';
 
 import { advanceWeek } from '@/controllers/scheduleController/scheduleController';
 import { getDatabase } from '@/db/connection';
-import { games, seasons, teams } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const IP_GAME = 'advguard-inprogress';

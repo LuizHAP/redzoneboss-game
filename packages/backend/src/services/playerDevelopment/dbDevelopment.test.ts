@@ -5,19 +5,19 @@
  *  - processAllPlayersSeasonDevelopment (player_stats INNER JOIN players)
  *  - applyAgingEffects (bulk age/experience bump + age-based OVR decline)
  */
-import { eq } from 'drizzle-orm';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-
-import { playerDevelopmentService } from './playerDevelopment';
-
-import { getDatabase, closeDatabase } from '@/db/connection';
 import {
   players,
   playerStats,
   seasons,
   type NewPlayer,
   type NewPlayerStats,
-} from '@/db/schema/schema';
+} from '@endzone/database/schema/schema';
+import { eq } from 'drizzle-orm';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
+import { playerDevelopmentService } from './playerDevelopment';
+
+import { getDatabase, closeDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 interface PlayerSeed {

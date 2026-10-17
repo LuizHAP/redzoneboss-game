@@ -2,4 +2,4 @@
 // This file exports all database-related functionality
 
 export * from './connection';
-export * from './schema/schema';
+export * from '@endzone/database/schema/schema';

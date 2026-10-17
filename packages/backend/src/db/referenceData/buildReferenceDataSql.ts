@@ -1,6 +1,7 @@
+import { stadiums, teams } from '@endzone/database/schema/schema';
+
 import { insertStatement } from './insertStatement';
 
-import { stadiums, teams } from '@/db/schema/schema';
 import { stadiumsData } from '@/db/seeds/data/stadiums';
 import { teamsData } from '@/db/seeds/data/teams';
 

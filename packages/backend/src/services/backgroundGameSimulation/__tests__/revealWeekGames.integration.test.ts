@@ -1,3 +1,12 @@
+import {
+  decidedPlays,
+  games,
+  plays,
+  playerStats,
+  seasons,
+  teamGameStats,
+  teamStats,
+} from '@endzone/database/schema/schema';
 import { and, asc, count, eq, max, ne } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -8,15 +17,6 @@ import type { LiveGameStateView } from '../types';
 import type { WeekScoreboardGame } from '../weekScoreboard';
 
 import { advanceWeek } from '@/controllers/scheduleController/scheduleController';
-import {
-  decidedPlays,
-  games,
-  plays,
-  playerStats,
-  seasons,
-  teamGameStats,
-  teamStats,
-} from '@/db/schema/schema';
 import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 import { initTestDatabase } from '@/tests/testDatabase';

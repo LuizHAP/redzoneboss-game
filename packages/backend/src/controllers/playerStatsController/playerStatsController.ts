@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { users, players, teams, games, positions } from '@endzone/database/schema/schema';
 import { eq, and } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
-import { users, players, teams, games, positions } from '@/db/schema/schema';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { DrizzlePlayerStatsRepository } from '@/repositories/stats/drizzlePlayerStatsRepository';
 import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';

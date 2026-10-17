@@ -1,3 +1,5 @@
+import { games, plays, seasons } from '@endzone/database/schema/schema';
+import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { and, desc, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -6,8 +8,6 @@ import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulation
 import { chooseBackgroundPlay } from '../chooseBackgroundPlay';
 import type { Situation } from '../liveGameStore/types';
 
-import { games, plays, seasons } from '@/db/schema/schema';
-import { RandomGenerator } from '@/simulation/randomGenerator';
 import {
   editLiveSituation,
   liveWorkerOf,

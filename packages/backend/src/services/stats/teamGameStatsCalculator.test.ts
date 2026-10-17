@@ -1,8 +1,7 @@
+import type { Play } from '@endzone/database/schema/schema';
 import { describe, expect, it } from 'vitest';
 
 import { computeTeamGameStatsFromPlays } from './teamGameStatsCalculator';
-
-import type { Play } from '@/db/schema/schema';
 
 const HOME = 'team-gb';
 const AWAY = 'team-ind';

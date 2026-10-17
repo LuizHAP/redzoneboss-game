@@ -1,9 +1,9 @@
+import { leagueRules } from '@endzone/database/schema/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DrizzleLeagueRulesRepository } from './drizzleLeagueRulesRepository';
 
 import type { Database } from '@/db/connection';
-import { leagueRules } from '@/db/schema/schema';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('DrizzleLeagueRulesRepository', () => {
