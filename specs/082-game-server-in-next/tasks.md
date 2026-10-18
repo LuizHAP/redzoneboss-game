@@ -222,13 +222,11 @@ request" 2–4 for the shell, the franchise screen and the profile.
   Radix "`DialogContent` requires a `DialogTitle`" error while the team modal loads is the one
   RED-81 already noted, unrelated.
   OpenQodex review `20261017-232141-d4684d84783e` (449 files against origin/main): passed, no
-  findings. Pushed with the owner's "sim" (the pre-push suite and `lint:arch` green).
-
-  At the owner's request before opening the PR ("esse build workspaces talvez não faz sentido, e já
-  pode remover"), CI's Build Workspaces job went: it rebuilt the site, which the Vercel deploy
-  builds again, and bundled an Express that is never deployed. Publish site no longer waits for it.
-  CI then runs no typecheck (the pre-commit hook does; the site's `next-env.d.ts` is not tracked,
-  so a CI typecheck needs `next typegen` first).
+  findings. Pushed with the owner's "sim" (the pre-push suite and `lint:arch` green) and opened as
+  PR #42. Its CI run 39079786999 did not start: GitHub Actions billing. The Build Workspaces job was
+  dropped at the owner's request, and the owner merged PR #42 as f16d66f0 at 23:54 UTC on
+  2026-10-17 without it. Then the owner put it back: the Vercel project is not connected to Git, so
+  Publish site, which waits for it, is how the site goes out. A follow-up pull request restores it.
 
 **Checkpoint**: the shell, franchise and profile run from the site; the rest still calls the Express.
 
