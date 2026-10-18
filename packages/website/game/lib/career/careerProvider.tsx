@@ -1,77 +1,41 @@
 import type { HubSnapshot } from '@endzone/shared/types/hub';
-import { usePathname } from 'next/navigation';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import { isCareerPath } from './careerPaths';
-import type { CareerContextValue, CareerStatus } from './types';
+import type { CareerContextValue, CareerStatus, PublishCareerHub } from './types';
 
 import { useFranchise } from '@game/lib/franchise';
-import { fetchHubSnapshot } from '@game/services/hubApi/hubApi';
 
 const CareerContext = createContext<CareerContextValue | undefined>(undefined);
+const PublishContext = createContext<PublishCareerHub | undefined>(undefined);
 
+// A career page reads the hub on the server and hands it here (careerHub.tsx); undefined until one
+// has, null when the page found none.
 export function CareerProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const router = useRouter();
   const { selectedFranchise } = useFranchise();
   const teamId = selectedFranchise?.id ?? null;
-
-  const [snapshot, setSnapshot] = useState<HubSnapshot | null>(null);
-  const [failure, setFailure] = useState<{ teamId: string; message: string } | null>(null);
-
-  const teamIdRef = useRef(teamId);
-  useEffect(() => {
-    teamIdRef.current = teamId;
-  }, [teamId]);
-
-  const settle = useCallback(
-    (requested: string, request: Promise<HubSnapshot>) =>
-      request.then(
-        (data) => {
-          if (teamIdRef.current !== requested) return;
-          setSnapshot(data);
-          setFailure(null);
-        },
-        (err: unknown) => {
-          if (teamIdRef.current !== requested) return;
-          setFailure({
-            teamId: requested,
-            message: err instanceof Error ? err.message : String(err),
-          });
-        }
-      ),
-    []
-  );
+  const [published, setPublished] = useState<HubSnapshot | null | undefined>(undefined);
 
   const reload = useCallback(async () => {
-    const requested = teamIdRef.current;
-    if (requested === null) return;
-    setFailure(null);
-    await settle(requested, fetchHubSnapshot(requested));
-  }, [settle]);
-
-  useEffect(() => {
-    if (teamId === null || !isCareerPath(pathname)) return;
-    void settle(teamId, fetchHubSnapshot(teamId));
-  }, [pathname, teamId, settle]);
+    router.refresh();
+  }, [router]);
 
   const value = useMemo<CareerContextValue>(() => {
     if (teamId === null) return { snapshot: null, status: 'idle', error: null, reload };
-    const current = snapshot?.team.id === teamId ? snapshot : null;
-    const error = failure?.teamId === teamId ? failure.message : null;
-    const status: CareerStatus = error !== null ? 'error' : current ? 'ready' : 'loading';
-    return { snapshot: current, status, error, reload };
-  }, [teamId, snapshot, failure, reload]);
+    if (published === null) {
+      return { snapshot: null, status: 'error', error: 'The Central could not be read.', reload };
+    }
+    const current = published?.team.id === teamId ? published : null;
+    const status: CareerStatus = current ? 'ready' : 'loading';
+    return { snapshot: current, status, error: null, reload };
+  }, [teamId, published, reload]);
 
-  return <CareerContext.Provider value={value}>{children}</CareerContext.Provider>;
+  return (
+    <PublishContext.Provider value={setPublished}>
+      <CareerContext.Provider value={value}>{children}</CareerContext.Provider>
+    </PublishContext.Provider>
+  );
 }
 
 export function useCareer(): CareerContextValue {
@@ -80,4 +44,12 @@ export function useCareer(): CareerContextValue {
     throw new Error('useCareer must be used within a CareerProvider');
   }
   return context;
+}
+
+export function usePublishCareerHub(): PublishCareerHub {
+  const publish = useContext(PublishContext);
+  if (publish === undefined) {
+    throw new Error('usePublishCareerHub must be used within a CareerProvider');
+  }
+  return publish;
 }

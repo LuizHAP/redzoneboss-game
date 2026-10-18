@@ -17,6 +17,7 @@
       "@/*": ["./src/*"],
       "@endzone/database/*": ["../database/src/*"],
       "@endzone/engine/*": ["../engine/src/*"],
+      "@endzone/league/*": ["../league/src/*"],
       "@endzone/shared": ["../shared/src"],
       "@endzone/shared/*": ["../shared/src/*"]
     }

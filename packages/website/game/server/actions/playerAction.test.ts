@@ -1,4 +1,5 @@
 import type { Database } from '@endzone/database/types';
+import { BadRequestError, ConflictError } from '@endzone/league/errors/apiError';
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -81,6 +82,16 @@ describe('a player action', () => {
     });
 
     expect(await refused({ amount: 1 })).toEqual({ ok: false, error: 'not_allowed' });
+    expect(
+      await playerAction(schema, async () => {
+        throw ConflictError('Week 3 is still being played');
+      })({ amount: 1 })
+    ).toEqual({ ok: false, error: 'not_allowed', message: 'Week 3 is still being played' });
+    expect(
+      await playerAction(schema, async () => {
+        throw BadRequestError('week must be a positive integer');
+      })({ amount: 1 })
+    ).toEqual({ ok: false, error: 'invalid_input', message: 'week must be a positive integer' });
     expect(await named({ amount: 1 })).toEqual({
       ok: false,
       error: 'invalid_input',

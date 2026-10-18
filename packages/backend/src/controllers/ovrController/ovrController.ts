@@ -1,15 +1,15 @@
 import { players } from '@endzone/database/schema/schema';
+import { playerDevelopmentService } from '@endzone/league/services/playerDevelopment/playerDevelopment';
+import { playerOvrAnalysis } from '@endzone/league/services/playerOverallRating/playerOvrAnalysis';
+import type { Position } from '@endzone/league/services/playerOverallRating/types';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase } from '@/db/connection';
 import { NotFoundError } from '@/middleware/errorHandler';
 import { depthChartService } from '@/services/depthChart/depthChart';
-import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';
 import { playerMatchupService } from '@/services/playerMatchup/playerMatchup';
 import { playerOVRService } from '@/services/playerOverallRating/playerOverallRating';
-import { playerOvrAnalysis } from '@/services/playerOverallRating/playerOvrAnalysis';
-import type { Position } from '@/services/playerOverallRating/types';
 
 /**
  * Calculate OVR for player attributes

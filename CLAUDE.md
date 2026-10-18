@@ -185,6 +185,8 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/engine` (@endzone/engine) - The simulation engine, with no database access
 - `packages/database` (@endzone/database) - The Drizzle schema, the connection and the PGlite test
   database built from the migrations
+- `packages/league` (@endzone/league) - The league's logic over the database (repositories, hub,
+  standings, seasons, rosters, stats), shared by the site and the Express
 - `packages/shared` (@endzone/shared) - Shared types, schemas, constants
 - `packages/website` (@endzone/website) - Landing page at redzoneboss.com and the game under
   `/play` (Next.js, React 19); the App Router names under `app/` are a style guide exception

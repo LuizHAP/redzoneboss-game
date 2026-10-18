@@ -8,3 +8,5 @@ export interface CareerContextValue {
   error: string | null;
   reload: () => Promise<void>;
 }
+
+export type PublishCareerHub = (snapshot: HubSnapshot | null) => void;

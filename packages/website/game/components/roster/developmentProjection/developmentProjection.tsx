@@ -9,7 +9,18 @@ import {
   CardTitle,
 } from '@game/components/ui/card/card';
 import { cn } from '@game/lib/utils';
-import type { DevelopmentPrediction, PlayerPotential } from '@game/services/ovrService';
+import type { PlayerDevelopmentRead } from '@game/server/actions/roster/types';
+
+type DevelopmentPrediction = PlayerDevelopmentRead['predictions'][number];
+type PlayerPotential = PlayerDevelopmentRead['potential'];
+
+const STAGE_COLORS: Record<string, string> = {
+  rookie: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+  developing: 'bg-green-500/10 text-green-500 border-green-500/20',
+  prime: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20',
+  veteran: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
+  declining: 'bg-red-500/10 text-red-500 border-red-500/20',
+};
 
 interface DevelopmentProjectionProps {
   predictions: DevelopmentPrediction[];
@@ -22,16 +33,7 @@ export function DevelopmentProjection({
   potential,
   currentAge,
 }: DevelopmentProjectionProps) {
-  const getStageColor = (stage: DevelopmentPrediction['stage']) => {
-    const colors = {
-      rookie: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
-      developing: 'bg-green-500/10 text-green-500 border-green-500/20',
-      prime: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20',
-      veteran: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
-      declining: 'bg-red-500/10 text-red-500 border-red-500/20',
-    };
-    return colors[stage];
-  };
+  const getStageColor = (stage: DevelopmentPrediction['stage']) => STAGE_COLORS[stage];
 
   const getTrendIcon = (index: number) => {
     if (index === 0) return null;

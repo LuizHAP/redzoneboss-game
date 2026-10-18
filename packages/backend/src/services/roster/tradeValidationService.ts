@@ -1,10 +1,9 @@
+import type { ILeagueRulesRepository } from '@endzone/league/repositories/leagueRules/iLeagueRulesRepository';
+import type { IPlayerRepository } from '@endzone/league/repositories/player/iPlayerRepository';
+import type { ITeamRepository } from '@endzone/league/repositories/team/iTeamRepository';
 import { type Player } from '@endzone/shared';
 
 import { RosterTransactionError } from './rosterTransactionService';
-
-import type { ILeagueRulesRepository } from '@/repositories/leagueRules/iLeagueRulesRepository';
-import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
-import type { ITeamRepository } from '@/repositories/team/iTeamRepository';
 
 const SALARY_TOLERANCE = 0.1;
 

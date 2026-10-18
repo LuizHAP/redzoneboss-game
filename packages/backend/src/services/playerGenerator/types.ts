@@ -1,4 +1,4 @@
-import type { Position } from '@/services/playerOverallRating/types';
+import type { Position } from '@endzone/league/services/playerOverallRating/types';
 
 export interface GeneratedPlayer {
   position: Position;

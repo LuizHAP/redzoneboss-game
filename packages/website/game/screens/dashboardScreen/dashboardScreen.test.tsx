@@ -1,52 +1,37 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import type { HubSnapshot } from '@endzone/shared/types/hub';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { DashboardScreen } from './dashboardScreen';
 
 import { makeHubSnapshot, weekEightGame, weekSevenGame } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, router, setPathname } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
+import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
 const franchise = {
-  selectedFranchise: null as Record<string, string> | null,
+  selectedFranchise: { id: 'team-gb' },
   isLoading: false,
   clearFranchise: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
-function selectFranchise() {
-  franchise.selectedFranchise = {
-    id: 'team-gb',
-    name: 'Packers',
-    city: 'Green Bay',
-    abbreviation: 'GB',
-    conference: 'NFC',
-    division: 'North',
-    primaryColor: '#203731',
-    secondaryColor: '#FFB612',
-  };
-}
+const simulateGame = vi.fn();
+const advanceWeek = vi.fn();
+vi.mock('@game/server/actions/games/simulateGame', () => ({
+  simulateGame: (input: unknown) => simulateGame(input),
+}));
+vi.mock('@game/server/actions/season/advanceWeek', () => ({
+  advanceWeek: (input: unknown) => advanceWeek(input),
+}));
 
-let requests: string[] = [];
-
-function serveHub(snapshot: HubSnapshot) {
-  server.use(
-    http.get(`${API_BASE_URL}/hub/team-gb`, () =>
-      HttpResponse.json({ success: true, data: snapshot })
-    )
-  );
-}
-
-function renderHq() {
+function renderHq(snapshot: HubSnapshot) {
   return render(
     <CareerProvider>
+      <CareerHub snapshot={snapshot} />
       <DashboardScreen />
     </CareerProvider>
   );
@@ -56,45 +41,16 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
   setPathname('/play/dashboard');
-  requests = [];
-  franchise.selectedFranchise = null;
-  franchise.isLoading = false;
-  franchise.clearFranchise.mockResolvedValue(undefined);
-  server.events.on('request:start', ({ request }) => {
-    requests.push(`${request.method} ${new URL(request.url).pathname}`);
-  });
-});
-
-afterEach(() => {
-  server.events.removeAllListeners();
-  vi.unstubAllGlobals();
-});
-
-describe('franchise guard', () => {
-  it('redirects to franchise selection when none is selected', async () => {
-    renderHq();
-
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/franchise');
-    });
-  });
-
-  it('does not redirect while the franchise is still loading', () => {
-    franchise.isLoading = true;
-
-    renderHq();
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  simulateGame.mockResolvedValue({ ok: true, data: { homeScore: 20, awayScore: 17 } });
+  advanceWeek.mockResolvedValue({ ok: true, data: { currentWeek: 8 } });
 });
 
 describe("the week's game", () => {
-  it('shows the matchup and opens the game on Play', async () => {
-    selectFranchise();
-    serveHub(makeHubSnapshot());
+  it('shows the matchup the page read and opens the game on Play', async () => {
     const user = userEvent.setup();
-    renderHq();
+    renderHq(makeHubSnapshot());
 
     const card = await screen.findByTestId('week-game-card');
     expect(within(card).getByText('Saints')).toBeInTheDocument();
@@ -104,160 +60,74 @@ describe("the week's game", () => {
   });
 
   it('reopens the game in progress on Resume', async () => {
-    selectFranchise();
-    serveHub(
-      makeHubSnapshot({
-        weekCard: {
-          state: 'inProgress',
-          game: { ...weekSevenGame, status: 'in_progress' },
-          nextGame: weekEightGame,
-          strength: { home: 74, away: 71 },
-        },
-      })
-    );
     const user = userEvent.setup();
-    renderHq();
+    const snapshot = makeHubSnapshot();
+    renderHq({
+      ...snapshot,
+      weekCard: {
+        ...snapshot.weekCard!,
+        state: 'inProgress',
+        game: { ...weekSevenGame, status: 'in_progress' },
+      },
+    });
 
     await user.click(await screen.findByRole('button', { name: 'Resume' }));
 
     expect(router.push).toHaveBeenCalledWith(`/play/game/${weekSevenGame.id}`);
   });
 
-  it('loads all of HQ in one request', async () => {
-    selectFranchise();
-    serveHub(makeHubSnapshot());
-    renderHq();
-
-    await screen.findByTestId('week-game-card');
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    for (const title of ['Roster pulse', 'Around the league', 'Recent results', 'NFC North']) {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-    }
-    expect(screen.getByText('Lambeau Field')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Upcoming' })).toBeInTheDocument();
-    expect(requests).toEqual(['GET /api/hub/team-gb']);
-  });
-
   it('links the blocks to their screens', async () => {
-    selectFranchise();
-    serveHub(makeHubSnapshot());
-    renderHq();
-    await screen.findByTestId('week-game-card');
+    renderHq(makeHubSnapshot());
 
+    await screen.findByTestId('week-game-card');
     expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/play/roster');
-    expect(screen.getByRole('link', { name: 'Full schedule' })).toHaveAttribute(
-      'href',
-      '/play/schedule'
-    );
-    expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute(
-      'href',
-      '/play/standings'
-    );
+    expect(screen.getByText('Lambeau Field')).toBeInTheDocument();
   });
 });
 
 describe('advancing the week', () => {
-  const season = makeHubSnapshot().season!;
-  const byeWeek = makeHubSnapshot({
-    weekCard: { state: 'weekDone', game: null, nextGame: weekEightGame, strength: null },
-  });
-  const weekEight = makeHubSnapshot({
-    season: { ...season, currentWeek: 8 },
-    weekCard: {
-      state: 'gameDay',
-      game: weekEightGame,
-      nextGame: null,
-      strength: { home: 70, away: 74 },
-    },
-  });
+  const byeWeek: HubSnapshot = {
+    ...makeHubSnapshot({
+      weekCard: { state: 'weekDone', game: null, nextGame: weekEightGame, strength: null },
+    }),
+    weekGames: [
+      { ...weekSevenGame, id: 'x', status: 'scheduled' },
+      { ...weekSevenGame, id: 'y', status: 'completed' },
+    ],
+  };
 
-  function serveWeekSeven(advance: () => Response) {
-    const advanceBodies: unknown[] = [];
-    let hubCalls = 0;
-    server.use(
-      http.get(`${API_BASE_URL}/hub/team-gb`, () => {
-        hubCalls += 1;
-        return HttpResponse.json({ success: true, data: hubCalls === 1 ? byeWeek : weekEight });
-      }),
-      http.get(`${API_BASE_URL}/schedule/week/7`, () =>
-        HttpResponse.json({
-          success: true,
-          data: {
-            games: [
-              { id: 'x', status: 'scheduled' },
-              { id: 'y', status: 'completed' },
-            ],
-          },
-        })
-      ),
-      http.post(`${API_BASE_URL}/schedule/game/:id/simulate`, () =>
-        HttpResponse.json({ success: true })
-      ),
-      http.post(`${API_BASE_URL}/schedule/advance-week`, async ({ request }) => {
-        advanceBodies.push(await request.json());
-        return advance();
-      })
-    );
-    return advanceBodies;
-  }
-
-  const advanced = () =>
-    HttpResponse.json({ success: true, data: { previousWeek: 7, currentWeek: 8 } });
-
-  it('plays the rest of a bye week, closes it and shows the next week', async () => {
-    selectFranchise();
-    const advanceBodies = serveWeekSeven(advanced);
+  it('plays the rest of the week from the games the page read, then closes the week', async () => {
     const user = userEvent.setup();
-    renderHq();
+    renderHq(byeWeek);
 
     await user.click(await screen.findByTestId('hq-advance-button'));
 
-    await waitFor(() =>
-      expect(screen.getByTestId('week-game-card')).toHaveAttribute('data-state', 'gameDay')
-    );
-    expect(within(screen.getByTestId('week-game-card')).getByText('Bears')).toBeVisible();
-    expect(advanceBodies).toEqual([{ week: 7 }]);
-    expect(requests).toEqual([
-      'GET /api/hub/team-gb',
-      'GET /api/schedule/week/7',
-      'POST /api/schedule/game/x/simulate',
-      'POST /api/schedule/advance-week',
-      'GET /api/hub/team-gb',
-    ]);
+    await waitFor(() => expect(advanceWeek).toHaveBeenCalledWith({ week: 7 }));
+    expect(simulateGame.mock.calls).toEqual([[{ gameId: 'x' }]]);
   });
 
   it('advances once on a double press', async () => {
-    selectFranchise();
-    const advanceBodies = serveWeekSeven(advanced);
+    simulateGame.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, data: {} }), 50))
+    );
     const user = userEvent.setup();
-    renderHq();
+    renderHq(byeWeek);
 
     await user.dblClick(await screen.findByTestId('hq-advance-button'));
 
-    await waitFor(() =>
-      expect(screen.getByTestId('week-game-card')).toHaveAttribute('data-state', 'gameDay')
-    );
-    expect(advanceBodies).toHaveLength(1);
-    expect(requests.filter((r) => r === 'GET /api/schedule/week/7')).toHaveLength(1);
+    await waitFor(() => expect(advanceWeek).toHaveBeenCalledOnce());
+    expect(simulateGame).toHaveBeenCalledOnce();
   });
 
   it('says the week did not advance and keeps HQ usable', async () => {
-    selectFranchise();
-    serveWeekSeven(() =>
-      HttpResponse.json(
-        { success: false, error: { message: 'Database down', statusCode: 500 } },
-        { status: 500 }
-      )
-    );
+    advanceWeek.mockResolvedValue({ ok: false, error: 'failed', message: 'Database down' });
     const user = userEvent.setup();
-    renderHq();
+    renderHq(byeWeek);
 
     await user.click(await screen.findByTestId('hq-advance-button'));
 
     expect(await screen.findByText('The week did not advance.')).toBeInTheDocument();
     expect(screen.getByText('Database down')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
-    expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
   });
 });

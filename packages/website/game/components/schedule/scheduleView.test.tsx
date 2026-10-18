@@ -1,131 +1,108 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { ScheduleView } from './scheduleView';
 
-import { resetNavigation, setPathname } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
-
-/**
- * Characterization tests for the create-season action in ScheduleView.
- *
- * Added alongside wrapping `onClick={handleCreateSeason}` so the async handler's promise
- * is voided rather than returned into a void-typed prop. The click must still drive the
- * same three-request sequence (create season -> generate schedule -> refetch), so every
- * assertion here holds identically before and after.
- */
+import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
+import { regularSeason, scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
-let currentSeason: Record<string, unknown> | null;
-let posted: string[];
+const createSeason = vi.fn();
+vi.mock('@game/server/actions/season/createSeason', () => ({ createSeason: () => createSeason() }));
+
+const packers = scheduleTeam('team-gb', 'Packers');
+const bears = scheduleTeam('team-chi', 'Bears');
+const lions = scheduleTeam('team-det', 'Lions');
+const vikings = scheduleTeam('team-min', 'Vikings');
 
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  setPathname('/play/schedule');
-  currentSeason = null;
-  posted = [];
-  server.use(
-    http.get(`${API_BASE_URL}/schedule/season/current`, () =>
-      HttpResponse.json({ success: true, data: { season: currentSeason } })
-    ),
-    http.get(`${API_BASE_URL}/schedule/week/:week`, () =>
-      HttpResponse.json({ success: true, data: { games: [] } })
-    ),
-    http.post(`${API_BASE_URL}/schedule/season`, () => {
-      posted.push('season');
-      return HttpResponse.json({ success: true, data: { season: { id: 'season-new' } } });
-    }),
-    http.post(`${API_BASE_URL}/schedule/generate`, async ({ request }) => {
-      posted.push('generate');
-      lastGenerateBody = (await request.json()) as { seasonId: string; startDate: string };
-      return HttpResponse.json({ success: true });
-    })
-  );
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  createSeason.mockResolvedValue({ ok: true, data: { seasonId: 'season-new' } });
 });
 
-let lastGenerateBody: { seasonId: string; startDate: string } | null = null;
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('the week the page read', () => {
+  it("lists the player's game first, then the rest of the week", () => {
+    render(
+      <ScheduleView
+        season={regularSeason}
+        selectedWeek={3}
+        games={[scheduleGame('g1', lions, vikings), scheduleGame('g2', packers, bears)]}
+        teamId="team-gb"
+      />
+    );
+
+    expect(screen.getByText('Your Games')).toBeInTheDocument();
+    expect(screen.getByText('Other Games')).toBeInTheDocument();
+    expect(screen.getByText(/2 games this week/)).toBeInTheDocument();
+  });
+
+  it('reads another week through the address', async () => {
+    const user = userEvent.setup();
+    render(<ScheduleView season={regularSeason} selectedWeek={5} games={[]} teamId="team-gb" />);
+
+    await user.click(screen.getByRole('button', { name: 'Go to Current Week' }));
+
+    expect(router.push).toHaveBeenCalledWith('/play/schedule?week=3', { scroll: false });
+  });
+});
 
 describe('no season yet', () => {
-  it('offers to start a new season', async () => {
-    render(<ScheduleView />);
+  it('starts a season through the action', async () => {
+    const user = userEvent.setup();
+    render(<ScheduleView season={null} selectedWeek={1} games={[]} />);
 
-    expect(await screen.findByRole('button', { name: /Start New Season/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Start New Season/i }));
+
+    await waitFor(() => expect(createSeason).toHaveBeenCalledOnce());
   });
 
-  it('creates the season, generates the schedule, then refetches', async () => {
+  it('leaves the create card in place when the action refuses', async () => {
+    createSeason.mockResolvedValue({ ok: false, error: 'failed' });
     const user = userEvent.setup();
-    render(<ScheduleView />);
-    const button = await screen.findByRole('button', { name: /Start New Season/i });
+    render(<ScheduleView season={null} selectedWeek={1} games={[]} />);
 
-    await user.click(button);
+    await user.click(screen.getByRole('button', { name: /Start New Season/i }));
 
     await waitFor(() => {
-      expect(posted).toEqual(['season', 'generate']);
+      expect(screen.getByRole('button', { name: /Start New Season/i })).toBeEnabled();
     });
-    expect(lastGenerateBody?.seasonId).toBe('season-new');
   });
 
-  it('leaves the create card in place when season creation fails', async () => {
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/season`, () => {
-        posted.push('season');
-        return HttpResponse.json({ success: false }, { status: 500 });
-      })
-    );
+  it('does not throw out of the click handler when the action fails', async () => {
+    createSeason.mockRejectedValue(new Error('offline'));
     const user = userEvent.setup();
-    render(<ScheduleView />);
-    const button = await screen.findByRole('button', { name: /Start New Season/i });
+    render(<ScheduleView season={null} selectedWeek={1} games={[]} />);
 
-    await user.click(button);
-
-    // The generate step must not run once creation failed.
-    await waitFor(() => {
-      expect(posted).toEqual(['season']);
-    });
-    // Button returns to its idle label rather than staying in 'Creating Season...'.
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Start New Season/i })).toBeInTheDocument();
-    });
-    // Note: setError('Failed to create season') runs, but the error Alert lives in the
-    // main return at scheduleView.tsx:307 — this no-season branch returns earlier, so the
-    // message is never shown to the user here. Pre-existing gap, not part of this change.
-    expect(screen.queryByText('Failed to create season')).not.toBeInTheDocument();
+    await expect(
+      user.click(screen.getByRole('button', { name: /Start New Season/i }))
+    ).resolves.not.toThrow();
   });
 
-  it('does not throw out of the click handler on failure', async () => {
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/season`, () => {
-        posted.push('season');
-        return HttpResponse.json({ success: false }, { status: 500 });
-      })
-    );
-    const user = userEvent.setup();
-    render(<ScheduleView />);
-    const button = await screen.findByRole('button', { name: /Start New Season/i });
+  it('offers no way to start one in production, where the action is refused', () => {
+    vi.stubEnv('NODE_ENV', 'production');
 
-    await expect(user.click(button)).resolves.not.toThrow();
+    render(<ScheduleView season={null} selectedWeek={1} games={[]} />);
+
+    expect(screen.getByText('No Active Season')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start New Season/i })).not.toBeInTheDocument();
   });
 });
 
 describe('upcoming season', () => {
-  it('offers to generate the schedule instead of creating a season', async () => {
-    currentSeason = {
-      id: 'season-1',
-      year: 2026,
-      name: '2026 Season',
-      status: 'upcoming',
-      currentWeek: 1,
-      totalWeeks: 18,
-    };
+  it('offers to generate the schedule instead of creating a season', () => {
+    render(
+      <ScheduleView season={{ ...regularSeason, status: 'upcoming' }} selectedWeek={1} games={[]} />
+    );
 
-    render(<ScheduleView />);
-
-    expect(await screen.findByRole('button', { name: /Generate Schedule/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Generate Schedule/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Start New Season/i })).not.toBeInTheDocument();
   });
 });

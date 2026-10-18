@@ -1,3 +1,7 @@
+import type {
+  PlayerAttributes,
+  Position,
+} from '@endzone/league/services/playerOverallRating/types';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import {
@@ -5,7 +9,6 @@ import {
   createPlayerOverallRatingService,
   playerOVRService,
 } from './playerOverallRating';
-import type { PlayerAttributes, Position } from './types';
 
 describe('PlayerOverallRatingService', () => {
   let service: PlayerOverallRatingService;

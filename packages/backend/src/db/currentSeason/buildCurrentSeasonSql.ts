@@ -4,14 +4,14 @@ import {
   createRandomGenerator,
   type RandomGeneratorInstance,
 } from '@endzone/engine/randomGenerator';
+import {
+  createNFLSchedule,
+  groupTeamsByDivision,
+} from '@endzone/league/services/scheduleGenerator/scheduleHelper';
 import { v4 as uuidv4 } from 'uuid';
 
 import { insertStatement } from '@/db/referenceData/insertStatement';
 import { teamsData } from '@/db/seeds/data/teams';
-import {
-  createNFLSchedule,
-  groupTeamsByDivision,
-} from '@/services/scheduleGenerator/scheduleHelper';
 
 // The schedule shuffles with Math.random and takes its ids from the crypto source. Drawing both
 // from this seed is what makes every export of the same code produce the same games.

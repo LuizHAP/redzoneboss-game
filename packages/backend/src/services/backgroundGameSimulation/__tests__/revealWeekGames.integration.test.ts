@@ -7,6 +7,8 @@ import {
   teamGameStats,
   teamStats,
 } from '@endzone/database/schema/schema';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { and, asc, count, eq, max, ne } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -17,8 +19,7 @@ import type { LiveGameStateView } from '../types';
 import type { WeekScoreboardGame } from '../weekScoreboard';
 
 import { advanceWeek } from '@/controllers/scheduleController/scheduleController';
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
-import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
+import { requireDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
@@ -143,7 +144,7 @@ describe("the week's other games", () => {
     await expect(advance()).rejects.toMatchObject({ statusCode: 409 });
     expect(await others()).toEqual(midGame);
 
-    await finalizeGame(gameId);
+    await finalizeGame(gameId, undefined, requireDatabase());
     await advance();
 
     await expectCountedOnce(db, seasonId);

@@ -180,6 +180,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Shared: `@endzone/shared` → `packages/shared/src/`
 - Engine: `@endzone/engine/<path>` → `packages/engine/src/<path>`
 - Database: `@endzone/database/<path>` → `packages/database/src/<path>`
+- League: `@endzone/league/<path>` → `packages/league/src/<path>`
 
 ## Monorepo Structure
 
@@ -189,6 +190,7 @@ packages/
 ├── backend/      # Express.js API (local only)
 ├── engine/       # The simulation engine, no database access
 ├── database/     # Drizzle schema, connection, PGlite test database
+├── league/       # League logic over the database, shared by the site and the backend
 └── shared/       # Types, schemas, constants
 ```
 

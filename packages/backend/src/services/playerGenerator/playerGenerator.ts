@@ -1,8 +1,9 @@
+import { POSITION_WEIGHTS } from '@endzone/league/services/playerOverallRating/config';
+import type { Position } from '@endzone/league/services/playerOverallRating/types';
+
 import type { GeneratedPlayer } from './types';
 
-import { POSITION_WEIGHTS } from '@/services/playerOverallRating/config';
 import { playerOVRService } from '@/services/playerOverallRating/playerOverallRating';
-import type { Position } from '@/services/playerOverallRating/types';
 
 /**
  * Service for generating realistic player attributes and OVR

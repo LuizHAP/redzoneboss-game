@@ -1,11 +1,11 @@
 import { games, seasons, teamStats } from '@endzone/database/schema/schema';
+import { DrizzleSeasonRepository } from '@endzone/league/repositories/season/drizzleSeasonRepository';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { advanceWeek, resetSeason } from './scheduleController';
 
 import type { Database } from '@/db/connection';
-import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Handler = typeof advanceWeek;

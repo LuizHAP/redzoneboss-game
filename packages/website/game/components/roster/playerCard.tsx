@@ -28,7 +28,7 @@ export interface Player {
   contractYears: number;
   status: 'active' | 'inactive' | 'injured_reserve' | 'practice_squad' | 'free_agent' | 'suspended';
   isStarter: boolean;
-  depthChartPosition: number;
+  depthChartPosition: number | null;
 }
 
 interface PlayerCardProps {

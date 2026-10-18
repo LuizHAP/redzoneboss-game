@@ -1,8 +1,9 @@
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+
 import { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
 import { PlayExecutionService } from './playExecutionService';
 
 import { getDatabase } from '@/db/connection';
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 
 // Export existing modules
 export * from './types';

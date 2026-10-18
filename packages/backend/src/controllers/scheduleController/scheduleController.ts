@@ -6,37 +6,24 @@ import {
   stadiums,
   gameSettings,
   plays,
-  teamGameStats,
-  playerStats,
 } from '@endzone/database/schema/schema';
-import { eq, and, desc, sql, or, ne } from 'drizzle-orm';
+import { findCurrentWeek } from '@endzone/league/domains/season/findCurrentWeek/findCurrentWeek';
+import { DrizzleGameRepository } from '@endzone/league/repositories/game/drizzleGameRepository';
+import { DrizzleSeasonRepository } from '@endzone/league/repositories/season/drizzleSeasonRepository';
+import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
+import { generateSeasonSchedule } from '@endzone/league/services/scheduleGenerator/generateSeasonSchedule';
+import { advanceSeasonWeek } from '@endzone/league/services/season/advanceSeasonWeek';
+import { createSeason as createLeagueSeason } from '@endzone/league/services/season/createSeason';
+import { PlayoffService } from '@endzone/league/services/season/playoffService';
+import { resetSeason as resetLeagueSeason } from '@endzone/league/services/season/resetSeason';
+import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
+import { eq, and, desc, sql, or } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
-import { getDatabase, initDatabase, type Database } from '@/db/connection';
-import { findCurrentWeek } from '@/domains/season/findCurrentWeek/findCurrentWeek';
-import { NotFoundError, BadRequestError, ConflictError } from '@/middleware/errorHandler';
-import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
-import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
-import { revealWeekToEnd } from '@/services/backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
-import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
-import { ScheduleGeneratorService } from '@/services/scheduleGenerator/scheduleGeneratorService';
-import { PlayoffService } from '@/services/season/playoffService';
-import { resolveCurrentSeasonId } from '@/services/season/resolveCurrentSeasonId';
-import { SeasonManagementService } from '@/services/season/seasonManagementService';
-import { simulateGameQuick, recalculateSeasonStats } from '@/simulation/simulationService';
-
-// Helper function to get schedule generator service instance
-function getScheduleGeneratorService(db: Database | null = getDatabase()) {
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-  const gameRepo = new DrizzleGameRepository(db);
-  const teamRepo = new DrizzleTeamRepository(db);
-  const seasonRepo = new DrizzleSeasonRepository(db);
-  return new ScheduleGeneratorService(gameRepo, teamRepo, seasonRepo);
-}
+import { getDatabase, initDatabase, requireDatabase } from '@/db/connection';
+import { NotFoundError, BadRequestError } from '@/middleware/errorHandler';
+import { simulateGameQuick } from '@/simulation/simulationService';
 
 // Helper function to get playoff service instance
 function getPlayoffService() {
@@ -49,19 +36,9 @@ function getPlayoffService() {
   return new PlayoffService(gameRepo, seasonRepo);
 }
 
-// Helper function to get season management service instance
-function getSeasonManagementService(db: Database | null = getDatabase()): SeasonManagementService {
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-  const gameRepo = new DrizzleGameRepository(db);
-  const teamRepo = new DrizzleTeamRepository(db);
-  const seasonRepo = new DrizzleSeasonRepository(db);
-  return new SeasonManagementService(gameRepo, teamRepo, seasonRepo);
-}
-
 // Local alias: every call site in this file already uses this name.
-const resolveTargetSeasonId = resolveCurrentSeasonId;
+const resolveTargetSeasonId = (seasonId?: string | undefined) =>
+  resolveCurrentSeasonId(requireDatabase(), seasonId);
 
 /**
  * Schedule Controller
@@ -91,84 +68,15 @@ function getRoundName(week: number): string {
  * @route POST /api/schedule/generate
  */
 export async function generateSchedule(req: Request, res: Response) {
-  initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
   const { seasonId, startDate } = req.body;
-
-  if (!seasonId) {
+  if (typeof seasonId !== 'string' || seasonId === '') {
     throw BadRequestError('Season ID is required');
   }
 
-  // Check if schedule already exists for this season
-  const existingGames = await db
-    .select({
-      id: games.id,
-      week: games.week,
-      homeTeamId: games.homeTeamId,
-      awayTeamId: games.awayTeamId,
-    })
-    .from(games)
-    .where(eq(games.seasonId, seasonId));
-
-  if (existingGames.length > 0) {
-    console.log(
-      `[ScheduleController] Found ${existingGames.length} existing games for season ${seasonId}`
-    );
-    // Check for duplicate matchups in same week
-    const existingMatchups = new Set();
-    existingGames.forEach((game) => {
-      const matchupKey = `${game.week}-${[game.homeTeamId, game.awayTeamId].sort().join('-')}`;
-      if (existingMatchups.has(matchupKey)) {
-        console.error(
-          `[ScheduleController] 🚨 DUPLICATE GAME FOUND: ${game.homeTeamId} vs ${game.awayTeamId} in week ${game.week}`
-        );
-      }
-      existingMatchups.add(matchupKey);
-    });
-    console.warn(`[ScheduleController] ⚠️  Regenerating schedule for season with existing games!`);
-  }
-
-  // Use the schedule generator service
-  const service = getScheduleGeneratorService();
-  const result = await service.generate({ seasonId, startDate });
-
-  // Initialize team stats for the season
-  const allTeams = await db.select().from(teams);
-  const teamStatsToInsert = allTeams.map((team) => ({
-    teamId: team.id,
+  const result = await generateSeasonSchedule(requireDatabase(), {
     seasonId,
-    wins: 0,
-    losses: 0,
-    ties: 0,
-    pointsFor: 0,
-    pointsAgainst: 0,
-    divisionRank: null,
-    conferenceRank: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }));
-
-  // Check if team stats already exist
-  const existingStats = await db
-    .select()
-    .from(teamStats)
-    .where(eq(teamStats.seasonId, seasonId))
-    .limit(1);
-
-  if (existingStats.length === 0) {
-    await db.insert(teamStats).values(teamStatsToInsert);
-  }
-
-  // Update season status to regular
-  await db
-    .update(seasons)
-    .set({ status: 'regular', currentWeek: 1, updatedAt: new Date().toISOString() })
-    .where(eq(seasons.id, seasonId));
+    ...(typeof startDate === 'string' ? { startDate } : {}),
+  });
 
   res.json({
     success: true,
@@ -598,92 +506,14 @@ export async function getPlayoffBracket(req: Request, res: Response) {
  *   to avoid hijacking the user's real franchise season.
  */
 export async function createSeason(req: Request, res: Response) {
-  initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
-  const { year, name, setAsCurrent = false } = req.body;
-  const seasonYear = year || new Date().getFullYear();
-  const seasonName = name || `${seasonYear} NFL Season`;
-
-  // Check if season already exists
-  const existingSeason = await db
-    .select()
-    .from(seasons)
-    .where(eq(seasons.year, seasonYear))
-    .limit(1);
-
-  const existing = existingSeason[0];
-  if (existing) {
-    res.json({
-      success: true,
-      data: {
-        season: existing,
-        created: false,
-      },
-    });
-    return;
-  }
-
-  // Create new season
-  const seasonId = uuidv4();
-  const now = new Date().toISOString();
-
-  await db.insert(seasons).values({
-    id: seasonId,
-    year: seasonYear,
-    name: seasonName,
-    status: 'upcoming',
-    currentWeek: 0,
-    totalWeeks: 18,
-    createdAt: now,
-    updatedAt: now,
+  const { year, name, setAsCurrent } = req.body;
+  const data = await createLeagueSeason(requireDatabase(), {
+    year: typeof year === 'number' && year !== 0 ? year : undefined,
+    name: typeof name === 'string' && name !== '' ? name : undefined,
+    setAsCurrent: setAsCurrent === true,
   });
 
-  const newSeason = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
-
-  // Only pin the new season as current when explicitly requested.
-  // This prevents test/E2E seasons from hijacking the user's real franchise.
-  if (setAsCurrent) {
-    const settings = await db
-      .select()
-      .from(gameSettings)
-      .where(eq(gameSettings.id, 'default'))
-      .limit(1);
-
-    if (settings.length === 0) {
-      await db.insert(gameSettings).values({
-        id: 'default',
-        currentSeasonId: seasonId,
-        localStorageMigrated: false,
-        createdAt: now,
-        updatedAt: now,
-      });
-    } else {
-      await db
-        .update(gameSettings)
-        .set({
-          currentSeasonId: seasonId,
-          updatedAt: now,
-        })
-        .where(eq(gameSettings.id, 'default'));
-    }
-  }
-
-  const createdSeason = newSeason[0];
-  if (!createdSeason) {
-    throw new Error('Failed to create season');
-  }
-  res.json({
-    success: true,
-    data: {
-      season: createdSeason,
-      created: true,
-    },
-  });
+  res.json({ success: true, data });
 }
 
 /**
@@ -1033,7 +863,7 @@ export async function saveLiveGameResult(req: Request, res: Response) {
   // the saved plays (server-computed, so it can't drift from or depend on
   // whatever the frontend still had in memory). Idempotent — finalizeGame
   // skips games already completed.
-  await finalizeGame(gameId, { home: homeScore, away: awayScore });
+  await finalizeGame(gameId, { home: homeScore, away: awayScore }, requireDatabase());
   console.log(`[ScheduleController] ✅ Finalized game ${gameId} (records + player + team stats)`);
 
   res.json({
@@ -1093,119 +923,9 @@ function parseRequestedWeek(value: unknown): number | undefined {
  * @route POST /api/schedule/advance-week
  */
 export async function advanceWeek(req: Request, res: Response) {
-  initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
-  const { seasonId } = req.body;
-  const requestedWeek = parseRequestedWeek(req.body.week);
-
-  const targetSeasonId = await resolveTargetSeasonId(seasonId);
-
-  if (!targetSeasonId) {
-    throw NotFoundError('No season found');
-  }
-
-  const seasonResult = await db
-    .select()
-    .from(seasons)
-    .where(eq(seasons.id, targetSeasonId))
-    .limit(1);
-
-  const seasonRow = seasonResult[0];
-  if (!seasonRow) {
-    throw NotFoundError('Season not found');
-  }
-  // The stored week goes stale when the background games finish a week, so a caller that names
-  // the week it closes is trusted instead, and sending it twice cannot advance two weeks.
-  const currentWeek = requestedWeek ?? (seasonRow.currentWeek || 1);
-
-  await db.transaction((tx) =>
-    revealWeekToEnd(tx, { seasonId: targetSeasonId, week: currentWeek })
-  );
-
-  if (requestedWeek !== undefined) {
-    const unfinishedGames = await db
-      .select({ id: games.id })
-      .from(games)
-      .where(
-        and(
-          eq(games.seasonId, targetSeasonId),
-          eq(games.week, currentWeek),
-          ne(games.status, 'completed')
-        )
-      );
-
-    if (unfinishedGames.length > 0) {
-      throw ConflictError(
-        `Cannot advance past week ${currentWeek}: ${unfinishedGames.length} game(s) of that week are not completed.`
-      );
-    }
-  }
-
-  // [GR-WEEK-1] You cannot advance to the next week while any game of the
-  // current week is still being simulated. The user's live game and the
-  // background sims must all FINISH first — if a background game will end a few
-  // seconds later, advancing is blocked (409) rather than force-completing it at
-  // a mid-game score. The client should retry once the games report completed.
-  const inProgressGames = await db
-    .select({ id: games.id })
-    .from(games)
-    .where(
-      and(
-        eq(games.seasonId, targetSeasonId),
-        eq(games.week, currentWeek),
-        eq(games.status, 'in_progress')
-      )
-    );
-
-  if (inProgressGames.length > 0) {
-    throw ConflictError(
-      `Cannot advance to the next week: ${inProgressGames.length} game(s) in week ${currentWeek} are still in progress. Wait for all games to finish.`
-    );
-  }
-
-  const result = await db.transaction(async (tx) => {
-    // Recalculate season stats to ensure everything is up-to-date before advancing
-    // This catches any stats that weren't updated during background simulation
-    await recalculateSeasonStats(targetSeasonId, tx);
-
-    // Create season management service
-    const seasonManagementService = getSeasonManagementService(tx);
-
-    // Complete in-progress games function (passed to service)
-    const completeGamesFn = async (
-      gamesToComplete: Array<{
-        id: string;
-        homeTeamId: string;
-        awayTeamId: string;
-        homeScore: number;
-        awayScore: number;
-        status: string;
-      }>
-    ) => {
-      for (const game of gamesToComplete) {
-        await tx
-          .update(games)
-          .set({
-            quarter: 4,
-            timeRemaining: '00:00',
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(games.id, game.id));
-
-        // finalizeGame marks the game completed, updates both teams' season
-        // records and aggregates player stats from the saved plays. Idempotent,
-        // so games the workers already finalized are skipped automatically.
-        await finalizeGame(game.id, undefined, tx);
-      }
-    };
-
-    // Delegate to service
-    return seasonManagementService.advanceWeek(targetSeasonId, currentWeek, completeGamesFn);
+  const result = await advanceSeasonWeek(requireDatabase(), {
+    seasonId: typeof req.body.seasonId === 'string' ? req.body.seasonId : undefined,
+    week: parseRequestedWeek(req.body.week),
   });
 
   res.json({
@@ -1219,106 +939,9 @@ export async function advanceWeek(req: Request, res: Response) {
  * @route POST /api/schedule/reset-season
  */
 export async function resetSeason(req: Request, res: Response) {
-  initDatabase();
-  const db = getDatabase();
-
-  if (!db) {
-    throw new Error('Database not initialized');
-  }
-
   const { seasonId } = req.body;
-
-  const targetSeasonId = await resolveTargetSeasonId(seasonId);
-
-  if (!targetSeasonId) {
-    throw NotFoundError('No season found');
-  }
-
-  const seasonResult = await db
-    .select()
-    .from(seasons)
-    .where(eq(seasons.id, targetSeasonId))
-    .limit(1);
-
-  const seasonRowReset = seasonResult[0];
-  if (!seasonRowReset) {
-    throw NotFoundError('Season not found');
-  }
-
-  const result = await db.transaction(async (tx) => {
-    // Create season management service
-    const seasonManagementService = getSeasonManagementService(tx);
-
-    // Delete games function (passed to service)
-    const deleteGamesFn = async (sid: string) => {
-      // Get all game IDs for this season first
-      const seasonGames = await tx
-        .select({ id: games.id })
-        .from(games)
-        .where(eq(games.seasonId, sid));
-
-      const gameIds = seasonGames.map((g) => g.id);
-
-      // Delete in correct order to avoid FOREIGN KEY constraint errors
-      // 1. Delete plays that reference games
-      if (gameIds.length > 0) {
-        for (const gameId of gameIds) {
-          await tx.delete(plays).where(eq(plays.gameId, gameId));
-        }
-      }
-
-      // 2. Delete teamGameStats that reference games
-      if (gameIds.length > 0) {
-        for (const gameId of gameIds) {
-          await tx.delete(teamGameStats).where(eq(teamGameStats.gameId, gameId));
-        }
-      }
-
-      // 3. Delete all games for this season
-      await tx.delete(games).where(eq(games.seasonId, sid));
-
-      // 4. Delete team stats for this season
-      await tx.delete(teamStats).where(eq(teamStats.seasonId, sid));
-
-      // 5. Delete player stats for this season
-      await tx.delete(playerStats).where(eq(playerStats.seasonId, sid));
-    };
-
-    // Insert team stats function (passed to service)
-    const insertTeamStatsFn = async (stats: (typeof teamStats.$inferInsert)[]) => {
-      await tx.insert(teamStats).values(stats).onConflictDoNothing();
-    };
-
-    // Regenerate schedule function (passed to service)
-    const regenerateScheduleFn = async (sid: string, seasonYear: number) => {
-      const service = getScheduleGeneratorService(tx);
-      const scheduleResult = await service.generate({
-        seasonId: sid,
-        startDate: seasonRowReset.startDate || new Date(seasonYear, 8, 8).toISOString(), // Default: Sep 8
-      });
-      return scheduleResult;
-    };
-
-    // Delegate to service
-    const reset = await seasonManagementService.resetSeason(
-      targetSeasonId,
-      seasonRowReset.year,
-      deleteGamesFn,
-      insertTeamStatsFn,
-      regenerateScheduleFn
-    );
-
-    // Update season status to regular season week 1
-    await tx
-      .update(seasons)
-      .set({
-        status: 'regular',
-        currentWeek: 1,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(seasons.id, targetSeasonId));
-
-    return reset;
+  const result = await resetLeagueSeason(requireDatabase(), {
+    seasonId: typeof seasonId === 'string' ? seasonId : undefined,
   });
 
   res.json({

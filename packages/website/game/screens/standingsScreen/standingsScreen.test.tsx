@@ -1,14 +1,12 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { StandingsScreen } from './standingsScreen';
 
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
+import type { StandingsByConference, StandingsTabData } from '@game/server/data/standings/types';
 
 /**
  * Characterization tests for the standings route.
@@ -25,7 +23,6 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 vi.mock('@game/lib/franchise', () => ({
   useFranchise: () => ({ selectedFranchise: { id: 'team-1', primaryColor: '#000' } }),
 }));
-vi.mock('@game/lib/auth', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 
 function standing(id: string, name: string) {
   return {
@@ -33,54 +30,51 @@ function standing(id: string, name: string) {
     teamName: name,
     teamCity: 'City',
     abbreviation: 'ABC',
-    conference: 'NFC',
-    division: 'North',
+    conference: 'NFC' as const,
+    division: 'North' as const,
+    primaryColor: '#203731',
+    secondaryColor: '#FFB612',
+    logoUrl: null,
     wins: 10,
     losses: 7,
     ties: 0,
-    winPercentage: 0.588,
     pointsFor: 400,
     pointsAgainst: 350,
-    pointDifferential: 50,
     divisionRank: 1,
+    conferenceRank: 0,
   };
 }
 
-function mockStandingsApis() {
-  server.use(
-    http.get(`${API_BASE_URL}/standings`, () =>
-      HttpResponse.json({
-        success: true,
-        data: { standings: { NFC: { North: [standing('team-1', 'Packers')] } } },
-      })
-    ),
-    http.get(`${API_BASE_URL}/standings/rankings`, () =>
-      HttpResponse.json({ success: true, data: { rankings: [] } })
-    ),
-    http.get(`${API_BASE_URL}/seasons/current`, () =>
-      HttpResponse.json({ success: true, data: { currentWeek: 5 } })
-    ),
-    http.get(`${API_BASE_URL}/standings/players/stats`, () =>
-      HttpResponse.json({ success: true, data: { players: [] } })
-    ),
-    http.get(`${API_BASE_URL}/standings/games`, () =>
-      HttpResponse.json({ success: true, data: { games: [], total: 0 } })
-    )
-  );
+function franchiseTeam(id: string, name: string) {
+  return {
+    id,
+    name,
+    city: 'City',
+    abbreviation: name.slice(0, 3).toUpperCase(),
+    conference: 'NFC' as const,
+    division: 'North' as const,
+    primaryColor: '#203731',
+    secondaryColor: '#FFB612',
+  };
+}
+
+function standingsOf(north: ReturnType<typeof standing>[]): StandingsByConference {
+  const empty = { North: [], South: [], East: [], West: [] };
+  return { AFC: empty, NFC: { ...empty, North: north } };
 }
 
 /**
  * `searchParams` seeds the adapter, and `onUrlUpdate` captures what the nuqs setters
  * push — which is exactly what the voided calls must keep doing.
  */
-function renderStandings(searchParams = '') {
-  const urlUpdates: string[] = [];
-  render(<StandingsScreen />, {
+function renderStandings(
+  searchParams = '',
+  data: StandingsTabData = { standings: standingsOf([standing('team-1', 'Packers')]) }
+) {
+  const urlUpdates: UrlUpdateEvent[] = [];
+  render(<StandingsScreen {...data} />, {
     wrapper: ({ children }) => (
-      <NuqsTestingAdapter
-        searchParams={searchParams}
-        onUrlUpdate={(e) => urlUpdates.push(e.queryString)}
-      >
+      <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={(e) => urlUpdates.push(e)}>
         {children}
       </NuqsTestingAdapter>
     ),
@@ -91,7 +85,6 @@ function renderStandings(searchParams = '') {
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  mockStandingsApis();
 });
 
 describe('page load', () => {
@@ -112,7 +105,7 @@ describe('page load', () => {
   });
 
   it('honours the tab given in the query string', async () => {
-    renderStandings('?tab=rankings');
+    renderStandings('?tab=rankings', { rankings: [] });
     await screen.findByTestId('standings-page');
 
     expect(screen.getByRole('tab', { name: /Rankings/i })).toHaveAttribute('aria-selected', 'true');
@@ -132,7 +125,7 @@ describe('header', () => {
 });
 
 describe('tab query state', () => {
-  it('pushes the new tab into the query string', async () => {
+  it('pushes the new tab into the query string and reads the page again', async () => {
     const user = userEvent.setup();
     const urlUpdates = renderStandings();
     await screen.findByTestId('standings-page');
@@ -140,7 +133,9 @@ describe('tab query state', () => {
     await user.click(screen.getByRole('tab', { name: /Games/i }));
 
     await waitFor(() => {
-      expect(urlUpdates.some((q) => q.includes('tab=games'))).toBe(true);
+      expect(urlUpdates.find((e) => e.queryString.includes('tab=games'))?.options.shallow).toBe(
+        false
+      );
     });
   });
 
@@ -167,82 +162,156 @@ describe('opening a team', () => {
     await user.click(await screen.findByText('Packers'));
 
     await waitFor(() => {
-      expect(urlUpdates.some((q) => q.includes('teamId=team-1'))).toBe(true);
+      expect(urlUpdates.some((e) => e.queryString.includes('teamId=team-1'))).toBe(true);
     });
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
 });
 
 describe('week filter', () => {
-  function recordGamesWeeks() {
-    const weeks: Array<string | null> = [];
-    server.use(
-      http.get(`${API_BASE_URL}/standings/games`, ({ request }) => {
-        weeks.push(new URL(request.url).searchParams.get('week'));
-        return HttpResponse.json({ success: true, data: { games: [], total: 0 } });
-      })
-    );
-    return weeks;
-  }
+  const noGames = { gameRecords: { games: [], week: 5 } };
+
+  it('shows the week the page read when the link names none, leaving the link alone', async () => {
+    const urlUpdates = renderStandings('?tab=games', noGames);
+    await screen.findByTestId('game-records');
+
+    expect(screen.getByText('Week 5')).toBeInTheDocument();
+    expect(urlUpdates).toEqual([]);
+  });
 
   // Opening the standings with ?week=3 showed week 5's games: once the season loaded, the page
   // replaced the week in the link with the current one.
   it('keeps the week the link names', async () => {
-    const weeks = recordGamesWeeks();
-    const urlUpdates = renderStandings('?tab=games&week=3');
-    await screen.findByTestId('standings-page');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const urlUpdates = renderStandings('?tab=games&week=3', noGames);
+    await screen.findByTestId('game-records');
 
-    expect(weeks).toEqual(['3']);
-    expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(false);
+    expect(screen.getByText('Week 3')).toBeInTheDocument();
+    expect(urlUpdates).toEqual([]);
   });
 
   // Choosing "All Weeks" cleared the week from the link, so reloading went back to the current week.
   it('keeps all weeks when the link asks for them', async () => {
-    const weeks = recordGamesWeeks();
-    const urlUpdates = renderStandings('?tab=games&week=all');
-    await screen.findByTestId('standings-page');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const urlUpdates = renderStandings('?tab=games&week=all', noGames);
+    await screen.findByTestId('game-records');
 
-    expect(weeks).toEqual([null]);
-    expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(false);
-  });
-
-  it('starts on the current week when the link names none', async () => {
-    const weeks = recordGamesWeeks();
-    const urlUpdates = renderStandings('?tab=games');
-
-    await waitFor(() => {
-      expect(urlUpdates.some((q) => q.includes('week=5'))).toBe(true);
-      expect(weeks).toContain('5');
-    });
+    expect(screen.getByText('All Weeks')).toBeInTheDocument();
+    expect(urlUpdates).toEqual([]);
   });
 });
 
 describe('division order', () => {
   it('breaks equal wins by point differential, whatever order the server sends', async () => {
-    server.use(
-      http.get(`${API_BASE_URL}/standings`, () =>
-        HttpResponse.json({
-          success: true,
-          data: {
-            standings: {
-              NFC: {
-                North: [
-                  { ...standing('team-1', 'Packers'), pointsFor: 300, pointsAgainst: 320 },
-                  { ...standing('team-2', 'Bears'), pointsFor: 410, pointsAgainst: 300 },
-                ],
-              },
-            },
-          },
-        })
-      )
-    );
-    renderStandings();
+    renderStandings('', {
+      standings: standingsOf([
+        { ...standing('team-1', 'Packers'), pointsFor: 300, pointsAgainst: 320 },
+        { ...standing('team-2', 'Bears'), pointsFor: 410, pointsAgainst: 300 },
+      ]),
+    });
 
     const bears = await screen.findByText('Bears');
     const packers = screen.getByText('Packers');
 
     expect(bears.compareDocumentPosition(packers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('comparing teams', () => {
+  it('puts each chosen team in the link, reading the page again', async () => {
+    const user = userEvent.setup();
+    const packers = { ...franchiseTeam('team-1', 'Packers') };
+    const bears = { ...franchiseTeam('team-2', 'Bears') };
+    const urlUpdates = renderStandings('?tab=compare', {
+      comparison: { teams: [packers, bears], result: null },
+    });
+
+    await user.selectOptions(screen.getAllByRole('combobox')[0]!, 'team-2');
+
+    await waitFor(() => {
+      expect(urlUpdates.find((e) => e.queryString.includes('team1=team-2'))?.options.shallow).toBe(
+        false
+      );
+    });
+  });
+});
+
+describe("a team's game plays", () => {
+  const teamGame = {
+    id: 'game-1',
+    week: 1,
+    status: 'completed' as const,
+    isHomeGame: true,
+    opponentName: 'Bears',
+    opponentAbbr: 'CHI',
+    teamScore: 24,
+    opponentScore: 17,
+    playCount: 1,
+  };
+  const team = {
+    details: {
+      team: {
+        ...franchiseTeam('team-1', 'Packers'),
+        logoUrl: null,
+        stadiumId: 'stadium-1',
+        createdAt: '',
+        updatedAt: '',
+      },
+      seasonStats: [],
+      aggregateStats: {
+        totalYards: 0,
+        passingYards: 0,
+        rushingYards: 0,
+        fieldGoalsMade: 0,
+        fieldGoalsAttempted: 0,
+        turnovers: 0,
+        firstDowns: 0,
+        thirdDownConversions: 0,
+        thirdDownAttempts: 0,
+        penalties: 0,
+        penaltyYards: 0,
+        gamesPlayed: 1,
+      },
+    },
+    games: [teamGame],
+    plays: null,
+  };
+
+  it('opens a game by putting it in the link, reading the page again', async () => {
+    const user = userEvent.setup();
+    const urlUpdates = renderStandings('?teamId=team-1', { team });
+
+    await user.click(await screen.findByText(/@ CHI|vs CHI/));
+
+    await waitFor(() => {
+      expect(urlUpdates.find((e) => e.queryString.includes('game=game-1'))?.options.shallow).toBe(
+        false
+      );
+    });
+  });
+
+  it('shows the plays the page read for the game in the link', async () => {
+    renderStandings('?teamId=team-1&game=game-1', {
+      team: {
+        ...team,
+        plays: [
+          {
+            id: 'play-1',
+            gameId: 'game-1',
+            quarter: 1,
+            time: '14:37',
+            down: 1,
+            distance: 10,
+            yardLine: 25,
+            playType: 'pass',
+            result: 'complete',
+            yardsGained: 12,
+            description: 'Love finds Watson for 12',
+            teamId: 'team-1',
+            isScoring: false,
+          },
+        ],
+      },
+    });
+
+    expect(await screen.findAllByText('Love finds Watson for 12')).not.toHaveLength(0);
   });
 });

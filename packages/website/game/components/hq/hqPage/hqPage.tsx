@@ -15,7 +15,6 @@ export function HqPage() {
   const router = useRouter();
   const { snapshot, status, reload } = useCareer();
   const { advance, isAdvancing, advanceMessage, failure } = useAdvanceToNextWeek();
-  const currentWeek = snapshot?.season?.currentWeek ?? null;
 
   const openGame = useCallback(
     (gameId: string) => {
@@ -25,10 +24,11 @@ export function HqPage() {
   );
 
   const advanceWeek = useCallback(async () => {
-    if (currentWeek === null) return;
-    const result = await advance({ week: currentWeek });
-    if (result?.ok === true) await reload();
-  }, [advance, currentWeek, reload]);
+    const week = snapshot?.season?.currentWeek;
+    if (week === undefined) return;
+    const games = (snapshot?.weekGames ?? []).map(({ id, status }) => ({ id, status }));
+    await advance({ week, games });
+  }, [advance, snapshot]);
 
   const season = snapshot?.season ?? null;
   const weekCard = snapshot?.weekCard ?? null;

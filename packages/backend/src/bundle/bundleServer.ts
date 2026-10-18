@@ -9,7 +9,12 @@ export const BACKEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.
 // The workspace packages publish TypeScript source, which plain Node cannot load, so they are
 // bundled in.
 // Every other dependency stays external and is installed on the host, as it is in development.
-const SOURCE_PACKAGES = ['@endzone/database', '@endzone/engine', '@endzone/shared'];
+const SOURCE_PACKAGES = [
+  '@endzone/database',
+  '@endzone/engine',
+  '@endzone/league',
+  '@endzone/shared',
+];
 
 function externalPackages(): string[] {
   const manifest = JSON.parse(fs.readFileSync(path.join(BACKEND_ROOT, 'package.json'), 'utf8')) as {

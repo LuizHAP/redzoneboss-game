@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Users, Star, Trophy, TrendingUp, Target } from 'lucide-react';
 import { useQueryState, parseAsString } from 'nuqs';
 import * as React from 'react';
@@ -10,45 +9,10 @@ import {
   CardTitle,
   CardDescription,
 } from '@game/components/ui/card/card';
-import { useAuth } from '@game/lib/auth';
 import { useFranchise } from '@game/lib/franchise';
+import type { StatLeader, StatLeadersRead } from '@game/server/data/stats/types';
 
-interface PlayerSeasonStats {
-  playerId: string;
-  playerName: string;
-  position: string;
-  teamId: string | null;
-  teamName: string | null;
-  teamCity: string | null;
-  teamAbbreviation: string | null;
-  teamPrimaryColor: string | null;
-  teamSecondaryColor: string | null;
-  seasonId: string;
-  gamesPlayed: number;
-  passingYards: number;
-  passingTouchdowns: number;
-  interceptions: number;
-  completions: number;
-  attempts: number;
-  rushingYards: number;
-  rushingTouchdowns: number;
-  carries: number;
-  receivingYards: number;
-  receivingTouchdowns: number;
-  receptions: number;
-  targets: number;
-  tackles: number;
-  sacks: number;
-  forcedFumbles: number;
-  defensiveInterceptions: number;
-  fieldGoalsMade: number;
-  fieldGoalsAttempted: number;
-  extraPointsMade: number;
-  extraPointsAttempted: number;
-  punts: number;
-  puntYards: number;
-  rank?: number;
-}
+type PlayerSeasonStats = StatLeader;
 
 type StatCategory =
   | 'passingYards'
@@ -64,34 +28,18 @@ type StatCategory =
   | 'extraPointsMade'
   | 'puntYards';
 
-interface StatLeaders {
-  passingYards: PlayerSeasonStats[];
-  passingTouchdowns: PlayerSeasonStats[];
-  rushingYards: PlayerSeasonStats[];
-  rushingTouchdowns: PlayerSeasonStats[];
-  receivingYards: PlayerSeasonStats[];
-  receivingTouchdowns: PlayerSeasonStats[];
-  tackles: PlayerSeasonStats[];
-  sacks: PlayerSeasonStats[];
-  interceptions: PlayerSeasonStats[];
-  fieldGoalsMade: PlayerSeasonStats[];
-  extraPointsMade: PlayerSeasonStats[];
-  puntYards: PlayerSeasonStats[];
-  userTeamPlayer?: Record<string, PlayerSeasonStats>;
-}
-
 interface PlayerPerformanceProps {
-  players: unknown[];
+  leaders: StatLeadersRead | null;
   isLoading?: boolean;
   onPlayerClick?: (playerId: string) => void;
 }
 
-export function PlayerPerformance({ onPlayerClick }: PlayerPerformanceProps) {
+export function PlayerPerformance({
+  leaders: statLeaders,
+  isLoading = false,
+  onPlayerClick,
+}: PlayerPerformanceProps) {
   const { selectedFranchise } = useFranchise();
-  const { user } = useAuth();
-
-  const [statLeaders, setStatLeaders] = React.useState<StatLeaders | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
   const [activeCategoryString, setActiveCategoryString] = useQueryState(
     'subTab',
     parseAsString.withDefault('passingYards')
@@ -170,38 +118,6 @@ export function PlayerPerformance({ onPlayerClick }: PlayerPerformanceProps) {
 
   const activeCategory = (categories.find((c) => c.key === activeCategoryString)?.key ||
     'passingYards') as StatCategory;
-
-  React.useEffect(() => {
-    const fetchStatLeaders = async () => {
-      setIsLoading(true);
-      try {
-        const seasonRes = await fetch(`${API_BASE_URL}/schedule/season/current`);
-        const seasonData = await seasonRes.json();
-        const seasonId =
-          seasonData.success && seasonData.data?.season?.id
-            ? seasonData.data.season.id
-            : 'season-2026';
-
-        const url = user?.id
-          ? `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10&userId=${user.id}`
-          : `${API_BASE_URL}/player-stats/leaders/${seasonId}?limit=10`;
-
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
-            setStatLeaders(data.data as StatLeaders);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching stat leaders:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchStatLeaders().catch((err) => console.error('Error fetching stat leaders:', err));
-  }, [user?.id]);
 
   if (isLoading) {
     return (

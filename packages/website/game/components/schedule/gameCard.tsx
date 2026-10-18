@@ -36,7 +36,7 @@ interface GameCardProps {
     homeScore: number;
     awayScore: number;
     quarter?: number;
-    timeRemaining?: string;
+    timeRemaining?: string | null;
   };
   userTeamId?: string;
 }

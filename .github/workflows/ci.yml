@@ -36,6 +36,7 @@ jobs:
           - '@endzone/shared'
           - '@endzone/engine'
           - '@endzone/database'
+          - '@endzone/league'
           - '@endzone/backend'
           - '@endzone/website'
     steps:

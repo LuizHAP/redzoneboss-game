@@ -1,13 +1,12 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import type { HubSnapshot } from '@endzone/shared/types/hub';
+import { act, render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+import { CareerHub } from './careerHub';
 import { CareerProvider, useCareer } from './careerProvider';
 
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
-import { resetNavigation, setPathname } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
+import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
 
 let mockTeamId: string | null = 'team-gb';
 
@@ -23,150 +22,75 @@ function Probe() {
     <div>
       <span data-testid="status">{status}</span>
       <span data-testid="team">{snapshot?.team.id ?? 'none'}</span>
-      <span data-testid="week">{snapshot?.season?.currentWeek ?? 'none'}</span>
       <span data-testid="error">{error ?? 'none'}</span>
       <button onClick={() => void reload()}>reload</button>
     </div>
   );
 }
 
-function renderProvider() {
-  const view = render(
+function renderWithPage(hub: HubSnapshot | null | undefined) {
+  return render(
     <CareerProvider>
+      {hub !== undefined && <CareerHub snapshot={hub} />}
       <Probe />
     </CareerProvider>
   );
-  return {
-    ...view,
-    rerenderProvider: () =>
-      view.rerender(
-        <CareerProvider>
-          <Probe />
-        </CareerProvider>
-      ),
-  };
 }
 
-function serveHub(respond: (teamId: string) => Promise<Response> | Response) {
-  const requests: string[] = [];
-  server.use(
-    http.get(`${API_BASE_URL}/hub/:teamId`, ({ params }) => {
-      const teamId = String(params.teamId);
-      requests.push(teamId);
-      return respond(teamId);
-    })
-  );
-  return requests;
-}
-
-const ok = (teamId: string, week = 7) =>
-  HttpResponse.json({
-    success: true,
-    data: makeHubSnapshot({
-      team: { ...makeHubSnapshot().team, id: teamId },
-      season: { ...makeHubSnapshot().season!, currentWeek: week },
-    }),
-  });
-
-beforeEach(() => {
-  resetNavigation();
-  setPathname('/play/dashboard');
-  mockTeamId = 'team-gb';
-});
+const gbHub = () => {
+  const hub = makeHubSnapshot();
+  return { ...hub, team: { ...hub.team, id: 'team-gb' } };
+};
 
 describe('CareerProvider', () => {
-  it('loads the snapshot once each time the path enters a career screen', async () => {
-    const requests = serveHub((teamId) => ok(teamId));
-    const { rerenderProvider } = renderProvider();
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'));
-
-    setPathname('/play/roster');
-    rerenderProvider();
-    await waitFor(() => expect(requests).toHaveLength(2));
-    rerenderProvider();
-    setPathname('/play/game/abc');
-    rerenderProvider();
-    setPathname('/play/standings');
-    rerenderProvider();
-
-    await waitFor(() => expect(requests).toEqual(['team-gb', 'team-gb', 'team-gb']));
+  beforeEach(() => {
+    mockTeamId = 'team-gb';
+    resetNavigation();
+    vi.clearAllMocks();
   });
 
-  it('sends nothing on another screen or with no team selected', async () => {
-    const requests = serveHub((teamId) => ok(teamId));
-    setPathname('/play/franchise');
-    const { rerenderProvider } = renderProvider();
-    setPathname('/play/dashboard');
+  it('is idle without a franchise', () => {
     mockTeamId = null;
-    rerenderProvider();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    renderWithPage(undefined);
 
-    expect(requests).toEqual([]);
     expect(screen.getByTestId('status')).toHaveTextContent('idle');
   });
 
-  it('is loading only until the first snapshot arrives', async () => {
-    serveHub(async (teamId) => {
-      await delay(20);
-      return ok(teamId);
-    });
-    renderProvider();
+  it('is loading until a career page hands it the hub it read', () => {
+    renderWithPage(undefined);
 
     expect(screen.getByTestId('status')).toHaveTextContent('loading');
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'));
-    expect(screen.getByTestId('week')).toHaveTextContent('7');
   });
 
-  it('keeps the previous snapshot and stays ready while it reloads', async () => {
-    let week = 7;
-    serveHub(async (teamId) => {
-      await delay(30);
-      return ok(teamId, week);
-    });
-    renderProvider();
-    await waitFor(() => expect(screen.getByTestId('week')).toHaveTextContent('7'));
-
-    week = 8;
-    act(() => screen.getByRole('button', { name: 'reload' }).click());
+  it("serves the hub the page read for the player's team", () => {
+    renderWithPage(gbHub());
 
     expect(screen.getByTestId('status')).toHaveTextContent('ready');
-    expect(screen.getByTestId('week')).toHaveTextContent('7');
-    await waitFor(() => expect(screen.getByTestId('week')).toHaveTextContent('8'));
+    expect(screen.getByTestId('team')).toHaveTextContent('team-gb');
   });
 
-  it('reports a failure, and loads again on reload', async () => {
-    let fail = true;
-    serveHub((teamId) =>
-      fail
-        ? HttpResponse.json(
-            { success: false, error: { message: 'Database down', statusCode: 500 } },
-            { status: 500 }
-          )
-        : ok(teamId)
-    );
-    renderProvider();
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
-    expect(screen.getByTestId('error')).toHaveTextContent('Database down');
+  it("waits for the page's next read when the hub is another team's", () => {
+    const hub = gbHub();
+    renderWithPage({ ...hub, team: { ...hub.team, id: 'team-chi' } });
 
-    fail = false;
-    act(() => screen.getByRole('button', { name: 'reload' }).click());
-
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'));
-    expect(screen.getByTestId('error')).toHaveTextContent('none');
+    expect(screen.getByTestId('status')).toHaveTextContent('loading');
+    expect(screen.getByTestId('team')).toHaveTextContent('none');
   });
 
-  it('drops a response for a team that is no longer selected', async () => {
-    serveHub(async (teamId) => {
-      await delay(teamId === 'team-gb' ? 60 : 10);
-      return ok(teamId);
+  it('reports an error when the page found no hub', () => {
+    renderWithPage(null);
+
+    expect(screen.getByTestId('status')).toHaveTextContent('error');
+    expect(screen.getByTestId('error')).not.toHaveTextContent('none');
+  });
+
+  it('reloads by reading the page again on the server', async () => {
+    renderWithPage(gbHub());
+
+    await act(async () => {
+      screen.getByText('reload').click();
     });
-    const { rerenderProvider } = renderProvider();
 
-    mockTeamId = 'team-chi';
-    rerenderProvider();
-    await waitFor(() => expect(screen.getByTestId('team')).toHaveTextContent('team-chi'));
-    await new Promise((resolve) => setTimeout(resolve, 80));
-
-    expect(screen.getByTestId('team')).toHaveTextContent('team-chi');
+    expect(router.refresh).toHaveBeenCalledOnce();
   });
 });

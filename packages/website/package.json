@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@endzone/database": "*",
+    "@endzone/engine": "*",
+    "@endzone/league": "*",
     "@endzone/shared": "*",
     "@hookform/resolvers": "5.2.2",
     "@next/env": "16.1.1",

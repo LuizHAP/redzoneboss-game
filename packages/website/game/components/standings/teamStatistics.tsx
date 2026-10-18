@@ -1,6 +1,4 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play } from 'lucide-react';
-import * as React from 'react';
 
 import {
   Card,
@@ -17,6 +15,7 @@ import {
   DialogTrigger,
 } from '@game/components/ui/dialog/dialog';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
+import type { GamePlay } from '@game/server/data/games/types';
 interface TeamInfo {
   id: string;
   name: string;
@@ -65,28 +64,16 @@ interface TeamGame {
   playCount: number;
 }
 
-interface GamePlay {
-  id: string;
-  gameId: string;
-  quarter: number;
-  time: string;
-  down: number;
-  distance: number;
-  yardLine: number;
-  playType: string;
-  result: string;
-  yardsGained: number;
-  description: string;
-  teamId: string;
-  isScoring: boolean;
-}
-
 interface TeamStatisticsProps {
   team: TeamInfo | null;
   seasonStats: SeasonStats[] | null;
   aggregateStats: AggregateStats | null;
   games?: TeamGame[];
   isLoading?: boolean;
+  plays?: GamePlay[] | null;
+  selectedGameId?: string | null;
+  isLoadingPlays?: boolean;
+  onGameSelect?: (gameId: string | null) => void;
 }
 
 export function TeamStatistics({
@@ -95,36 +82,16 @@ export function TeamStatistics({
   aggregateStats,
   games = [],
   isLoading = false,
+  plays = null,
+  selectedGameId = null,
+  isLoadingPlays = false,
+  onGameSelect,
 }: TeamStatisticsProps) {
   const teamText = useTeamTextColor();
   const currentSeasonStats = seasonStats?.[0] ?? null;
   const gamesPlayed = aggregateStats?.gamesPlayed ?? 0;
 
-  const [selectedGame, setSelectedGame] = React.useState<TeamGame | null>(null);
-  const [gamePlays, setGamePlays] = React.useState<GamePlay[]>([]);
-  const [isLoadingPlays, setIsLoadingPlays] = React.useState(false);
-
-  const fetchGamePlays = async (gameId: string) => {
-    setIsLoadingPlays(true);
-    try {
-      const response = await fetch(`${API_BASE_URL}/standings/game/${gameId}/plays`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setGamePlays(data.data);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching game plays:', error);
-    } finally {
-      setIsLoadingPlays(false);
-    }
-  };
-
-  const handleGameClick = (game: TeamGame) => {
-    setSelectedGame(game);
-    fetchGamePlays(game.id).catch((err) => console.error('Error fetching game plays:', err));
-  };
+  const gamePlays = plays ?? [];
 
   const getPerGameAverage = (total: number): string => {
     if (gamesPlayed === 0) return '0.0';
@@ -369,12 +336,13 @@ export function TeamStatistics({
               </div>
               <div className="space-y-2">
                 {games.map((game) => (
-                  <Dialog key={game.id}>
+                  <Dialog
+                    key={game.id}
+                    open={selectedGameId === game.id}
+                    onOpenChange={(open) => onGameSelect?.(open ? game.id : null)}
+                  >
                     <DialogTrigger asChild>
-                      <button
-                        onClick={() => handleGameClick(game)}
-                        className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left"
-                      >
+                      <button className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left">
                         <div className="flex items-center gap-3">
                           <div className="text-sm font-medium">Week {game.week}</div>
                           <div className="text-sm text-muted-foreground">
@@ -415,15 +383,14 @@ export function TeamStatistics({
                           >
                             {team?.abbreviation}
                           </div>
-                          Week {selectedGame?.week} {selectedGame?.isHomeGame ? 'vs' : '@'}{' '}
-                          {selectedGame?.opponentName}
+                          Week {game.week} {game.isHomeGame ? 'vs' : '@'} {game.opponentName}
                           <span className="text-lg font-normal">
-                            ({selectedGame?.teamScore}-{selectedGame?.opponentScore})
+                            ({game.teamScore}-{game.opponentScore})
                           </span>
                         </DialogTitle>
                       </DialogHeader>
                       <div className="mt-4">
-                        {isLoadingPlays ? (
+                        {isLoadingPlays || plays === null ? (
                           <div className="flex justify-center py-8">
                             <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
                           </div>

@@ -740,6 +740,7 @@ __metadata:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
     "@endzone/engine": "npm:*"
+    "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@supabase/supabase-js": "npm:2.90.1"
     "@types/cors": "npm:^2.8.17"
@@ -798,6 +799,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@endzone/league@npm:*, @endzone/league@workspace:packages/league":
+  version: 0.0.0-use.local
+  resolution: "@endzone/league@workspace:packages/league"
+  dependencies:
+    "@electric-sql/pglite": "npm:0.4.6"
+    "@endzone/database": "npm:*"
+    "@endzone/engine": "npm:*"
+    "@endzone/shared": "npm:*"
+    "@types/node": "npm:^20.10.6"
+    drizzle-orm: "npm:^0.36.4"
+    typescript: "npm:^5.3.3"
+    uuid: "npm:13.0.0"
+    vitest: "npm:^3.2.4"
+  languageName: unknown
+  linkType: soft
+
 "@endzone/shared@npm:*, @endzone/shared@workspace:packages/shared":
   version: 0.0.0-use.local
   resolution: "@endzone/shared@workspace:packages/shared"
@@ -816,6 +833,8 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
+    "@endzone/engine": "npm:*"
+    "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@hookform/resolvers": "npm:5.2.2"
     "@next/env": "npm:16.1.1"

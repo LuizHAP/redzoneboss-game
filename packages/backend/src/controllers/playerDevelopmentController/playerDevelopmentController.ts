@@ -1,6 +1,7 @@
+import { playerDevelopmentService } from '@endzone/league/services/playerDevelopment/playerDevelopment';
 import { Request, Response, NextFunction } from 'express';
 
-import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';
+import { requireDatabase } from '@/db/connection';
 
 /**
  * Player Development Controller
@@ -24,6 +25,7 @@ export class PlayerDevelopmentController {
       }
 
       const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
         seasonId as string
       );
 
@@ -46,7 +48,7 @@ export class PlayerDevelopmentController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      await playerDevelopmentService.applyAgingEffects();
+      await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
       res.json({
         success: true,
@@ -75,6 +77,7 @@ export class PlayerDevelopmentController {
       const seasons = (req.query.seasons as string)?.split(',') || [];
 
       const history = await playerDevelopmentService.getPlayerDevelopmentHistory(
+        requireDatabase(),
         playerId as string,
         seasons
       );

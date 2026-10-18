@@ -1,4 +1,7 @@
 import { leagueRules, players, teams } from '@endzone/database/schema/schema';
+import { DrizzleLeagueRulesRepository } from '@endzone/league/repositories/leagueRules/drizzleLeagueRulesRepository';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { RosterTransactionService } from './rosterTransactionService';
@@ -6,9 +9,6 @@ import { TradeValidationService } from './tradeValidationService';
 import { TransactionExecutionService } from './transactionExecutionService';
 
 import type { Database } from '@/db/connection';
-import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const FREE_AGENT = 'player-free-agent';

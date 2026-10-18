@@ -1,6 +1,5 @@
 import type { NewPlay } from '@endzone/database/schema/schema';
-
-import type { FinalScore } from '@/services/gameFinalization/types';
+import type { FinalScore } from '@endzone/league/services/gameFinalization/types';
 
 export interface GameRowUpdate {
   homeScore: number;

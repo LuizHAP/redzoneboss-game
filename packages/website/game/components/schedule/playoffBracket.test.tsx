@@ -1,149 +1,108 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { PlayoffBracket } from './playoffBracket';
 
-import { server } from '@game/__tests__/mocks/server';
+import { scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames';
 
-/**
- * Characterization tests for the generate-playoffs action in PlayoffBracket.
- *
- * Added alongside wrapping `onClick={handleGeneratePlayoffs}` so the async handler's
- * promise is voided rather than returned into a void-typed prop. The click must still
- * POST to the same endpoint and still refetch afterwards, so every assertion here holds
- * identically before and after.
- */
+const generatePlayoffs = vi.fn();
+vi.mock('@game/server/actions/season/generatePlayoffs', () => ({
+  generatePlayoffs: (input: unknown) => generatePlayoffs(input),
+}));
 
 const emptyBracket = { wildCard: [], divisional: [], conference: [], superBowl: [] };
+const noSeeding = { afc: [], nfc: [] };
 
-function seedingResponse() {
-  return HttpResponse.json({
-    success: true,
-    data: { afc: { seeding: [] }, nfc: { seeding: [] } },
-  });
+function renderBracket(seasonId?: string, bracket = emptyBracket) {
+  return render(
+    <PlayoffBracket
+      seeding={noSeeding}
+      bracket={bracket}
+      {...(seasonId !== undefined ? { seasonId } : {})}
+    />
+  );
 }
-
-let generateCalls: number;
-let bracketPayload: typeof emptyBracket;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  generateCalls = 0;
-  bracketPayload = emptyBracket;
-  server.use(
-    http.get(`${API_BASE_URL}/schedule/playoffs/seeding`, () => seedingResponse()),
-    http.get(`${API_BASE_URL}/schedule/playoffs/bracket`, () =>
-      HttpResponse.json({ success: true, data: { bracket: bracketPayload } })
-    ),
-    http.post(`${API_BASE_URL}/schedule/playoffs/generate`, async ({ request }) => {
-      generateCalls += 1;
-      const body = (await request.json()) as { seasonId: string };
-      lastGenerateBody = body;
-      return HttpResponse.json({ success: true });
-    })
-  );
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  generatePlayoffs.mockResolvedValue({ ok: true, data: { playoffGamesGenerated: 6 } });
 });
 
-let lastGenerateBody: { seasonId: string } | null = null;
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('generate playoffs button', () => {
-  it('is offered while no playoff games exist', async () => {
-    render(<PlayoffBracket seasonId="season-1" />);
+  it('is offered while no playoff games exist', () => {
+    renderBracket('season-1');
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Generate Playoff Bracket/i })).toBeInTheDocument();
-    });
+    expect(screen.getByRole('button', { name: /Generate Playoff Bracket/i })).toBeInTheDocument();
   });
 
-  it('is not offered without a seasonId', async () => {
-    render(<PlayoffBracket />);
+  it('is not offered without a seasonId', () => {
+    renderBracket();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('playoff-bracket')).toBeInTheDocument();
-    });
+    expect(screen.getByTestId('playoff-bracket')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
     ).not.toBeInTheDocument();
   });
 
-  it('posts the seasonId when clicked', async () => {
-    const user = userEvent.setup();
-    render(<PlayoffBracket seasonId="season-42" />);
-    const button = await screen.findByRole('button', { name: /Generate Playoff Bracket/i });
+  it('is not offered in production, where the action is refused', () => {
+    vi.stubEnv('NODE_ENV', 'production');
 
-    await user.click(button);
+    renderBracket('season-1');
 
-    await waitFor(() => {
-      expect(generateCalls).toBe(1);
-    });
-    expect(lastGenerateBody).toEqual({ seasonId: 'season-42' });
+    expect(
+      screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
+    ).not.toBeInTheDocument();
   });
 
-  it('refetches the bracket after generating, replacing the empty state', async () => {
+  it('sends the seasonId to the action when clicked', async () => {
     const user = userEvent.setup();
-    render(<PlayoffBracket seasonId="season-1" />);
-    const button = await screen.findByRole('button', { name: /Generate Playoff Bracket/i });
+    renderBracket('season-42');
 
-    // Once generation succeeds the server starts returning a populated bracket.
-    bracketPayload = {
-      ...emptyBracket,
-      wildCard: [
-        {
-          id: 'game-1',
-          homeTeamId: 'team-1',
-          awayTeamId: 'team-2',
-          homeTeam: null,
-          awayTeam: null,
-          status: 'scheduled',
-          homeScore: 0,
-          awayScore: 0,
-          round: 'wild_card',
-          week: 19,
-        },
-      ],
-    } as typeof emptyBracket;
+    await user.click(screen.getByRole('button', { name: /Generate Playoff Bracket/i }));
 
-    await user.click(button);
-
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
-      ).not.toBeInTheDocument();
-    });
-    expect(screen.getByText('Wild Card Round')).toBeInTheDocument();
+    await waitFor(() => expect(generatePlayoffs).toHaveBeenCalledWith({ seasonId: 'season-42' }));
   });
 
-  it('surfaces an error and keeps the button when generation fails', async () => {
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/playoffs/generate`, () =>
-        HttpResponse.json({ success: false }, { status: 500 })
-      )
+  it('shows the rounds the page read once games exist, without the button', () => {
+    const game = scheduleGame(
+      'game-1',
+      scheduleTeam('t1', 'Packers'),
+      scheduleTeam('t2', 'Bears'),
+      18
     );
+
+    renderBracket('season-1', { ...emptyBracket, wildCard: [game] } as typeof emptyBracket);
+
+    expect(screen.getByText('Wild Card Round')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('surfaces an error and keeps the button when the action refuses', async () => {
+    generatePlayoffs.mockResolvedValue({ ok: false, error: 'not_allowed' });
     const user = userEvent.setup();
-    render(<PlayoffBracket seasonId="season-1" />);
-    const button = await screen.findByRole('button', { name: /Generate Playoff Bracket/i });
+    renderBracket('season-1');
 
-    await user.click(button);
+    await user.click(screen.getByRole('button', { name: /Generate Playoff Bracket/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText('Failed to generate playoff bracket')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Failed to generate playoff bracket')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Generate Playoff Bracket/i })).toBeInTheDocument();
   });
 
-  it('does not throw out of the click handler when generation fails', async () => {
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/playoffs/generate`, () =>
-        HttpResponse.json({ success: false }, { status: 500 })
-      )
-    );
+  it('does not throw out of the click handler when the action fails', async () => {
+    generatePlayoffs.mockRejectedValue(new Error('offline'));
     const user = userEvent.setup();
-    render(<PlayoffBracket seasonId="season-1" />);
-    const button = await screen.findByRole('button', { name: /Generate Playoff Bracket/i });
+    renderBracket('season-1');
 
-    await expect(user.click(button)).resolves.not.toThrow();
+    await expect(
+      user.click(screen.getByRole('button', { name: /Generate Playoff Bracket/i }))
+    ).resolves.not.toThrow();
   });
 });

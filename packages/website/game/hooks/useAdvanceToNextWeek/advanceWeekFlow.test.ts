@@ -4,6 +4,15 @@ import { runAdvanceWeekFlow } from './advanceWeekFlow';
 
 const API = 'http://localhost:3001/api';
 
+const simulateGame = vi.fn();
+const advanceWeek = vi.fn();
+vi.mock('@game/server/actions/games/simulateGame', () => ({
+  simulateGame: (input: unknown) => simulateGame(input),
+}));
+vi.mock('@game/server/actions/season/advanceWeek', () => ({
+  advanceWeek: (input: unknown) => advanceWeek(input),
+}));
+
 function jsonResponse(body: unknown, status = 200): Response {
   return {
     ok: status >= 200 && status < 300,
@@ -13,42 +22,34 @@ function jsonResponse(body: unknown, status = 200): Response {
   } as Response;
 }
 
-type Route = (url: string, init?: RequestInit) => Response | undefined;
+const WEEK_SEVEN_GAMES = [
+  { id: 'a', status: 'scheduled' },
+  { id: 'b', status: 'completed' },
+  { id: 'c', status: 'scheduled' },
+  { id: 'd', status: 'in_progress' },
+];
 
-function serve(route: Route) {
-  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
-    const response = route(url, init);
-    return Promise.resolve(response ?? jsonResponse({ success: true, data: {} }));
+function serveLiveGameReads(weekStatus = 200) {
+  const fetchMock = vi.fn((url: string) => {
+    if (url.endsWith('/games/a')) return Promise.resolve(jsonResponse({ data: { week: 7 } }));
+    if (url.endsWith('/schedule/week/7')) {
+      return Promise.resolve(
+        jsonResponse({ success: true, data: { games: WEEK_SEVEN_GAMES } }, weekStatus)
+      );
+    }
+    return Promise.resolve(jsonResponse({}, 404));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
 
-const weekSeven = {
-  success: true,
-  data: {
-    games: [
-      { id: 'a', status: 'scheduled' },
-      { id: 'b', status: 'completed' },
-      { id: 'c', status: 'scheduled' },
-      { id: 'd', status: 'in_progress' },
-    ],
-  },
-};
-
-function happyRoute(url: string): Response | undefined {
-  if (url.endsWith('/games/a')) return jsonResponse({ success: true, data: { week: 7 } });
-  if (url.endsWith('/schedule/week/7')) return jsonResponse(weekSeven);
-  if (url.endsWith('/schedule/advance-week')) {
-    return jsonResponse({ success: true, data: { previousWeek: 7, currentWeek: 8 } });
-  }
-  return undefined;
-}
-
 describe('runAdvanceWeekFlow', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    simulateGame.mockResolvedValue({ ok: true, data: { homeScore: 21, awayScore: 17 } });
+    advanceWeek.mockResolvedValue({ ok: true, data: { currentWeek: 8 } });
   });
 
   afterEach(() => {
@@ -56,21 +57,19 @@ describe('runAdvanceWeekFlow', () => {
     vi.restoreAllMocks();
   });
 
-  it('plays a whole week from its number and closes that week', async () => {
-    const fetchMock = serve(happyRoute);
+  it("plays the rest of HQ's week through the actions and closes that week, reading nothing", async () => {
+    const fetchMock = serveLiveGameReads();
     const setMessage = vi.fn();
 
-    const result = await runAdvanceWeekFlow({ start: { week: 7 }, setMessage });
+    const result = await runAdvanceWeekFlow({
+      start: { week: 7, games: WEEK_SEVEN_GAMES },
+      setMessage,
+    });
 
-    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
-      `${API}/schedule/week/7`,
-      `${API}/schedule/game/a/simulate`,
-      `${API}/schedule/game/c/simulate`,
-      `${API}/schedule/advance-week`,
-    ]);
-    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ week: 7 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(simulateGame.mock.calls).toEqual([[{ gameId: 'a' }], [{ gameId: 'c' }]]);
+    expect(advanceWeek).toHaveBeenCalledWith({ week: 7 });
     expect(setMessage.mock.calls.map((call) => call[0])).toEqual([
-      'Getting week games...',
       'Simulating remaining games (1/2)...',
       'Simulating remaining games (2/2)...',
       'Advancing to next week...',
@@ -79,35 +78,31 @@ describe('runAdvanceWeekFlow', () => {
     expect(result).toEqual({ ok: true, week: 8 });
   });
 
-  it("reads a game's week first and skips that game", async () => {
-    const fetchMock = serve(happyRoute);
+  it("reads a live game's week from the Express and skips that game", async () => {
+    const fetchMock = serveLiveGameReads();
 
     const result = await runAdvanceWeekFlow({ start: { gameId: 'a' }, setMessage: vi.fn() });
 
-    const urls = fetchMock.mock.calls.map((call) => call[0]);
-    expect(urls[0]).toBe(`${API}/games/a`);
-    expect(urls).not.toContain(`${API}/schedule/game/a/simulate`);
-    expect(urls).toContain(`${API}/schedule/game/c/simulate`);
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      `${API}/games/a`,
+      `${API}/schedule/week/7`,
+    ]);
+    expect(simulateGame.mock.calls).toEqual([[{ gameId: 'c' }]]);
     expect(result).toEqual({ ok: true, week: 8 });
   });
 
-  it("reports the server's reason when advance-week refuses", async () => {
-    serve((url) =>
-      url.endsWith('/schedule/advance-week')
-        ? jsonResponse(
-            {
-              success: false,
-              error: {
-                message: 'Cannot advance past week 7: 1 game(s) of that week are not completed.',
-              },
-            },
-            409
-          )
-        : happyRoute(url)
-    );
+  it("reports the server's reason when the advance is refused", async () => {
+    advanceWeek.mockResolvedValue({
+      ok: false,
+      error: 'not_allowed',
+      message: 'Cannot advance past week 7: 1 game(s) of that week are not completed.',
+    });
     const setMessage = vi.fn();
 
-    const result = await runAdvanceWeekFlow({ start: { week: 7 }, setMessage });
+    const result = await runAdvanceWeekFlow({
+      start: { week: 7, games: WEEK_SEVEN_GAMES },
+      setMessage,
+    });
 
     expect(result).toEqual({
       ok: false,
@@ -116,16 +111,24 @@ describe('runAdvanceWeekFlow', () => {
     expect(setMessage).toHaveBeenLastCalledWith('Error advancing week');
   });
 
-  it('stops before advancing when the week cannot be read', async () => {
-    const fetchMock = serve((url) =>
-      url.endsWith('/schedule/week/7') ? jsonResponse({}, 500) : happyRoute(url)
-    );
+  it("stops before advancing when a live game's week cannot be read", async () => {
+    serveLiveGameReads(500);
 
-    const result = await runAdvanceWeekFlow({ start: { week: 7 }, setMessage: vi.fn() });
+    const result = await runAdvanceWeekFlow({ start: { gameId: 'a' }, setMessage: vi.fn() });
 
-    expect(result.ok).toBe(false);
-    expect(fetchMock.mock.calls.map((call) => call[0])).not.toContain(
-      `${API}/schedule/advance-week`
-    );
+    expect(result).toEqual({ ok: false, message: 'Could not load the games of the week.' });
+    expect(advanceWeek).not.toHaveBeenCalled();
+  });
+
+  it('goes on to the advance when one game fails to simulate', async () => {
+    simulateGame.mockResolvedValueOnce({ ok: false, error: 'failed' });
+
+    const result = await runAdvanceWeekFlow({
+      start: { week: 7, games: WEEK_SEVEN_GAMES },
+      setMessage: vi.fn(),
+    });
+
+    expect(simulateGame).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ ok: true, week: 8 });
   });
 });

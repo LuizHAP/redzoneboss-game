@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
+import { resetSeason as resetLeagueSeason } from '@game/server/actions/season/resetSeason';
 
 export async function resetSeason(): Promise<void> {
   if (
@@ -9,28 +9,10 @@ export async function resetSeason(): Promise<void> {
     return;
   }
 
-  try {
-    const response = await fetch(`${API_BASE_URL}/schedule/reset-season`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
-    });
-
-    if (response.ok) {
-      const data = (await response.json()) as { success?: boolean; message?: string };
-      if (data.success === true) {
-        alert('Season reset successfully! The page will now reload to reflect the changes.');
-        window.location.reload();
-      } else {
-        alert(`Failed to reset season: ${data.message ?? 'Unknown error'}`);
-      }
-    } else {
-      alert('Failed to reset season: Server error');
-    }
-  } catch (error) {
-    console.error('Error resetting season:', error);
-    alert('Failed to reset season: Network error');
+  const result = await resetLeagueSeason();
+  if (result.ok) {
+    alert('Season reset successfully!');
+  } else {
+    alert(`Failed to reset season: ${result.message ?? result.error}`);
   }
 }

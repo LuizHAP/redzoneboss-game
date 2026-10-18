@@ -26,7 +26,12 @@ export default function nextConfig(phase: string): NextConfig {
     },
     outputFileTracingRoot: repositoryRoot,
     redirects: async () => shortLinkRedirects(),
-    transpilePackages: ['@endzone/database', '@endzone/engine', '@endzone/shared'],
+    transpilePackages: [
+      '@endzone/database',
+      '@endzone/engine',
+      '@endzone/league',
+      '@endzone/shared',
+    ],
     turbopack: {
       root: repositoryRoot,
     },

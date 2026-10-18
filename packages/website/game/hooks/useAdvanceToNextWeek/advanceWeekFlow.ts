@@ -1,7 +1,7 @@
 /**
- * Advance-week flow, started from a week number (HQ) or from the game just played.
+ * Advance-week flow, started from HQ's week or from the game just played.
  *
- * Orchestrates: the game's week → week/:n → simulate others → advance-week. Each step lives in
+ * Orchestrates: the week's games → simulate the others → advance the week. Each step lives in
  * its own co-located module so no file exceeds its STYLE_GUIDE.md limit.
  */
 
@@ -10,7 +10,7 @@ import { simulateRemainingGames } from './simulateRemainingGames';
 import type { AdvanceWeekResult, AdvanceWeekStart } from './types';
 
 import { env } from '@game/lib/env';
-import { parseWeekGamesResponse } from '@game/lib/parseWeekGamesResponse';
+import { parseWeekGamesResponse, type WeekGameSummary } from '@game/lib/parseWeekGamesResponse';
 
 export interface AdvanceWeekFlowParams {
   start: AdvanceWeekStart;
@@ -18,21 +18,34 @@ export interface AdvanceWeekFlowParams {
   setMessage: (message: string) => void;
 }
 
+interface WeekToClose {
+  week: number;
+  games: WeekGameSummary[];
+}
+
+// The live game's page does not read on the server yet: its week and the week's games still come
+// from the Express.
 async function readGameWeek(
-  apiUrl: string,
   gameId: string,
   setMessage: (message: string) => void
-): Promise<number | null> {
+): Promise<WeekToClose | string> {
   // The week of the game just played. The server's current week is the earliest one with a game
   // left, so it is already the next week once every game of this one is over.
   setMessage('Getting season info...');
-  const gameResponse = await fetch(`${apiUrl}/games/${gameId}`);
+  const gameResponse = await fetch(`${env.apiUrl}/games/${gameId}`);
   if (!gameResponse.ok) {
     console.error('[LiveGame] Failed to get the game just played');
-    return null;
+    return 'Could not read the week of the game.';
   }
-  const gameData = (await gameResponse.json()) as { data: { week: number } };
-  return gameData.data.week;
+  const { data } = (await gameResponse.json()) as { data: { week: number } };
+
+  setMessage('Getting week games...');
+  const weekGamesResponse = await fetch(`${env.apiUrl}/schedule/week/${data.week}`);
+  if (!weekGamesResponse.ok) {
+    console.error('[LiveGame] Failed to get week games');
+    return 'Could not load the games of the week.';
+  }
+  return { week: data.week, games: parseWeekGamesResponse(await weekGamesResponse.json()) };
 }
 
 export async function runAdvanceWeekFlow({
@@ -40,35 +53,14 @@ export async function runAdvanceWeekFlow({
   setMessage,
 }: AdvanceWeekFlowParams): Promise<AdvanceWeekResult> {
   try {
-    const apiUrl = env.apiUrl;
     const gameId = 'gameId' in start ? start.gameId : undefined;
-
-    // 1. The week to close
-    const currentWeek =
-      'week' in start ? start.week : await readGameWeek(apiUrl, start.gameId, setMessage);
-    if (currentWeek === null) {
-      return { ok: false, message: 'Could not read the week of the game.' };
+    const toClose = 'week' in start ? start : await readGameWeek(start.gameId, setMessage);
+    if (typeof toClose === 'string') {
+      return { ok: false, message: toClose };
     }
-    console.log('[LiveGame] Current week:', currentWeek);
 
-    // 2. Get all games for current week
-    setMessage('Getting week games...');
-    const weekGamesResponse = await fetch(`${apiUrl}/schedule/week/${currentWeek}`);
-    if (!weekGamesResponse.ok) {
-      console.error('[LiveGame] Failed to get week games');
-      return { ok: false, message: 'Could not load the games of the week.' };
-    }
-    const weekGamesData = await weekGamesResponse.json();
-    console.log('[LiveGame] Week games data:', weekGamesData);
-
-    const weekGames = parseWeekGamesResponse(weekGamesData);
-    console.log('[LiveGame] Week games:', weekGames);
-
-    // 3. Simulate all games that are not completed (excluding the current game)
-    await simulateRemainingGames({ apiUrl, gameId, weekGames, setMessage });
-
-    // 4. Advance to next week
-    return await advanceSeasonWeek({ apiUrl, week: currentWeek, setMessage });
+    await simulateRemainingGames({ gameId, weekGames: toClose.games, setMessage });
+    return await advanceSeasonWeek({ week: toClose.week, setMessage });
   } catch (error) {
     console.error('[LiveGame] Error in post-game flow:', error);
     return { ok: false, message: error instanceof Error ? error.message : 'Error advancing week' };

@@ -27,6 +27,8 @@ import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specia
 import { goesForTwo } from '@endzone/engine/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
+import { revealWeekGames } from '@endzone/league/services/backgroundGameSimulation/revealWeekGames/revealWeekGames';
+import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, asc, eq } from 'drizzle-orm';
@@ -62,7 +64,6 @@ import {
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { extraPointPathOf, kickoffPathOf, playPathOf, twoPointPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
-import { revealWeekGames } from './revealWeekGames/revealWeekGames';
 import { seedOf } from './snapSeed/snapSeed';
 import { createSnapSink, flushSnapSink } from './snapSink/snapSink';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
@@ -79,8 +80,7 @@ import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
 
-import { getDatabase } from '@/db/connection';
-import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
+import { getDatabase, requireDatabase } from '@/db/connection';
 import { prepareTeamRoster } from '@/simulation/simulationService';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
@@ -1346,7 +1346,7 @@ export class BackgroundGameSimulationFacade {
       return;
     }
     try {
-      await finalizeGame(worker.gameId, finalScore);
+      await finalizeGame(worker.gameId, finalScore, requireDatabase());
     } catch (error) {
       console.error(`[BackgroundSim] Error finalizing game ${worker.gameId}:`, error);
     }

@@ -3,6 +3,7 @@
  * Uses NFL-realistic play logic from nflPlayLogic module
  */
 
+import type { IPlayerRepository } from '@endzone/league/repositories/player/iPlayerRepository';
 import type { OffensivePlayCall } from '@endzone/shared/types/simulation';
 
 import { executeNFLPlay } from './playExecution/nflPlayLogic';
@@ -12,8 +13,6 @@ import {
   resolveFieldGoalViaSharedEngine,
 } from './playExecution/sharedEnginePlay';
 import type { PlayResult, BackgroundGameWorker } from './types';
-
-import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 
 export type PlayCall =
   | 'run'

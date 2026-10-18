@@ -1,6 +1,5 @@
+import type { IPlayerRepository } from '@endzone/league/repositories/player/iPlayerRepository';
 import type { Player } from '@endzone/shared';
-
-import type { IPlayerRepository } from '@/repositories/player/iPlayerRepository';
 
 const ROSTER_RESET = {
   isStarter: false,

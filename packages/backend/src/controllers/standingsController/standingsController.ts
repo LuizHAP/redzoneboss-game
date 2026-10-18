@@ -7,22 +7,22 @@ import {
   players,
   plays,
 } from '@endzone/database/schema/schema';
+import { StandingsCalculatorService } from '@endzone/league/domains/standings/standingsCalculatorService';
+import { winPercentage } from '@endzone/league/domains/standings/winPercentage';
+import { DrizzleGameRepository } from '@endzone/league/repositories/game/drizzleGameRepository';
+import { DrizzleSeasonRepository } from '@endzone/league/repositories/season/drizzleSeasonRepository';
+import { DrizzlePlayerStatsRepository } from '@endzone/league/repositories/stats/drizzlePlayerStatsRepository';
+import { DrizzleTeamStatsRepository } from '@endzone/league/repositories/stats/drizzleTeamStatsRepository';
+import { IPlayerStatsRepository } from '@endzone/league/repositories/stats/iPlayerStatsRepository';
+import { ITeamStatsRepository } from '@endzone/league/repositories/stats/iTeamStatsRepository';
+import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
+import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
+import { TeamStatsService } from '@endzone/league/services/stats/teamStatsService';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
-import { getDatabase, initDatabase } from '@/db/connection';
-import { StandingsCalculatorService } from '@/domains/standings/standingsCalculatorService';
-import { winPercentage } from '@/domains/standings/winPercentage';
+import { getDatabase, initDatabase, requireDatabase } from '@/db/connection';
 import { BadRequestError, NotFoundError } from '@/middleware/errorHandler';
-import { DrizzleGameRepository } from '@/repositories/game/drizzleGameRepository';
-import { DrizzleSeasonRepository } from '@/repositories/season/drizzleSeasonRepository';
-import { DrizzlePlayerStatsRepository } from '@/repositories/stats/drizzlePlayerStatsRepository';
-import { DrizzleTeamStatsRepository } from '@/repositories/stats/drizzleTeamStatsRepository';
-import { IPlayerStatsRepository } from '@/repositories/stats/iPlayerStatsRepository';
-import { ITeamStatsRepository } from '@/repositories/stats/iTeamStatsRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
-import { resolveCurrentSeasonId } from '@/services/season/resolveCurrentSeasonId';
-import { TeamStatsService } from '@/services/stats/teamStatsService';
 
 /**
  * Helper function to get standings service instance
@@ -81,7 +81,10 @@ export async function getStandings(req: Request, res: Response): Promise<void> {
   const { seasonId } = req.query;
 
   // Get current or specified season
-  const targetSeasonId = await resolveCurrentSeasonId(seasonId as string | undefined);
+  const targetSeasonId = await resolveCurrentSeasonId(
+    requireDatabase(),
+    seasonId as string | undefined
+  );
 
   if (!targetSeasonId) {
     throw BadRequestError('No season found');
@@ -155,7 +158,7 @@ export async function getLeagueRankings(req: Request, res: Response): Promise<vo
   const maxTeams = limit ? Number.parseInt(limit as string, 10) : 32;
 
   // Get current season
-  const seasonId = await resolveCurrentSeasonId();
+  const seasonId = await resolveCurrentSeasonId(requireDatabase());
   if (!seasonId) {
     throw BadRequestError('No season found');
   }
@@ -266,7 +269,7 @@ export async function getTeamStats(req: Request, res: Response): Promise<void> {
   let targetSeasonId = seasonId as string | undefined;
 
   if (!targetSeasonId && all !== 'true') {
-    targetSeasonId = (await resolveCurrentSeasonId()) ?? undefined;
+    targetSeasonId = (await resolveCurrentSeasonId(requireDatabase())) ?? undefined;
   }
 
   // Use repository for team stats access
@@ -494,7 +497,10 @@ export async function getTeamRecord(req: Request, res: Response): Promise<void> 
   }
   const { seasonId } = req.query;
 
-  const targetSeasonId = await resolveCurrentSeasonId(seasonId as string | undefined);
+  const targetSeasonId = await resolveCurrentSeasonId(
+    requireDatabase(),
+    seasonId as string | undefined
+  );
 
   // Use repository for team stats access
   const teamStatsRepo = getTeamStatsRepository();
@@ -528,6 +534,7 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
 
   // Get current season or use query parameter
   const targetSeasonId = await resolveCurrentSeasonId(
+    requireDatabase(),
     typeof querySeasonId === 'string' ? querySeasonId : undefined
   );
 
@@ -770,7 +777,7 @@ export async function compareTeams(req: Request, res: Response): Promise<void> {
     throw NotFoundError(`Team with ID '${teamId2}' not found`);
   }
 
-  const seasonId = await resolveCurrentSeasonId();
+  const seasonId = await resolveCurrentSeasonId(requireDatabase());
 
   // Use repository for team stats access
   const teamStatsRepo = getTeamStatsRepository();

@@ -1,4 +1,5 @@
 import { games, plays, seasons } from '@endzone/database/schema/schema';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
 import { and, asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,6 @@ import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacad
 import { StaleSnapError } from '../liveGameStore/staleSnapError';
 import { PlayExecutionService } from '../playExecutionService';
 
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;

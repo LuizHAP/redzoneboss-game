@@ -1,13 +1,13 @@
 import { leagueRules, players, teams } from '@endzone/database/schema/schema';
+import { DrizzleLeagueRulesRepository } from '@endzone/league/repositories/leagueRules/drizzleLeagueRulesRepository';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TradeValidationService } from './tradeValidationService';
 
 import type { Database } from '@/db/connection';
-import { DrizzleLeagueRulesRepository } from '@/repositories/leagueRules/drizzleLeagueRulesRepository';
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
-import { DrizzleTeamRepository } from '@/repositories/team/drizzleTeamRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 describe('a trade checked against the active roster limit in the database', () => {

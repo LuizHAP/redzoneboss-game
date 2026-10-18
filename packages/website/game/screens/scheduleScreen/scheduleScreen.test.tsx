@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -7,19 +7,9 @@ import { ScheduleScreen } from './scheduleScreen';
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
 import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
 
-/**
- * Characterization tests for the schedule route.
- *
- * Added alongside two fire-and-forget fixes here: `void navigate({ to: '/franchise' })`
- * in the guard effect, and wrapping the Dashboard button's onClick so the navigate
- * promise is voided. Neither changes what is called, so every assertion below holds
- * identically before and after.
- */
-
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
-// The two tab panels each do their own data fetching; they are covered by their own
-// suites and only get in the way here.
+// The two tab panels are covered by their own suites.
 vi.mock('@game/components/schedule/scheduleView', () => ({
   ScheduleView: () => <div data-testid="schedule-view" />,
 }));
@@ -53,32 +43,17 @@ beforeEach(() => {
   franchise.isLoading = false;
 });
 
-describe('franchise guard', () => {
-  it('redirects to franchise selection when none is selected', async () => {
-    render(<ScheduleScreen />);
+function renderScreen() {
+  return render(<ScheduleScreen season={null} week={1} games={[]} seeding={null} bracket={null} />);
+}
 
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/franchise');
-    });
-  });
-
-  it('does not redirect while the franchise is still loading', () => {
-    franchise.isLoading = true;
-
-    render(<ScheduleScreen />);
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
-
-  it('renders the page and does not redirect once a franchise is selected', () => {
+describe('page', () => {
+  it('renders once a franchise is selected', () => {
     selectFranchise();
 
-    render(<ScheduleScreen />);
+    renderScreen();
 
     expect(screen.getByTestId('schedule-page')).toBeInTheDocument();
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -86,7 +61,7 @@ describe('header', () => {
   it('shows the season title and the selected team', () => {
     selectFranchise();
 
-    render(<ScheduleScreen />);
+    renderScreen();
 
     expect(screen.getByRole('heading', { name: /Season Schedule/i })).toBeInTheDocument();
     expect(screen.getByText(/Green Bay Packers/)).toBeInTheDocument();
@@ -97,7 +72,7 @@ describe('header', () => {
   it("shows the title in the team's color at 4.5:1 or more on the dark theme", () => {
     selectFranchise();
 
-    render(<ScheduleScreen />);
+    renderScreen();
 
     const title = screen.getByRole('heading', { name: /Season Schedule/i });
     const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
@@ -113,7 +88,7 @@ describe('header', () => {
   it('navigates to the dashboard when the Dashboard button is clicked', async () => {
     selectFranchise();
     const user = userEvent.setup();
-    render(<ScheduleScreen />);
+    renderScreen();
 
     await user.click(screen.getByRole('button', { name: /Dashboard/i }));
 
@@ -125,7 +100,7 @@ describe('tabs', () => {
   it('shows the regular season view first', () => {
     selectFranchise();
 
-    render(<ScheduleScreen />);
+    renderScreen();
 
     expect(screen.getByTestId('schedule-view')).toBeInTheDocument();
   });
@@ -133,7 +108,7 @@ describe('tabs', () => {
   it('switches to the playoff bracket', async () => {
     selectFranchise();
     const user = userEvent.setup();
-    render(<ScheduleScreen />);
+    renderScreen();
 
     await user.click(screen.getByRole('tab', { name: /Playoffs/i }));
 

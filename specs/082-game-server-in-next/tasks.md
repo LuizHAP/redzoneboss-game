@@ -202,7 +202,7 @@ request" 2–4 for the shell, the franchise screen and the profile.
   (`app/play/page.test.tsx` and the two pages). Website suite: 203 files, 1,454 tests;
   typecheck green.
 
-- [ ] T016 PR 1 gates: `yarn test`, `yarn typecheck`, `yarn lint`, `yarn prettier --check .`; file
+- [x] T016 PR 1 gates: `yarn test`, `yarn typecheck`, `yarn lint`, `yarn prettier --check .`; file
       sizes; every hunk maps to a task; the running game with the owner (quickstart "after each pull
       request"); OpenQodex review; push; PR `RED-82: ... (1/3)`; CI; the owner merges.
 
@@ -236,6 +236,10 @@ request" 2–4 for the shell, the franchise screen and the profile.
   and publishes by hand. Its own pull request; its first run, on #42's head `11f6310d` (main's
   files at the time), passed every step and posted `local-ci: success`.
 
+  **Done**: PR #42 merged as f16d66f0 (2026-10-17 23:54 UTC), #43 as 8dcbbc8b (2026-10-18 00:10
+  UTC), #44 (`yarn ci:local`, its own `local-ci` green) as fff58a01 (2026-10-18 20:38 UTC). No
+  Actions run started (billing); the owner publishes by hand later. Recorded on PR 2's branch.
+
 **Checkpoint**: the shell, franchise and profile run from the site; the rest still calls the Express.
 
 ---
@@ -247,26 +251,121 @@ request" 2–4 for the shell, the franchise screen and the profile.
 
 **Independent Test**: quickstart "after each pull request" for these screens; the server tests.
 
-- [ ] T017 [P] [US1] Queries `game/server/data/hub/getHub.ts`, `season/getCurrentSeason.ts`,
+- [x] T030 [US1] Create `packages/league` (`@endzone/league`, research D14) like `packages/engine`
+      and move into it, with their tests, the backend's repositories, `domains/hub`,
+      `domains/standings`, `domains/season`, the hub snapshot, season, schedule generator, roster,
+      stats, OVR analysis, player development, player stats tracker and game finalization services,
+      `revealWeekGames` / `revealWeekToEnd`, the instant game's database part of
+      `simulationService`, and the error classes of `middleware/errorHandler.ts`. Functions that
+      read the global database take a `db`; the backend passes `getDatabase()`. Register the
+      package as T002 did. League and backend suites green; the Express answers as before.
+
+  **Done**: 107 files moved with `git mv` (70 sources, every repository, 36 test files, the playoff
+  fixtures); the 4 tests that read the global database at run time stay in the backend.
+  `loadHubSnapshot`, `resolveCurrentSeasonId`, `finalizeGame`, the stats tracker's and the
+  development service's database methods take a `db`; the backend passes `requireDatabase()` (new
+  in `db/connection.ts`, the old "Database not initialized" error). `ApiError` and its factories
+  live in `league/src/errors/apiError.ts`; `middleware/errorHandler.ts` re-exports them, so its 27
+  importers did not change. `simulationService` stays for T019. League 36 files, 271 tests
+  (`clearMocks`, as the backend's setup did); backend 136 files, 807 tests (1,078 together, as
+  before); `lint:arch` clean; the backend bundle builds.
+
+  **PR 2 progress (Central, 2026-10-18)**: shared in the league and called by the routes:
+  `advanceSeasonWeek`, `createSeason`, `generateSeasonSchedule`, `resetSeason`, the instant game
+  (`instantGame/*`) and `recalculateSeasonStats`. Site: `hub/getHub`; actions
+  `games/simulateGame` (no page refresh: the advance's last step refreshes), `season/advanceWeek`,
+  `season/createSeason` and `season/resetSeason` (both refused in production,
+  `developmentToolsEnabled`); `playerAction` turns the league's 4xx `ApiError` into a refusal with
+  its message. The four career pages read the hub on the server and hand it to `CareerProvider`
+  through `CareerHub` (`hubApi` removed); the Central advances with the week's games from the hub
+  (a live game still reads them from the Express until PR 3), and hides Start season, Reset
+  Season and the Development Tools box in production, keeping Change Team. Server tests 11 (the
+  production refusal failed with the switch forced on); website 206 files, 1,452 tests.
+
+  **PR 2 progress (roster, 2026-10-18)**: `roster/getRoster` groups and counts with the league's
+  roster service (`createRosterService` in the league) and hands the screen the table's rows;
+  actions `roster/setPlayerStatus` and `roster/readPlayerDevelopment` act only on a player of the
+  player's own team (`teamPlayerRow`, another team's player is refused unchanged). The roster page
+  reads hub and roster on the server; the screen moves a player through the action (a refusal keeps
+  the player's window open with the server's reason) and Refresh reads the page again. The player
+  window reads its OVR analysis, development and potential through the action. The refusal and
+  Refresh tests failed with the screen's change taken out.
+
+  **PR 2 progress (schedule, 2026-10-18)**: queries `season/getCurrentSeason` (the week from the
+  games' statuses, as the route did), `schedule/getWeek`, `season/getPlayoffSeeding` and
+  `season/getPlayoffBracket` (teams and stadium in one joined read, `readScheduleGames`, instead
+  of three reads a game); action `season/generatePlayoffs` (refused in production;
+  `createPlayoffService` in the league). The schedule page reads season, week (`?week=`, else the
+  current week), seeding and bracket on the server; the week selector changes the address, Start
+  New Season calls `season/createSeason`, and Start New Season and Generate Playoff Bracket are
+  hidden in production. The view's refetch on focus and on coming back from another screen is
+  gone: the page is read on the server at each visit. As before, the schedule screen gives the
+  bracket no season id, so Generate Playoff Bracket does not show there. The week, production and
+  current week tests failed with the change taken out.
+
+  **PR 2 progress (standings, 2026-10-18)**: queries `standings/getStandings`, `getRankings`,
+  `getGames`, `getTeamStats`, `getTeamGames` (play counts in one grouped read), `compareTeams`,
+  `games/getPlays`, `stats/getLeaders`; the leaders' "your team's player" moved from the stats
+  controller to the league (`findTeamPlayerLeaders`, the controller keeps the user lookup).
+  `getPlayerStats` is not written: the Players tab never showed that list (functionMap). The page
+  reads only the open tab (`readStandingsTab`), from the link's `standingsSearchParams` (nuqs
+  `createLoader`, the same parsers the screen uses): `tab`, `teamId` and its open `game`, the
+  games' `status`, `week` (none: the current week; `all`) and `offset`, and `team1`/`team2`. Those
+  keys change the link with `shallow: false`, so the page is read again; the conference filter and
+  the leaders' category stay in the browser. The week is no longer written into the link when it
+  names none. The re-read, current week and plays tests failed with the change taken out.
+
+- [x] T017 [P] [US1] Queries `game/server/data/hub/getHub.ts`, `season/getCurrentSeason.ts`,
       `schedule/getWeek.ts`, `season/getPlayoffSeeding.ts`, `season/getPlayoffBracket.ts`,
       `roster/getRoster.ts` (the player's team), with tests.
-- [ ] T018 [P] [US1] Queries under `game/server/data/standings/` (`getStandings`, `getRankings`,
+- [x] T018 [P] [US1] Queries under `game/server/data/standings/` (`getStandings`, `getRankings`,
       `getPlayerStats`, `getGames`, `getTeamStats`, `getTeamGames`, `compareTeams`),
       `games/getPlays.ts`, `stats/getLeaders.ts`, with tests, reading the existing backend
       repositories' logic for the same answers.
-- [ ] T019 [P] [US1] Actions `roster/setPlayerStatus.ts` (the player's team only),
+- [x] T019 [P] [US1] Actions `roster/setPlayerStatus.ts` (the player's team only),
       `roster/readPlayerDevelopment.ts` (the OVR analysis the modal shows), `games/simulateGame.ts`
       (the instant game's database part moved from `simulationService` to the data layer),
       `season/advanceWeek.ts` (RED-81's reveal to the end, then the week closes), with tests.
-- [ ] T020 [US1] Development tools (FR-018): actions `season/createSeason.ts`, `resetSeason.ts`,
+- [x] T020 [US1] Development tools (FR-018): actions `season/createSeason.ts`, `resetSeason.ts`,
       `generatePlayoffs.ts` answer `not_allowed` in production; the Central's dev tools, the
       schedule's "Create season", the Central's start season and the playoffs' "Generate" hidden
       there. Tests: refused in production, allowed in development.
-- [ ] T021 [US1] Pages `dashboard`, `roster`, `schedule` (`?week=`), `standings` (`?tab=`, `?team=`,
+- [x] T021 [US1] Pages `dashboard`, `roster`, `schedule` (`?week=`), `standings` (`?tab=`, `?team=`,
       `?compare=`, `?page=`) read on the server and pass props; `careerProvider` takes the hub from
       the page; `useAdvanceToNextWeek` calls `games/simulateGame` and `season/advanceWeek`; the
       screens' msw Express mocks replaced by props and action mocks.
+
+  **Done** (T017–T021; commits df58ba2a Central, d935e6ff roster, a5197929 schedule, b588a92f
+  standings; the progress notes above say what each did): every query and action with PGlite
+  tests on the migrations, each screen's tests on props and mocked actions. Differences from the
+  task text: the standings link keeps the screen's `teamId` key and uses `team1`/`team2`,
+  `offset` and `game` for the comparison, the games' page and the open game; `getPlayerStats` is
+  not written (the Players tab never showed it, functionMap); the advance started from a live
+  game still reads that game's week from the Express (PR 3). Website 221 files and
+  1,482 tests, league 271, backend 807 green at b588a92f.
+
 - [ ] T022 PR 2 gates, as T016; PR `RED-82: ... (2/3)`.
+
+  **Progress**: (2026-10-18) at 8f8fa8c5, `yarn test` green (backend 807, database 2, engine 529,
+  league 271, shared 937, website 1,482), `yarn typecheck`, `yarn lint`, `yarn lint:arch` (1,583
+  modules, no violation) and `yarn prettier --check .` (without the git-ignored `.openqodex/`
+  reports). New files are within the size limits except `findTeamPlayerLeaders.ts` (286 lines,
+  moved as it was; the stats controller went from 487 to 228); the screens changed only shrank.
+  OpenQodex review `20261018-221257-9e045d10f1e3`: passed, no findings.
+  The running game, on the owner's stack from this worktree, driven headless as the local account
+  (Bengals, week 4, three weeks played): the Central first answered 500. Next's compiler (SWC)
+  refused `scheduleHelper.ts`'s swap `[array[i]!, array[j]!] = …` ("Not a pattern"), code moved
+  from the backend that Vitest's esbuild and `tsc` accept; it is now a swap through a variable,
+  and `packages/website/transpilePackages.test.ts` parses every source of the packages Next
+  compiles from source with Next's own compiler (it failed with "Not a pattern" on the old line).
+  Then: the Central; the roster (73 players and counts), a player's OVR analysis, development and
+  potential, Bench Player saved through `POST /play/roster` (the `players` row inactive, the
+  counts 53/1) and Activate put it back; the schedule's week 4 and `?week=3` (finals), the AFC and
+  NFC seeding; the standings' five tabs, each read on the server (`?tab=…&_rsc`), the games of the
+  current week by default, `?week=3` and its second page (`offset=10`, 11–16), the Bengals' numbers
+  and game history with play counts, a game's plays through `?game=`, CIN against HOU (0–1, the
+  week 1 15–16), the passing leaders. 0 requests to `:3001` and no console error. Not run: the
+  week's advance and the season tools, which change the local league.
 
 **Checkpoint**: only the live game calls the Express.
 
@@ -312,7 +411,8 @@ request" 2–4 for the shell, the franchise screen and the profile.
 
 - T001 first. T002 → T003; T004 before T005–T008 (the schema and the test database); T006 before
   every server test; T007 before T008; T009 independent of T010+.
-- PR 1: T010–T015 after Phase 2; T016 last. PR 2 (T017–T022) after PR 1 merges. PR 3 (T023–T029)
+- PR 1: T010–T015 after Phase 2; T016 last. PR 2 (T030, T017–T022) after PR 1 merges; T030
+  before T017–T020. PR 3 (T023–T029)
   after PR 2 merges; T023 before T024–T026; T027 after T025.
 
 ### Parallel opportunities

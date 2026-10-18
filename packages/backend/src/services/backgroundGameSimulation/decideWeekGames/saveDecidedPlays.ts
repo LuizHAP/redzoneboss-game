@@ -1,7 +1,6 @@
 import { decidedPlays, games, type NewDecidedPlay } from '@endzone/database/schema/schema';
+import type { Transaction } from '@endzone/league/repositories/game/iGameRepository';
 import { and, eq, inArray } from 'drizzle-orm';
-
-import type { Transaction } from '@/repositories/game/iGameRepository';
 
 // A week is a few thousand rows, past what one statement takes as parameters.
 const ROWS_PER_INSERT = 500;

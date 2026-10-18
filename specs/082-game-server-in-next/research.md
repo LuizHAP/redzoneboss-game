@@ -174,3 +174,31 @@ it, the decision says so.
 - **Decision**: RED-81's `measure:live-game` script becomes a browser-free measurement against the
   site: it signs in the local account, opens a game page and drives kickoff and snaps through the
   same actions the page calls, timing each. Recorded next to RED-81's numbers.
+
+## D14. The league logic as a package (`packages/league`, `@endzone/league`, PR 2)
+
+Read at main `fff58a01` on 2026-10-18, when PR 2 started.
+
+- **Facts**: the league screens' routes rest on 68 backend files (5,770 lines without tests): the
+  repositories, `domains/hub`, `domains/standings`, `domains/season` (`recordGameResult`,
+  `recalculateSeason`), and the hub snapshot, season (current season, playoffs, season
+  management), roster, stats, OVR analysis, player stats tracker and game finalization services,
+  plus `revealWeekGames`, which the advance and RED-81's `runLiveChange` both call. Only 8 of them
+  read the global `getDatabase()` or import Express (the error classes in
+  `middleware/errorHandler.ts`); the rest already take a `db` or repositories. Another ~2,000
+  lines are reads written inline in the schedule and standings controllers.
+- **Decision**: those files move, with their tests, into `packages/league` (set up like
+  `@endzone/engine`), as the issue asks: "o schema e os repositórios mudam de lugar junto com as
+  consultas". A function that read the global database takes a `db`; the Express's callers pass
+  `getDatabase()`, the site's pass its own connection. The error classes move with the services
+  and `errorHandler.ts` keeps answering them. The schedule generator, the development predictions
+  and the instant game's database part (`simulateGame`, from `simulationService`) move too. The
+  reads written inline in the controllers are written again as the site's queries (one per file,
+  research D7), with PGlite tests; the controllers keep theirs until RED-32 removes them.
+- **Rationale**: one implementation for both servers while the Express lives (FR-014); the
+  advance and the live game keep sharing `revealWeekGames` and `finalizeGame` instead of drifting
+  copies. It is the same move as D2 and D3, and what remains of the Express after RED-32 is the
+  routes.
+- **Alternatives considered**: porting the services into `game/server/` (a second copy of ~4,000
+  lines until RED-32, the reveal shared with the live game duplicated); importing the backend's
+  sources from the site (the dependency-cruiser rule, and the backend exports only its bundle).

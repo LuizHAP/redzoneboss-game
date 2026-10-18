@@ -1,11 +1,14 @@
-import { POSITION_WEIGHTS, DEFAULT_OVR_CONFIG } from './config';
+import {
+  POSITION_WEIGHTS,
+  DEFAULT_OVR_CONFIG,
+} from '@endzone/league/services/playerOverallRating/config';
 import type {
   Position,
   PlayerAttributes,
   OVRCalculationResult,
   OVRConfig,
   PositionWeights,
-} from './types';
+} from '@endzone/league/services/playerOverallRating/types';
 
 /**
  * Calculates overall rating (OVR) for a player based on position-specific attributes

@@ -102,7 +102,7 @@ function runTests(testFiles) {
   };
 
   let exitCode = 0;
-  for (const workspace of ['backend', 'website', 'shared', 'engine', 'database']) {
+  for (const workspace of ['backend', 'website', 'shared', 'engine', 'database', 'league']) {
     const workspaceTests = testFiles.filter((f) => f.startsWith(`packages/${workspace}/`));
     exitCode = runForWorkspace(workspace, workspaceTests) || exitCode;
   }

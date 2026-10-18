@@ -24,7 +24,7 @@ vi.mock('@/db/connection', () => ({
   initDatabase: vi.fn(),
 }));
 
-vi.mock('@/repositories/leagueRules/drizzleLeagueRulesRepository', () => ({
+vi.mock('@endzone/league/repositories/leagueRules/drizzleLeagueRulesRepository', () => ({
   DrizzleLeagueRulesRepository: vi.fn().mockImplementation(() => ({
     getRules: vi.fn().mockResolvedValue({
       id: 'default',

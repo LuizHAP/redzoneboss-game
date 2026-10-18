@@ -5,18 +5,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Player } from './playerCard';
 import { PlayerDetailsModal } from './playerDetailsModal';
 
-import {
-  calculateOVR,
-  getPlayerOVRAnalysis,
-  predictDevelopment,
-  calculatePotential,
-} from '@game/services/ovrService';
-
-vi.mock('@game/services/ovrService', () => ({
-  calculateOVR: vi.fn(),
-  getPlayerOVRAnalysis: vi.fn(),
-  predictDevelopment: vi.fn(),
-  calculatePotential: vi.fn(),
+const readPlayerDevelopment = vi.fn();
+vi.mock('@game/server/actions/roster/readPlayerDevelopment', () => ({
+  readPlayerDevelopment: (input: unknown) => readPlayerDevelopment(input),
 }));
 
 /**
@@ -66,24 +57,28 @@ function renderModal(overrides: Partial<Player> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   onUpdateStatus.mockResolvedValue(undefined);
-  vi.mocked(calculateOVR).mockResolvedValue({ overallRating: 50, breakdown: [] });
-  vi.mocked(getPlayerOVRAnalysis).mockResolvedValue({
-    overallRating: 95,
-    breakdown: [
-      { attributeName: 'accuracy', value: 96, weight: 0.3, contribution: 28.8 },
-      { attributeName: 'vision', value: 94, weight: 0.2, contribution: 18.8 },
-    ],
-  });
-  vi.mocked(predictDevelopment).mockResolvedValue([]);
-  vi.mocked(calculatePotential).mockResolvedValue({
-    currentOVR: 95,
-    potential: {
-      potentialCeiling: 95,
-      potentialGrade: 'A',
-      yearsToPeak: 0,
-      developmentRisk: 'Low',
+  readPlayerDevelopment.mockResolvedValue({
+    ok: true,
+    data: {
+      breakdown: {
+        overallRating: 95,
+        breakdown: [
+          { attributeName: 'accuracy', value: 96, weight: 0.3, contribution: 28.8 },
+          { attributeName: 'vision', value: 94, weight: 0.2, contribution: 18.8 },
+        ],
+      },
+      predictions: [],
+      potential: {
+        currentOVR: 95,
+        potential: {
+          potentialCeiling: 95,
+          potentialGrade: 'A',
+          yearsToPeak: 0,
+          developmentRisk: 'Low',
+        },
+        roomToGrow: 0,
+      },
     },
-    roomToGrow: 0,
   });
 });
 
@@ -101,8 +96,7 @@ describe('OVR analysis', () => {
     );
     expect(overall).toBeInTheDocument();
     expect(screen.getByText(/accuracy/i)).toBeInTheDocument();
-    expect(getPlayerOVRAnalysis).toHaveBeenCalledWith('player-1');
-    expect(calculateOVR).not.toHaveBeenCalled();
+    expect(readPlayerDevelopment).toHaveBeenCalledWith({ playerId: 'player-1' });
   });
 });
 

@@ -12,12 +12,11 @@ import {
   type NewPlayer,
   type NewPlayerStats,
 } from '@endzone/database/schema/schema';
+import { playerDevelopmentService } from '@endzone/league/services/playerDevelopment/playerDevelopment';
 import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { playerDevelopmentService } from './playerDevelopment';
-
-import { getDatabase, closeDatabase } from '@/db/connection';
+import { getDatabase, closeDatabase, requireDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 interface PlayerSeed {
@@ -81,7 +80,7 @@ describe('PlayerDevelopmentService (database)', () => {
     it('increments age and experience for every player', async () => {
       await insertPlayer({ id: 'young', age: 24, experience: 2, overallRating: 70 });
 
-      await playerDevelopmentService.applyAgingEffects();
+      await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
       const p = await readPlayer('young');
       expect(p?.age).toBe(25);
@@ -91,7 +90,7 @@ describe('PlayerDevelopmentService (database)', () => {
     it('leaves the OVR of an under-30 player untouched', async () => {
       await insertPlayer({ id: 'young', age: 24, overallRating: 70 });
 
-      await playerDevelopmentService.applyAgingEffects();
+      await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
       expect((await readPlayer('young'))?.overallRating).toBe(70);
     });
@@ -107,7 +106,7 @@ describe('PlayerDevelopmentService (database)', () => {
       async ({ id, startAge, expectedAge, decline }) => {
         await insertPlayer({ id, age: startAge, overallRating: 80 });
 
-        await playerDevelopmentService.applyAgingEffects();
+        await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
         const p = await readPlayer(id);
         expect(p?.age).toBe(expectedAge);
@@ -118,7 +117,7 @@ describe('PlayerDevelopmentService (database)', () => {
     it('floors a declining OVR at 40', async () => {
       await insertPlayer({ id: 'ancient', age: 39, overallRating: 41 });
 
-      await playerDevelopmentService.applyAgingEffects();
+      await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
       expect((await readPlayer('ancient'))?.overallRating).toBe(40);
     });
@@ -128,7 +127,7 @@ describe('PlayerDevelopmentService (database)', () => {
       await insertPlayer({ id: 'b', age: 32, overallRating: 80 });
       await insertPlayer({ id: 'c', age: 34, overallRating: 90 });
 
-      await playerDevelopmentService.applyAgingEffects();
+      await playerDevelopmentService.applyAgingEffects(requireDatabase());
 
       expect((await readPlayer('a'))?.overallRating).toBe(70);
       expect((await readPlayer('b'))?.overallRating).toBe(78);
@@ -136,7 +135,9 @@ describe('PlayerDevelopmentService (database)', () => {
     });
 
     it('is a no-op on an empty roster', async () => {
-      await expect(playerDevelopmentService.applyAgingEffects()).resolves.toBeUndefined();
+      await expect(
+        playerDevelopmentService.applyAgingEffects(requireDatabase())
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -144,7 +145,10 @@ describe('PlayerDevelopmentService (database)', () => {
     it('returns an empty summary when no player has stats for the season', async () => {
       await insertPlayer({ id: 'qb1', age: 26, overallRating: 75 });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
 
       expect(summary.seasonId).toBe('s1');
       expect(summary.playersProcessed).toBe(0);
@@ -155,7 +159,10 @@ describe('PlayerDevelopmentService (database)', () => {
       await insertPlayer({ id: 'qb1', age: 26, overallRating: 75 });
       await insertStats({ playerId: 'qb1', seasonId: 's1', gamesPlayed: 0 });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
 
       expect(summary.playersProcessed).toBe(1);
       expect(summary.playersStagnant).toBe(1);
@@ -177,7 +184,10 @@ describe('PlayerDevelopmentService (database)', () => {
         attempts: 550,
       });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
 
       expect(summary.playersProcessed).toBe(1);
       expect(summary.playersImproved).toBe(1);
@@ -192,7 +202,10 @@ describe('PlayerDevelopmentService (database)', () => {
       await insertPlayer({ id: 'qb1', age: 26, overallRating: 75 });
       await insertStats({ playerId: 'qb1', seasonId: 's1', gamesPlayed: 0 });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
 
       expect(summary.results[0]?.playerName).toBe('First qb1');
       expect(summary.results[0]?.position).toBe('QB');
@@ -212,7 +225,10 @@ describe('PlayerDevelopmentService (database)', () => {
         attempts: 100,
       });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
       const result = summary.results[0]!;
 
       expect(result.gamesPlayed).toBe(3);
@@ -228,7 +244,10 @@ describe('PlayerDevelopmentService (database)', () => {
       // qb3 only has stats for a different season and must be excluded.
       await insertStats({ playerId: 'qb3', seasonId: 's2', gamesPlayed: 0 });
 
-      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment('s1');
+      const summary = await playerDevelopmentService.processAllPlayersSeasonDevelopment(
+        requireDatabase(),
+        's1'
+      );
 
       expect(summary.playersProcessed).toBe(2);
       expect(summary.results.map((r) => r.playerId).sort()).toEqual(['qb1', 'qb2']);

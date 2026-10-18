@@ -1,13 +1,11 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { PlayerPerformance } from './playerPerformance';
 
-import { server } from '@game/__tests__/mocks/server';
+import type { StatLeadersRead } from '@game/server/data/stats/types';
 
 /**
  * Characterization tests for the stat-category tabs in PlayerPerformance.
@@ -20,10 +18,6 @@ import { server } from '@game/__tests__/mocks/server';
 
 vi.mock('@game/lib/franchise', () => ({
   useFranchise: () => ({ selectedFranchise: { id: 'team-1', primaryColor: '#000' } }),
-}));
-
-vi.mock('@game/lib/auth', () => ({
-  useAuth: () => ({ user: { id: 'user-1' } }),
 }));
 
 function leader(playerId: string, playerName: string, passingYards: number) {
@@ -66,44 +60,39 @@ function leader(playerId: string, playerName: string, passingYards: number) {
 
 const onUrlUpdate = vi.fn();
 
-function renderPerformance() {
+const noLeaders: StatLeadersRead = {
+  passingYards: [],
+  passingTouchdowns: [],
+  rushingYards: [],
+  rushingTouchdowns: [],
+  receivingYards: [],
+  receivingTouchdowns: [],
+  tackles: [],
+  sacks: [],
+  interceptions: [],
+  fieldGoalsMade: [],
+  extraPointsMade: [],
+  puntYards: [],
+};
+
+const leaders: StatLeadersRead = {
+  ...noLeaders,
+  passingYards: [leader('p1', 'Aaron Rodgers', 4500)],
+  passingTouchdowns: [leader('p2', 'Josh Allen', 4000)],
+  extraPointsMade: [{ ...leader('p3', 'Justin Tucker', 0), position: 'K', extraPointsMade: 4 }],
+  puntYards: [{ ...leader('p4', 'Michael Dickson', 0), position: 'P', punts: 6, puntYards: 241 }],
+};
+
+function renderPerformance(read: StatLeadersRead | null = leaders) {
   return render(
     <NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
-      <PlayerPerformance players={[]} />
+      <PlayerPerformance leaders={read} />
     </NuqsTestingAdapter>
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  server.use(
-    http.get(`${API_BASE_URL}/schedule/season/current`, () =>
-      HttpResponse.json({ success: true, data: { season: { id: 'season-1' } } })
-    ),
-    http.get(`${API_BASE_URL}/player-stats/leaders/:seasonId`, () =>
-      HttpResponse.json({
-        success: true,
-        data: {
-          passingYards: [leader('p1', 'Aaron Rodgers', 4500)],
-          passingTouchdowns: [leader('p2', 'Josh Allen', 4000)],
-          rushingYards: [],
-          rushingTouchdowns: [],
-          receivingYards: [],
-          receivingTouchdowns: [],
-          tackles: [],
-          sacks: [],
-          interceptions: [],
-          fieldGoalsMade: [],
-          extraPointsMade: [
-            { ...leader('p3', 'Justin Tucker', 0), position: 'K', extraPointsMade: 4 },
-          ],
-          puntYards: [
-            { ...leader('p4', 'Michael Dickson', 0), position: 'P', punts: 6, puntYards: 241 },
-          ],
-        },
-      })
-    )
-  );
 });
 
 describe('category tabs', () => {
@@ -178,19 +167,11 @@ describe('category tabs', () => {
   });
 });
 
-describe('empty and failure states', () => {
-  it('shows the empty message when the leaders call is unsuccessful', async () => {
-    server.use(
-      http.get(`${API_BASE_URL}/player-stats/leaders/:seasonId`, () =>
-        HttpResponse.json({ success: false }, { status: 500 })
-      )
-    );
+describe('empty state', () => {
+  it('shows the empty message when the page read no leaders', () => {
+    renderPerformance(null);
 
-    renderPerformance();
-
-    await waitFor(() => {
-      expect(screen.getByText('No stat data available')).toBeInTheDocument();
-    });
+    expect(screen.getByText('No stat data available')).toBeInTheDocument();
   });
 });
 
@@ -200,19 +181,12 @@ describe('defensive categories', () => {
     ['Sacks', 'sacks', { sacks: 3 }],
     ['Interceptions', 'interceptions', { defensiveInterceptions: 2 }],
   ] as const)('lists the %s leaders', async (label, category, stat) => {
-    server.use(
-      http.get(`${API_BASE_URL}/player-stats/leaders/:seasonId`, () =>
-        HttpResponse.json({
-          success: true,
-          data: {
-            passingYards: [leader('p1', 'Aaron Rodgers', 4500)],
-            [category]: [{ ...leader('d1', 'Fred Warner', 0), position: 'MLB', ...stat }],
-          },
-        })
-      )
-    );
     const user = userEvent.setup();
-    renderPerformance();
+    renderPerformance({
+      ...noLeaders,
+      passingYards: [leader('p1', 'Aaron Rodgers', 4500)],
+      [category]: [{ ...leader('d1', 'Fred Warner', 0), position: 'MLB', ...stat }],
+    });
     await waitFor(() => {
       expect(screen.getByText('Aaron Rodgers')).toBeInTheDocument();
     });

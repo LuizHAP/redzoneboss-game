@@ -8,9 +8,9 @@
  */
 
 import type { WeekGameSummary } from '@game/lib/parseWeekGamesResponse';
+import { simulateGame } from '@game/server/actions/games/simulateGame';
 
 export interface SimulateRemainingGamesParams {
-  apiUrl: string;
   /** The game the user just played — excluded from the simulation sweep. */
   gameId?: string | undefined;
   weekGames: WeekGameSummary[];
@@ -18,7 +18,6 @@ export interface SimulateRemainingGamesParams {
 }
 
 export async function simulateRemainingGames({
-  apiUrl,
   gameId,
   weekGames,
   setMessage,
@@ -31,28 +30,13 @@ export async function simulateRemainingGames({
     `[LiveGame] Found ${weekGames.length} total games, ${gamesToSimulate.length} to simulate`
   );
 
-  if (gamesToSimulate.length === 0) {
-    console.log('[LiveGame] No games to simulate');
-    return;
-  }
-
   for (let i = 0; i < gamesToSimulate.length; i++) {
     const game = gamesToSimulate[i];
     if (!game) continue;
     setMessage(`Simulating remaining games (${i + 1}/${gamesToSimulate.length})...`);
-    console.log(`[LiveGame] Simulating game ${game.id}...`);
-    try {
-      const simResponse = await fetch(`${apiUrl}/schedule/game/${game.id}/simulate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (!simResponse.ok) {
-        console.error(`[LiveGame] Failed to simulate game ${game.id}: ${simResponse.status}`);
-      } else {
-        console.log(`[LiveGame] Simulated game ${game.id} successfully`);
-      }
-    } catch (err) {
-      console.error(`[LiveGame] Failed to simulate game ${game.id}:`, err);
+    const result = await simulateGame({ gameId: game.id });
+    if (!result.ok) {
+      console.error(`[LiveGame] Failed to simulate game ${game.id}: ${result.error}`);
     }
   }
 }

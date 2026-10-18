@@ -20,12 +20,11 @@ import {
   teamStats,
   teamGameStats,
 } from '@endzone/database/schema/schema';
+import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { eq, and } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { finalizeGame } from './gameFinalization';
-
-import { getDatabase, closeDatabase } from '@/db/connection';
+import { getDatabase, closeDatabase, requireDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 const SEASON = 'season-1';
@@ -189,7 +188,7 @@ describe('finalizeGame', () => {
   it('marks the game completed with the provided final score', async () => {
     await seedGame('game-1', 20, 17);
 
-    const result = await finalizeGame('game-1', { home: 24, away: 17 });
+    const result = await finalizeGame('game-1', { home: 24, away: 17 }, requireDatabase());
     expect(result.finalized).toBe(true);
 
     const db = getDatabase()!;
@@ -201,7 +200,7 @@ describe('finalizeGame', () => {
 
   it('updates both teams season records (standings)', async () => {
     await seedGame('game-1', 24, 17);
-    await finalizeGame('game-1');
+    await finalizeGame('game-1', undefined, requireDatabase());
 
     const db = getDatabase()!;
     const home = (
@@ -229,7 +228,7 @@ describe('finalizeGame', () => {
 
   it('aggregates player stats from plays, including screen passes and worker-style FG results', async () => {
     await seedGame('game-1', 24, 17);
-    await finalizeGame('game-1');
+    await finalizeGame('game-1', undefined, requireDatabase());
 
     const db = getDatabase()!;
     const qb = (
@@ -279,7 +278,7 @@ describe('finalizeGame', () => {
 
   it('aggregates a team box score from the same plays as the player stats', async () => {
     await seedGame('game-1', 24, 17);
-    await finalizeGame('game-1');
+    await finalizeGame('game-1', undefined, requireDatabase());
 
     const db = getDatabase()!;
     const home = (
@@ -327,7 +326,7 @@ describe('finalizeGame', () => {
       teamId: AWAY,
       isScoring: true,
     });
-    await finalizeGame('game-1');
+    await finalizeGame('game-1', undefined, requireDatabase());
 
     const box = async (teamId: string) =>
       (
@@ -369,7 +368,7 @@ describe('finalizeGame', () => {
         returnedKick('game-1-kick-six', 'kickoff', HOME),
         returnedKick('game-1-punt-six', 'punt', HOME),
       ]);
-    await finalizeGame('game-1');
+    await finalizeGame('game-1', undefined, requireDatabase());
 
     const box = async (teamId: string) =>
       (
@@ -385,8 +384,8 @@ describe('finalizeGame', () => {
   it('is idempotent: a second call must not double count records or stats', async () => {
     await seedGame('game-1', 24, 17);
 
-    const first = await finalizeGame('game-1');
-    const second = await finalizeGame('game-1');
+    const first = await finalizeGame('game-1', undefined, requireDatabase());
+    const second = await finalizeGame('game-1', undefined, requireDatabase());
 
     expect(first.finalized).toBe(true);
     expect(second.finalized).toBe(false);
@@ -416,8 +415,8 @@ describe('finalizeGame', () => {
     await seedGame('game-1', 24, 17);
     await seedGame('game-2', 10, 31);
 
-    await finalizeGame('game-1');
-    await finalizeGame('game-2');
+    await finalizeGame('game-1', undefined, requireDatabase());
+    await finalizeGame('game-2', undefined, requireDatabase());
 
     const db = getDatabase()!;
     const home = (
@@ -446,7 +445,7 @@ describe('finalizeGame', () => {
   });
 
   it('returns not_found for unknown games', async () => {
-    const result = await finalizeGame('missing-game');
+    const result = await finalizeGame('missing-game', undefined, requireDatabase());
     expect(result.finalized).toBe(false);
     expect(result.reason).toBe('not_found');
   });

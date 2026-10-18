@@ -8,12 +8,11 @@
  *     first game was never counted
  */
 import { players, playerStats, seasons } from '@endzone/database/schema/schema';
+import { playerStatsTrackerService } from '@endzone/league/services/playerStatsTracker/playerStatsTracker';
 import { eq, and } from 'drizzle-orm';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
-import { playerStatsTrackerService } from './playerStatsTracker';
-
-import { getDatabase, closeDatabase } from '@/db/connection';
+import { getDatabase, closeDatabase, requireDatabase } from '@/db/connection';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 async function seedPlayersAndSeason(): Promise<void> {
@@ -57,11 +56,16 @@ describe('PlayerStatsTrackerService (database)', () => {
 
   describe('batchUpdateStats', () => {
     it('does NOT double count the first update for a new player/season', async () => {
-      await playerStatsTrackerService.batchUpdateStats('qb-1', 'season-1', {
-        attempts: 1,
-        completions: 1,
-        passingYards: 25,
-      });
+      await playerStatsTrackerService.batchUpdateStats(
+        'qb-1',
+        'season-1',
+        {
+          attempts: 1,
+          completions: 1,
+          passingYards: 25,
+        },
+        requireDatabase()
+      );
 
       const stats = await getStats('qb-1', 'season-1');
       expect(stats?.attempts).toBe(1);
@@ -70,21 +74,36 @@ describe('PlayerStatsTrackerService (database)', () => {
     });
 
     it('accumulates across multiple updates (play by play)', async () => {
-      await playerStatsTrackerService.batchUpdateStats('qb-1', 'season-1', {
-        attempts: 1,
-        completions: 1,
-        passingYards: 25,
-      });
-      await playerStatsTrackerService.batchUpdateStats('qb-1', 'season-1', {
-        attempts: 1,
-        passingYards: 0,
-      });
-      await playerStatsTrackerService.batchUpdateStats('qb-1', 'season-1', {
-        attempts: 1,
-        completions: 1,
-        passingYards: 40,
-        passingTouchdowns: 1,
-      });
+      await playerStatsTrackerService.batchUpdateStats(
+        'qb-1',
+        'season-1',
+        {
+          attempts: 1,
+          completions: 1,
+          passingYards: 25,
+        },
+        requireDatabase()
+      );
+      await playerStatsTrackerService.batchUpdateStats(
+        'qb-1',
+        'season-1',
+        {
+          attempts: 1,
+          passingYards: 0,
+        },
+        requireDatabase()
+      );
+      await playerStatsTrackerService.batchUpdateStats(
+        'qb-1',
+        'season-1',
+        {
+          attempts: 1,
+          completions: 1,
+          passingYards: 40,
+          passingTouchdowns: 1,
+        },
+        requireDatabase()
+      );
 
       const stats = await getStats('qb-1', 'season-1');
       expect(stats?.attempts).toBe(3);
@@ -96,16 +115,16 @@ describe('PlayerStatsTrackerService (database)', () => {
 
   describe('incrementGamesPlayed', () => {
     it('counts the FIRST game for a brand-new player/season row', async () => {
-      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1');
+      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1', requireDatabase());
 
       const stats = await getStats('rb-1', 'season-1');
       expect(stats?.gamesPlayed).toBe(1);
     });
 
     it('accumulates games week over week', async () => {
-      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1');
-      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1');
-      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1');
+      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1', requireDatabase());
+      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1', requireDatabase());
+      await playerStatsTrackerService.incrementGamesPlayed('rb-1', 'season-1', requireDatabase());
 
       const stats = await getStats('rb-1', 'season-1');
       expect(stats?.gamesPlayed).toBe(3);

@@ -1,10 +1,9 @@
 import { games, plays } from '@endzone/database/schema/schema';
+import type { Transaction } from '@endzone/league/repositories/game/iGameRepository';
+import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { eq } from 'drizzle-orm';
 
 import type { SnapSink } from './types';
-
-import type { Transaction } from '@/repositories/game/iGameRepository';
-import { finalizeGame } from '@/services/gameFinalization/gameFinalization';
 
 export function createSnapSink(gameId: string): SnapSink {
   return { gameId, writes: [] };

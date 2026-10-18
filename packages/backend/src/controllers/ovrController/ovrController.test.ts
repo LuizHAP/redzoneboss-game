@@ -4,6 +4,7 @@
  * Unit tests for overall rating calculation endpoints.
  */
 
+import { playerDevelopmentService } from '@endzone/league/services/playerDevelopment/playerDevelopment';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import {
@@ -38,7 +39,7 @@ vi.mock('@/services/depthChart/depthChart', () => ({
   },
 }));
 
-vi.mock('@/services/playerDevelopment/playerDevelopment', () => ({
+vi.mock('@endzone/league/services/playerDevelopment/playerDevelopment', () => ({
   playerDevelopmentService: {
     processSeasonDevelopment: vi.fn(),
     predictDevelopment: vi.fn(),
@@ -47,7 +48,6 @@ vi.mock('@/services/playerDevelopment/playerDevelopment', () => ({
 }));
 
 import { depthChartService } from '@/services/depthChart/depthChart';
-import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';
 import { playerMatchupService } from '@/services/playerMatchup/playerMatchup';
 import { playerOVRService } from '@/services/playerOverallRating/playerOverallRating';
 import { createMockContext } from '@/tests/helpers/helpers';

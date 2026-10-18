@@ -11,19 +11,26 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/ta
 import { useFranchise } from '@game/lib/franchise';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
+import type { ScheduleGame } from '@game/server/data/schedule/types';
+import type {
+  CurrentSeason,
+  PlayoffBracketRead,
+  PlayoffSeedingRead,
+} from '@game/server/data/season/types';
 
-export function ScheduleScreen() {
+interface ScheduleScreenProps {
+  season: CurrentSeason | null;
+  week: number;
+  games: ScheduleGame[];
+  seeding: PlayoffSeedingRead | null;
+  bracket: PlayoffBracketRead | null;
+}
+
+export function ScheduleScreen({ season, week, games, seeding, bracket }: ScheduleScreenProps) {
   const teamText = useTeamTextColor();
   const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>('schedule');
-
-  // Redirect to franchise selection if no franchise selected
-  React.useEffect(() => {
-    if (!isFranchiseLoading && !selectedFranchise) {
-      router.push(gamePaths.franchise);
-    }
-  }, [isFranchiseLoading, selectedFranchise, router]);
 
   // Loading state
   if (isFranchiseLoading || !selectedFranchise) {
@@ -128,6 +135,9 @@ export function ScheduleScreen() {
 
           <TabsContent value="schedule">
             <ScheduleView
+              season={season}
+              selectedWeek={week}
+              games={games}
               teamId={selectedFranchise.id}
               teamPrimaryColor={selectedFranchise.primaryColor}
               teamSecondaryColor={selectedFranchise.secondaryColor}
@@ -136,6 +146,8 @@ export function ScheduleScreen() {
 
           <TabsContent value="playoffs">
             <PlayoffBracket
+              seeding={seeding}
+              bracket={bracket}
               teamPrimaryColor={selectedFranchise.primaryColor}
               teamSecondaryColor={selectedFranchise.secondaryColor}
               userTeamId={selectedFranchise.id}

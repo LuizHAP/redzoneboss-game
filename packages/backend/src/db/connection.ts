@@ -38,6 +38,13 @@ export function getDatabase(): Database | null {
   return db;
 }
 
+export function requireDatabase(): Database {
+  if (!db) {
+    throw new Error('Database not initialized');
+  }
+  return db;
+}
+
 export async function closeDatabase(): Promise<void> {
   const open = connection;
   db = null;

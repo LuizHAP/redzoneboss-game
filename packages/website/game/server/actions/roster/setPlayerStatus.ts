@@ -1,0 +1,27 @@
+'use server';
+
+import { createRosterService } from '@endzone/league/services/roster/createRosterService';
+import { z } from 'zod';
+
+import { playerAction } from '../playerAction';
+import type { ActionResult } from '../types';
+import { teamPlayerRow } from './teamPlayerRow';
+
+import { getDatabase } from '@game/server/db/database';
+
+const setPlayerStatusInput = z.object({
+  playerId: z.string().min(1),
+  status: z.enum(['active', 'inactive', 'injured_reserve', 'practice_squad']),
+});
+
+const run = playerAction(setPlayerStatusInput, async (player, { playerId, status }) => {
+  const row = await teamPlayerRow(player, playerId);
+  await createRosterService(getDatabase()).updatePlayerStatus(row.id, row.teamId ?? '', status);
+  return { playerId, status };
+});
+
+export async function setPlayerStatus(
+  input: z.input<typeof setPlayerStatusInput>
+): Promise<ActionResult<{ playerId: string; status: string }>> {
+  return run(input);
+}

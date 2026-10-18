@@ -1,10 +1,11 @@
 import 'server-only';
 
+import { ApiError } from '@endzone/league/errors/apiError';
 import { refresh } from 'next/cache';
 import type { z } from 'zod';
 
 import { ActionRefusal } from './actionRefusal';
-import type { ActionResult } from './types';
+import type { ActionResult, PlayerActionOptions } from './types';
 
 import type { VerifiedPlayer } from '@game/server/session/types';
 import { verifyPlayer } from '@game/server/session/verifyPlayer';
@@ -15,7 +16,8 @@ import { isGameOpen } from '@/lib/gameAvailability';
 // expected failure is a result the screen can act on.
 export function playerAction<Schema extends z.ZodType, Data>(
   schema: Schema,
-  change: (player: VerifiedPlayer, input: z.output<Schema>) => Promise<Data>
+  change: (player: VerifiedPlayer, input: z.output<Schema>) => Promise<Data>,
+  options: PlayerActionOptions = {}
 ): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
   return async (input) => {
     if (!(await isGameOpen())) {
@@ -31,11 +33,18 @@ export function playerAction<Schema extends z.ZodType, Data>(
     }
     try {
       const data = await change(player, parsed.data);
-      refresh();
+      if (options.refreshes !== false) {
+        refresh();
+      }
       return { ok: true, data };
     } catch (error) {
       if (error instanceof ActionRefusal) {
         return error.toFailure();
+      }
+      // The league's rules answer a request they turn down with a 4xx ApiError.
+      if (error instanceof ApiError && error.statusCode < 500) {
+        const refusal = error.statusCode === 400 ? 'invalid_input' : 'not_allowed';
+        return new ActionRefusal(refusal, error.message).toFailure();
       }
       console.error('[playerAction] The change failed:', error);
       return { ok: false, error: 'failed' };

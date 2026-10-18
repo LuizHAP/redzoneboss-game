@@ -4,16 +4,19 @@
  * Unit tests for the player development endpoints.
  */
 
+import { playerDevelopmentService } from '@endzone/league/services/playerDevelopment/playerDevelopment';
+import type { DevelopmentResult } from '@endzone/league/services/playerDevelopment/types';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { PlayerDevelopmentController } from './playerDevelopmentController';
 
-import { playerDevelopmentService } from '@/services/playerDevelopment/playerDevelopment';
-import type { DevelopmentResult } from '@/services/playerDevelopment/types';
 import { createMockContext } from '@/tests/helpers/helpers';
 
+const database = vi.hoisted(() => ({ name: 'test database' }));
+vi.mock('@/db/connection', () => ({ requireDatabase: () => database }));
+
 // Mock the services
-vi.mock('@/services/playerDevelopment/playerDevelopment', () => ({
+vi.mock('@endzone/league/services/playerDevelopment/playerDevelopment', () => ({
   playerDevelopmentService: {
     processAllPlayersSeasonDevelopment: vi.fn(),
     applyAgingEffects: vi.fn(),
@@ -59,6 +62,7 @@ describe('PlayerDevelopmentController', () => {
       expect(response.success).toBe(true);
       expect(response.data).toEqual(mockSummary);
       expect(playerDevelopmentService.processAllPlayersSeasonDevelopment).toHaveBeenCalledWith(
+        database,
         'season-1'
       );
     });
@@ -113,7 +117,7 @@ describe('PlayerDevelopmentController', () => {
 
       expect(response.success).toBe(true);
       expect(response.message).toBe('Aging effects applied successfully');
-      expect(playerDevelopmentService.applyAgingEffects).toHaveBeenCalled();
+      expect(playerDevelopmentService.applyAgingEffects).toHaveBeenCalledWith(database);
     });
 
     it('should handle errors and pass to next middleware', async () => {
@@ -177,6 +181,7 @@ describe('PlayerDevelopmentController', () => {
       expect(response.success).toBe(true);
       expect(response.data).toEqual(mockHistory);
       expect(playerDevelopmentService.getPlayerDevelopmentHistory).toHaveBeenCalledWith(
+        database,
         'player-1',
         ['2023', '2024']
       );
@@ -195,6 +200,7 @@ describe('PlayerDevelopmentController', () => {
       await PlayerDevelopmentController.getPlayerDevelopmentHistory(req, res, vi.fn());
 
       expect(playerDevelopmentService.getPlayerDevelopmentHistory).toHaveBeenCalledWith(
+        database,
         'player-1',
         []
       );
@@ -227,6 +233,7 @@ describe('PlayerDevelopmentController', () => {
       await PlayerDevelopmentController.getPlayerDevelopmentHistory(req, res, vi.fn());
 
       expect(playerDevelopmentService.getPlayerDevelopmentHistory).toHaveBeenCalledWith(
+        database,
         'player-1',
         ['2023']
       );

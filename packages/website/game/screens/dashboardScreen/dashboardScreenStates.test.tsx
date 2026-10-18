@@ -1,187 +1,109 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
+import type { HubSnapshot } from '@endzone/shared/types/hub';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http, HttpResponse } from 'msw';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { DashboardScreen } from './dashboardScreen';
 
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, router, setPathname } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
+import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
 const franchise = {
-  selectedFranchise: { id: 'team-gb' } as Record<string, string> | null,
+  selectedFranchise: { id: 'team-gb' },
   isLoading: false,
   clearFranchise: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
+const createSeason = vi.fn();
+const resetSeason = vi.fn();
+vi.mock('@game/server/actions/season/createSeason', () => ({ createSeason: () => createSeason() }));
+vi.mock('@game/server/actions/season/resetSeason', () => ({ resetSeason: () => resetSeason() }));
+
 const RESET_CONFIRMATION =
   'Are you sure you want to reset the season? This will delete all games and team stats. This action cannot be undone.';
 
-let requests: string[] = [];
-
-function renderHq() {
+function renderHq(snapshot: HubSnapshot | null | undefined) {
   return render(
     <CareerProvider>
+      {snapshot !== undefined && <CareerHub snapshot={snapshot} />}
       <DashboardScreen />
     </CareerProvider>
   );
 }
 
-function serveHubSequence(...responses: Array<() => Response | Promise<Response>>) {
-  let call = 0;
-  server.use(
-    http.get(`${API_BASE_URL}/hub/team-gb`, () => {
-      const respond = responses[Math.min(call, responses.length - 1)]!;
-      call += 1;
-      return respond();
-    })
-  );
-}
-
-const content = () => HttpResponse.json({ success: true, data: makeHubSnapshot() });
-const noSeason = () =>
-  HttpResponse.json({ success: true, data: makeHubSnapshot({ season: null, weekCard: null }) });
-const serverError = () =>
-  HttpResponse.json(
-    { success: false, error: { message: 'Boom', statusCode: 500 } },
-    { status: 500 }
-  );
-
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
   setPathname('/play/dashboard');
-  requests = [];
-  franchise.selectedFranchise = { id: 'team-gb' };
   franchise.clearFranchise.mockResolvedValue(undefined);
-  server.events.on('request:start', ({ request }) => {
-    requests.push(`${request.method} ${new URL(request.url).pathname}`);
-  });
+  createSeason.mockResolvedValue({ ok: true, data: { seasonId: 'season-new' } });
+  resetSeason.mockResolvedValue({ ok: true, data: { seasonId: 's', gamesGenerated: 272 } });
   vi.stubGlobal(
     'confirm',
     vi.fn(() => true)
   );
   vi.stubGlobal('alert', vi.fn());
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    value: { ...window.location, reload: vi.fn() },
-  });
 });
 
 afterEach(() => {
-  server.events.removeAllListeners();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('HQ page states', () => {
-  it('shows a placeholder of the layout until the snapshot arrives', async () => {
-    serveHubSequence(async () => {
-      await delay(50);
-      return content();
-    });
-    renderHq();
+  it('shows a placeholder of the layout until the page hands it the hub', () => {
+    renderHq(undefined);
 
     expect(screen.getByTestId('hq-skeleton')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change Team/ })).not.toBeInTheDocument();
-    expect(await screen.findByTestId('week-game-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('hq-skeleton')).not.toBeInTheDocument();
   });
 
-  it('explains a failed load and loads again on Try again', async () => {
-    serveHubSequence(serverError, content);
+  it('explains a failed read and reads the page again on Try again', async () => {
     const user = userEvent.setup();
-    renderHq();
+    renderHq(null);
 
     expect(await screen.findByText("Couldn't load your franchise")).toBeInTheDocument();
-    expect(
-      screen.getByText("The server didn't respond. Your save is safe — nothing was simulated.")
-    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByTestId('week-game-card')).toBeInTheDocument();
-    expect(requests.filter((r) => r === 'GET /api/hub/team-gb')).toHaveLength(2);
+    expect(router.refresh).toHaveBeenCalledOnce();
   });
 
-  it('starts a season with the same requests as before, then reloads HQ', async () => {
-    const bodies: Record<string, unknown> = {};
-    serveHubSequence(noSeason, content);
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/season`, async ({ request }) => {
-        bodies.season = await request.json();
-        return HttpResponse.json({ success: true, data: { season: { id: 'season-new' } } });
-      }),
-      http.post(`${API_BASE_URL}/schedule/generate`, async ({ request }) => {
-        bodies.generate = await request.json();
-        return HttpResponse.json({ success: true, data: {} });
-      })
-    );
+  it('starts a season through the action, then reads the page again', async () => {
     const user = userEvent.setup();
-    renderHq();
+    renderHq(makeHubSnapshot({ season: null, weekCard: null }));
 
     expect(await screen.findByText('No active season')).toBeInTheDocument();
-    expect(screen.getByText(`${new Date().getFullYear()} Season`)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Your franchise is ready. Starting the season generates the 17-week schedule for all 32 teams.'
-      )
-    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start season' }));
 
-    expect(await screen.findByTestId('week-game-card')).toBeInTheDocument();
-    expect(bodies.season).toEqual({ year: new Date().getFullYear(), setAsCurrent: true });
-    expect(bodies.generate).toEqual({ seasonId: 'season-new', startDate: expect.any(String) });
-    expect(requests).toEqual([
-      'GET /api/hub/team-gb',
-      'POST /api/schedule/season',
-      'POST /api/schedule/generate',
-      'GET /api/hub/team-gb',
-    ]);
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    expect(createSeason).toHaveBeenCalledOnce();
   });
 
   it('says no games are left, with the final record and a link to the schedule', async () => {
-    serveHubSequence(() =>
-      HttpResponse.json({
-        success: true,
-        data: makeHubSnapshot({
-          weekCard: { state: 'noGames', game: null, nextGame: null, strength: null },
-        }),
+    renderHq(
+      makeHubSnapshot({
+        weekCard: { state: 'noGames', game: null, nextGame: null, strength: null },
       })
     );
-    renderHq();
 
     const card = await screen.findByTestId('week-game-card');
     expect(within(card).getByText('Regular season complete')).toBeInTheDocument();
-    expect(within(card).getByText(/^Green Bay finished 3-3-0/)).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'View schedule' })).toHaveAttribute(
       'href',
       '/play/schedule'
     );
   });
-
-  it.each([
-    ['the content', content],
-    ['the error', serverError],
-    ['no season', noSeason],
-  ])('keeps the development tools in %s state', async (_, respond) => {
-    serveHubSequence(respond);
-    renderHq();
-
-    expect(await screen.findByRole('button', { name: /Change Team/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reset Season' })).toBeInTheDocument();
-  });
 });
 
 describe('development tools', () => {
   it('clears the team and opens the franchise selection on Change Team', async () => {
-    serveHubSequence(content);
     const user = userEvent.setup();
-    renderHq();
+    renderHq(makeHubSnapshot());
 
     await user.click(await screen.findByRole('button', { name: /Change Team/ }));
 
@@ -190,23 +112,29 @@ describe('development tools', () => {
   });
 
   it.each([
-    [true, ['POST /api/schedule/reset-season']],
-    [false, []],
-  ])('resets the season only once confirmed (%s)', async (confirmed, expected) => {
+    [true, 1],
+    [false, 0],
+  ])('resets the season through the action only once confirmed (%s)', async (confirmed, calls) => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => confirmed)
     );
-    serveHubSequence(content);
-    server.use(
-      http.post(`${API_BASE_URL}/schedule/reset-season`, () => HttpResponse.json({ success: true }))
-    );
     const user = userEvent.setup();
-    renderHq();
+    renderHq(makeHubSnapshot());
 
     await user.click(await screen.findByRole('button', { name: 'Reset Season' }));
 
     expect(window.confirm).toHaveBeenCalledWith(RESET_CONFIRMATION);
-    await waitFor(() => expect(requests.filter((r) => r.startsWith('POST'))).toEqual(expected));
+    await waitFor(() => expect(resetSeason).toHaveBeenCalledTimes(calls));
+  });
+
+  it('show only Change Team in production, where the season tools are refused', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    renderHq(makeHubSnapshot({ season: null, weekCard: null }));
+
+    expect(await screen.findByRole('button', { name: /Change Team/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset Season' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start season' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Development Tools')).not.toBeInTheDocument();
   });
 });

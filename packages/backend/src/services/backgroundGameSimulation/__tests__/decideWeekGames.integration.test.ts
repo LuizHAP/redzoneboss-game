@@ -1,4 +1,5 @@
 import { decidedPlays, games, seasons, type NewPlay } from '@endzone/database/schema/schema';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -6,7 +7,6 @@ import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacad
 import { decideGame } from '../decideWeekGames/decideWeekGames';
 import { PlayExecutionService } from '../playExecutionService';
 
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;

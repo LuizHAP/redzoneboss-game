@@ -7,34 +7,57 @@ import { describe, it, expect } from 'vitest';
 
 import { DevelopmentProjection } from './developmentProjection';
 
-import type { DevelopmentPrediction, PlayerPotential } from '@game/services/ovrService';
+import type { PlayerDevelopmentRead } from '@game/server/actions/roster/types';
+
+type DevelopmentPrediction = PlayerDevelopmentRead['predictions'][number];
+type PlayerPotential = PlayerDevelopmentRead['potential'];
 
 describe('DevelopmentProjection', () => {
   const mockPredictions: DevelopmentPrediction[] = [
     {
       year: 1,
+      age: 24,
+      experience: 1,
       projectedOVR: 78,
       stage: 'rookie',
+      developmentStage: 'rookie',
+      confidence: 0.8,
     },
     {
       year: 2,
+      age: 25,
+      experience: 2,
       projectedOVR: 82,
       stage: 'developing',
+      developmentStage: 'developing',
+      confidence: 0.8,
     },
     {
       year: 3,
+      age: 26,
+      experience: 3,
       projectedOVR: 85,
       stage: 'prime',
+      developmentStage: 'prime',
+      confidence: 0.8,
     },
     {
       year: 4,
+      age: 27,
+      experience: 4,
       projectedOVR: 86,
       stage: 'prime',
+      developmentStage: 'prime',
+      confidence: 0.8,
     },
     {
       year: 5,
+      age: 28,
+      experience: 5,
       projectedOVR: 84,
       stage: 'veteran',
+      developmentStage: 'veteran',
+      confidence: 0.8,
     },
   ];
 
@@ -42,10 +65,11 @@ describe('DevelopmentProjection', () => {
     currentOVR: 75,
     roomToGrow: 15,
     potential: {
+      currentOVR: 75,
       potentialCeiling: 90,
       potentialGrade: 'A',
       yearsToPeak: 3,
-      developmentRisk: 'low',
+      developmentRisk: 20,
     },
   };
 
@@ -217,8 +241,24 @@ describe('DevelopmentProjection', () => {
 
   it('should show declining insight for last stage', () => {
     const decliningPredictions: DevelopmentPrediction[] = [
-      { year: 1, projectedOVR: 75, stage: 'veteran' },
-      { year: 2, projectedOVR: 72, stage: 'declining' },
+      {
+        year: 1,
+        age: 25,
+        experience: 2,
+        projectedOVR: 75,
+        stage: 'veteran',
+        developmentStage: 'veteran',
+        confidence: 0.8,
+      },
+      {
+        year: 2,
+        age: 25,
+        experience: 2,
+        projectedOVR: 72,
+        stage: 'declining',
+        developmentStage: 'declining',
+        confidence: 0.8,
+      },
     ];
 
     render(<DevelopmentProjection predictions={decliningPredictions} currentAge={29} />);
@@ -258,7 +298,15 @@ describe('DevelopmentProjection', () => {
 
   it('should handle single prediction', () => {
     const singlePrediction: DevelopmentPrediction[] = [
-      { year: 1, projectedOVR: 78, stage: 'rookie' },
+      {
+        year: 1,
+        age: 25,
+        experience: 2,
+        projectedOVR: 78,
+        stage: 'rookie',
+        developmentStage: 'rookie',
+        confidence: 0.8,
+      },
     ];
 
     render(<DevelopmentProjection predictions={singlePrediction} currentAge={23} />);
@@ -271,7 +319,15 @@ describe('DevelopmentProjection', () => {
   // The server's projection adds fractions year by year: Jordan Love's read 85.60000000000001.
   it('shows each projected OVR as a whole number, as OVR reads everywhere', () => {
     const fractional: DevelopmentPrediction[] = [85.3, 85.45, 85.60000000000001, 85.9].map(
-      (projectedOVR, index) => ({ year: index + 1, projectedOVR, stage: 'prime' })
+      (projectedOVR, index) => ({
+        year: index + 1,
+        age: 26 + index,
+        experience: 3 + index,
+        projectedOVR,
+        stage: 'prime',
+        developmentStage: 'prime',
+        confidence: 0.8,
+      })
     );
     const { container } = render(
       <DevelopmentProjection predictions={fractional} potential={mockPotential} currentAge={27} />

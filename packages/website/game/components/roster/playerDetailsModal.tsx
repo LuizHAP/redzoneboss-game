@@ -37,16 +37,12 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
-import {
-  getPlayerOVRAnalysis,
-  predictDevelopment,
-  calculatePotential,
-} from '@game/services/ovrService';
-import type {
-  OVRCalculationResult,
-  DevelopmentPrediction,
-  PlayerPotential,
-} from '@game/services/ovrService';
+import { readPlayerDevelopment } from '@game/server/actions/roster/readPlayerDevelopment';
+import type { PlayerDevelopmentRead } from '@game/server/actions/roster/types';
+
+type OVRCalculationResult = PlayerDevelopmentRead['breakdown'];
+type DevelopmentPrediction = PlayerDevelopmentRead['predictions'][number];
+type PlayerPotential = PlayerDevelopmentRead['potential'];
 
 interface PlayerDetailsModalProps {
   player: Player | null;
@@ -320,27 +316,13 @@ export function PlayerDetailsModal({
     const fetchOVRData = async () => {
       setIsLoadingOVR(true);
       try {
-        const breakdown = await getPlayerOVRAnalysis(player.id);
-        const playerData = {
-          id: player.id,
-          name: `${player.firstName} ${player.lastName}`,
-          position: player.position,
-          age: player.age,
-          experience: player.experience,
-          overallRating: player.overallRating,
-          attributes: Object.fromEntries(
-            breakdown.breakdown.map((row) => [row.attributeName, row.value])
-          ),
-        };
-
-        const [predictions, potential] = await Promise.all([
-          predictDevelopment(playerData, 5),
-          calculatePotential(playerData),
-        ]);
-
-        setOvrBreakdown(breakdown);
-        setDevelopmentPredictions(predictions);
-        setPlayerPotential(potential);
+        const result = await readPlayerDevelopment({ playerId: player.id });
+        if (!result.ok) {
+          throw new Error(result.message ?? result.error);
+        }
+        setOvrBreakdown(result.data.breakdown);
+        setDevelopmentPredictions(result.data.predictions);
+        setPlayerPotential(result.data.potential);
       } catch (err) {
         console.error('Error fetching OVR data:', err);
       } finally {

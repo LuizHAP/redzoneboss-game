@@ -3,15 +3,15 @@
  * snap reveals. A test can play one snap by snap, or play the whole week to its end at once.
  */
 import { games, type Game } from '@endzone/database/schema/schema';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { revealWeekGames } from '@endzone/league/services/backgroundGameSimulation/revealWeekGames/revealWeekGames';
 import { asc, eq } from 'drizzle-orm';
 
 import { getDatabase } from '@/db/connection';
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import { decideWeekGames } from '@/services/backgroundGameSimulation/decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from '@/services/backgroundGameSimulation/decideWeekGames/saveDecidedPlays';
 import { PlayExecutionService } from '@/services/backgroundGameSimulation/playExecutionService';
-import { revealWeekGames } from '@/services/backgroundGameSimulation/revealWeekGames/revealWeekGames';
 import {
   createSnapSink,
   flushSnapSink,

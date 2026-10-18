@@ -18,10 +18,18 @@ import { getDatabase, initDatabase } from '@/db/connection';
 import { createMockContext } from '@/tests/helpers/helpers';
 
 // Mock dependencies BEFORE imports
-vi.mock('@/db/connection', () => ({
-  getDatabase: vi.fn(),
-  initDatabase: vi.fn(),
-}));
+vi.mock('@/db/connection', () => {
+  const getDatabase = vi.fn();
+  return {
+    getDatabase,
+    initDatabase: vi.fn(),
+    requireDatabase: () => {
+      const db: unknown = getDatabase();
+      if (db === null || db === undefined) throw new Error('Database not initialized');
+      return db;
+    },
+  };
+});
 
 vi.mock('@/simulation/simulationService', () => ({
   simulateGameQuick: vi.fn(),

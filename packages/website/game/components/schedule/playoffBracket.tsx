@@ -1,61 +1,21 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { Loader2, Trophy, ChevronRight, Medal, Star } from 'lucide-react';
 import * as React from 'react';
 
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { developmentToolsEnabled } from '@game/lib/developmentTools';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
+import { generatePlayoffs } from '@game/server/actions/season/generatePlayoffs';
+import type { ScheduleGame } from '@game/server/data/schedule/types';
+import type { PlayoffBracketRead, PlayoffSeedingRead } from '@game/server/data/season/types';
 
-interface Team {
-  teamId: string;
-  teamName: string;
-  teamCity: string;
-  abbreviation: string;
-  conference: string;
-  division: string;
-  primaryColor: string;
-  secondaryColor: string;
-  logoUrl?: string;
-  wins: number | null;
-  losses: number | null;
-  ties?: number | null;
-  pointsFor: number | null;
-  pointsAgainst: number | null;
-  seed?: number;
-  type?: 'division_winner' | 'wild_card';
-}
-
-interface PlayoffGame {
-  id: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  homeTeam: {
-    id: string;
-    name: string;
-    city: string;
-    abbreviation: string;
-    conference: string;
-    primaryColor: string;
-    secondaryColor: string;
-  } | null;
-  awayTeam: {
-    id: string;
-    name: string;
-    city: string;
-    abbreviation: string;
-    conference: string;
-    primaryColor: string;
-    secondaryColor: string;
-  } | null;
-  status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
-  homeScore: number;
-  awayScore: number;
-  round: string;
-  week: number;
-}
+type Team = PlayoffSeedingRead['afc'][number];
+type PlayoffGame = ScheduleGame;
 
 interface PlayoffBracketProps {
+  seeding: PlayoffSeedingRead | null;
+  bracket: PlayoffBracketRead | null;
   seasonId?: string;
   teamPrimaryColor?: string;
   teamSecondaryColor?: string;
@@ -63,66 +23,18 @@ interface PlayoffBracketProps {
 }
 
 export function PlayoffBracket({
+  seeding,
+  bracket,
   seasonId,
   teamPrimaryColor = '#3b82f6',
   teamSecondaryColor = '#1e40af',
   userTeamId,
 }: PlayoffBracketProps) {
   const teamText = useTeamTextColor();
-  const [afcSeeding, setAfcSeeding] = React.useState<Team[]>([]);
-  const [nfcSeeding, setNfcSeeding] = React.useState<Team[]>([]);
-  const [bracket, setBracket] = React.useState<{
-    wildCard: PlayoffGame[];
-    divisional: PlayoffGame[];
-    conference: PlayoffGame[];
-    superBowl: PlayoffGame[];
-  } | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
   const [isGenerating, setIsGenerating] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  const fetchPlayoffData = React.useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // Fetch seeding
-      const seedingResponse = await fetch(
-        `${API_BASE_URL}/schedule/playoffs/seeding${seasonId ? `?seasonId=${seasonId}` : ''}`
-      );
-
-      if (seedingResponse.ok) {
-        const seedingData = await seedingResponse.json();
-        if (seedingData.success) {
-          setAfcSeeding(seedingData.data.afc.seeding || []);
-          setNfcSeeding(seedingData.data.nfc.seeding || []);
-        }
-      }
-
-      // Fetch bracket
-      const bracketResponse = await fetch(
-        `${API_BASE_URL}/schedule/playoffs/bracket${seasonId ? `?seasonId=${seasonId}` : ''}`
-      );
-
-      if (bracketResponse.ok) {
-        const bracketData = await bracketResponse.json();
-        if (bracketData.success) {
-          setBracket(bracketData.data.bracket);
-        }
-      }
-    } catch (err) {
-      setError('Failed to load playoff data');
-      console.error('Error fetching playoff data:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [seasonId]);
-
-  React.useEffect(() => {
-    fetchPlayoffData().catch((err) =>
-      setError(err instanceof Error ? err.message : 'Failed to load bracket')
-    );
-  }, [fetchPlayoffData]);
+  const afcSeeding = seeding?.afc ?? [];
+  const nfcSeeding = seeding?.nfc ?? [];
 
   const handleGeneratePlayoffs = async () => {
     if (!seasonId) return;
@@ -131,17 +43,10 @@ export function PlayoffBracket({
     setError(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/schedule/playoffs/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ seasonId }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate playoffs');
+      const result = await generatePlayoffs({ seasonId });
+      if (!result.ok) {
+        setError('Failed to generate playoff bracket');
       }
-
-      await fetchPlayoffData();
     } catch (err) {
       setError('Failed to generate playoff bracket');
       console.error('Error generating playoffs:', err);
@@ -149,18 +54,6 @@ export function PlayoffBracket({
       setIsGenerating(false);
     }
   };
-
-  if (isLoading) {
-    return (
-      <Card data-testid="playoff-bracket">
-        <CardContent className="py-10">
-          <div className="flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
 
   const hasPlayoffGames =
     bracket &&
@@ -194,7 +87,7 @@ export function PlayoffBracket({
       </div>
 
       {/* Generate Playoffs Button */}
-      {!hasPlayoffGames && seasonId && (
+      {!hasPlayoffGames && seasonId && developmentToolsEnabled() && (
         <Card>
           <CardContent className="py-6 text-center">
             <Trophy

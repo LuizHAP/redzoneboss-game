@@ -1,0 +1,99 @@
+import { games, seasons } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
+import { and, eq, ne } from 'drizzle-orm';
+
+import { recalculateSeasonStats } from './recalculateSeasonStats';
+import { resolveCurrentSeasonId } from './resolveCurrentSeasonId';
+import { SeasonManagementService } from './seasonManagementService';
+import type { AdvanceSeasonWeekRequest } from './types';
+import { ConflictError, NotFoundError } from '../../errors/apiError';
+import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
+import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
+import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
+import { finalizeGame } from '../gameFinalization/gameFinalization';
+
+async function countWeekGames(db: Database, seasonId: string, week: number, unfinished: boolean) {
+  const rows = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(
+      and(
+        eq(games.seasonId, seasonId),
+        eq(games.week, week),
+        unfinished ? ne(games.status, 'completed') : eq(games.status, 'in_progress')
+      )
+    );
+  return rows.length;
+}
+
+export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeekRequest) {
+  const targetSeasonId = await resolveCurrentSeasonId(db, request.seasonId);
+  if (targetSeasonId === null) {
+    throw NotFoundError('No season found');
+  }
+
+  const [seasonRow] = await db
+    .select()
+    .from(seasons)
+    .where(eq(seasons.id, targetSeasonId))
+    .limit(1);
+  if (!seasonRow) {
+    throw NotFoundError('Season not found');
+  }
+  // The stored week goes stale when the background games finish a week, so a caller that names
+  // the week it closes is trusted instead, and sending it twice cannot advance two weeks.
+  const storedWeek = seasonRow.currentWeek;
+  const currentWeek = request.week ?? (storedWeek !== null && storedWeek > 0 ? storedWeek : 1);
+
+  await db.transaction((tx) =>
+    revealWeekToEnd(tx, { seasonId: targetSeasonId, week: currentWeek })
+  );
+
+  if (request.week !== undefined) {
+    const unfinished = await countWeekGames(db, targetSeasonId, currentWeek, true);
+    if (unfinished > 0) {
+      throw ConflictError(
+        `Cannot advance past week ${currentWeek}: ${unfinished} game(s) of that week are not completed.`
+      );
+    }
+  }
+
+  // [GR-WEEK-1] You cannot advance to the next week while any game of the
+  // current week is still being simulated. The user's live game and the
+  // background sims must all FINISH first — if a background game will end a few
+  // seconds later, advancing is blocked (409) rather than force-completing it at
+  // a mid-game score. The client should retry once the games report completed.
+  const inProgress = await countWeekGames(db, targetSeasonId, currentWeek, false);
+  if (inProgress > 0) {
+    throw ConflictError(
+      `Cannot advance to the next week: ${inProgress} game(s) in week ${currentWeek} are still in progress. Wait for all games to finish.`
+    );
+  }
+
+  return db.transaction(async (tx) => {
+    // Recalculate season stats to ensure everything is up-to-date before advancing
+    // This catches any stats that weren't updated during background simulation
+    await recalculateSeasonStats(targetSeasonId, tx);
+
+    const seasonManagementService = new SeasonManagementService(
+      new DrizzleGameRepository(tx),
+      new DrizzleTeamRepository(tx),
+      new DrizzleSeasonRepository(tx)
+    );
+
+    return seasonManagementService.advanceWeek(targetSeasonId, currentWeek, async (toComplete) => {
+      for (const game of toComplete) {
+        await tx
+          .update(games)
+          .set({ quarter: 4, timeRemaining: '00:00', updatedAt: new Date().toISOString() })
+          .where(eq(games.id, game.id));
+
+        // finalizeGame marks the game completed, updates both teams' season
+        // records and aggregates player stats from the saved plays. Idempotent,
+        // so games the workers already finalized are skipped automatically.
+        await finalizeGame(game.id, undefined, tx);
+      }
+    });
+  });
+}

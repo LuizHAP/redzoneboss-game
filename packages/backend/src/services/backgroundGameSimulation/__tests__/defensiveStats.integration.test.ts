@@ -1,8 +1,9 @@
 import { games, players, playerStats, seasons } from '@endzone/database/schema/schema';
+import { playerStatsTrackerService } from '@endzone/league/services/playerStatsTracker/playerStatsTracker';
 import { and, eq, gt } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
+import { requireDatabase } from '@/db/connection';
 import { simulateGameQuick } from '@/simulation/simulationService';
 import { initTestDatabase } from '@/tests/testDatabase';
 import { playWeekGamesToEnd } from '@/tests/weekGameTestHelpers';
@@ -51,7 +52,11 @@ describe('a week simulated in the background', () => {
   });
 
   it('ranks defensive players in the tackles, sacks and interceptions leaders', async () => {
-    const leaders = await playerStatsTrackerService.getTopStatLeaders(seasonId, 5);
+    const leaders = await playerStatsTrackerService.getTopStatLeaders(
+      requireDatabase(),
+      seasonId,
+      5
+    );
 
     expect(leaders.tackles[0]?.tackles).toBeGreaterThan(0);
     expect(leaders.sacks[0]?.sacks).toBeGreaterThan(0);

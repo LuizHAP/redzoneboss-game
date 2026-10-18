@@ -1,12 +1,12 @@
 import { games, plays, seasons, teamGameStats } from '@endzone/database/schema/schema';
+import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { revealWeekToEnd } from '@endzone/league/services/backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { and, asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 import { PlayExecutionService } from '../playExecutionService';
-import { revealWeekToEnd } from '../revealWeekGames/revealWeekToEnd';
 
-import { DrizzlePlayerRepository } from '@/repositories/player/drizzlePlayerRepository';
 import { initTestDatabase } from '@/tests/testDatabase';
 
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;

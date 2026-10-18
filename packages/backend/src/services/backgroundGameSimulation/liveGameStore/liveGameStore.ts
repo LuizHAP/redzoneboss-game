@@ -1,10 +1,9 @@
 import { games, liveGames } from '@endzone/database/schema/schema';
+import type { Transaction } from '@endzone/league/repositories/game/iGameRepository';
 import { eq } from 'drizzle-orm';
 
 import { parseSituation } from './situation';
 import type { LiveGameRecord, Situation } from './types';
-
-import type { Transaction } from '@/repositories/game/iGameRepository';
 
 // The game's row lock is what keeps two requests for the same game, on any server, from playing at
 // once. It is taken on `games` because a game has no `live_games` row to lock before its kickoff.

@@ -1,6 +1,5 @@
 'use client';
 
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import {
   Loader2,
   Home,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useTransition } from 'react';
 
 import { PlayerCard } from '@game/components/roster/playerCard';
 import type { Player } from '@game/components/roster/playerCard';
@@ -30,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/ta
 import { useFranchise } from '@game/lib/franchise';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
+import { setPlayerStatus } from '@game/server/actions/roster/setPlayerStatus';
 
 type PlayerStatus = 'all' | 'active' | 'inactive' | 'injured_reserve' | 'practice_squad';
 type ViewMode = 'grid' | 'list';
@@ -52,15 +52,24 @@ interface RosterCounts {
   maxPracticeSquad: number;
 }
 
-export function RosterScreen() {
+interface RosterScreenProps {
+  roster: RosterData;
+  rosterCounts: RosterCounts | null;
+}
+
+const ROSTER_STATUSES = ['active', 'inactive', 'injured_reserve', 'practice_squad'] as const;
+type RosterStatus = (typeof ROSTER_STATUSES)[number];
+
+function isRosterStatus(status: Player['status']): status is RosterStatus {
+  return (ROSTER_STATUSES as readonly string[]).includes(status);
+}
+
+export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
   const teamText = useTeamTextColor();
   const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
 
-  const [roster, setRoster] = useState<RosterData | null>(null);
-  const [rosterCounts, setRosterCounts] = useState<RosterCounts | null>(null);
-  const [isLoadingData, setIsLoadingData] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isRefreshing, startRefresh] = useTransition();
 
   // UI State
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
@@ -69,71 +78,15 @@ export function RosterScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [filters, setFilters] = useState<RosterFiltersState>(defaultFilters);
 
-  // Redirect to franchise selection if no franchise selected
-  useEffect(() => {
-    if (!isFranchiseLoading && !selectedFranchise) {
-      router.push(gamePaths.franchise);
-    }
-  }, [isFranchiseLoading, selectedFranchise, router]);
-
-  // Fetch roster data
-  const fetchRosterData = useCallback(async () => {
-    if (!selectedFranchise) return;
-
-    setIsLoadingData(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/rosters/${selectedFranchise.id}`);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch roster: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        setRoster(data.data.roster);
-        setRosterCounts(data.data.rosterCounts);
-      } else {
-        throw new Error(data.error?.message || 'Failed to fetch roster data');
-      }
-    } catch (err) {
-      console.error('Error fetching roster:', err);
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setIsLoadingData(false);
-    }
-  }, [selectedFranchise]);
-
-  React.useEffect(() => {
-    fetchRosterData().catch((err) => console.error('Error fetching roster:', err));
-  }, [fetchRosterData]);
-
   // Handle player status update
   const handleUpdatePlayerStatus = async (playerId: string, newStatus: Player['status']) => {
-    if (!selectedFranchise) return;
-
-    const response = await fetch(
-      `${API_BASE_URL}/rosters/${selectedFranchise.id}/players/${playerId}/status`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ status: newStatus }),
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        errorData.error?.message || `Failed to update player status: ${response.statusText}`
-      );
+    if (!isRosterStatus(newStatus)) {
+      throw new Error(`A player cannot be moved to '${newStatus}' from the roster`);
     }
-
-    // Refresh roster data
-    await fetchRosterData();
+    const result = await setPlayerStatus({ playerId, status: newStatus });
+    if (!result.ok) {
+      throw new Error(result.message ?? 'Failed to update player status');
+    }
   };
 
   // Handle player click
@@ -320,12 +273,10 @@ export function RosterScreen() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                void fetchRosterData();
-              }}
-              disabled={isLoadingData}
+              onClick={() => startRefresh(() => router.refresh())}
+              disabled={isRefreshing}
             >
-              <RefreshCw className={`h-4 w-4 mr-1 ${isLoadingData ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <Link href={gamePaths.entry}>
@@ -349,171 +300,159 @@ export function RosterScreen() {
       </header>
 
       <main className="page-content">
-        {isLoadingData && !roster ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : error ? (
-          <div className="error">{error}</div>
-        ) : (
-          <div className="space-y-6">
-            {/* Roster Overview Cards */}
-            {rosterCounts && (
-              <div
-                className="grid grid-cols-2 sm:grid-cols-4 gap-4"
-                data-tutorial-target="roster-overview"
-              >
-                <Card className="bg-green-500/10 border-green-500/30">
-                  <CardContent className="p-4 text-center">
-                    <p className="text-2xl font-bold text-green-400">{rosterCounts.active}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Active ({rosterCounts.maxActive} max)
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card className="bg-gray-500/10 border-gray-500/30">
-                  <CardContent className="p-4 text-center">
-                    <p className="text-2xl font-bold text-gray-400">{rosterCounts.inactive}</p>
-                    <p className="text-xs text-muted-foreground">Inactive</p>
-                  </CardContent>
-                </Card>
-                <Card className="bg-red-500/10 border-red-500/30">
-                  <CardContent className="p-4 text-center">
-                    <p className="text-2xl font-bold text-red-400">{rosterCounts.injuredReserve}</p>
-                    <p className="text-xs text-muted-foreground">Injured Reserve</p>
-                  </CardContent>
-                </Card>
-                <Card className="bg-blue-500/10 border-blue-500/30">
-                  <CardContent className="p-4 text-center">
-                    <p className="text-2xl font-bold text-blue-400">{rosterCounts.practiceSquad}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Practice Squad ({rosterCounts.maxPracticeSquad} max)
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
+        <div className="space-y-6">
+          {/* Roster Overview Cards */}
+          {rosterCounts && (
+            <div
+              className="grid grid-cols-2 sm:grid-cols-4 gap-4"
+              data-tutorial-target="roster-overview"
+            >
+              <Card className="bg-green-500/10 border-green-500/30">
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-green-400">{rosterCounts.active}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Active ({rosterCounts.maxActive} max)
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="bg-gray-500/10 border-gray-500/30">
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-gray-400">{rosterCounts.inactive}</p>
+                  <p className="text-xs text-muted-foreground">Inactive</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-red-500/10 border-red-500/30">
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-red-400">{rosterCounts.injuredReserve}</p>
+                  <p className="text-xs text-muted-foreground">Injured Reserve</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-blue-500/10 border-blue-500/30">
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-blue-400">{rosterCounts.practiceSquad}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Practice Squad ({rosterCounts.maxPracticeSquad} max)
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-            {/* Status Tabs */}
-            <Tabs value={statusTab} onValueChange={(v) => setStatusTab(v as PlayerStatus)}>
-              <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
-                <TabsList data-testid="roster-status-tabs">
-                  <TabsTrigger value="all">All ({rosterCounts?.total || 0})</TabsTrigger>
-                  <TabsTrigger value="active">Active ({rosterCounts?.active || 0})</TabsTrigger>
-                  <TabsTrigger value="inactive">
-                    Inactive ({rosterCounts?.inactive || 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="injured_reserve">
-                    IR ({rosterCounts?.injuredReserve || 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="practice_squad">
-                    PS ({rosterCounts?.practiceSquad || 0})
-                  </TabsTrigger>
-                </TabsList>
+          {/* Status Tabs */}
+          <Tabs value={statusTab} onValueChange={(v) => setStatusTab(v as PlayerStatus)}>
+            <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+              <TabsList data-testid="roster-status-tabs">
+                <TabsTrigger value="all">All ({rosterCounts?.total || 0})</TabsTrigger>
+                <TabsTrigger value="active">Active ({rosterCounts?.active || 0})</TabsTrigger>
+                <TabsTrigger value="inactive">Inactive ({rosterCounts?.inactive || 0})</TabsTrigger>
+                <TabsTrigger value="injured_reserve">
+                  IR ({rosterCounts?.injuredReserve || 0})
+                </TabsTrigger>
+                <TabsTrigger value="practice_squad">
+                  PS ({rosterCounts?.practiceSquad || 0})
+                </TabsTrigger>
+              </TabsList>
 
-                {/* View Mode Toggle */}
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">View:</span>
-                  <div className="flex rounded-md border">
-                    <Button
-                      variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                      size="sm"
-                      className="rounded-r-none"
-                      onClick={() => setViewMode('grid')}
-                    >
-                      <LayoutGrid className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant={viewMode === 'list' ? 'default' : 'ghost'}
-                      size="sm"
-                      className="rounded-l-none"
-                      onClick={() => setViewMode('list')}
-                    >
-                      <List className="h-4 w-4" />
-                    </Button>
-                  </div>
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">View:</span>
+                <div className="flex rounded-md border">
+                  <Button
+                    variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                    size="sm"
+                    className="rounded-r-none"
+                    onClick={() => setViewMode('grid')}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={viewMode === 'list' ? 'default' : 'ghost'}
+                    size="sm"
+                    className="rounded-l-none"
+                    onClick={() => setViewMode('list')}
+                  >
+                    <List className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
+            </div>
 
-              {/* Filters */}
-              <div className="mt-4" data-tutorial-target="roster-filters">
-                <RosterFilters
-                  filters={filters}
-                  onFiltersChange={setFilters}
-                  teamPrimaryColor={selectedFranchise.primaryColor}
-                  playerCount={filteredPlayers.length}
-                  totalCount={totalPlayersForTab}
-                />
-              </div>
+            {/* Filters */}
+            <div className="mt-4" data-tutorial-target="roster-filters">
+              <RosterFilters
+                filters={filters}
+                onFiltersChange={setFilters}
+                teamPrimaryColor={selectedFranchise.primaryColor}
+                playerCount={filteredPlayers.length}
+                totalCount={totalPlayersForTab}
+              />
+            </div>
 
-              {/* Player Content */}
-              <TabsContent value={statusTab} className="mt-6">
-                {filteredPlayers.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                      <p className="text-lg font-medium">No players found</p>
-                      <p className="text-sm text-muted-foreground">
-                        {filters.search || filters.position || filters.positionGroup
-                          ? 'Try adjusting your filters'
-                          : 'No players in this category'}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ) : viewMode === 'grid' ? (
-                  // Grid View - Grouped by Position
-                  <div className="space-y-8">
-                    {Object.entries(groupedPlayers)
-                      .sort(([a], [b]) => a.localeCompare(b))
-                      .map(([position, players]) => (
-                        <div key={position} data-tutorial-target="position-group">
-                          <div className="flex items-center gap-2 mb-4">
-                            <div
-                              className="w-2 h-6 rounded-full"
-                              style={{ backgroundColor: selectedFranchise.primaryColor }}
-                            />
-                            <h2 className="text-lg font-semibold">{position}</h2>
-                            <span className="text-sm text-muted-foreground">
-                              ({players.length})
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {players.map((player) => (
-                              <div key={player.id} data-tutorial-target="player-card">
-                                <PlayerCard
-                                  player={player}
-                                  teamPrimaryColor={selectedFranchise.primaryColor}
-                                  teamSecondaryColor={selectedFranchise.secondaryColor}
-                                  onClick={handlePlayerClick}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                ) : (
-                  // List View
-                  <Card>
-                    <CardContent className="p-4 space-y-2">
-                      {filteredPlayers.map((player) => (
-                        <div key={player.id} data-tutorial-target="player-card">
-                          <PlayerCard
-                            player={player}
-                            teamPrimaryColor={selectedFranchise.primaryColor}
-                            teamSecondaryColor={selectedFranchise.secondaryColor}
-                            onClick={handlePlayerClick}
-                            compact
+            {/* Player Content */}
+            <TabsContent value={statusTab} className="mt-6">
+              {filteredPlayers.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center">
+                    <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-lg font-medium">No players found</p>
+                    <p className="text-sm text-muted-foreground">
+                      {filters.search || filters.position || filters.positionGroup
+                        ? 'Try adjusting your filters'
+                        : 'No players in this category'}
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : viewMode === 'grid' ? (
+                // Grid View - Grouped by Position
+                <div className="space-y-8">
+                  {Object.entries(groupedPlayers)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([position, players]) => (
+                      <div key={position} data-tutorial-target="position-group">
+                        <div className="flex items-center gap-2 mb-4">
+                          <div
+                            className="w-2 h-6 rounded-full"
+                            style={{ backgroundColor: selectedFranchise.primaryColor }}
                           />
+                          <h2 className="text-lg font-semibold">{position}</h2>
+                          <span className="text-sm text-muted-foreground">({players.length})</span>
                         </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-            </Tabs>
-          </div>
-        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                          {players.map((player) => (
+                            <div key={player.id} data-tutorial-target="player-card">
+                              <PlayerCard
+                                player={player}
+                                teamPrimaryColor={selectedFranchise.primaryColor}
+                                teamSecondaryColor={selectedFranchise.secondaryColor}
+                                onClick={handlePlayerClick}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                // List View
+                <Card>
+                  <CardContent className="p-4 space-y-2">
+                    {filteredPlayers.map((player) => (
+                      <div key={player.id} data-tutorial-target="player-card">
+                        <PlayerCard
+                          player={player}
+                          teamPrimaryColor={selectedFranchise.primaryColor}
+                          teamSecondaryColor={selectedFranchise.secondaryColor}
+                          onClick={handlePlayerClick}
+                          compact
+                        />
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        </div>
       </main>
 
       {/* Player Details Modal */}

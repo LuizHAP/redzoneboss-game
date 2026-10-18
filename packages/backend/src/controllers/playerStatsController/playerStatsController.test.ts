@@ -4,6 +4,7 @@
  * Unit tests for the player stats endpoints.
  */
 
+import { playerStatsTrackerService } from '@endzone/league/services/playerStatsTracker/playerStatsTracker';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import {
@@ -14,11 +15,10 @@ import {
 } from './playerStatsController';
 
 import { initDatabase } from '@/db/connection';
-import { playerStatsTrackerService } from '@/services/playerStatsTracker/playerStatsTracker';
 import { createMockContext } from '@/tests/helpers/helpers';
 
 // Mock the services
-vi.mock('@/services/playerStatsTracker/playerStatsTracker', () => ({
+vi.mock('@endzone/league/services/playerStatsTracker/playerStatsTracker', () => ({
   playerStatsTrackerService: {
     getTopStatLeaders: vi.fn(),
     getPlayerSeasonStats: vi.fn(),
@@ -28,9 +28,11 @@ vi.mock('@/services/playerStatsTracker/playerStatsTracker', () => ({
   },
 }));
 
+const database = vi.hoisted(() => ({ name: 'test database' }));
 vi.mock('@/db/connection', () => ({
   getDatabase: vi.fn(),
   initDatabase: vi.fn(),
+  requireDatabase: () => database,
 }));
 
 vi.mock('@endzone/database/schema/schema', () => ({
@@ -147,7 +149,11 @@ describe('PlayerStatsController', () => {
 
       expect(response.success).toBe(true);
       expect(response.data).toEqual(mockLeaders);
-      expect(playerStatsTrackerService.getTopStatLeaders).toHaveBeenCalledWith('season-1', 10);
+      expect(playerStatsTrackerService.getTopStatLeaders).toHaveBeenCalledWith(
+        database,
+        'season-1',
+        10
+      );
     });
 
     it('should use default limit of 10 when not provided', async () => {
@@ -173,7 +179,11 @@ describe('PlayerStatsController', () => {
 
       await getStatLeaders(req, res);
 
-      expect(playerStatsTrackerService.getTopStatLeaders).toHaveBeenCalledWith('season-1', 10);
+      expect(playerStatsTrackerService.getTopStatLeaders).toHaveBeenCalledWith(
+        database,
+        'season-1',
+        10
+      );
     });
 
     it('should include user team player when userId is provided', async () => {
@@ -326,6 +336,7 @@ describe('PlayerStatsController', () => {
       expect(response.success).toBe(true);
       expect(response.message).toBe('Stat updated successfully');
       expect(playerStatsTrackerService.updateStat).toHaveBeenCalledWith(
+        database,
         '1',
         'season-1',
         'passingYards',
@@ -379,7 +390,8 @@ describe('PlayerStatsController', () => {
       expect(playerStatsTrackerService.batchUpdateStats).toHaveBeenCalledWith(
         '1',
         'season-1',
-        updates
+        updates,
+        database
       );
     });
 

@@ -1,23 +1,12 @@
-import { API_BASE_URL } from '@endzone/shared/constants/app';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { RosterScreen } from './rosterScreen';
 
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import { server } from '@game/__tests__/mocks/server';
+import type { Player } from '@game/components/roster/playerCard';
 import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
-
-/**
- * Characterization tests for the roster route.
- *
- * Added alongside four fire-and-forget fixes here: `void navigate(...)` in the guard
- * effect and in handleChangeFranchise, plus arrow wrappers around the Refresh and
- * Change Franchise buttons so their async handlers' promises are voided. None of them
- * changes what is called, so every assertion below holds identically before and after.
- */
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
@@ -27,6 +16,14 @@ const franchise = {
   clearFranchise: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
+
+const setPlayerStatus = vi.fn();
+vi.mock('@game/server/actions/roster/setPlayerStatus', () => ({
+  setPlayerStatus: (input: unknown) => setPlayerStatus(input),
+}));
+vi.mock('@game/server/actions/roster/readPlayerDevelopment', () => ({
+  readPlayerDevelopment: () => Promise.resolve({ ok: false, error: 'failed' }),
+}));
 
 function selectFranchise() {
   franchise.selectedFranchise = {
@@ -41,7 +38,7 @@ function selectFranchise() {
   };
 }
 
-function player(id: string, firstName: string, status = 'active') {
+function player(id: string, firstName: string, status: Player['status'] = 'active'): Player {
   return {
     id,
     firstName,
@@ -54,89 +51,60 @@ function player(id: string, firstName: string, status = 'active') {
     college: 'State',
     experience: 5,
     overallRating: 85,
+    salary: 1_000_000,
+    contractYears: 2,
     status,
     isStarter: true,
     depthChartPosition: 1,
   };
 }
 
-let rosterRequests = 0;
+function rosterOf(players = [player('p1', 'Aaron')]) {
+  return {
+    roster: {
+      all: players,
+      active: players,
+      inactive: [],
+      injuredReserve: [],
+      practiceSquad: [],
+    },
+    rosterCounts: {
+      total: players.length,
+      active: players.length,
+      inactive: 0,
+      injuredReserve: 0,
+      practiceSquad: 0,
+      maxActive: 53,
+      maxPracticeSquad: 16,
+    },
+  };
+}
 
-function mockRoster(players = [player('p1', 'Aaron')]) {
-  server.use(
-    http.get(`${API_BASE_URL}/rosters/team-1`, () => {
-      rosterRequests += 1;
-      return HttpResponse.json({
-        success: true,
-        data: {
-          roster: {
-            all: players,
-            active: players,
-            inactive: [],
-            injuredReserve: [],
-            practiceSquad: [],
-          },
-          rosterCounts: {
-            total: players.length,
-            active: players.length,
-            inactive: 0,
-            injuredReserve: 0,
-            practiceSquad: 0,
-            maxActive: 53,
-            maxPracticeSquad: 16,
-          },
-        },
-      });
-    })
-  );
+function renderRoster() {
+  return render(<RosterScreen {...rosterOf()} />);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
-  rosterRequests = 0;
-  franchise.selectedFranchise = null;
+  selectFranchise();
   franchise.isLoading = false;
   franchise.clearFranchise.mockResolvedValue(undefined);
-  mockRoster();
+  setPlayerStatus.mockResolvedValue({ ok: true, data: { id: 'p1', status: 'inactive' } });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('franchise guard', () => {
-  it('redirects to franchise selection when none is selected', async () => {
-    render(<RosterScreen />);
-
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/franchise');
-    });
-  });
-
-  it('does not redirect while the franchise is still loading', () => {
-    franchise.isLoading = true;
-
-    render(<RosterScreen />);
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
-});
-
-describe('roster loading', () => {
-  it('fetches and renders the roster for the selected franchise', async () => {
-    selectFranchise();
-
-    render(<RosterScreen />);
+describe('roster', () => {
+  it('renders the roster the page read', async () => {
+    renderRoster();
 
     expect(await screen.findByTestId('roster-page')).toBeInTheDocument();
-    await waitFor(() => expect(rosterRequests).toBe(1));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/Aaron/).length).toBeGreaterThan(0);
   });
 
   // "Roster Management" in Green Bay's green nearly vanished on the dark theme, the game's default.
   it("shows the title in the team's color at 4.5:1 or more on the dark theme", async () => {
-    selectFranchise();
-
-    render(<RosterScreen />);
+    renderRoster();
 
     const title = await screen.findByRole('heading', { name: /Roster Management/i });
     const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
@@ -148,36 +116,55 @@ describe('roster loading', () => {
     const background = mixColors('#203731', THEME_SURFACES.dark, 0.19);
     expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
   });
+});
 
-  it('surfaces an error when the roster request fails', async () => {
-    selectFranchise();
-    server.use(http.get(`${API_BASE_URL}/rosters/team-1`, () => HttpResponse.error()));
+describe('player status', () => {
+  it("moves the player through the action and closes the player's window", async () => {
+    const user = userEvent.setup();
+    renderRoster();
 
-    render(<RosterScreen />);
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Bench Player/i }));
 
-    expect(await screen.findByTestId('roster-page')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(setPlayerStatus).toHaveBeenCalledWith({ playerId: 'p1', status: 'inactive' })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Bench Player/i })).not.toBeInTheDocument()
+    );
+  });
+
+  it("keeps the window open with the server's reason when the move is refused", async () => {
+    setPlayerStatus.mockResolvedValue({
+      ok: false,
+      error: 'not_allowed',
+      message: 'Active roster is full',
+    });
+    const user = userEvent.setup();
+    renderRoster();
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Bench Player/i }));
+
+    expect(await screen.findByText('Active roster is full')).toBeInTheDocument();
   });
 });
 
 describe('refresh button', () => {
-  it('refetches the roster', async () => {
-    selectFranchise();
+  it('reads the page again on the server', async () => {
     const user = userEvent.setup();
-    render(<RosterScreen />);
-    await screen.findByTestId('roster-page');
-    await waitFor(() => expect(rosterRequests).toBe(1));
+    renderRoster();
 
-    await user.click(screen.getByRole('button', { name: /Refresh/i }));
+    await user.click(await screen.findByRole('button', { name: /Refresh/i }));
 
-    await waitFor(() => expect(rosterRequests).toBe(2));
+    expect(router.refresh).toHaveBeenCalledOnce();
   });
 });
 
 describe('change franchise', () => {
   it('clears the franchise and navigates with change: true', async () => {
-    selectFranchise();
     const user = userEvent.setup();
-    render(<RosterScreen />);
+    renderRoster();
     await screen.findByTestId('roster-page');
 
     await user.click(screen.getByRole('button', { name: /Change Team/i }));
@@ -193,7 +180,6 @@ describe('change franchise', () => {
   // clearFranchise is awaited before navigating, so the ordering below is the
   // contract the arrow wrapper must preserve.
   it('navigates only after clearFranchise resolves', async () => {
-    selectFranchise();
     let resolveClear: () => void = () => {};
     franchise.clearFranchise.mockReturnValue(
       new Promise<void>((resolve) => {
@@ -201,7 +187,7 @@ describe('change franchise', () => {
       })
     );
     const user = userEvent.setup();
-    render(<RosterScreen />);
+    renderRoster();
     await screen.findByTestId('roster-page');
 
     await user.click(screen.getByRole('button', { name: /Change Team/i }));
