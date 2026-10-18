@@ -86,6 +86,10 @@ componentName/
 - Start with `/start-issue RED-n`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
   Title the PR `RED-n: <title>`. After the merge into main, `/finish-issue RED-n` deletes the
   issue from Linear and removes its worktree and local branch.
+- GitHub Actions does not run for this repository (the account's billing, by the owner's choice).
+  After opening or updating a PR, run `yarn ci:local` on its pushed head: it runs every CI job on a
+  clean copy of the commit and posts the `local-ci` status the owner reads before merging. After the
+  merge the owner publishes with `yarn deploy:website`, which accepts the merged PR's `local-ci`.
 - Project rules: `.specify/memory/constitution.md`.
 - The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
 - Worktrees live inside the repo at `.worktrees/<issue>`, never next to it:
@@ -135,7 +139,8 @@ yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
 yarn build            # Build all workspaces
-yarn deploy:website   # Manual fallback: publish origin/main to redzoneboss.com (a green main publishes by itself)
+yarn deploy:website   # Publish origin/main to redzoneboss.com (CI's Publish site does it when Actions runs)
+yarn ci:local [sha]   # Run CI's jobs on a clean copy of a commit and post its `local-ci` status
 yarn typecheck        # Type check all workspaces (the website's covers the game's tests)
 yarn lint             # Lint all workspaces
 ```

@@ -226,7 +226,15 @@ request" 2–4 for the shell, the franchise screen and the profile.
   PR #42. Its CI run 39079786999 did not start: GitHub Actions billing. The Build Workspaces job was
   dropped at the owner's request, and the owner merged PR #42 as f16d66f0 at 23:54 UTC on
   2026-10-17 without it. Then the owner put it back: the Vercel project is not connected to Git, so
-  Publish site, which waits for it, is how the site goes out. A follow-up pull request restores it.
+  Publish site, which waits for it, is how the site goes out. PR #43 restored it (merged as
+  8dcbbc8b at 00:10 UTC on 2026-10-18).
+
+  The owner will not fix the Actions billing (2026-10-18): `yarn ci:local` (`scripts/ciLocal.sh`)
+  runs every CI job on a clean copy of a pushed commit and posts its `local-ci` status, and
+  `yarn deploy:website` accepts a green `local-ci` on main's commit or on the merged PR's head with
+  the same tree in place of the Actions jobs (the Supabase check still required). The owner merges
+  and publishes by hand. Its own pull request; its first run, on #42's head `11f6310d` (main's
+  files at the time), passed every step and posted `local-ci: success`.
 
 **Checkpoint**: the shell, franchise and profile run from the site; the rest still calls the Express.
 

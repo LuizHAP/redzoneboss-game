@@ -5,6 +5,8 @@
 # The repository is private and in a GitHub organization, and Vercel's Hobby plan cannot deploy
 # such a repository through Git, so the project stays unconnected and this is how the site goes out.
 # The "Publish site" job in ci.yml runs it after a green main; a maintainer runs it as the fallback.
+# While GitHub Actions does not run for the repository (the account's billing), a maintainer runs it
+# after the merge, and a green `local-ci` from `yarn ci:local` stands in for the Actions jobs.
 #
 # Usage: yarn deploy:website [--dry-run]
 set -euo pipefail
@@ -35,18 +37,40 @@ skip_unless_newest() {
   fi
 }
 
+local_ci_state() {
+  (cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/$1/status" \
+    --jq '[.statuses[] | select(.context == "local-ci")][0].state // empty')
+}
+
+tree_of() {
+  (cd "$ROOT" && gh api "repos/{owner}/{repo}/git/commits/$1" --jq .tree.sha)
+}
+
+# `yarn ci:local` runs on a pull request's head; a squash merge makes a new commit with the same tree.
+local_ci_green() {
+  local head
+  [[ "$(local_ci_state "$SHA")" == "success" ]] && return 0
+  head="$(cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/$SHA/pulls" --jq '.[0].head.sha // empty')"
+  [[ -n "$head" && "$(local_ci_state "$head")" == "success" && "$(tree_of "$head")" == "$(tree_of "$SHA")" ]]
+}
+
 # The Supabase check is the production migration; the site must not go out ahead of its schema.
 guard_checks() {
-  local deadline=$((SECONDS + 600)) runs failed pending
+  local deadline=$((SECONDS + 600)) runs failed pending without_actions=false
+  if ! $IN_CI && local_ci_green; then
+    without_actions=true
+    echo "local-ci is green for ${SHA:0:7}: the GitHub Actions jobs are not required."
+  fi
   while true; do
     runs="$(cd "$ROOT" && gh api "repos/{owner}/{repo}/commits/$SHA/check-runs?per_page=100" \
-      --jq '.check_runs[] | select(.name != "Publish site") | [.name, .status, (.conclusion // "")] | @tsv')"
+      --jq ".check_runs[] | select(.name != \"Publish site\") | select($without_actions == false or .app.slug != \"github-actions\") | [.name, .status, (.conclusion // \"\")] | @tsv")"
     if [[ -z "$runs" ]]; then
       refuse "No CI checks on ${SHA:0:7} yet. Wait for CI, or fix main first."
     fi
     failed="$(awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" && $3 != "neutral" { print "  " $1 " (" $3 ")" }' <<<"$runs")"
     if [[ -n "$failed" ]]; then
-      refuse "CI on ${SHA:0:7} failed:" "$failed"
+      refuse "CI on ${SHA:0:7} failed:" "$failed" \
+        "If GitHub Actions did not run, \`yarn ci:local\` on the pull request's head stands in for it."
     fi
     if ! grep -q $'^Supabase Preview\t' <<<"$runs"; then
       refuse "Supabase has not reported on ${SHA:0:7}; check the GitHub integration (docs/DATABASE_MIGRATIONS.md)."

@@ -28,6 +28,7 @@
     "build:shared": "yarn workspace @endzone/shared run build",
     "build:website": "yarn workspace @endzone/website run build",
     "deploy:website": "bash scripts/deployWebsite.sh",
+    "ci:local": "bash scripts/ciLocal.sh",
     "start:backend": "yarn workspace @endzone/backend run start",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

@@ -146,6 +146,12 @@ yarn deploy:website            # publishes origin/main (site and game) to redzon
 yarn deploy:website --dry-run  # shows what would be uploaded, without deploying
 ```
 
+While GitHub Actions does not run for this repository (the account's billing), `yarn ci:local
+[commit]` runs the CI jobs on a clean copy of a pull request's head (the migrations applied from
+zero on a second local Supabase, on ports 564xx) and posts the result as the commit's `local-ci`
+status; the deploy script then accepts a green `local-ci` on `main`'s commit, or on the head of
+the pull request it was merged from when the two have the same files, in place of the Actions jobs.
+
 The script refuses when CI on the commit is not green (a red "Publish site" does not count),
 uploads only the files git tracks (no `.env`, no `node_modules`, no local changes), and Vercel
 builds them with the project's settings and variables. `packages/website/vercel.json` holds the
