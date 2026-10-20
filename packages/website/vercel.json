@@ -2,5 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "yarn install --immutable",
-  "buildCommand": "yarn build"
+  "buildCommand": "yarn build",
+  "regions": ["cle1"]
 }

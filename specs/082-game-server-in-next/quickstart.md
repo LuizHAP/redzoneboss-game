@@ -41,5 +41,6 @@ build && start` by the owner) or restart the dev server; the next snap reloads t
 
 - Vercel, project `website`, Production variables: `DATABASE_URL` to the real Supabase project's
   transaction pooler (port 6543).
-- Vercel, Settings → Functions → Function Region: the Supabase project's region (`gru1` for São
-  Paulo), or `"regions"` in `packages/website/vercel.json`.
+- The functions' region: `"regions": ["cle1"]` in `packages/website/vercel.json` (Cleveland), next
+  to the real Supabase project's database in AWS `us-east-2` (Ohio), read on 2026-10-20 from the
+  database host's address against AWS's published IP ranges.
