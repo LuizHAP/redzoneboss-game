@@ -4,6 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
+import {
+  freshGame,
+  kickoff as kickoffAction,
+  playSnap,
+  served,
+  servedPlay,
+} from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
 const HOME: TeamInfo = {
   id: 'home-1',
   name: 'Packers',
@@ -21,9 +32,6 @@ const AWAY: TeamInfo = {
   primaryColor: '#0076B6',
   secondaryColor: '#B0B7BC',
 };
-
-const jsonResponse = (body: unknown): Response =>
-  ({ ok: true, status: 200, json: async () => body }) as Response;
 
 const kickoffToTheUser = {
   kickoff: {
@@ -87,32 +95,24 @@ describe('useGameEngine — the AI taking over a 4th-down decision', () => {
 
   beforeEach(() => {
     playBodies = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (url.endsWith('/kickoff')) {
-          return Promise.resolve(jsonResponse({ success: true, data: kickoffToTheUser }));
-        }
-        if (url.endsWith('/play')) {
-          playBodies.push(JSON.parse(String(init?.body)));
-          return Promise.resolve(jsonResponse({ success: true, data: toFourthAndGoal }));
-        }
-        return Promise.resolve(jsonResponse({ success: true }));
-      })
-    );
+    kickoffAction.mockReset().mockResolvedValue(served(kickoffToTheUser));
+    playSnap.mockReset().mockImplementation(async (input: { gameId: string }) => {
+      const { gameId: _gameId, ...body } = input;
+      playBodies.push(body);
+      return servedPlay(toFourthAndGoal);
+    });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   it("sends the user's 4th down to the server with no decision of its own", async () => {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
-      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id);
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
     });
     act(() => {
       result.current.actions.handleCoinTossChoices({

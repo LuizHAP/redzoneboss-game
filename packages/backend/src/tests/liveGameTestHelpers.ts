@@ -6,17 +6,17 @@
 import { liveGames } from '@endzone/database/schema/schema';
 import type { PlayGeneratorInstance } from '@endzone/engine/playGenerator/playGenerator';
 import type { RandomGenerator } from '@endzone/engine/randomGenerator';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import {
+  applySituation,
+  parseSituation,
+} from '@endzone/league/services/backgroundGameSimulation/liveGameStore/situation';
+import type { Situation } from '@endzone/league/services/backgroundGameSimulation/liveGameStore/types';
+import type { BackgroundGameWorker } from '@endzone/league/services/backgroundGameSimulation/types';
 import { eq } from 'drizzle-orm';
 import { vi, type Mock } from 'vitest';
 
 import { getDatabase } from '@/db/connection';
-import type { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
-import {
-  applySituation,
-  parseSituation,
-} from '@/services/backgroundGameSimulation/liveGameStore/situation';
-import type { Situation } from '@/services/backgroundGameSimulation/liveGameStore/types';
-import type { BackgroundGameWorker } from '@/services/backgroundGameSimulation/types';
 
 function database() {
   const db = getDatabase();

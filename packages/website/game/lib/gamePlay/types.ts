@@ -40,6 +40,7 @@ import type {
 } from '@endzone/shared/types/simulation';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
+import type { SavedLiveGame } from './readLiveGame';
 import type { RoutineReplay } from './replayTypes';
 
 /** Simulation speed settings. */
@@ -251,7 +252,8 @@ export interface GameActionsValue {
     gameId: string,
     homeTeam: TeamInfo,
     awayTeam: TeamInfo,
-    userTeamId: string | null
+    userTeamId: string | null,
+    initialization: GameInitialization
   ) => Promise<void>;
   handleCoinTossChoices: (choices: {
     userCall: 'heads' | 'tails' | null;
@@ -270,4 +272,12 @@ export interface GameActionsValue {
   resetGame: () => void;
   simulateInstantly: () => Promise<void>;
   toggleAiDecisionMaker: () => void;
+}
+
+/** What the game page read on the server for the engine to start the game from. */
+export interface GameInitialization {
+  weekGames: BackgroundGame[];
+  currentWeek: number;
+  finishedGame: FinishedGame | null;
+  liveGame: SavedLiveGame | null;
 }

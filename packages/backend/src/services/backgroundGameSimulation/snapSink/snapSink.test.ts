@@ -1,9 +1,11 @@
 import { games, plays } from '@endzone/database/schema/schema';
+import {
+  createSnapSink,
+  flushSnapSink,
+} from '@endzone/league/services/backgroundGameSimulation/snapSink/snapSink';
 import { asc, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 import { describe, expect, it } from 'vitest';
-
-import { createSnapSink, flushSnapSink } from './snapSink';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 

@@ -1,11 +1,11 @@
 import { games, plays, seasons } from '@endzone/database/schema/schema';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { seedOf } from '@endzone/league/services/backgroundGameSimulation/snapSeed/snapSeed';
 import { and, count, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import { seedOf } from '../snapSeed/snapSeed';
 
 import { editLiveSituation, useLiveRandom } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';

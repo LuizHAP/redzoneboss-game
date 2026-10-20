@@ -17,7 +17,6 @@ import {
 } from 'react';
 
 import { useAuth } from './auth';
-import { env } from './env';
 
 import { resetTutorial as resetTutorialProgress } from '@game/server/actions/me/resetTutorial';
 
@@ -59,14 +58,8 @@ export interface OnboardingContextValue extends OnboardingState {
   stopTutorial: () => void;
   /** Navigate to a specific tutorial step */
   goToStep: (topicId: string, stepId: string) => void;
-  /** Mark a step as completed */
-  completeStep: (topicId: string, stepId: string) => Promise<void>;
-  /** Mark the entire tutorial as complete */
-  completeTutorial: () => Promise<void>;
   /** Reset tutorial progress (for replay) */
   resetTutorial: () => Promise<void>;
-  /** Refresh onboarding state from backend */
-  refreshOnboarding: () => Promise<void>;
 }
 
 /**
@@ -83,10 +76,7 @@ const defaultOnboardingContext: OnboardingContextValue = {
   startTutorial: () => {},
   stopTutorial: () => {},
   goToStep: () => {},
-  completeStep: async () => {},
-  completeTutorial: async () => {},
   resetTutorial: async () => {},
-  refreshOnboarding: async () => {},
 };
 
 /**
@@ -99,15 +89,6 @@ const OnboardingContext = createContext<OnboardingContextValue>(defaultOnboardin
  */
 interface OnboardingProviderProps {
   children: ReactNode;
-}
-
-/**
- * Helper to get the API base URL
- */
-function getApiUrl(endpoint: string): string {
-  const baseUrl = env.apiUrl.endsWith('/') ? env.apiUrl.slice(0, -1) : env.apiUrl;
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  return `${baseUrl}${path}`;
 }
 
 /**
@@ -141,83 +122,6 @@ function saveLocalOnboardingData(
     }
   } catch (error) {
     console.warn('[Onboarding] Error saving to localStorage:', error);
-  }
-}
-
-/**
- * Fetch user's onboarding status from backend
- */
-async function fetchOnboardingStatus(userId: string): Promise<{
-  hasCompletedTutorial: boolean;
-  tutorialProgress: TutorialProgress | null;
-  lastTutorialStep: string | null;
-}> {
-  try {
-    const response = await fetch(getApiUrl(`/users/${userId}/onboarding`));
-    if (!response.ok) {
-      if (response.status === 404) {
-        return {
-          hasCompletedTutorial: false,
-          tutorialProgress: null,
-          lastTutorialStep: null,
-        };
-      }
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    if (data.success && data.data) {
-      return {
-        hasCompletedTutorial: data.data.hasCompletedTutorial ?? false,
-        tutorialProgress: data.data.tutorialProgress,
-        lastTutorialStep: data.data.lastTutorialStep,
-      };
-    }
-    return {
-      hasCompletedTutorial: false,
-      tutorialProgress: null,
-      lastTutorialStep: null,
-    };
-  } catch (error) {
-    console.error('[Onboarding] Error fetching onboarding status:', error);
-    throw error;
-  }
-}
-
-/**
- * Update user's onboarding progress in backend
- */
-async function updateOnboardingProgress(
-  userId: string,
-  progress: TutorialProgress,
-  lastStep: string
-): Promise<void> {
-  const response = await fetch(getApiUrl(`/users/${userId}/onboarding`), {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      tutorialProgress: progress,
-      lastTutorialStep: lastStep,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
-  }
-}
-
-/**
- * Mark tutorial as complete in backend
- */
-async function completeOnboarding(userId: string): Promise<void> {
-  const response = await fetch(getApiUrl(`/users/${userId}/onboarding/complete`), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
   }
 }
 
@@ -295,122 +199,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   }, []);
 
   /**
-   * Mark a step as completed
-   */
-  const completeStep = useCallback(
-    async (topicId: string, stepId: string) => {
-      // Cancel any pending save operation
-      if (pendingSaveRef.current) {
-        pendingSaveRef.current.abort();
-      }
-
-      // Optimistic update
-      setState((prev) => {
-        const newCompletedSteps = { ...prev.completedSteps };
-        if (!newCompletedSteps[topicId]) {
-          newCompletedSteps[topicId] = [];
-        }
-        if (!newCompletedSteps[topicId].includes(stepId)) {
-          newCompletedSteps[topicId] = [...newCompletedSteps[topicId], stepId];
-        }
-
-        const stepKey = `${topicId}:${stepId}`;
-        return {
-          ...prev,
-          completedSteps: newCompletedSteps,
-          currentStep: stepKey,
-        };
-      });
-
-      console.log('[Onboarding] Step completed:', topicId, stepId);
-
-      // Persist to backend or localStorage
-      try {
-        const stepKey = `${topicId}:${stepId}`;
-        const newCompletedSteps = { ...state.completedSteps };
-        if (!newCompletedSteps[topicId]) {
-          newCompletedSteps[topicId] = [];
-        }
-        if (!newCompletedSteps[topicId].includes(stepId)) {
-          newCompletedSteps[topicId] = [...newCompletedSteps[topicId], stepId];
-        }
-
-        if (isAuthenticated && userId) {
-          // Create abort controller for this save operation
-          const abortController = new AbortController();
-          pendingSaveRef.current = abortController;
-
-          await updateOnboardingProgress(userId, newCompletedSteps, stepKey);
-
-          // Clear pending ref if this operation completed successfully
-          if (pendingSaveRef.current === abortController) {
-            pendingSaveRef.current = null;
-          }
-
-          console.log('[Onboarding] Progress saved to backend');
-        } else {
-          // Save to localStorage for guest users
-          saveLocalOnboardingData(state.isFirstTimeUser ? false : true, newCompletedSteps, stepKey);
-          console.log('[Onboarding] Progress saved to localStorage');
-        }
-      } catch (error) {
-        // Check if this was an aborted request
-        if (error instanceof Error && error.name === 'AbortError') {
-          return;
-        }
-
-        console.error('[Onboarding] Error saving progress:', error);
-        setState((prev) => ({
-          ...prev,
-          error: 'Failed to save tutorial progress',
-        }));
-      }
-    },
-    [isAuthenticated, userId, state.completedSteps, state.isFirstTimeUser]
-  );
-
-  /**
-   * Mark the entire tutorial as complete
-   */
-  const completeTutorial = useCallback(async () => {
-    console.log('[Onboarding] Completing tutorial, current state:', {
-      isAuthenticated,
-      userId,
-      isFirstTimeUser: state.isFirstTimeUser,
-    });
-
-    // Optimistic update
-    setState((prev) => ({
-      ...prev,
-      isFirstTimeUser: false,
-      isTutorialActive: false,
-      currentStep: null,
-    }));
-
-    console.log('[Onboarding] Tutorial completed - state updated');
-
-    try {
-      if (isAuthenticated && userId) {
-        await completeOnboarding(userId);
-        console.log('[Onboarding] Completion saved to backend');
-      } else {
-        // Save to localStorage for guest users - force completion
-        console.log('[Onboarding] Saving completion to localStorage');
-        localStorage.setItem(STORAGE_KEYS.HAS_COMPLETED_TUTORIAL, 'true');
-        localStorage.removeItem(STORAGE_KEYS.TUTORIAL_PROGRESS);
-        localStorage.removeItem(STORAGE_KEYS.LAST_TUTORIAL_STEP);
-        console.log('[Onboarding] Completion saved to localStorage - forced');
-      }
-    } catch (error) {
-      console.error('[Onboarding] Error saving completion:', error);
-      setState((prev) => ({
-        ...prev,
-        error: 'Failed to save tutorial completion',
-      }));
-    }
-  }, [isAuthenticated, userId, state.isFirstTimeUser, state.completedSteps, state.currentStep]);
-
-  /**
    * Reset tutorial progress (for replay)
    */
   const resetTutorial = useCallback(async () => {
@@ -453,49 +241,12 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [isAuthenticated, userId]);
 
-  /**
-   * Refresh onboarding state from backend
-   * Useful for syncing across tabs or after reconnection
-   */
-  const refreshOnboarding = useCallback(async () => {
-    if (!isAuthenticated || !userId) {
-      return;
-    }
-
-    try {
-      setState((prev) => ({ ...prev, isLoading: true, error: null }));
-
-      const data = await fetchOnboardingStatus(userId);
-
-      setState((prev) => ({
-        ...prev,
-        isFirstTimeUser: !data.hasCompletedTutorial,
-        currentStep: data.lastTutorialStep,
-        completedSteps: data.tutorialProgress || {},
-        isLoading: false,
-        error: null,
-      }));
-
-      console.log('[Onboarding] Refreshed from backend');
-    } catch (error) {
-      console.error('[Onboarding] Error refreshing from backend:', error);
-      setState((prev) => ({
-        ...prev,
-        isLoading: false,
-        error: 'Failed to refresh onboarding data',
-      }));
-    }
-  }, [isAuthenticated, userId]);
-
   const value: OnboardingContextValue = {
     ...state,
     startTutorial,
     stopTutorial,
     goToStep,
-    completeStep,
-    completeTutorial,
     resetTutorial,
-    refreshOnboarding,
   };
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;

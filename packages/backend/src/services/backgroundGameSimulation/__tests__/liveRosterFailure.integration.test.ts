@@ -1,19 +1,15 @@
 import { games, plays, seasons } from '@endzone/database/schema/schema';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 
-vi.mock('@/simulation/simulationService', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/simulation/simulationService')>();
-  return {
-    ...original,
-    prepareTeamRoster: vi.fn(() => Promise.reject(new Error('roster unavailable'))),
-  };
-});
+vi.mock('@endzone/league/services/instantGame/prepareTeamRoster', () => ({
+  prepareTeamRoster: vi.fn(() => Promise.reject(new Error('roster unavailable'))),
+}));
 
 describe('a live game whose rosters cannot load', () => {
   // Without the rosters the old code played on with rules that ignore the game's seed.

@@ -3,11 +3,12 @@ import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types/simulation';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
+import { callGameAction } from './callGameAction';
 import type { GameEngineState } from './engineState';
 import { openingReplayOf } from './openingReplay';
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
 
-import { env } from '@game/lib/env';
+import { kickoff } from '@game/server/actions/games/kickoff';
 
 type Side = 'home' | 'away';
 
@@ -43,15 +44,11 @@ export async function executeBackendKickoff(
   receivingTeam: Side,
   snap: number | null
 ): Promise<ServedKickoff | null> {
-  const apiUrl = env.apiUrl;
   try {
-    const response = await fetch(`${apiUrl}/simulation/game/${gameId}/kickoff`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ receivingTeam, snap: snap ?? undefined }),
-    });
-    const body = (await response.json()) as { success?: boolean; data?: ServedKickoff };
-    return response.ok && body.success === true && body.data ? body.data : null;
+    const result = await callGameAction(() =>
+      kickoff({ gameId, receivingTeam, ...(snap === null ? {} : { snap }) })
+    );
+    return result.ok ? result.data : null;
   } catch (error) {
     console.error('[GamePlay] Opening kickoff failed:', error);
     return null;

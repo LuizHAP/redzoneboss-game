@@ -3,9 +3,9 @@
  */
 
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
-import type { IPlayerRepository } from '@endzone/league/repositories/player/iPlayerRepository';
 import { describe, it, expect, beforeEach } from 'vitest';
 
+import type { IPlayerRepository } from '../../../repositories/player/iPlayerRepository';
 import { PlayExecutionService } from '../playExecutionService';
 import type { BackgroundGameWorker } from '../types';
 

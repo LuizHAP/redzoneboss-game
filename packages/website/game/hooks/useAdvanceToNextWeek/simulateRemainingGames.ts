@@ -7,7 +7,8 @@
  * strand the user on the final screen.
  */
 
-import type { WeekGameSummary } from '@game/lib/parseWeekGamesResponse';
+import type { WeekGameSummary } from './types';
+
 import { simulateGame } from '@game/server/actions/games/simulateGame';
 
 export interface SimulateRemainingGamesParams {

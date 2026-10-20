@@ -22,9 +22,6 @@ const AWAY: TeamInfo = {
   secondaryColor: '#FFB612',
 };
 
-const jsonResponse = (body: unknown): Response =>
-  ({ ok: true, status: 200, json: async () => body }) as Response;
-
 const boxScore = (totalYards: number) => ({
   totalYards,
   passingYards: 0,
@@ -40,49 +37,38 @@ const boxScore = (totalYards: number) => ({
 // The page of a finished game started a new coin toss and the week's background games, then got
 // stuck on a made-up kickoff.
 describe('useGameEngine — opening a finished game', () => {
-  let urls: string[];
+  const finishedOnTheServer = {
+    weekGames: [],
+    currentWeek: 3,
+    finishedGame: {
+      homeScore: 17,
+      awayScore: 7,
+      quarter: 4,
+      boxScore: { home: boxScore(362), away: boxScore(254) },
+    },
+    liveGame: null,
+  };
 
   beforeEach(() => {
-    urls = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) => {
-        urls.push(url);
-        if (url.endsWith('/schedule/season/current'))
-          return Promise.resolve(
-            jsonResponse({ success: true, data: { season: { currentWeek: 3 } } })
-          );
-        if (url.endsWith('/games/done-game'))
-          return Promise.resolve(
-            jsonResponse({
-              success: true,
-              data: { status: 'completed', homeScore: 17, awayScore: 7, quarter: 4 },
-            })
-          );
-        if (url.endsWith('/games/done-game/details'))
-          return Promise.resolve(
-            jsonResponse({
-              success: true,
-              data: { boxScore: { home: boxScore(362), away: boxScore(254) } },
-            })
-          );
-        return Promise.resolve(jsonResponse({ success: true, data: { games: [] } }));
-      })
-    );
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('shows it over with its stored score, with no coin toss and no background games', async () => {
+  it('shows it over with its stored score, with no coin toss', async () => {
     const { result } = renderHook(() => useGameEngine());
 
     await act(async () => {
-      await result.current.actions.initializeGame('done-game', HOME, AWAY, HOME.id);
+      await result.current.actions.initializeGame(
+        'done-game',
+        HOME,
+        AWAY,
+        HOME.id,
+        finishedOnTheServer
+      );
     });
 
     const { state } = result.current;
@@ -91,6 +77,5 @@ describe('useGameEngine — opening a finished game', () => {
     expect(state.awayTeamStats?.totalYards).toBe(254);
     expect(state.ceremonyPhase).toBe('none');
     expect(state.openedFinished).toBe(true);
-    expect(urls.some((url) => url.includes('background-simulation'))).toBe(false);
   });
 });

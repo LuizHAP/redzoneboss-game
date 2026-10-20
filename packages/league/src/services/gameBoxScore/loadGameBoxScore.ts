@@ -1,9 +1,8 @@
 import { plays, teamGameStats } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 import { and, count, eq } from 'drizzle-orm';
 
 import type { GameBoxScore, GameBoxScoreTeam } from './types';
-
-import type { Database } from '@/db/connection';
 
 type StoredTeamStats = typeof teamGameStats.$inferSelect;
 

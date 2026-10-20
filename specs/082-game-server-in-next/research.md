@@ -159,6 +159,14 @@ it, the decision says so.
   the game page's read. The `db` argument the rules pass around only for null checks and
   `insertPlay` goes: every write already goes to the sink.
 - **Kept as is**: the rules' behavior; RED-81's tests move with the code and keep passing.
+- **Update (2026-10-18, PR 3)**: after D14 the pipeline's home is `@endzone/league`, not
+  `game/server/liveGame/`: the Express cannot import the site, and both run the live game until
+  RED-32. The facade and everything around it moved to `league/src/services/backgroundGameSimulation`
+  (next to `revealWeekGames`), the facade taking the `db` its callers pass. The rules stay with the
+  pipeline: the worker carries the sink, whose rows are the database's types, and the engine has no
+  database dependency; splitting them out changes no behavior and can follow RED-32. RED-81's unit
+  tests moved with the code; its 35 database tests drive the Express's test database and
+  controllers, so they stay in the backend and reach the moved code through its imports.
 
 ## D12. A page from before a deploy (FR-009)
 

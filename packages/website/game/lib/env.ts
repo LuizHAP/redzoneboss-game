@@ -1,6 +1,4 @@
 export interface EnvConfig {
-  /** API base URL for backend communication */
-  apiUrl: string;
   /** Current environment mode */
   mode: 'development' | 'production' | 'test';
   /** Whether running in development mode */
@@ -19,20 +17,16 @@ export interface EnvConfig {
   e2eAuth: boolean;
 }
 
-const DEFAULT_API_URL = 'http://localhost:3001/api';
-
 function presentOrUndefined(value: string | undefined): string | undefined {
   return value !== undefined && value !== '' ? value : undefined;
 }
 
 // Next inlines a NEXT_PUBLIC_ variable into the browser bundle only where it is written out in full.
-const apiUrl = presentOrUndefined(process.env.NEXT_PUBLIC_API_URL);
 const supabaseUrl = presentOrUndefined(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const supabaseAnonKey = presentOrUndefined(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const mode = (process.env.NODE_ENV ?? 'development') as EnvConfig['mode'];
 
 export const env: EnvConfig = {
-  apiUrl: apiUrl ?? DEFAULT_API_URL,
   mode,
   isDev: mode === 'development',
   isProd: mode === 'production',
@@ -40,14 +34,5 @@ export const env: EnvConfig = {
   ...(supabaseUrl !== undefined ? { supabaseUrl } : {}),
   ...(supabaseAnonKey !== undefined ? { supabaseAnonKey } : {}),
 };
-
-/**
- * Helper to get API endpoint URL
- */
-export function getApiUrlSync(endpoint: string): string {
-  const baseUrl = env.apiUrl.endsWith('/') ? env.apiUrl.slice(0, -1) : env.apiUrl;
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  return `${baseUrl}${path}`;
-}
 
 export default env;

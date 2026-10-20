@@ -1,9 +1,9 @@
 import { games, seasons } from '@endzone/database/schema/schema';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
 
 import { recordLiveResolvePlay } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';

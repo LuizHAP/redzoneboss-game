@@ -1,4 +1,4 @@
-import type { TeamInfo } from '@game/lib/gamePlay/types';
+import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 
 export interface LiveGameBroadcastProps {
   /** Game ID */
@@ -11,6 +11,8 @@ export interface LiveGameBroadcastProps {
   stadium?: { id: string; name: string; city: string } | null;
   /** User's team ID (to determine which team the user controls) */
   userTeamId: string | null;
+  /** What the game page read on the server for the game to start from */
+  initialization: GameInitialization;
   /** Optional back URL */
   backUrl?: string;
   /** Optional className */

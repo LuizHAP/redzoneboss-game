@@ -4,11 +4,11 @@
  * API endpoints for game simulation operations.
  */
 
+import { StaleSnapError } from '@endzone/league/services/backgroundGameSimulation/liveGameStore/staleSnapError';
 import { Router, Request, Response } from 'express';
 
 import { asyncHandler } from '@/middleware/asyncHandler';
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
-import { StaleSnapError } from '@/services/backgroundGameSimulation/liveGameStore/staleSnapError';
 import { simulationService, recalculateSeasonStats } from '@/simulation/simulationService';
 
 const router = Router();

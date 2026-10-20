@@ -1,12 +1,12 @@
 import { games, stadiums, plays } from '@endzone/database/schema/schema';
 import { DrizzleGameRepository } from '@endzone/league/repositories/game/drizzleGameRepository';
 import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
+import { loadGameBoxScore } from '@endzone/league/services/gameBoxScore/loadGameBoxScore';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 
 import { getDatabase, initDatabase } from '@/db/connection';
 import { NotFoundError } from '@/middleware/errorHandler';
-import { loadGameBoxScore } from '@/services/gameBoxScore/loadGameBoxScore';
 
 /**
  * Get game by ID

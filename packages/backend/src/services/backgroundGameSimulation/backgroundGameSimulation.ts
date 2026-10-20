@@ -1,19 +1,18 @@
 import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
-
-import { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
-import { PlayExecutionService } from './playExecutionService';
+import { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
 
 import { getDatabase } from '@/db/connection';
 
 // Export existing modules
-export * from './types';
-export * from './teamStatsTracker';
+export * from '@endzone/league/services/backgroundGameSimulation/types';
+export * from '@endzone/league/services/backgroundGameSimulation/teamStatsTracker';
 
 // Export new services (replacing old monolithic backgroundGameSimulation)
-export { PlayExecutionService } from './playExecutionService';
+export { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
 
 // Export facade for backward compatibility
-export { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
+export { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 
 /**
  * Singleton instance of BackgroundGameSimulationFacade
@@ -25,16 +24,18 @@ export { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade
  */
 class BackgroundGameSimulationProxy {
   private _instance: BackgroundGameSimulationFacade | null = null;
+  private _database: ReturnType<typeof getDatabase> = null;
 
+  // The facade keeps the database it was made with; tests open a new one per file.
   private getInstance(): BackgroundGameSimulationFacade {
-    if (this._instance === null) {
-      const db = getDatabase();
-      if (db === undefined || db === null) {
-        throw new Error('Database not initialized');
-      }
-
+    const db = getDatabase();
+    if (db === undefined || db === null) {
+      throw new Error('Database not initialized');
+    }
+    if (this._instance === null || this._database !== db) {
       const playExecutionService = new PlayExecutionService(new DrizzlePlayerRepository(db));
-      this._instance = new BackgroundGameSimulationFacade(playExecutionService);
+      this._instance = new BackgroundGameSimulationFacade(playExecutionService, db);
+      this._database = db;
     }
 
     return this._instance;

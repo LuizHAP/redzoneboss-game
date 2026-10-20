@@ -4,17 +4,23 @@ export type ActionError =
   | 'invalid_input'
   | 'not_allowed'
   | 'stale_snap'
+  | 'game_over'
   | 'failed';
 
 export interface ActionFailure {
   ok: false;
   error: ActionError;
   message?: string;
+  /** With `stale_snap`: the snap the game is at, to send the next change with. */
+  currentSnap?: number;
 }
 
 export type ActionResult<Data> = { ok: true; data: Data } | ActionFailure;
 
-export type RefusalError = Extract<ActionError, 'invalid_input' | 'not_allowed' | 'stale_snap'>;
+export type RefusalError = Extract<
+  ActionError,
+  'invalid_input' | 'not_allowed' | 'stale_snap' | 'game_over'
+>;
 
 export interface PlayerActionOptions {
   /** False for a change made many times in a row, whose last step refreshes the page. */

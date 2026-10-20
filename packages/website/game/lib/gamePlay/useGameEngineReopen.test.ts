@@ -1,9 +1,14 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SavedPlay } from './readLiveGame';
+import type { SavedPlay, SavedLiveGame } from './readLiveGame';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
+
+import { kickoff, playSnap, servedPlay } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
 
 const HOME: TeamInfo = {
   id: 'home-1',
@@ -22,9 +27,6 @@ const AWAY: TeamInfo = {
   primaryColor: '#A71930',
   secondaryColor: '#000000',
 };
-
-const jsonResponse = (body: unknown): Response =>
-  ({ ok: true, status: 200, json: async () => body }) as Response;
 
 const row = (
   play: Partial<SavedPlay> &
@@ -90,11 +92,13 @@ const otherGame = {
   id: 'other-game',
   homeTeamId: 'team-3',
   awayTeamId: 'team-4',
-  status: 'in_progress',
+  homeTeamName: 'Green Bay Packers',
+  homeTeamAbbr: 'GB',
+  awayTeamName: 'Chicago Bears',
+  awayTeamAbbr: 'CHI',
+  status: 'in_progress' as const,
   homeScore: 7,
   awayScore: 3,
-  homeTeam: { city: 'Green Bay', name: 'Packers', abbreviation: 'GB' },
-  awayTeam: { city: 'Chicago', name: 'Bears', abbreviation: 'CHI' },
 };
 
 const awayRun = {
@@ -120,55 +124,43 @@ const awayRun = {
 // Opening a game left in progress reset it: its plays were deleted and it started over from the
 // coin toss.
 describe('useGameEngine — reopening a game in progress', () => {
-  let urls: string[];
   let playSnaps: unknown[];
   let kickoffBodies: unknown[];
-  let state: object;
+  let state: typeof saved;
 
   beforeEach(() => {
-    urls = [];
     playSnaps = [];
     kickoffBodies = [];
     state = saved;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        urls.push(url);
-        if (url.endsWith('/schedule/season/current'))
-          return Promise.resolve(
-            jsonResponse({ success: true, data: { season: { currentWeek: 3 } } })
-          );
-        if (url.endsWith('/games/open-game'))
-          return Promise.resolve(jsonResponse({ success: true, data: { status: 'in_progress' } }));
-        if (url.endsWith('/simulation/game/open-game/state'))
-          return Promise.resolve(jsonResponse({ success: true, data: state }));
-        if (url.endsWith('/schedule/week/3'))
-          return Promise.resolve(jsonResponse({ success: true, data: { games: [otherGame] } }));
-        if (url.endsWith('/play')) {
-          playSnaps.push(JSON.parse(String(init?.body)).snap);
-          return Promise.resolve(jsonResponse({ success: true, data: awayRun }));
-        }
-        if (url.endsWith('/kickoff')) {
-          kickoffBodies.push(JSON.parse(String(init?.body)));
-          return Promise.resolve(jsonResponse({ success: false }));
-        }
-        return Promise.resolve(jsonResponse({ success: true }));
-      })
-    );
+    playSnap.mockReset().mockImplementation(async ({ snap }: { snap?: number }) => {
+      playSnaps.push(snap);
+      return servedPlay(awayRun);
+    });
+    kickoff
+      .mockReset()
+      .mockImplementation(async (input: { receivingTeam: string; snap?: number }) => {
+        kickoffBodies.push({ receivingTeam: input.receivingTeam, snap: input.snap });
+        return { ok: false, error: 'failed' };
+      });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   async function openGame() {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
-      await result.current.actions.initializeGame('open-game', HOME, AWAY, AWAY.id);
+      await result.current.actions.initializeGame('open-game', HOME, AWAY, AWAY.id, {
+        weekGames: [otherGame],
+        currentWeek: 3,
+        finishedGame: null,
+        // The server sends more of the situation than the screen reads.
+        liveGame: state.nextSnap > 0 ? (state as SavedLiveGame) : null,
+      });
     });
     return result;
   }
@@ -201,7 +193,6 @@ describe('useGameEngine — reopening a game in progress', () => {
       saved.plays.map((play) => play.description)
     );
     expect(opened.backgroundGames[0]).toMatchObject({ id: 'other-game', homeScore: 14 });
-    expect(urls.some((url) => url.endsWith('/reset'))).toBe(false);
   });
 
   it('sends the next snap the server named when the player resumes', async () => {

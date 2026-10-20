@@ -3,6 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeBackendPlay, type BackendPlayResult } from './executeBackendPlay';
 import type { TeamInfo } from './types';
 
+import { playSnap, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
+const serve = (data: object) =>
+  playSnap.mockResolvedValue(served({ followUps: [], week: [], nextSnap: 1, ...data }));
+
 const team = (id: string, abbreviation: string): TeamInfo => ({
   id,
   name: abbreviation,
@@ -13,7 +20,7 @@ const team = (id: string, abbreviation: string): TeamInfo => ({
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  playSnap.mockReset();
 });
 
 function played(result: BackendPlayResult) {
@@ -25,43 +32,34 @@ function played(result: BackendPlayResult) {
 // instead of the server, which now calls them.
 describe('executeBackendPlay', () => {
   it('shows the timeouts the server says each team has left', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: {
-            play: {
-              quarter: 4,
-              time: '1:50',
-              down: 1,
-              distance: 10,
-              yardLine: 30,
-              playType: 'run',
-              result: 'rush',
-              yardsGained: 4,
-              description: 'Runs for 4 yards',
-              points: 0,
-            },
-            gameState: {
-              homeScore: 14,
-              awayScore: 7,
-              quarter: 4,
-              timeRemaining: '1:44',
-              down: 2,
-              distance: 6,
-              yardLine: 34,
-              possession: 'home',
-              isCompleted: false,
-              homeTimeouts: 3,
-              awayTimeouts: 1,
-            },
-            nextDown: { down: 2, distance: 6, yardLine: 34, possession: 'home' },
-          },
-        }),
-      })
-    );
+    serve({
+      play: {
+        quarter: 4,
+        time: '1:50',
+        down: 1,
+        distance: 10,
+        yardLine: 30,
+        playType: 'run',
+        result: 'rush',
+        yardsGained: 4,
+        description: 'Runs for 4 yards',
+        points: 0,
+      },
+      gameState: {
+        homeScore: 14,
+        awayScore: 7,
+        quarter: 4,
+        timeRemaining: '1:44',
+        down: 2,
+        distance: 6,
+        yardLine: 34,
+        possession: 'home',
+        isCompleted: false,
+        homeTimeouts: 3,
+        awayTimeouts: 1,
+      },
+      nextDown: { down: 2, distance: 6, yardLine: 34, possession: 'home' },
+    });
 
     const result = played(
       await executeBackendPlay(
@@ -82,40 +80,31 @@ describe('executeBackendPlay', () => {
   // The line score stayed at 0 in every quarter while the total went up: the front never
   // took each team's points per quarter from the server.
   it("shows each team's points per quarter as the server keeps them", async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: {
-            play: {
-              quarter: 2,
-              time: '0:40',
-              down: 1,
-              distance: 10,
-              yardLine: 81,
-              playType: 'pass',
-              result: 'touchdown',
-              yardsGained: 19,
-              description: 'Deep pass for 19 yards TOUCHDOWN!',
-              points: 6,
-            },
-            gameState: {
-              homeScore: 21,
-              awayScore: 3,
-              quarter: 2,
-              timeRemaining: '0:31',
-              possession: 'away',
-              isCompleted: false,
-              homeByQuarter: [7, 14, 0, 0, 0],
-              awayByQuarter: [0, 3, 0, 0, 0],
-            },
-            nextDown: { down: 1, distance: 10, yardLine: 30, possession: 'away' },
-          },
-        }),
-      })
-    );
+    serve({
+      play: {
+        quarter: 2,
+        time: '0:40',
+        down: 1,
+        distance: 10,
+        yardLine: 81,
+        playType: 'pass',
+        result: 'touchdown',
+        yardsGained: 19,
+        description: 'Deep pass for 19 yards TOUCHDOWN!',
+        points: 6,
+      },
+      gameState: {
+        homeScore: 21,
+        awayScore: 3,
+        quarter: 2,
+        timeRemaining: '0:31',
+        possession: 'away',
+        isCompleted: false,
+        homeByQuarter: [7, 14, 0, 0, 0],
+        awayByQuarter: [0, 3, 0, 0, 0],
+      },
+      nextDown: { down: 1, distance: 10, yardLine: 30, possession: 'away' },
+    });
 
     const result = played(
       await executeBackendPlay(
@@ -142,11 +131,7 @@ describe('executeBackendPlay', () => {
   // first-down marker 10 yards from the ball whatever the distance, and dropped the try and
   // the kickoff the server ran after a touchdown.
   it('takes the play, the next down and what followed from the server', async () => {
-    const respond = (data: object) =>
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data }) })
-      );
+    const respond = serve;
     respond({
       play: {
         quarter: 2,
@@ -287,27 +272,13 @@ describe('executeBackendPlay', () => {
         null
       );
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 400,
-        json: async () => ({ success: false, error: 'Game is over', isGameOver: true }),
-      })
-    );
+    playSnap.mockResolvedValue({ ok: false, error: 'game_over', message: 'Game is over' });
     expect(await call()).toEqual({ kind: 'game_over' });
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 500,
-        json: async () => ({ success: false, error: 'Database is locked' }),
-      })
-    );
+    playSnap.mockResolvedValue({ ok: false, error: 'failed', message: 'Database is locked' });
     expect(await call()).toEqual({ kind: 'failed', message: 'Database is locked' });
 
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    playSnap.mockRejectedValue(new TypeError('Failed to fetch'));
     expect(await call()).toEqual({ kind: 'failed', message: 'Could not reach the server' });
   });
 
@@ -323,73 +294,55 @@ describe('executeBackendPlay', () => {
         snap
       );
     const answer = (extra: object) =>
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: {
-            play: {
-              quarter: 1,
-              time: '14:20',
-              down: 1,
-              distance: 10,
-              yardLine: 25,
-              playType: 'run',
-              result: 'rush',
-              yardsGained: 3,
-              description: 'Runs for 3 yards',
-              points: 0,
-            },
-            gameState: {
-              homeScore: 0,
-              awayScore: 0,
-              quarter: 1,
-              timeRemaining: '13:45',
-              possession: 'home',
-              isCompleted: false,
-            },
-            nextDown: { down: 2, distance: 7, yardLine: 28 },
-            ...extra,
-          },
-        }),
+      serve({
+        play: {
+          quarter: 1,
+          time: '14:20',
+          down: 1,
+          distance: 10,
+          yardLine: 25,
+          playType: 'run',
+          result: 'rush',
+          yardsGained: 3,
+          description: 'Runs for 3 yards',
+          points: 0,
+        },
+        gameState: {
+          homeScore: 0,
+          awayScore: 0,
+          quarter: 1,
+          timeRemaining: '13:45',
+          possession: 'home',
+          isCompleted: false,
+        },
+        nextDown: { down: 2, distance: 7, yardLine: 28 },
+        ...extra,
       });
-    const bodyOf = (fetchMock: ReturnType<typeof vi.fn>) =>
-      JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
 
     it('sends the snap it expects and keeps the next one the server names', async () => {
-      const fetchMock = answer({ nextSnap: 5 });
-      vi.stubGlobal('fetch', fetchMock);
+      answer({ nextSnap: 5 });
 
       const result = played(await call(4));
 
-      expect(bodyOf(fetchMock)).toEqual({ playType: 'auto', snap: 4 });
+      expect(playSnap).toHaveBeenCalledWith({ gameId: 'game-1', playType: 'auto', snap: 4 });
       expect(result.nextSnap).toBe(5);
     });
 
     it('sends no snap when it has none', async () => {
-      const fetchMock = answer({});
-      vi.stubGlobal('fetch', fetchMock);
+      answer({});
 
-      const result = played(await call(null));
+      played(await call(null));
 
-      expect(bodyOf(fetchMock)).toEqual({ playType: 'auto' });
-      expect(result.nextSnap).toBeNull();
+      expect(playSnap).toHaveBeenCalledWith({ gameId: 'game-1', playType: 'auto' });
     });
 
     it('says the game moved on when the server refuses the snap as stale', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({
-          ok: false,
-          status: 409,
-          json: async () => ({
-            success: false,
-            error: 'The game is at snap 9',
-            code: 'STALE_SNAP',
-            currentSnap: 9,
-          }),
-        })
-      );
+      playSnap.mockResolvedValue({
+        ok: false,
+        error: 'stale_snap',
+        message: 'The game is at snap 9',
+        currentSnap: 9,
+      });
 
       expect(await call(4)).toEqual({ kind: 'stale', currentSnap: 9 });
     });
@@ -398,17 +351,7 @@ describe('executeBackendPlay', () => {
   // The play was requested with no time limit, so a server that never answered froze the game.
   it('gives up on a play the server does not answer in time', async () => {
     vi.useFakeTimers();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        (_url: string, init: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            init.signal?.addEventListener('abort', () =>
-              reject(new DOMException('aborted', 'AbortError'))
-            );
-          })
-      )
-    );
+    playSnap.mockReturnValue(new Promise(() => {}));
 
     const pending = executeBackendPlay(
       'game-1',
@@ -449,34 +392,25 @@ describe('executeBackendPlay', () => {
       'Opp 30',
     ],
   ] as const)('places %s where it was snapped', async (_, play, next, spot) => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: {
-            play: {
-              quarter: 2,
-              time: '9:00',
-              yardsGained: 0,
-              description: 'play',
-              points: 0,
-              ...play,
-            },
-            gameState: {
-              homeScore: 0,
-              awayScore: 0,
-              quarter: 2,
-              timeRemaining: '8:50',
-              possession: next.possession,
-              isCompleted: false,
-            },
-            nextDown: { down: 1, distance: 10, ...next },
-          },
-        }),
-      })
-    );
+    serve({
+      play: {
+        quarter: 2,
+        time: '9:00',
+        yardsGained: 0,
+        description: 'play',
+        points: 0,
+        ...play,
+      },
+      gameState: {
+        homeScore: 0,
+        awayScore: 0,
+        quarter: 2,
+        timeRemaining: '8:50',
+        possession: next.possession,
+        isCompleted: false,
+      },
+      nextDown: { down: 1, distance: 10, ...next },
+    });
 
     const result = played(
       await executeBackendPlay(

@@ -6,13 +6,14 @@
 import type { CeremonyPhase } from '@endzone/shared/types/ceremony';
 import * as React from 'react';
 
-import type { TeamInfo } from '@game/lib/gamePlay/types';
+import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 
 export interface UseGameLifecycleParams {
   gameId: string;
   homeTeam: TeamInfo;
   awayTeam: TeamInfo;
   userTeamId: string | null;
+  initialization: GameInitialization;
   isLoading: boolean;
   isPlaying: boolean;
   ceremonyPhase: CeremonyPhase;
@@ -20,7 +21,8 @@ export interface UseGameLifecycleParams {
     gameId: string,
     homeTeam: TeamInfo,
     awayTeam: TeamInfo,
-    userTeamId: string | null
+    userTeamId: string | null,
+    initialization: GameInitialization
   ) => void;
 }
 
@@ -29,6 +31,7 @@ export function useGameLifecycle({
   homeTeam,
   awayTeam,
   userTeamId,
+  initialization,
   isLoading,
   isPlaying,
   ceremonyPhase,
@@ -36,8 +39,8 @@ export function useGameLifecycle({
 }: UseGameLifecycleParams): void {
   // Initialize game on mount
   React.useEffect(() => {
-    initializeGame(gameId, homeTeam, awayTeam, userTeamId);
-  }, [gameId, homeTeam, awayTeam, userTeamId, initializeGame]);
+    initializeGame(gameId, homeTeam, awayTeam, userTeamId, initialization);
+  }, [gameId, homeTeam, awayTeam, userTeamId, initialization, initializeGame]);
 
   // Auto-start coin toss after game is initialized
   React.useEffect(() => {

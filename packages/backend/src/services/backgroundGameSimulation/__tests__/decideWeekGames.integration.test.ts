@@ -1,11 +1,10 @@
 import { decidedPlays, games, seasons, type NewPlay } from '@endzone/database/schema/schema';
 import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { decideGame } from '@endzone/league/services/backgroundGameSimulation/decideWeekGames/decideWeekGames';
+import { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-
-import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import { decideGame } from '../decideWeekGames/decideWeekGames';
-import { PlayExecutionService } from '../playExecutionService';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 
@@ -17,7 +16,8 @@ let weekGameIds: string[];
 
 function newFacade(): BackgroundGameSimulationFacade {
   return new BackgroundGameSimulationFacade(
-    new PlayExecutionService(new DrizzlePlayerRepository(db))
+    new PlayExecutionService(new DrizzlePlayerRepository(db)),
+    db
   );
 }
 

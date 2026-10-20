@@ -14,6 +14,7 @@ import {
   type Game,
   type NewPlay,
 } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 import { clockAfter } from '@endzone/engine/gameState/helpers';
 import { resolveKickoff } from '@endzone/engine/kickoff/kickoff';
 import { createGameModifiersGenerator } from '@endzone/engine/matchEngine/gameModifiersGenerator';
@@ -27,8 +28,6 @@ import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specia
 import { goesForTwo } from '@endzone/engine/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
-import { revealWeekGames } from '@endzone/league/services/backgroundGameSimulation/revealWeekGames/revealWeekGames';
-import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 import { and, asc, eq } from 'drizzle-orm';
@@ -41,6 +40,7 @@ import {
   toPlayCall,
 } from './chooseBackgroundPlay';
 import { clientPlayCall } from './clientPlayCall';
+import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { decideWeekGames } from './decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
 import type { WeekGamePlayer } from './decideWeekGames/types';
@@ -64,6 +64,7 @@ import {
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { extraPointPathOf, kickoffPathOf, playPathOf, twoPointPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
+import { revealWeekGames } from './revealWeekGames/revealWeekGames';
 import { seedOf } from './snapSeed/snapSeed';
 import { createSnapSink, flushSnapSink } from './snapSink/snapSink';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
@@ -79,9 +80,7 @@ import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
-
-import { getDatabase, requireDatabase } from '@/db/connection';
-import { prepareTeamRoster } from '@/simulation/simulationService';
+import { prepareTeamRoster } from '../instantGame/prepareTeamRoster';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
@@ -98,11 +97,14 @@ export class BackgroundGameSimulationFacade {
     playSnap: (worker, snap) => this.playBackgroundSnap(worker, snap),
   };
 
-  constructor(private playExecutionService: PlayExecutionService) {}
+  constructor(
+    private playExecutionService: PlayExecutionService,
+    private readonly db: Database
+  ) {}
 
   /** One of the week's other games, ready to be played from its kickoff by the server. */
   private async prepareWeekGame(game: Game): Promise<BackgroundGameWorker> {
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
     const worker = createWorker(
       game.id,
@@ -123,7 +125,7 @@ export class BackgroundGameSimulationFacade {
   private async playBackgroundPlay(worker: BackgroundGameWorker): Promise<void> {
     if (worker.isCompleted) return;
 
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
 
     if (worker.playCount === 0) {
@@ -250,7 +252,7 @@ export class BackgroundGameSimulationFacade {
     playType: Parameters<BackgroundGameSimulationFacade['executeLivePlay']>[1],
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
   ): Promise<{ play: LivePlayView; followUps: FollowUpPlayView[] }> {
-    const db = getDatabase();
+    const db = this.db;
     if (db === undefined || db === null) {
       throw new Error('Database not available');
     }
@@ -402,7 +404,7 @@ export class BackgroundGameSimulationFacade {
    * position can never drift between them.
    */
   private async applyKickoff(
-    db: NonNullable<ReturnType<typeof getDatabase>>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     kickingTeam: 'home' | 'away',
     receivingTeam: 'home' | 'away',
@@ -499,7 +501,7 @@ export class BackgroundGameSimulationFacade {
    * The team currently marked with possession receives; the other team kicks.
    */
   private async executeOpeningKickoff(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<LiveKickoff> {
     if (!db) throw new Error('Database not available');
@@ -536,7 +538,7 @@ export class BackgroundGameSimulationFacade {
     worker: BackgroundGameWorker,
     receivingTeam: 'home' | 'away'
   ): Promise<{ kickoff: LiveKickoff }> {
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
     if (worker.playCount > 0 || hasKickedOff(worker)) {
       throw new Error('Game has already kicked off');
@@ -565,7 +567,7 @@ export class BackgroundGameSimulationFacade {
     nextSnap: number;
     week: WeekScoreboardGame[];
   }> {
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
     const worker = await this.loadLiveWorker(db, gameId);
     const week = { seasonId: worker.seasonId, week: worker.week };
@@ -627,10 +629,7 @@ export class BackgroundGameSimulationFacade {
     worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
   }
 
-  private async loadLiveWorker(
-    db: NonNullable<ReturnType<typeof getDatabase>>,
-    gameId: string
-  ): Promise<BackgroundGameWorker> {
+  private async loadLiveWorker(db: Database, gameId: string): Promise<BackgroundGameWorker> {
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const worker = createWorkerFromGame(game);
@@ -640,7 +639,7 @@ export class BackgroundGameSimulationFacade {
 
   /** What a reopened game page needs to continue the game where it stopped. */
   async readLiveGame(gameId: string): Promise<LiveGameRead> {
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
@@ -674,7 +673,7 @@ export class BackgroundGameSimulationFacade {
   private async rebuildLiveWorker(
     gameId: string
   ): Promise<{ worker: BackgroundGameWorker; snap: number }> {
-    const db = getDatabase();
+    const db = this.db;
     if (!db) throw new Error('Database not available');
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
@@ -768,7 +767,7 @@ export class BackgroundGameSimulationFacade {
    * Update game state after a play is executed
    */
   private async updateGameStateAfterPlay(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     playResult: import('./types').PlayResult,
     scoringTeam: 'home' | 'away'
@@ -924,7 +923,7 @@ export class BackgroundGameSimulationFacade {
    * possession bookkeeping after a change of possession.
    */
   private async applySkillPlayTransition(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     outcome: import('@endzone/shared/types/simulation').PlayOutcome
   ): Promise<void> {
@@ -988,7 +987,7 @@ export class BackgroundGameSimulationFacade {
    * the shared state already applied, so only possession bookkeeping remains.
    */
   private async applyFieldGoalTransition(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     outcome: import('@endzone/shared/types/simulation').PlayOutcome,
     scoringTeam: 'home' | 'away'
@@ -1023,7 +1022,7 @@ export class BackgroundGameSimulationFacade {
    * ends the game when the touchdown wins it in overtime.
    */
   private async scoreTouchdown(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
@@ -1062,7 +1061,7 @@ export class BackgroundGameSimulationFacade {
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
-    const db = getDatabase();
+    const db = this.db;
     if (db === undefined || db === null) return;
 
     const dbNonNull = db;
@@ -1136,7 +1135,7 @@ export class BackgroundGameSimulationFacade {
   }
 
   private async executeTwoPointConversion(
-    db: NonNullable<ReturnType<typeof getDatabase>>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
@@ -1198,7 +1197,7 @@ export class BackgroundGameSimulationFacade {
    * The scoring team kicks off; the other team receives.
    */
   private async executeKickoffAfterScore(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
@@ -1229,7 +1228,7 @@ export class BackgroundGameSimulationFacade {
    * is handled by the caller.)
    */
   private async handleEndOfQuarter(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
     if (worker.timeRemaining > 0 || worker.quarter >= 4) return;
@@ -1255,7 +1254,7 @@ export class BackgroundGameSimulationFacade {
    * Save play to database
    */
   private async savePlayToDatabase(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     playType: string,
     playResult: import('./types').PlayResult,
@@ -1313,14 +1312,14 @@ export class BackgroundGameSimulationFacade {
       worker.sink.writes.push({ kind: 'game', row });
       return;
     }
-    const db = getDatabase();
+    const db = this.db;
     if (db === undefined || db === null) return;
 
     await db.update(games).set(row).where(eq(games.id, gameId));
   }
 
   private async insertPlay(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker,
     row: NewPlay
   ): Promise<void> {
@@ -1346,7 +1345,7 @@ export class BackgroundGameSimulationFacade {
       return;
     }
     try {
-      await finalizeGame(worker.gameId, finalScore, requireDatabase());
+      await finalizeGame(worker.gameId, finalScore, this.db);
     } catch (error) {
       console.error(`[BackgroundSim] Error finalizing game ${worker.gameId}:`, error);
     }
@@ -1378,7 +1377,7 @@ export class BackgroundGameSimulationFacade {
    * - Coin toss determines who receives
    */
   private async startOvertime(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
     if (!db) throw new Error('Database not available');
@@ -1507,7 +1506,7 @@ export class BackgroundGameSimulationFacade {
    * This is needed for realistic play execution with proper player selection
    */
   private async loadPlayersForWorker(
-    db: ReturnType<typeof getDatabase>,
+    db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
     if (!db) return;
@@ -1579,8 +1578,8 @@ export class BackgroundGameSimulationFacade {
 
     // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
     // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
-    worker.sharedHomeRoster = await prepareTeamRoster(worker.homeTeamId);
-    worker.sharedAwayRoster = await prepareTeamRoster(worker.awayTeamId);
+    worker.sharedHomeRoster = await prepareTeamRoster(db, worker.homeTeamId);
+    worker.sharedAwayRoster = await prepareTeamRoster(db, worker.awayTeamId);
     worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
     // The conditions are rolled once, at the game's first change, and saved with it.
     await loadTeamAbbreviations(db, worker);

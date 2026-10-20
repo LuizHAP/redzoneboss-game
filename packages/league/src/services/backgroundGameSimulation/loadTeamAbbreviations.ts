@@ -1,13 +1,12 @@
 import { teams } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 import { inArray } from 'drizzle-orm';
 
 import type { BackgroundGameWorker } from './types';
 
-import type { getDatabase } from '@/db/connection';
-
 /** The play-by-play names the teams by these, and reads "Home" and "Away" without them. */
 export async function loadTeamAbbreviations(
-  db: NonNullable<ReturnType<typeof getDatabase>>,
+  db: Database,
   worker: BackgroundGameWorker
 ): Promise<void> {
   const rows = await db

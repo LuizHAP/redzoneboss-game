@@ -15,7 +15,7 @@ import { usePostGameAdvance } from './usePostGameAdvance';
 import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
 import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
-import type { TeamInfo } from '@game/lib/gamePlay/types';
+import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 export function useLiveGameBroadcast({
@@ -23,6 +23,7 @@ export function useLiveGameBroadcast({
   homeTeam,
   awayTeam,
   userTeamId,
+  initialization,
 }: LiveGameBroadcastProps) {
   const router = useRouter();
   const game = useGameSlices();
@@ -33,8 +34,14 @@ export function useLiveGameBroadcast({
   // It must keep one identity: useGameLifecycle re-initializes whenever it changes.
   const { initializeGame } = game;
   const initializeGameVoid = React.useCallback(
-    (gameId: string, homeTeam: TeamInfo, awayTeam: TeamInfo, userTeamId: string | null) => {
-      void initializeGame(gameId, homeTeam, awayTeam, userTeamId);
+    (
+      gameId: string,
+      homeTeam: TeamInfo,
+      awayTeam: TeamInfo,
+      userTeamId: string | null,
+      initialization: GameInitialization
+    ) => {
+      void initializeGame(gameId, homeTeam, awayTeam, userTeamId, initialization);
     },
     [initializeGame]
   );
@@ -52,6 +59,7 @@ export function useLiveGameBroadcast({
     homeTeam,
     awayTeam,
     userTeamId,
+    initialization,
     isLoading,
     isPlaying,
     ceremonyPhase,
@@ -63,7 +71,7 @@ export function useLiveGameBroadcast({
   }, [router]);
 
   const { isAdvancing, advanceMessage, handleViewStatusComplete } = usePostGameAdvance({
-    gameId,
+    week: initialization.currentWeek,
     goToDashboard,
     setHasViewedStatus: ui.setHasViewedStatus,
     openedFinished: game.openedFinished,

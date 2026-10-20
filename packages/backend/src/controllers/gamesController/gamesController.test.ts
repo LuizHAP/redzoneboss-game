@@ -21,7 +21,7 @@ vi.mock('@endzone/database/schema/schema', () => ({
   plays: { id: 'id' },
 }));
 
-vi.mock('@/services/gameBoxScore/loadGameBoxScore', () => ({
+vi.mock('@endzone/league/services/gameBoxScore/loadGameBoxScore', () => ({
   loadGameBoxScore: vi.fn().mockResolvedValue(null),
 }));
 

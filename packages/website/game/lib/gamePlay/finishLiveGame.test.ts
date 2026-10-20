@@ -1,33 +1,33 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { finishLiveGame } from './finishLiveGame';
 
+import { finishGame, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/finishGame', () => import('@game/__tests__/mocks/gameActions'));
+
 const finalState = { homeScore: 24, awayScore: 17, quarter: 4, isCompleted: true };
 
-const answer = (data: object) =>
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data }) })
-  );
-
 describe('finishLiveGame', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  beforeEach(() => {
+    finishGame.mockReset();
   });
 
-  it('keeps the next snap number the server names after the last play', async () => {
-    answer({ gameState: finalState, nextSnap: 142 });
+  it("keeps the next snap number the server names after the last play, and the game's box score", async () => {
+    finishGame.mockResolvedValue(served({ gameState: finalState, nextSnap: 142, boxScore: null }));
 
     expect(await finishLiveGame('g1')).toEqual({
       kind: 'finished',
       game: finalState,
       nextSnap: 142,
+      boxScore: null,
     });
+    expect(finishGame).toHaveBeenCalledWith({ gameId: 'g1' });
   });
 
-  it('has no next snap when the server names none', async () => {
-    answer({ gameState: finalState });
+  it("fails with the server's reason when it refuses", async () => {
+    finishGame.mockResolvedValue({ ok: false, error: 'not_allowed', message: 'Not your game' });
 
-    expect(await finishLiveGame('g1')).toMatchObject({ kind: 'finished', nextSnap: null });
+    expect(await finishLiveGame('g1')).toEqual({ kind: 'failed', message: 'Not your game' });
   });
 });

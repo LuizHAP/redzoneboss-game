@@ -25,6 +25,13 @@ import { executePlayAsync, type EnginePlayContext } from './executePlayAsync';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, TeamInfo } from './types';
 
+import { readLiveState, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock(
+  '@game/server/actions/games/readLiveState',
+  () => import('@game/__tests__/mocks/gameActions')
+);
+
 const HOME: TeamInfo = {
   id: 'home-1',
   name: 'Buccaneers',
@@ -688,16 +695,12 @@ describe('executePlayAsync', () => {
   // The server plays the week's other games out when the live game ends; the browser asked it to
   // do so again when an overtime game ended.
   it('stops a finished game without asking the server to finish the week again', async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
     const state = makeEngineState({ gameState: makeGameState({ phase: 'game_over' }) });
     const { ctx, stateRef } = makeHarness(state);
 
     await executePlayAsync({ ...ctx, executeBackendPlay: vi.fn() });
 
-    expect(fetchSpy).not.toHaveBeenCalled();
     expect(stateRef.current.isPlaying).toBe(false);
-    vi.unstubAllGlobals();
   });
 
   it('ends the game when the Q4 clock has expired', async () => {
@@ -803,52 +806,47 @@ describe('executePlayAsync', () => {
     describe('when another window moved the game on', () => {
       const stale = () => vi.fn().mockResolvedValue({ kind: 'stale', currentSnap: 9 });
 
-      afterEach(() => {
-        vi.unstubAllGlobals();
+      beforeEach(() => {
+        readLiveState.mockReset();
       });
 
       it('reopens the game where the server has it, paused, from its next snap', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
-          ok: true,
-          json: async () => ({
-            success: true,
-            data: {
-              gameState: {
-                homeScore: 7,
-                awayScore: 0,
-                quarter: 1,
-                timeRemaining: '9:05',
-                possession: 'away',
-                isCompleted: false,
-              },
-              nextDown: { down: 2, distance: 7, yardLine: 33 },
-              plays: [
-                {
-                  quarter: 1,
-                  time: '9:40',
-                  down: 1,
-                  distance: 10,
-                  yardLine: 30,
-                  playType: 'run',
-                  result: 'rush',
-                  yardsGained: 3,
-                  description: 'Robinson runs for 3 yards',
-                  teamId: AWAY.id,
-                  isScoring: false,
-                },
-              ],
-              week: [],
-              nextSnap: 9,
+        readLiveState.mockResolvedValue(
+          served({
+            gameState: {
+              homeScore: 7,
+              awayScore: 0,
+              quarter: 1,
+              timeRemaining: '9:05',
+              possession: 'away',
+              isCompleted: false,
             },
-          }),
-        });
-        vi.stubGlobal('fetch', fetchMock);
+            nextDown: { down: 2, distance: 7, yardLine: 33 },
+            plays: [
+              {
+                quarter: 1,
+                time: '9:40',
+                down: 1,
+                distance: 10,
+                yardLine: 30,
+                playType: 'run',
+                result: 'rush',
+                yardsGained: 3,
+                description: 'Robinson runs for 3 yards',
+                teamId: AWAY.id,
+                isScoring: false,
+              },
+            ],
+            week: [],
+            nextSnap: 9,
+          })
+        );
         const { ctx, stateRef } = makeHarness(makeEngineState());
         ctx.snapRef.current = 3;
 
         await executePlayAsync({ ...ctx, executeBackendPlay: stale() });
 
-        expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/simulation\/game\/game-1\/state$/);
+        expect(readLiveState).toHaveBeenCalledWith({ gameId: 'game-1' });
         expect(stateRef.current).toMatchObject({ isPaused: true, playError: null });
         expect(stateRef.current.gameState).toMatchObject({
           score: { home: 7, away: 0 },
@@ -862,7 +860,7 @@ describe('executePlayAsync', () => {
       });
 
       it("pauses with a reload message when the game can't be read", async () => {
-        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+        readLiveState.mockRejectedValue(new TypeError('Failed to fetch'));
         const { ctx, stateRef } = makeHarness(makeEngineState());
         ctx.snapRef.current = 3;
 

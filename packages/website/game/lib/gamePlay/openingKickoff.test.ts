@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initialState, type GameEngineState } from './engineState';
 import { applyServedKickoff, executeBackendKickoff, type ServedKickoff } from './openingKickoff';
+
+import { kickoff, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
 
 const prev: GameEngineState = {
   ...initialState,
@@ -161,33 +165,27 @@ describe('applyServedKickoff', () => {
 });
 
 describe('executeBackendKickoff', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  beforeEach(() => {
+    kickoff.mockReset();
+    kickoff.mockResolvedValue(served({ ...returnedForTouchdown, nextSnap: 1 }));
   });
 
-  const serve = () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: true, data: { ...returnedForTouchdown, nextSnap: 1 } }),
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    return (call: number) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
-  };
-
   it('kicks off a fresh game as snap 0 and keeps the next number', async () => {
-    const bodyOf = serve();
+    const answer = await executeBackendKickoff('g1', 'away', 0);
 
-    const served = await executeBackendKickoff('g1', 'away', 0);
-
-    expect(bodyOf(0)).toEqual({ receivingTeam: 'away', snap: 0 });
-    expect(served?.nextSnap).toBe(1);
+    expect(kickoff).toHaveBeenCalledWith({ gameId: 'g1', receivingTeam: 'away', snap: 0 });
+    expect(answer?.nextSnap).toBe(1);
   });
 
   it('sends no snap when it has none', async () => {
-    const bodyOf = serve();
-
     await executeBackendKickoff('g1', 'home', null);
 
-    expect(bodyOf(0)).toEqual({ receivingTeam: 'home' });
+    expect(kickoff).toHaveBeenCalledWith({ gameId: 'g1', receivingTeam: 'home' });
+  });
+
+  it('has no kickoff when the server refuses it', async () => {
+    kickoff.mockResolvedValue({ ok: false, error: 'not_allowed' });
+
+    expect(await executeBackendKickoff('g1', 'home', 0)).toBeNull();
   });
 });

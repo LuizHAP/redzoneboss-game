@@ -5,6 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
+import {
+  freshGame,
+  kickoff as kickoffAction,
+  playSnap,
+  served,
+  servedPlay,
+} from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
 const HOME: TeamInfo = {
   id: 'home-1',
   name: 'Packers',
@@ -22,9 +33,6 @@ const AWAY: TeamInfo = {
   primaryColor: '#002C5F',
   secondaryColor: '#A2AAAD',
 };
-
-const jsonResponse = (body: unknown): Response =>
-  ({ ok: true, status: 200, json: async () => body }) as Response;
 
 const kickoffToTheUser = {
   kickoff: {
@@ -99,32 +107,25 @@ describe("useGameEngine — the user's 4th down decision", () => {
 
   beforeEach(() => {
     playBodies = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (url.endsWith('/kickoff')) {
-          return Promise.resolve(jsonResponse({ success: true, data: kickoffToTheUser }));
-        }
-        if (url.endsWith('/play')) {
-          const body = JSON.parse(String(init?.body)) as (typeof playBodies)[number];
-          playBodies.push(body);
-          const data =
-            body.playType === 'punt' || body.playType === 'field_goal'
-              ? kickTurnsTheBallOver(body.playType)
-              : playBodies.length === 1
-                ? toFourthDown
-                : opponentRun;
-          return Promise.resolve(jsonResponse({ success: true, data }));
-        }
-        return Promise.resolve(jsonResponse({ success: true }));
-      })
-    );
+    kickoffAction.mockReset().mockResolvedValue(served(kickoffToTheUser));
+    playSnap.mockReset().mockImplementation(async (input: (typeof playBodies)[number]) => {
+      const { gameId: _gameId, ...body } = input as (typeof playBodies)[number] & {
+        gameId: string;
+      };
+      playBodies.push(body);
+      return servedPlay(
+        body.playType === 'punt' || body.playType === 'field_goal'
+          ? kickTurnsTheBallOver(body.playType)
+          : playBodies.length === 1
+            ? toFourthDown
+            : opponentRun
+      );
+    });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -133,7 +134,7 @@ describe("useGameEngine — the user's 4th down decision", () => {
     async (decision) => {
       const { result } = renderHook(() => useGameEngine(), { wrapper: StrictMode });
       await act(async () => {
-        await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id);
+        await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
       });
       act(() => {
         result.current.actions.handleCoinTossChoices({

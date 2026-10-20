@@ -1,7 +1,6 @@
 import { games, plays, teamGameStats } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 import { and, eq } from 'drizzle-orm';
-
-import type { Database } from '@/db/connection';
 
 /**
  * A game left in progress without a saved situation (played before situations were saved) cannot

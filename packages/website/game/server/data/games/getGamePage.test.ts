@@ -1,0 +1,86 @@
+import { games, plays } from '@endzone/database/schema/games';
+import type { Database } from '@endzone/database/types';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { getGamePage } from './getGamePage';
+
+import { finishGame } from '@game/server/actions/games/finishGame';
+import { kickoff } from '@game/server/actions/games/kickoff';
+import type { TeamPlayer } from '@game/server/session/types';
+import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
+import { teamGameForTest } from '@game/server/testing/teamGameForTest';
+import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
+
+const LONG = 120_000;
+
+describe("a live game's page", () => {
+  let db: Database;
+  let player: TeamPlayer;
+  let gameId: string;
+  let otherGameId: string;
+
+  beforeEach(async () => {
+    db = await openServerTestDatabase();
+    player = await teamPlayerForTest(db);
+    ({ gameId, otherGameId } = await teamGameForTest(db, player.teamId));
+  });
+
+  it("opens the team's game with both teams, their records, and the week's other games", async () => {
+    const [game] = await db.select().from(games).where(eq(games.id, gameId));
+
+    const page = await getGamePage(player, gameId);
+
+    expect(page?.homeTeam).toMatchObject({
+      id: game!.homeTeamId,
+      standings: { wins: 0, losses: 0, ties: 0 },
+    });
+    expect(page?.awayTeam.id).toBe(game!.awayTeamId);
+    expect(page?.stadium.id).toBe(game!.stadiumId);
+    expect(page?.userTeamId).toBe(player.teamId);
+    expect(page?.initialization.currentWeek).toBe(1);
+    expect(page?.initialization.weekGames).toHaveLength(15);
+    expect(page?.initialization.weekGames.map((other) => other.id)).not.toContain(gameId);
+    expect(page?.initialization).toMatchObject({ liveGame: null, finishedGame: null });
+  });
+
+  it("does not open another team's game", async () => {
+    expect(await getGamePage(player, otherGameId)).toBeNull();
+  });
+
+  it(
+    'continues a game in progress where its saved situation left it, keeping its plays',
+    async () => {
+      await kickoff({ gameId, receivingTeam: 'home', snap: 0 });
+      const saved = await db.select().from(plays).where(eq(plays.gameId, gameId));
+
+      const page = await getGamePage(player, gameId);
+
+      expect(page?.initialization.liveGame?.nextSnap).toBe(1);
+      expect(page?.initialization.liveGame?.plays).toHaveLength(saved.length);
+      expect(await db.select().from(plays).where(eq(plays.gameId, gameId))).toHaveLength(
+        saved.length
+      );
+    },
+    LONG
+  );
+
+  it(
+    'opens a finished game with its score and box score',
+    async () => {
+      await kickoff({ gameId, receivingTeam: 'home', snap: 0 });
+      await finishGame({ gameId });
+      const [game] = await db.select().from(games).where(eq(games.id, gameId));
+
+      const page = await getGamePage(player, gameId);
+
+      expect(page?.initialization.finishedGame).toMatchObject({
+        homeScore: game!.homeScore,
+        awayScore: game!.awayScore,
+        boxScore: { home: expect.any(Object), away: expect.any(Object) },
+      });
+      expect(page?.initialization.liveGame).toBeNull();
+    },
+    LONG
+  );
+});

@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { LiveGameBroadcast } from './liveGameBroadcast';
 
+import { freshGame } from '@game/__tests__/mocks/gameActions';
 import { router } from '@game/__tests__/mocks/nextNavigation';
 import { SUMMARY_AFTER_FINAL_MS } from '@game/lib/gamePlay/finalHighlight';
 import { ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
@@ -109,6 +110,7 @@ const props = {
   awayTeam,
   stadium: { id: 'stadium-1', name: 'Lambeau Field', city: 'Green Bay' },
   userTeamId: 'team-home',
+  initialization: freshGame,
 };
 
 beforeEach(() => {
@@ -176,7 +178,13 @@ describe('LiveGameBroadcast', () => {
   it('initializes the game from the actions slice on mount', () => {
     render(<LiveGameBroadcast {...props} />);
 
-    expect(actions.initializeGame).toHaveBeenCalledWith('game-1', homeTeam, awayTeam, 'team-home');
+    expect(actions.initializeGame).toHaveBeenCalledWith(
+      'game-1',
+      homeTeam,
+      awayTeam,
+      'team-home',
+      freshGame
+    );
   });
 
   it('shows the error state instead of the broadcast when the ui slice reports an error', () => {

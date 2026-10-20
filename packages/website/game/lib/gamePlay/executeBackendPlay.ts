@@ -8,14 +8,15 @@ import type {
   PlayOutcome,
 } from '@endzone/shared/types/simulation';
 
+import { callGameAction } from './callGameAction';
 import { fieldHighlightsOf } from './fieldHighlights';
 import { kickReturnYards } from './kickReturnYards';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import { simulationStateOf, type ServerGameState, type ServerNextDown } from './serverGameState';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
 
-import { env } from '@game/lib/env';
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
+import { playSnap } from '@game/server/actions/games/playSnap';
 
 // A play takes the server a few milliseconds; past this the game pauses for a retry instead
 // of waiting on a request that may never come back
@@ -52,54 +53,40 @@ export async function executeBackendPlay(
   possession: { teamId: string; isHome: boolean },
   snap: number | null
 ): Promise<BackendPlayResult> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), PLAY_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooSlow = new Promise<'too_slow'>((resolve) => {
+    timer = setTimeout(() => resolve('too_slow'), PLAY_TIMEOUT_MS);
+  });
   try {
-    const apiUrl = env.apiUrl;
-
-    const response = await fetch(`${apiUrl}/simulation/game/${gameId}/play`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ playType, tacticalDecision, snap: snap ?? undefined }),
-      signal: timeout.signal,
-    });
-
-    if (!response.ok) {
-      const errorData = (await response.json().catch(() => ({}))) as {
-        isGameOver?: boolean;
-        error?: string;
-        code?: string;
-        currentSnap?: number;
-      };
-      if (errorData.isGameOver === true) return { kind: 'game_over' };
-      if (
-        response.status === 409 &&
-        errorData.code === 'STALE_SNAP' &&
-        typeof errorData.currentSnap === 'number'
-      ) {
-        return { kind: 'stale', currentSnap: errorData.currentSnap };
+    const answer = await Promise.race([
+      callGameAction(() =>
+        playSnap({
+          gameId,
+          playType,
+          ...(tacticalDecision === undefined ? {} : { tacticalDecision }),
+          ...(snap === null ? {} : { snap }),
+        })
+      ),
+      tooSlow,
+    ]);
+    if (answer === 'too_slow') {
+      return { kind: 'failed', message: 'The server took too long to answer' };
+    }
+    if (!answer.ok) {
+      if (answer.error === 'game_over') return { kind: 'game_over' };
+      if (answer.error === 'stale_snap' && answer.currentSnap !== undefined) {
+        return { kind: 'stale', currentSnap: answer.currentSnap };
       }
-      return {
-        kind: 'failed',
-        message: errorData.error ?? `The server answered ${response.status}`,
-      };
+      return { kind: 'failed', message: answer.message ?? `The play failed (${answer.error})` };
     }
-
-    const data = await response.json();
-
-    if (!data.success || !data.data) {
-      return { kind: 'failed', message: 'The server sent no play' };
-    }
-
-    const { play, gameState, nextDown } = data.data as {
+    const { play, gameState, nextDown } = answer.data as {
       play: LivePlay;
       gameState: ServerGameState;
       nextDown: ServerNextDown;
     };
-    const followUps: LiveFollowUpPlay[] = data.data.followUps ?? [];
-    const week: LiveStatusGame[] = data.data.week ?? [];
-    const nextSnap: number | null =
-      typeof data.data.nextSnap === 'number' ? data.data.nextSnap : null;
+    const followUps: LiveFollowUpPlay[] = answer.data.followUps;
+    const week: LiveStatusGame[] = answer.data.week;
+    const nextSnap: number | null = answer.data.nextSnap;
     const teamId = (side: 'home' | 'away') => (side === 'home' ? homeTeam.id : awayTeam.id);
 
     // Get team information from backend response (fallback to frontend data if not available)
@@ -304,12 +291,7 @@ export async function executeBackendPlay(
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);
-    return {
-      kind: 'failed',
-      message: timeout.signal.aborted
-        ? 'The server took too long to answer'
-        : 'Could not reach the server',
-    };
+    return { kind: 'failed', message: 'Could not reach the server' };
   } finally {
     clearTimeout(timer);
   }

@@ -4,15 +4,19 @@ import type { ActionFailure, RefusalError } from './types';
 export class ActionRefusal extends Error {
   constructor(
     readonly error: RefusalError,
-    readonly reason?: string
+    readonly reason?: string,
+    readonly currentSnap?: number
   ) {
     super(reason ?? error);
     this.name = 'ActionRefusal';
   }
 
   toFailure(): ActionFailure {
-    return this.reason === undefined
-      ? { ok: false, error: this.error }
-      : { ok: false, error: this.error, message: this.reason };
+    return {
+      ok: false,
+      error: this.error,
+      ...(this.reason === undefined ? {} : { message: this.reason }),
+      ...(this.currentSnap === undefined ? {} : { currentSnap: this.currentSnap }),
+    };
   }
 }

@@ -102,6 +102,15 @@ RED-7, RED-27 to RED-31, canceled).
 - Q: One pull request at the end, several issues, or the same issue in parts? → A: The same issue
   and spec, three pull requests merged in order, each leaving the game playable (FR-017).
 
+### Session 2026-10-20 (owner, on pull request 3)
+
+- Q: The live game's actions take any game of the player's team, from any week, as the Express did
+  (the first measurement played week 8 while the season was at week 3). Refuse a change outside the
+  current week? → A: Yes, as recommended (FR-019).
+- Q: The standings' team page lists the unplayed games as `0-0 T` (carried over from the Express's
+  route in pull request 2). Change it? → A: Yes, as recommended: an unplayed game shows no score and
+  no result (FR-020).
+
 ### Session 2026-10-17 (facts read at main d5cd7220)
 
 - **What the screens call today**: 26 files of the game, the site's `lib` and `components` still
@@ -125,6 +134,12 @@ RED-7, RED-27 to RED-31, canceled).
   Supabase's transaction pooler does not accept.
 - **Cost known so far** (RED-81, local stack): a snap makes about 40 statements, 21 ms median and
   27 ms 95th percentile; the kickoff that decides the week's other games takes 489 ms.
+- **Measured on the site's server** (2026-10-20, `measure:live-game` against `next dev` on the local
+  stack, research D13): a whole game of 165 snaps through the `playSnap` action, median 44 ms, 95th
+  percentile 94 ms, max 262 ms, 165 of 165 under 1 second (SC-006). The kickoff, which decides the
+  week's other games and was the first action the dev server ran, took 1,405 ms; the finish 33 ms.
+  The snap costs about twice RED-81's through the Express; the difference was not broken down (the
+  action also checks the session, the release flag and the team, and `next dev` is not a build).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -300,6 +315,11 @@ site's server.
 - **FR-018**: The Central's development tools (generate the schedule, reset the season, create a
   season, generate the playoffs) MUST work only in development: in production they are not shown
   and their changes are refused.
+- **FR-019**: The live game's changes (the kickoff, a snap, the finish) MUST act only on a game of
+  the season's current week, the earliest week with an unfinished game, as the Central offers it. A
+  finished game is still answered as over.
+- **FR-020**: A team's game history MUST show a game not played yet as scheduled (or postponed),
+  with no score and no result, and a game being played with its score so far.
 
 ### Key Entities
 

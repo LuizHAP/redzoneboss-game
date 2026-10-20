@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
+import { freshGame, kickoff, playSnap, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
 const HOME: TeamInfo = {
   id: 'home-1',
   name: 'Buccaneers',
@@ -21,9 +26,6 @@ const AWAY: TeamInfo = {
   primaryColor: '#A71930',
   secondaryColor: '#000000',
 };
-
-const jsonResponse = (body: unknown, ok = true): Response =>
-  ({ ok, status: ok ? 200 : 500, json: async () => body }) as Response;
 
 const kickoffToTheAway = {
   kickoff: {
@@ -86,39 +88,31 @@ describe('useGameEngine — the snap number', () => {
     kickoffBodies = [];
     playSnaps = [];
     failFirstPlay = false;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (url.endsWith('/kickoff')) {
-          kickoffBodies.push(JSON.parse(String(init?.body)));
-          return Promise.resolve(jsonResponse({ success: true, data: kickoffToTheAway }));
-        }
-        if (url.endsWith('/play')) {
-          const { snap } = JSON.parse(String(init?.body)) as { snap?: number };
-          playSnaps.push(snap);
-          if (failFirstPlay && playSnaps.length === 1) {
-            return Promise.resolve(
-              jsonResponse({ success: false, error: 'Database is locked' }, false)
-            );
-          }
-          return Promise.resolve(jsonResponse({ success: true, data: awayRun((snap ?? 0) + 1) }));
-        }
-        return Promise.resolve(jsonResponse({ success: true }));
-      })
-    );
+    kickoff
+      .mockReset()
+      .mockImplementation(async (input: { receivingTeam: string; snap?: number }) => {
+        kickoffBodies.push({ receivingTeam: input.receivingTeam, snap: input.snap });
+        return served(kickoffToTheAway);
+      });
+    playSnap.mockReset().mockImplementation(async ({ snap }: { snap?: number }) => {
+      playSnaps.push(snap);
+      if (failFirstPlay && playSnaps.length === 1) {
+        return { ok: false, error: 'failed', message: 'Database is locked' };
+      }
+      return served(awayRun((snap ?? 0) + 1));
+    });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   async function kickOffAFreshGame() {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
-      await result.current.actions.initializeGame('user-game', HOME, AWAY, AWAY.id);
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, AWAY.id, freshGame);
     });
     act(() => {
       result.current.actions.handleCoinTossChoices({

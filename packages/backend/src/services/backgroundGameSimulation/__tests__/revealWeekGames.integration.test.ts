@@ -8,15 +8,14 @@ import {
   teamStats,
 } from '@endzone/database/schema/schema';
 import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { elapsedSeconds } from '@endzone/league/services/backgroundGameSimulation/elapsedSeconds';
+import { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
+import type { LiveGameStateView } from '@endzone/league/services/backgroundGameSimulation/types';
+import type { WeekScoreboardGame } from '@endzone/league/services/backgroundGameSimulation/weekScoreboard';
 import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { and, asc, count, eq, max, ne } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-
-import { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import { elapsedSeconds } from '../elapsedSeconds';
-import { PlayExecutionService } from '../playExecutionService';
-import type { LiveGameStateView } from '../types';
-import type { WeekScoreboardGame } from '../weekScoreboard';
 
 import { advanceWeek } from '@/controllers/scheduleController/scheduleController';
 import { requireDatabase } from '@/db/connection';
@@ -26,7 +25,8 @@ type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
 function newFacade(db: Db): BackgroundGameSimulationFacade {
   return new BackgroundGameSimulationFacade(
-    new PlayExecutionService(new DrizzlePlayerRepository(db))
+    new PlayExecutionService(new DrizzlePlayerRepository(db)),
+    db
   );
 }
 

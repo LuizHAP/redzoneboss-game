@@ -1,12 +1,15 @@
 import { games, seasons } from '@endzone/database/schema/schema';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import {
+  chooseBackgroundPlay,
+  toPlayCall,
+} from '@endzone/league/services/backgroundGameSimulation/chooseBackgroundPlay';
+import type { Situation } from '@endzone/league/services/backgroundGameSimulation/liveGameStore/types';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import { chooseBackgroundPlay, toPlayCall } from '../chooseBackgroundPlay';
-import type { Situation } from '../liveGameStore/types';
 
 import {
   editLiveSituation,

@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeBackendPlay } from './executeBackendPlay';
 import type { LivePlay, TeamInfo } from './types';
 
+import { playSnap, served } from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
 const team = (id: string, abbreviation: string): TeamInfo => ({
   id,
   name: abbreviation,
@@ -13,33 +17,29 @@ const team = (id: string, abbreviation: string): TeamInfo => ({
 });
 
 const respond = (play: Partial<LivePlay>, gameState: object) =>
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          play: {
-            down: 1,
-            distance: 10,
-            yardLine: 30,
-            offense: 'home',
-            playType: 'run',
-            result: 'rush',
-            yardsGained: 4,
-            description: '',
-            points: 0,
-            isFirstDown: false,
-            isTurnover: false,
-            isSack: false,
-            highlight: null,
-            ...play,
-          },
-          gameState: { possession: 'home', isCompleted: false, ...gameState },
-          nextDown: { down: 2, distance: 6, yardLine: 34 },
-        },
-      }),
+  playSnap.mockResolvedValue(
+    served({
+      play: {
+        down: 1,
+        distance: 10,
+        yardLine: 30,
+        offense: 'home',
+        playType: 'run',
+        result: 'rush',
+        yardsGained: 4,
+        description: '',
+        points: 0,
+        isFirstDown: false,
+        isTurnover: false,
+        isSack: false,
+        highlight: null,
+        ...play,
+      },
+      gameState: { possession: 'home', isCompleted: false, ...gameState },
+      nextDown: { down: 2, distance: 6, yardLine: 34 },
+      followUps: [],
+      week: [],
+      nextSnap: 1,
     })
   );
 
@@ -58,7 +58,7 @@ const highlightsOf = async () => {
 };
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  playSnap.mockReset();
 });
 
 describe('executeBackendPlay, the moments between plays', () => {
@@ -94,59 +94,54 @@ describe('executeBackendPlay, the moments between plays', () => {
 // The play-by-play's "RET 30" needs the return, which a kickoff after a score carried only in its path
 describe('executeBackendPlay, the follow-ups in the log', () => {
   it("logs a kickoff's return yards, read from its path", async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: {
-            play: {
-              quarter: 4,
-              time: '0:38',
-              down: 1,
-              distance: 10,
-              yardLine: 82,
-              offense: 'home',
-              playType: 'pass',
-              result: 'touchdown',
-              yardsGained: 18,
-              description: '',
-              points: 6,
-              isFirstDown: false,
-              isTurnover: false,
-              isSack: false,
-              scoringTeam: 'home',
-              highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+    playSnap.mockResolvedValue(
+      served({
+        week: [],
+        nextSnap: 1,
+        play: {
+          quarter: 4,
+          time: '0:38',
+          down: 1,
+          distance: 10,
+          yardLine: 82,
+          offense: 'home',
+          playType: 'pass',
+          result: 'touchdown',
+          yardsGained: 18,
+          description: '',
+          points: 6,
+          isFirstDown: false,
+          isTurnover: false,
+          isSack: false,
+          scoringTeam: 'home',
+          highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+        },
+        followUps: [
+          {
+            playType: 'kickoff',
+            result: 'kickoff',
+            description: '',
+            team: 'home',
+            points: 0,
+            highlight: null,
+            quarter: 4,
+            path: {
+              segments: [
+                { kind: 'kick', from: 35, to: 103, team: 'offense' },
+                { kind: 'ground', from: 103, to: 70, team: 'defense' },
+              ],
             },
-            followUps: [
-              {
-                playType: 'kickoff',
-                result: 'kickoff',
-                description: '',
-                team: 'home',
-                points: 0,
-                highlight: null,
-                quarter: 4,
-                path: {
-                  segments: [
-                    { kind: 'kick', from: 35, to: 103, team: 'offense' },
-                    { kind: 'ground', from: 103, to: 70, team: 'defense' },
-                  ],
-                },
-              },
-            ],
-            gameState: {
-              possession: 'away',
-              isCompleted: false,
-              quarter: 4,
-              timeRemaining: '0:38',
-              homeScore: 6,
-              awayScore: 0,
-            },
-            nextDown: { down: 1, distance: 10, yardLine: 30 },
           },
-        }),
+        ],
+        gameState: {
+          possession: 'away',
+          isCompleted: false,
+          quarter: 4,
+          timeRemaining: '0:38',
+          homeScore: 6,
+          awayScore: 0,
+        },
+        nextDown: { down: 1, distance: 10, yardLine: 30 },
       })
     );
 

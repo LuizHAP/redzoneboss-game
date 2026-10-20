@@ -1,14 +1,14 @@
 import { seasons, teamGameStats } from '@endzone/database/schema/schema';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import type {
+  BackgroundGameWorker,
+  TeamGameStats,
+} from '@endzone/league/services/backgroundGameSimulation/types';
+import { loadGameBoxScore } from '@endzone/league/services/gameBoxScore/loadGameBoxScore';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from '@/services/backgroundGameSimulation/backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
-import type {
-  BackgroundGameWorker,
-  TeamGameStats,
-} from '@/services/backgroundGameSimulation/types';
-import { loadGameBoxScore } from '@/services/gameBoxScore/loadGameBoxScore';
 import { liveWorkerOf } from '@/tests/liveGameTestHelpers';
 import { initTestDatabase } from '@/tests/testDatabase';
 import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';

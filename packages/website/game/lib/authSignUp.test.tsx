@@ -19,7 +19,6 @@ vi.mock('./supabase', () => ({
 
 vi.mock('./env', () => ({
   env: {
-    apiUrl: 'http://localhost:3001/api',
     mode: 'test',
     isDev: false,
     isProd: false,

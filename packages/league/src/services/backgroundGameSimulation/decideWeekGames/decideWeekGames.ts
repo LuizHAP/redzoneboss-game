@@ -1,12 +1,11 @@
 import { games, type NewDecidedPlay } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 import { and, eq, ne } from 'drizzle-orm';
 
 import { elapsedSeconds } from '../elapsedSeconds';
 import { createSnapSink } from '../snapSink/snapSink';
 import type { BackgroundGameWorker } from '../types';
 import type { WeekGamePlayer } from './types';
-
-import type { Database } from '@/db/connection';
 
 // A game with overtime runs a few hundred snaps; this only stops one that never ends.
 const MAX_SNAPS = 2000;

@@ -1,7 +1,13 @@
-import type { WeekGameSummary } from '@game/lib/parseWeekGamesResponse';
+export interface WeekGameSummary {
+  id: string;
+  status: string;
+}
 
-/** Where the flow starts: HQ knows the week and its games, the live game knows only its game. */
-export type AdvanceWeekStart = { week: number; games: WeekGameSummary[] } | { gameId: string };
+/** The week to close and its games; the ones not started are simulated before it closes. */
+export interface AdvanceWeekStart {
+  week: number;
+  games: WeekGameSummary[];
+}
 
 export type AdvanceWeekResult = { ok: true; week: number } | { ok: false; message: string };
 

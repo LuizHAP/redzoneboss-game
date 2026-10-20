@@ -1,8 +1,7 @@
 import { games, plays, teamGameStats } from '@endzone/database/schema/schema';
+import { loadGameBoxScore } from '@endzone/league/services/gameBoxScore/loadGameBoxScore';
 import { asc } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-
-import { loadGameBoxScore } from './loadGameBoxScore';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 

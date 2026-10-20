@@ -54,3 +54,8 @@ export function resetNavigation(): void {
   state.params = {};
   for (const method of Object.values(router)) method.mockReset();
 }
+
+export {
+  UnrecognizedActionError,
+  unstable_isUnrecognizedActionError,
+} from 'next/dist/client/components/unrecognized-action-error';

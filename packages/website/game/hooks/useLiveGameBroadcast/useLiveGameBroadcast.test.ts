@@ -3,8 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { useLiveGameBroadcast } from './useLiveGameBroadcast';
 
+import { freshGame } from '@game/__tests__/mocks/gameActions';
 import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import type { TeamInfo } from '@game/lib/gamePlay/types';
+import type { TeamInfo, GameInitialization } from '@game/lib/gamePlay/types';
 
 /**
  * Characterization tests for the live-game container hook.
@@ -99,6 +100,7 @@ function render(overrides: Record<string, unknown> = {}, props: Record<string, u
       homeTeam,
       awayTeam,
       userTeamId: 'team-home',
+      initialization: freshGame,
       ...props,
     } as Parameters<typeof useLiveGameBroadcast>[0])
   );
@@ -110,15 +112,27 @@ beforeEach(() => {
 });
 
 describe('initializeGame handoff', () => {
-  it('forwards all four arguments through to game.initializeGame', () => {
+  it('forwards all five arguments through to game.initializeGame', () => {
     render();
 
     const passed = lifecycleSpy.mock.calls[0]?.[0] as {
-      initializeGame: (a: string, b: TeamInfo, c: TeamInfo, d: string | null) => void;
+      initializeGame: (
+        a: string,
+        b: TeamInfo,
+        c: TeamInfo,
+        d: string | null,
+        e: GameInitialization
+      ) => void;
     };
-    passed.initializeGame('game-9', homeTeam, awayTeam, 'team-away');
+    passed.initializeGame('game-9', homeTeam, awayTeam, 'team-away', freshGame);
 
-    expect(slices.initializeGame).toHaveBeenCalledWith('game-9', homeTeam, awayTeam, 'team-away');
+    expect(slices.initializeGame).toHaveBeenCalledWith(
+      'game-9',
+      homeTeam,
+      awayTeam,
+      'team-away',
+      freshGame
+    );
   });
 
   // Regression guard, not characterization: before the wrapper this returned the raw
@@ -127,20 +141,34 @@ describe('initializeGame handoff', () => {
     render();
 
     const passed = lifecycleSpy.mock.calls[0]?.[0] as {
-      initializeGame: (a: string, b: TeamInfo, c: TeamInfo, d: string | null) => unknown;
+      initializeGame: (
+        a: string,
+        b: TeamInfo,
+        c: TeamInfo,
+        d: string | null,
+        e: GameInitialization
+      ) => unknown;
     };
 
-    expect(passed.initializeGame('game-9', homeTeam, awayTeam, null)).toBeUndefined();
+    expect(passed.initializeGame('game-9', homeTeam, awayTeam, null, freshGame)).toBeUndefined();
   });
 
   it('does not throw when the underlying initializeGame rejects', () => {
     render({ initializeGame: vi.fn(() => Promise.reject(new Error('boom'))) });
 
     const passed = lifecycleSpy.mock.calls[0]?.[0] as {
-      initializeGame: (a: string, b: TeamInfo, c: TeamInfo, d: string | null) => void;
+      initializeGame: (
+        a: string,
+        b: TeamInfo,
+        c: TeamInfo,
+        d: string | null,
+        e: GameInitialization
+      ) => void;
     };
 
-    expect(() => passed.initializeGame('game-9', homeTeam, awayTeam, null)).not.toThrow();
+    expect(() =>
+      passed.initializeGame('game-9', homeTeam, awayTeam, null, freshGame)
+    ).not.toThrow();
   });
 
   it('passes the screen props straight through to the lifecycle hook', () => {

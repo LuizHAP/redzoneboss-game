@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { useLiveGameBroadcast } from './useLiveGameBroadcast';
 
+import { freshGame } from '@game/__tests__/mocks/gameActions';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
@@ -70,7 +71,13 @@ describe('useLiveGameBroadcast game initialization', () => {
   // coin toss result and sends the ceremony back to the start.
   it('initializes the game once, not again on every re-render', () => {
     const { rerender } = renderHook(() =>
-      useLiveGameBroadcast({ gameId: 'game-1', homeTeam, awayTeam, userTeamId: 'team-gb' })
+      useLiveGameBroadcast({
+        gameId: 'game-1',
+        homeTeam,
+        awayTeam,
+        userTeamId: 'team-gb',
+        initialization: freshGame,
+      })
     );
 
     rerender();

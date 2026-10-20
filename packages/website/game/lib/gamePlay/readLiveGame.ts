@@ -1,7 +1,8 @@
+import { callGameAction } from './callGameAction';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { ServerGameState, ServerNextDown } from './serverGameState';
 
-import { env } from '@game/lib/env';
+import { readLiveState } from '@game/server/actions/games/readLiveState';
 
 /** A play of the game as the server saved it; `teamId` is the team that had the ball or kicked. */
 export interface SavedPlay {
@@ -30,9 +31,8 @@ export interface SavedLiveGame {
 /** Reads the live game where the server has it, or null when it can't be read. */
 export async function readLiveGame(gameId: string): Promise<SavedLiveGame | null> {
   try {
-    const response = await fetch(`${env.apiUrl}/simulation/game/${gameId}/state`);
-    const body = (await response.json()) as { success?: boolean; data?: SavedLiveGame };
-    return response.ok && body.success === true && body.data ? body.data : null;
+    const result = await callGameAction(() => readLiveState({ gameId }));
+    return result.ok ? result.data : null;
   } catch (error) {
     console.error('[GamePlay] Could not read the live game:', error);
     return null;

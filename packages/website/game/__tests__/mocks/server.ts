@@ -1,12 +1,10 @@
 /**
  * MSW Server Configuration
  *
- * Sets up the Mock Service Worker server for testing.
+ * The game reads on its pages and changes through Server Actions, so it makes no request a test
+ * serves by default: any request a test does not serve fails it.
  */
 
 import { setupServer } from 'msw/node';
 
-import { handlers } from './handlers';
-
-// Create the server with default handlers
-export const server = setupServer(...handlers);
+export const server = setupServer();

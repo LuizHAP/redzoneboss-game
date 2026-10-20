@@ -71,6 +71,14 @@ The live game's actions act only on a game of the player's team (until RED-11 ev
 league; the check is that the game exists and is the team's), keep RED-81's answers (`nextSnap`,
 `stale_snap` with the current number) and reload the page once after a deploy (research D12).
 
+Corrections read on 2026-10-18, building PR 3: the saved state and the finished game's box score
+are part of `games/getGamePage` (the facade's `readLiveGame` and the league's `loadGameBoxScore`),
+not queries of their own; the box score after Sim to End comes with `games/finishGame`'s answer
+instead of a second read. The page reads the week of the game itself, where the screen read the
+season's current week. The advance after a live game no longer reads `GET /games/:id` and
+`/schedule/week/:n`: the game's kickoff decided the week's other games, so its page closes its own
+week (`season/advanceWeek`) with none to play.
+
 ## Not moved (no screen calls them; they leave with the Express in RED-32)
 
 The routes RED-18's map lists as left behind, plus `GET /health*`, `GET /users/:id/onboarding`,

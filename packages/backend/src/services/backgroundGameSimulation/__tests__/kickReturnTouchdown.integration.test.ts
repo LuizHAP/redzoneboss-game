@@ -1,14 +1,17 @@
 import { games, plays, seasons } from '@endzone/database/schema/schema';
 import { TOUCHBACK_PROBABILITY } from '@endzone/engine/kickoff/kickoff';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { seedOf } from '@endzone/league/services/backgroundGameSimulation/snapSeed/snapSeed';
+import type {
+  BackgroundGameWorker,
+  LiveKickoff,
+} from '@endzone/league/services/backgroundGameSimulation/types';
 import { RETURN_TOUCHDOWN } from '@endzone/shared/constants/nfl.constants';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { backgroundGameSimulation } from '../backgroundGameSimulation';
-import type { BackgroundGameSimulationFacade } from '../backgroundGameSimulationFacade';
-import { seedOf } from '../snapSeed/snapSeed';
-import type { BackgroundGameWorker, LiveKickoff } from '../types';
 
 import { getDatabase } from '@/db/connection';
 import { useLiveRandom } from '@/tests/liveGameTestHelpers';

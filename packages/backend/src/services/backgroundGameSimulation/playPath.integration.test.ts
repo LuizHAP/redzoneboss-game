@@ -1,9 +1,13 @@
 import { seasons } from '@endzone/database/schema/schema';
+import type {
+  FollowUpPlayView,
+  LiveKickoff,
+  LivePlayView,
+} from '@endzone/league/services/backgroundGameSimulation/types';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { backgroundGameSimulation } from './backgroundGameSimulation';
-import type { FollowUpPlayView, LiveKickoff, LivePlayView } from './types';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 import { oneGamePerWeek } from '@/tests/weekGameTestHelpers';

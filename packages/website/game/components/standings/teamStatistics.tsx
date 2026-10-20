@@ -1,5 +1,7 @@
 import { BarChart3, Target, Zap, AlertTriangle, Calendar, Play } from 'lucide-react';
 
+import { teamGameResult, teamGameScore } from './teamGameResult';
+
 import {
   Card,
   CardContent,
@@ -16,6 +18,7 @@ import {
 } from '@game/components/ui/dialog/dialog';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import type { GamePlay } from '@game/server/data/games/types';
+
 interface TeamInfo {
   id: string;
   name: string;
@@ -350,14 +353,7 @@ export function TeamStatistics({
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <div className="text-sm font-bold">
-                            {game.teamScore}-{game.opponentScore}
-                            {game.teamScore > game.opponentScore
-                              ? ' W'
-                              : game.teamScore < game.opponentScore
-                                ? ' L'
-                                : ' T'}
-                          </div>
+                          <div className="text-sm font-bold">{teamGameResult(game)}</div>
                           <div
                             className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
                               game.playCount > 0
@@ -384,9 +380,9 @@ export function TeamStatistics({
                             {team?.abbreviation}
                           </div>
                           Week {game.week} {game.isHomeGame ? 'vs' : '@'} {game.opponentName}
-                          <span className="text-lg font-normal">
-                            ({game.teamScore}-{game.opponentScore})
-                          </span>
+                          {teamGameScore(game) !== null && (
+                            <span className="text-lg font-normal">({teamGameScore(game)})</span>
+                          )}
                         </DialogTitle>
                       </DialogHeader>
                       <div className="mt-4">

@@ -44,17 +44,22 @@ import type {
 } from '@endzone/shared/types/simulation';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
-import { loadGameInitialization, buildInitialTeamStats } from './engineActions';
+import { buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
-import { loadBoxScore } from './loadFinishedGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import { reopenedGameState } from './reopenedGame';
 import { replayPause } from './replayLength';
 import { scoreFromServer } from './scoreFromServer';
-import type { FieldHighlight, GameActionsValue, SimulationSpeed, TeamInfo } from './types';
+import type {
+  FieldHighlight,
+  GameActionsValue,
+  GameInitialization,
+  SimulationSpeed,
+  TeamInfo,
+} from './types';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -150,7 +155,7 @@ export function useGameEngine(): GameEngine {
   /**
    * Initialize a new game
    *
-   * The network/load flow lives in `engineActions.loadGameInitialization`; the
+   * The game page reads what the game starts from on the server; the
    * `setState` sequencing stays here because its ordering relative to the ref
    * resets below is load-bearing.
    */
@@ -159,7 +164,8 @@ export function useGameEngine(): GameEngine {
       gameId: string,
       homeTeam: TeamInfo,
       awayTeam: TeamInfo,
-      userTeamId: string | null
+      userTeamId: string | null,
+      initialization: GameInitialization
     ): Promise<void> => {
       console.log('[GamePlay] Initializing game:', {
         gameId,
@@ -170,8 +176,7 @@ export function useGameEngine(): GameEngine {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const { weekGames, currentWeek, finishedGame, liveGame } =
-          await loadGameInitialization(gameId);
+        const { weekGames, currentWeek, finishedGame, liveGame } = initialization;
 
         if (finishedGame) {
           setState({
@@ -785,7 +790,7 @@ export function useGameEngine(): GameEngine {
     const finished = await finishLiveGame(current.gameId);
     if (finished.kind === 'finished') snapRef.current = finished.nextSnap;
     // The browser only counted the plays it ran: the summary takes the whole game's box score
-    const boxScore = finished.kind === 'finished' ? await loadBoxScore(current.gameId) : null;
+    const boxScore = finished.kind === 'finished' ? finished.boxScore : null;
     const { gameId, homeTeam, awayTeam } = current;
     const wholeGameStats =
       boxScore && homeTeam && awayTeam

@@ -8,7 +8,8 @@ import * as React from 'react';
 import { useAdvanceToNextWeek } from '@game/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek';
 
 export interface UsePostGameAdvanceParams {
-  gameId: string;
+  /** The week of the game just played */
+  week: number;
   goToDashboard: () => void;
   setHasViewedStatus: (viewed: boolean) => void;
   /** The game was already over when its page opened: its week is not closed from here */
@@ -16,7 +17,7 @@ export interface UsePostGameAdvanceParams {
 }
 
 export function usePostGameAdvance({
-  gameId,
+  week,
   goToDashboard,
   setHasViewedStatus,
   openedFinished,
@@ -33,10 +34,11 @@ export function usePostGameAdvance({
       return;
     }
     setIsLeaving(true);
-    const result = await advance({ gameId });
+    // The game's kickoff decided the week's other games; closing the week reveals them.
+    const result = await advance({ week, games: [] });
     if (result === null) return;
     setTimeout(goToDashboard, 1000);
-  }, [setHasViewedStatus, openedFinished, advance, gameId, goToDashboard]);
+  }, [setHasViewedStatus, openedFinished, advance, week, goToDashboard]);
 
   return { isAdvancing: isAdvancing || isLeaving, advanceMessage, handleViewStatusComplete };
 }

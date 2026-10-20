@@ -24,7 +24,18 @@ with the local account.
 build && start` by the owner) or restart the dev server; the next snap reloads the page once and
    the game continues at the same snap (SC-004).
 4. Measure: the live game's measurement against the site (research D13); record the median and 95th
-   percentile in the spec next to RED-81's 21 ms and 27 ms (SC-006).
+   percentile in the spec next to RED-81's 21 ms and 27 ms (SC-006). With the dev server running from
+   this checkout, take the local account's game of the season's current week and play it through
+   the actions (the actions take any game of the team, so a game of a later week would be played
+   ahead of the season):
+
+   ```bash
+   set -a; . ./.env.development.local; set +a
+   psql "$DATABASE_URL" -Atc "select g.id from games g join seasons s on s.id = g.season_id
+     join users u on u.favorite_team_id in (g.home_team_id, g.away_team_id)
+     where u.email = '$LOCAL_ACCOUNT_EMAIL' and g.week = s.current_week and g.status = 'scheduled'"
+   yarn workspace @endzone/website run measure:live-game <gameId>
+   ```
 
 ## The owner's steps before production
 

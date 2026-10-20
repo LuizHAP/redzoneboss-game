@@ -4,19 +4,19 @@
  */
 import { games, type Game } from '@endzone/database/schema/schema';
 import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/drizzlePlayerRepository';
+import { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { decideWeekGames } from '@endzone/league/services/backgroundGameSimulation/decideWeekGames/decideWeekGames';
+import { saveDecidedPlays } from '@endzone/league/services/backgroundGameSimulation/decideWeekGames/saveDecidedPlays';
+import { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
 import { revealWeekGames } from '@endzone/league/services/backgroundGameSimulation/revealWeekGames/revealWeekGames';
-import { asc, eq } from 'drizzle-orm';
-
-import { getDatabase } from '@/db/connection';
-import { BackgroundGameSimulationFacade } from '@/services/backgroundGameSimulation/backgroundGameSimulationFacade';
-import { decideWeekGames } from '@/services/backgroundGameSimulation/decideWeekGames/decideWeekGames';
-import { saveDecidedPlays } from '@/services/backgroundGameSimulation/decideWeekGames/saveDecidedPlays';
-import { PlayExecutionService } from '@/services/backgroundGameSimulation/playExecutionService';
 import {
   createSnapSink,
   flushSnapSink,
-} from '@/services/backgroundGameSimulation/snapSink/snapSink';
-import type { BackgroundGameWorker } from '@/services/backgroundGameSimulation/types';
+} from '@endzone/league/services/backgroundGameSimulation/snapSink/snapSink';
+import type { BackgroundGameWorker } from '@endzone/league/services/backgroundGameSimulation/types';
+import { asc, eq } from 'drizzle-orm';
+
+import { getDatabase } from '@/db/connection';
 
 function database() {
   const db = getDatabase();
@@ -60,7 +60,8 @@ export async function weekGameOf(
 export async function playWeekGamesToEnd(
   liveGameId: string,
   facade = new BackgroundGameSimulationFacade(
-    new PlayExecutionService(new DrizzlePlayerRepository(database()))
+    new PlayExecutionService(new DrizzlePlayerRepository(database())),
+    database()
   )
 ): Promise<void> {
   const live = await gameRow(liveGameId);

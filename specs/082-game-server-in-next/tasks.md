@@ -344,7 +344,7 @@ request" 2–4 for the shell, the franchise screen and the profile.
   game still reads that game's week from the Express (PR 3). Website 221 files and
   1,482 tests, league 271, backend 807 green at b588a92f.
 
-- [ ] T022 PR 2 gates, as T016; PR `RED-82: ... (2/3)`.
+- [x] T022 PR 2 gates, as T016; PR `RED-82: ... (2/3)`.
 
   **Progress**: (2026-10-18) at 8f8fa8c5, `yarn test` green (backend 807, database 2, engine 529,
   league 271, shared 937, website 1,482), `yarn typecheck`, `yarn lint`, `yarn lint:arch` (1,583
@@ -367,6 +367,13 @@ request" 2–4 for the shell, the franchise screen and the profile.
   week 1 15–16), the passing leaders. 0 requests to `:3001` and no console error. Not run: the
   week's advance and the season tools, which change the local league.
 
+  **Done**: the OpenQodex review of the last change found a negative `offset` from the link reaching
+  the query (Postgres refuses it); `readStandingsTab` reads from 0 and its test failed with "OFFSET
+  must not be negative" without that (fae458f5). Review `20261018-232526-d492bc376c16` passed with
+  no findings. Pushed with the owner's "sim" (the pre-push suite green) and opened as PR #45;
+  `yarn ci:local` posted `local-ci: success` on fae458f5. The owner merged it as 36940c70 at 23:36
+  UTC on 2026-10-18. Recorded on PR 3's branch.
+
 **Checkpoint**: only the live game calls the Express.
 
 ---
@@ -377,33 +384,102 @@ request" 2–4 for the shell, the franchise screen and the profile.
 
 **Independent Test**: the two-copies test, the stale-page test, quickstart "after pull request 3".
 
-- [ ] T023 [US3] Split the facade (research D11): the rules and the pure pieces to
+- [x] T023 [US3] Split the facade (research D11): the rules and the pure pieces to
       `packages/engine/src/liveGame/`, the store, the worker's loading, the sink's flush, the week's
       decision and reveal and the scoreboard to `game/server/liveGame/`; RED-81's tests move with
       them and pass unchanged; the Express's routes call the moved code until RED-32.
-- [ ] T024 [P] [US3] `game/server/data/games/getGamePage.ts` (the game, teams, records, the saved
+- [x] T024 [P] [US3] `game/server/data/games/getGamePage.ts` (the game, teams, records, the saved
       live state or the final's details, the week's games) and actions `games/kickoff.ts`,
       `games/playSnap.ts`, `games/finishGame.ts`, `games/readLiveState.ts` (a game of the player's
       team only, RED-81's `nextSnap` and `stale_snap`), with tests, including two server instances
       alternating snaps of one game = one play-by-play (SC-003).
-- [ ] T025 [US3] `app/play/game/[gameId]/page.tsx` reads `games/getGamePage`; `liveGameScreen`,
+- [x] T025 [US3] `app/play/game/[gameId]/page.tsx` reads `games/getGamePage`; `liveGameScreen`,
       `loadGameInitialization`, `openingKickoff`, `executeBackendPlay`, `finishLiveGame`,
       `readLiveGame` call the actions; their `fetch` stubs replaced.
-- [ ] T026 [US3] The reload after a deploy (research D12): one client helper around the game's action
+- [x] T026 [US3] The reload after a deploy (research D12): one client helper around the game's action
       calls catches `unstable_isUnrecognizedActionError` and reloads once (`sessionStorage` guard).
       Test: an unrecognized action reloads once, a second one does not loop.
-- [ ] T027 [US1] Nothing calls the Express: `env.apiUrl` and `NEXT_PUBLIC_API_URL` leave the site;
+- [x] T027 [US1] Nothing calls the Express: `env.apiUrl` and `NEXT_PUBLIC_API_URL` leave the site;
       `API_BASE_URL` in `@endzone/shared` stays only for the Express and the E2E helpers; the game
       `msw` handlers on `:3001` go. Test: no module of the site references the Express address.
+
+  **Done** (T023–T027; commits 0dcec38b, ac93d227): the live game's pipeline (the facade, the store,
+  the sink, the week's decision and scoreboard, the play rules and their pure pieces, 51 files) and
+  the box score loader moved to `@endzone/league` with `git mv`, the facade taking the `db` its
+  caller passes (research D11's update: the league, not `game/server/` or the engine, so the Express
+  shares it until RED-32). The Express's proxy builds the facade on the database it has, again when
+  that changes (its tests open one per file). RED-81's 13 unit tests moved; its 35 database tests stay
+  in the backend through the Express's test database and controllers, reaching the moved code; league
+  390, backend 688 green. The site: `games/getGamePage` (both teams with their records, the stadium,
+  the week of the game, the saved situation or the final's box score; another team's game is a 404),
+  actions `games/kickoff`, `playSnap`, `finishGame` (with the box score), `readLiveState`, each on a
+  game of the player's team, none refreshing the page; a stale snap answers `stale_snap` with the
+  game's snap, a finished game `game_over`. The screen keeps the page's objects it opened with (the
+  week's advance after the game refreshes the page). `callGameAction` reloads once on
+  `unstable_isUnrecognizedActionError`, guarded in `sessionStorage`. The post-game advance closes the
+  game's week with none to play (the kickoff decided them), so nothing reads `/games/:id` or the
+  week. `env.apiUrl`, `NEXT_PUBLIC_API_URL`, the unused onboarding calls (`completeStep`,
+  `completeTutorial`, `refreshOnboarding`, no caller since the tutorial is off), `ovrService`'s
+  fetches, `loadGameInitialization`, `loadFinishedGame` and the msw handlers on `:3001` are gone
+  (msw stays, with no handler, failing any request a test does not serve);
+  `game/noExpressAddress.test.ts` keeps it so. Tests: actions over several instances of one game (one
+  play-by-play, a retried snap answered without playing, an old snap refused with the game's snap),
+  finish, refusals; the page read in each state; the screen keeping its objects; the reload once and
+  not twice. Each failed with its change taken out. Website 225 files, 1,474 tests.
 
 ---
 
 ## Phase 6: User Story 5 - Ready for production (PR 3)
 
-- [ ] T028 [US5] The measurement against the site (research D13), recorded in the spec next to
+- [x] T028 [US5] The measurement against the site (research D13), recorded in the spec next to
       RED-81's (FR-016, SC-006); the owner's steps in `quickstart.md` checked.
+
+  **Progress** (2026-10-19): `yarn workspace @endzone/website run measure:live-game <gameId>` signs
+  in the local account the way the site's login does, opens `/play/game/<gameId>`, reads the
+  `kickoff`, `playSnap` and `finishGame` ids from the dev server's action manifest and plays the
+  whole game through them over HTTP, timing each call; `readActionAnswer` has its tests. Sign-in and
+  the id lookup checked against the local stack. Run on 2026-10-20 against the dev server from
+  this checkout (game `303ce614`, Lions–Bengals, week 8, final 23–20, 180 plays saved): 165 snaps,
+  median 44 ms, 95th percentile 94 ms, 165 of 165 under 1 second; recorded in the spec. The site
+  now declares `tsx`, which the script runs on.
+
+- [x] T031 [US3] FR-019: `games/currentWeekGame` refuses the kickoff, a snap and the finish on a game
+      outside the season's current week (`findCurrentWeek`, as the Central); a finished game goes on
+      to the pipeline's `game_over`. Test: the team's week 2 game refused on all three, no play saved,
+      still scheduled.
+
+  **Done** (2026-10-20): the new test failed with the refusal taken out, and the finish test failed
+  with the finished game's exception taken out (its snap answered `not_allowed`, not `game_over`). On
+  the dev server, the measurement on the week 4 game with the season at week 3 answered
+  `not_allowed That game is not this week's`, no play saved.
+
+- [x] T032 [P] [US2] FR-020: `standings/teamGameResult` labels a team's game: scheduled or
+      postponed with no score, `7-3 Live` while played, `17-22 L` when final; the history row and
+      the game window's title use it. Test: each status.
+
+  **Done** (2026-10-20): with the old logic the test read `0-0 T` for the scheduled and postponed
+  games and `7-3 W` for the live one. On the dev server, the Bengals' history read `17-22 L`,
+  `27-19 W`, then `Scheduled` from week 3.
+
 - [ ] T029 PR 3 gates, as T016, with quickstart "after pull request 3" (the Express stopped, a deploy
       mid-game); PR `RED-82: ... (3/3)`; after the merge, main's run and `/finish-issue RED-82`.
+
+  **Progress** (2026-10-20): `yarn test` green (website 226 files, 1,477 tests), `yarn typecheck`,
+  `yarn lint`, `yarn lint:arch`; `yarn prettier --check .` flags only the local, untracked
+  `.openqodex/reviews/`. OpenQodex review `20261020-023219-95e30a8bf4cb`: passed, no findings. The
+  running game, on the owner's dev server from this worktree after `yarn db:reset`, driven headless:
+  sign-in, choosing the Bengals, the Central at week 1, the roster and a player (details and OVR
+  analysis), the schedule, the standings and a shared address
+  (`?tab=games&status=scheduled&teamId=team-cin`), then the week 1 game from the coin toss to the
+  final (17–22, 160 plays saved, the 4th down decisions answered in the pause modal), Continue to
+  Next Week and the Central at week 2. 364 browser requests, all to `localhost:3000` or the local
+  Supabase's auth, none to `:3001`, and the Next process held no connection to `:3001`; the Express
+  stayed running (the owner's process). A deploy mid-game, simulated: in the week 2 game, after 17
+  plays, one action call was sent with an action id the server does not know (what a page opened
+  before a deploy sends); the page reloaded once (`game:reloaded-for-deploy` in `sessionStorage`),
+  reopened at the same situation (2nd & 6 at the 82) and the next snap played on from it, no play
+  lost or repeated; FAST SIM then finished it (19–27, 164 plays, the week's 16 games final). A real
+  rebuild mid-game is left to the owner (quickstart step 3).
 
 ---
 

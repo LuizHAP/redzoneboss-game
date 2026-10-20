@@ -28,7 +28,7 @@ describe('usePostGameAdvance', () => {
     advance.mockResolvedValue(outcome);
     const { result } = renderHook(() =>
       usePostGameAdvance({
-        gameId: 'game-1',
+        week: 7,
         goToDashboard,
         setHasViewedStatus,
         openedFinished: false,
@@ -39,7 +39,7 @@ describe('usePostGameAdvance', () => {
       await result.current.handleViewStatusComplete();
     });
 
-    expect(advance).toHaveBeenCalledWith({ gameId: 'game-1' });
+    expect(advance).toHaveBeenCalledWith({ week: 7, games: [] });
     expect(setHasViewedStatus).toHaveBeenCalledWith(true);
     expect(result.current.isAdvancing).toBe(true);
     act(() => {
@@ -57,7 +57,7 @@ describe('usePostGameAdvance', () => {
   it('goes back to HQ without advancing anything for a game that was over when it opened', async () => {
     const { result } = renderHook(() =>
       usePostGameAdvance({
-        gameId: 'game-1',
+        week: 7,
         goToDashboard,
         setHasViewedStatus,
         openedFinished: true,

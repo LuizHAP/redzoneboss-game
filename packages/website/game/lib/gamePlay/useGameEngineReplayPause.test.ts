@@ -5,6 +5,17 @@ import { HIGHLIGHT_REPLAY_MS, ROUTINE_REPLAY_MS } from './replayLength';
 import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
+import {
+  freshGame,
+  kickoff as kickoffAction,
+  playSnap,
+  served,
+  servedPlay,
+} from '@game/__tests__/mocks/gameActions';
+
+vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+
 const HOME: TeamInfo = {
   id: 'home-1',
   name: 'Packers',
@@ -22,9 +33,6 @@ const AWAY: TeamInfo = {
   primaryColor: '#0076B6',
   secondaryColor: '#B0B7BC',
 };
-
-const jsonResponse = (body: unknown): Response =>
-  ({ ok: true, status: 200, json: async () => body }) as Response;
 
 const kickoff = {
   kickoff: {
@@ -92,30 +100,21 @@ describe('useGameEngine — the replay pause after a highlight', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     snapTimes = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) => {
-        if (url.endsWith('/kickoff')) {
-          return Promise.resolve(jsonResponse({ success: true, data: kickoff }));
-        }
-        if (url.endsWith('/play')) {
-          snapTimes.push(Date.now());
-          const body =
-            snapTimes.length === 1
-              ? playResponse(25, { kind: 'big_play', label: '+25 YARDS' })
-              : playResponse(4);
-          return Promise.resolve(jsonResponse({ success: true, data: body }));
-        }
-        return Promise.resolve(jsonResponse({ success: true }));
-      })
-    );
+    kickoffAction.mockReset().mockResolvedValue(served(kickoff));
+    playSnap.mockReset().mockImplementation(async () => {
+      snapTimes.push(Date.now());
+      return servedPlay(
+        snapTimes.length === 1
+          ? playResponse(25, { kind: 'big_play', label: '+25 YARDS' })
+          : playResponse(4)
+      );
+    });
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -127,7 +126,7 @@ describe('useGameEngine — the replay pause after a highlight', () => {
   it('waits right after the play that made the highlight, and not after the next one', async () => {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
-      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id);
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
     });
     act(() => {
       result.current.actions.handleCoinTossChoices({
@@ -154,7 +153,7 @@ describe('useGameEngine — the replay pause after a highlight', () => {
   it("waits for the opening kickoff's replay before the first snap", async () => {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
-      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id);
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
     });
     act(() => {
       result.current.actions.handleCoinTossChoices({
