@@ -5,7 +5,9 @@ import type { Database, DatabaseConnection } from '@endzone/database/types';
 
 // Supabase's transaction pooler lends a server connection per transaction, so prepared statements
 // cannot be kept; one connection per instance, closed once idle, suits short-lived functions.
-const POOLER_OPTIONS = { prepare: false, max: 1, idle_timeout: 20 } as const;
+// The pooler never answers a query sent before the previous one answered, and postgres.js sends a
+// query without parameters right behind another unless max_pipeline is 0 (1 still allows two).
+const POOLER_OPTIONS = { prepare: false, max: 1, idle_timeout: 20, max_pipeline: 0 } as const;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 

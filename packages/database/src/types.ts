@@ -7,10 +7,11 @@ import type * as schema from './schema/schema';
 // repository accepts a transaction too.
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
+// postgres.js reads max_pipeline (src/index.js) but its type definitions leave it out.
 export type DatabaseOptions = Pick<
   postgres.Options<Record<string, postgres.PostgresType>>,
   'max' | 'prepare' | 'idle_timeout' | 'connect_timeout'
->;
+> & { max_pipeline?: number };
 
 export interface DatabaseConnection {
   db: Database;
