@@ -67,12 +67,7 @@ describe("the site's database connection", () => {
   // answers a second query sent before the first one answered.
   it("sends a page's reads made at once one at a time, as the pooler needs", async () => {
     const server = await startSilentPostgres();
-    vi.stubEnv('DATABASE_URL', server.url);
-    vi.stubEnv('NODE_ENV', 'production');
-    createDatabase.mockImplementationOnce((url, options) =>
-      realDatabase.createDatabase(url as string, options as object)
-    );
-    const db = getDatabase();
+    const db = openGameDatabaseOn(server.url);
     let reads: Promise<unknown>[] = [];
     try {
       await db.select({ id: teams.id }).from(teams).where(eq(teams.id, 'warm-up'));
@@ -102,4 +97,44 @@ describe("the site's database connection", () => {
       await server.close();
     }
   });
+
+  // Every live snap failed in production once the connection stopped pipelining: postgres.js
+  // reserved the transaction's connection only when it could pipeline.
+  it('runs a transaction, then still sends one query at a time', async () => {
+    const server = await startSilentPostgres();
+    const db = openGameDatabaseOn(server.url);
+    let reads: Promise<unknown>[] = [];
+    try {
+      const saved = await db.transaction(async (tx) => {
+        await tx.select({ id: teams.id }).from(teams);
+        await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, 'team-buf'));
+        return 'saved';
+      });
+      expect(saved).toBe('saved');
+      server.goSilent();
+
+      reads = [
+        db.select({ id: teams.id }).from(teams),
+        db.select({ id: teams.id }).from(teams),
+      ].map((read) => Promise.resolve(read).catch(() => undefined));
+      await vi.waitFor(() => expect(server.queriesWithoutAnswer()).toBeGreaterThan(0));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
+      expect(server.queriesWithoutAnswer()).toBe(1);
+    } finally {
+      server.failEverything();
+      await Promise.all(reads);
+      await (store.gameDatabase as DatabaseConnection).close();
+      await server.close();
+    }
+  });
 });
+
+function openGameDatabaseOn(url: string) {
+  vi.stubEnv('DATABASE_URL', url);
+  vi.stubEnv('NODE_ENV', 'production');
+  createDatabase.mockImplementationOnce((databaseUrl, options) =>
+    realDatabase.createDatabase(databaseUrl as string, options as object)
+  );
+  return getDatabase();
+}

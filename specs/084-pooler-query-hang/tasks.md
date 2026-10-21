@@ -47,11 +47,31 @@ The test comes first so it can be seen failing before the fix.
 
 ## Phase 3: Delivery
 
-- [ ] T007 Review with the openqodex skill, commit, push, open the PR `RED-84: <title>`, and run
+- [x] T007 Review with the openqodex skill, commit, push, open the PR `RED-84: <title>`, and run
       `yarn ci:local` on its head.
+  - 2026-10-21: PR #48, openqodex passed with no findings, `local-ci` green on 935852d8 (the first
+    run hit a backend test's 30 s timeout under load; alone it passed in 2.5 s). Merged as
+    027fb992 and deployed; the franchise screen answered, every live snap failed (research D5).
 - [ ] T008 After the merge and the owner's deploy, the owner turns the `game` flag on; check
       `/play/franchise` with a team chosen and the production logs for 300 s timeouts (SC-002).
 
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005, T006 → T007 → T008.
+
+## Phase 4: Transactions on the one-query connection (2026-10-21, after PR #48 went live)
+
+- [x] T009 In `database.test.ts`, add the test: a transaction on the game's real connection
+      against the stand-in returns, and afterwards one query is in flight (FR-006).
+  - 2026-10-21: fails before the patch with both production errors (`setting 'onclose'`, then an
+    unhandled `reading 'queue'`).
+- [x] T010 Patch postgres.js 3.4.9 with `yarn patch` so `execute` always calls `onexecute`
+      (research D5); the three workspaces that depend on it take the patched package.
+  - 2026-10-21: `database.test.ts` 6/6.
+- [x] T011 Play a whole live game through the spare Supabase's pooler with the patch, alone and with
+      three connections reading at once (FR-006).
+  - 2026-10-21: kickoff 470–562 ms, 143 snaps to a 28-16 final, snap p50 24–28 ms, p95 47–55 ms,
+    max 214–262 ms; the three readers 30/30 rounds each, worst 8 ms (franchise) and 20 ms (10
+    parameterless). Four games of the same week at once: `deadlock detected`, directly too
+    (research D5, outside this fix).
+- [ ] T012 Run the full gates, review with openqodex, open the follow-up PR and run `yarn ci:local`.

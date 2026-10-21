@@ -66,3 +66,42 @@ production, not an option value, so a later change that brings pipelining back b
 
 The quickstart repeats D1's experiment with the game's options from `database.ts`, on the spare
 Supabase stack with the pooler on (never the owner's 544xx stack), before the PR is opened (FR-005).
+
+## D5. `max_pipeline: 0` broke every transaction (found in production, 2026-10-21)
+
+With PR #48 deployed, the franchise screen answered, and every live snap failed:
+`[playerAction] The change failed: TypeError: Cannot set properties of undefined (setting
+'onclose')` in `begin`, then an unhandled `Cannot read properties of undefined (reading 'queue')`
+that ended the function. postgres.js reserves a transaction's connection in the query's
+`onexecute`, and `execute` only calls it at the end of the same `&&` chain that decides whether to
+pipeline:
+
+```js
+return (
+  write(toBuffer(q)) &&
+  !q.describeFirst &&
+  !q.cursorFn &&
+  sent.length < max_pipeline &&
+  (!q.options.onexecute || q.options.onexecute(connection))
+);
+```
+
+With `max_pipeline: 0`, `sent.length < 0` is always false, so `begin` never gets its connection.
+3.4.9 is the latest release, so the fix is a Yarn patch (`.yarn/patches/postgres-npm-3.4.9-*.patch`)
+of the three builds (`src`, `cjs/src`, `cf/src`): decide whether to pipeline first, then always call
+`onexecute`, and pipeline only when both allow it. With the default `max_pipeline` the behavior is
+the same as before, since `onexecute` returns nothing and stops pipelining either way.
+
+The suite's first test covered reads only; a second test now runs a transaction on the game's real
+connection against the stand-in, then checks that one query is in flight. Without the patch it fails
+with both production errors.
+
+Checked through Supavisor 2.9.12 with the patch and the options from `database.ts`: a whole live
+game (kickoff, 143 snaps, each in its own transaction) and, at the same time, three connections
+making the franchise screen's reads (tasks.md, T011).
+
+Found on the way, not part of this fix: four live games of the same week played at once end in
+`deadlock detected`, through the pooler and directly alike. Every player shares one season and
+week (RED-11), the kickoff decides every other game of the week and each snap reveals their plays,
+so two players' transactions write the same rows. That belongs to the work on performance and
+concurrency before the game opens to the public.

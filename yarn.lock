@@ -761,7 +761,7 @@ __metadata:
     helmet: "npm:^7.1.0"
     hyparquet: "npm:1.31.2"
     morgan: "npm:^1.10.0"
-    postgres: "npm:3.4.9"
+    postgres: "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch"
     supertest: "npm:^7.0.0"
     tsx: "npm:^4.7.0"
     typescript: "npm:^5.3.3"
@@ -780,7 +780,7 @@ __metadata:
     "@endzone/shared": "npm:*"
     "@types/node": "npm:^20.10.6"
     drizzle-orm: "npm:^0.36.4"
-    postgres: "npm:3.4.9"
+    postgres: "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch"
     typescript: "npm:^5.3.3"
     vitest: "npm:^3.2.4"
   languageName: unknown
@@ -869,7 +869,7 @@ __metadata:
     next-themes: "npm:0.4.6"
     nuqs: "npm:2.8.6"
     postcss: "npm:8.5.6"
-    postgres: "npm:3.4.9"
+    postgres: "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch"
     posthog-js: "npm:1.320.0"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
@@ -9658,6 +9658,13 @@ __metadata:
   version: 3.4.9
   resolution: "postgres@npm:3.4.9"
   checksum: 10c0/b767dd2258df0f6523ce1ec0bce0a87e93c6fb961c97be0059f8ea2bc4c57c6057689258361a0988f0bb61d636483d35f0c591620566218f7083c78ab7955862
+  languageName: node
+  linkType: hard
+
+"postgres@patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch":
+  version: 3.4.9
+  resolution: "postgres@patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch::version=3.4.9&hash=167b5b"
+  checksum: 10c0/7bc0bfa4da0620cea64acfae22723ffb982e53b0687441192121888c41c1d88ab866f9c69c32f1e4da342cc936518d7f1f02366bab68179ee8b240b2614ca5f9
   languageName: node
   linkType: hard
 

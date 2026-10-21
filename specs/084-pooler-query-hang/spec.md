@@ -120,6 +120,10 @@ production. Put the fix back; it passes.
   as part of `yarn test`, fail with the fix reverted and pass with it applied, without Docker.
 - **FR-005**: The fix MUST be checked once against a real transaction pooler (a local Supabase with
   the pooler on), with the franchise screen's reads made at once, before the PR is opened.
+- **FR-006**: Transactions (every live snap, the kickoff, a finished game) MUST keep working on the
+  connection that sends one query at a time; a test reproduces the failure and a whole live game is
+  played through the real pooler before the PR (added 2026-10-21, after the first fix broke every
+  live snap in production: research D5).
 
 ## Success Criteria _(mandatory)_
 
