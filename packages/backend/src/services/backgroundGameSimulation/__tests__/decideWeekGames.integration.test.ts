@@ -3,6 +3,7 @@ import { DrizzlePlayerRepository } from '@endzone/league/repositories/player/dri
 import { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
 import { decideGame } from '@endzone/league/services/backgroundGameSimulation/decideWeekGames/decideWeekGames';
 import { PlayExecutionService } from '@endzone/league/services/backgroundGameSimulation/playExecutionService';
+import { loadWeekRosters } from '@endzone/league/services/backgroundGameSimulation/weekRosters/weekRosters';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -83,7 +84,8 @@ describe("the week's other games", () => {
     const [game] = await db.select().from(games).where(eq(games.id, weekGameIds[0]!));
     const decideOnce = async () => {
       const player = newFacade().weekGamePlayer;
-      const plays = await decideGame(await player.prepare(game!), player.playSnap);
+      const rosters = await loadWeekRosters(db, game!.seasonId);
+      const plays = await decideGame(await player.prepare(game!, rosters), player.playSnap);
       return plays.map(({ row, ...play }) => {
         const { id: _id, ...saved } = row as NewPlay;
         return { ...play, row: saved };

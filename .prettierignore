@@ -72,3 +72,6 @@ coverage
 .cache
 .temp
 *.tmp
+
+# Written by tests, compared byte for byte
+**/__snapshots__/*.json

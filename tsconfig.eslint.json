@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   // Type information for files that no package tsconfig includes: root-level tool
-  // configs and the Playwright/e2e suite. Referenced only by eslint.config.mjs.
+  // configs, the Playwright/e2e suite and the scripts. Referenced only by eslint.config.mjs.
   //
   // `include` MUST stay narrow and MUST NOT overlap packages/*/src. A tsconfig that
   // matches a file already owned by a package tsconfig can win the lookup and supply
@@ -25,6 +25,7 @@
     "playwright.config.ts",
     "tests/**/*.ts",
     "packages/*/vitest.config.ts",
-    "packages/backend/drizzle.config.ts"
+    "packages/backend/drizzle.config.ts",
+    "scripts/**/*.ts"
   ]
 }

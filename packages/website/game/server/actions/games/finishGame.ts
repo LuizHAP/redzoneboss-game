@@ -30,7 +30,7 @@ const run = playerAction(
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     return { ...finished, boxScore: game === undefined ? null : await loadGameBoxScore(db, game) };
   },
-  { refreshes: false }
+  { name: 'finishGame', refreshes: false }
 );
 
 export async function finishGame(

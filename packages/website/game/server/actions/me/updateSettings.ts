@@ -24,21 +24,25 @@ const updateSettingsInput = userSettingsSchema
   })
   .partial();
 
-const run = playerAction(updateSettingsInput, async (player, input) => {
-  const changes = Object.fromEntries(
-    Object.entries(input).filter(([, value]) => value !== undefined)
-  ) as Partial<ProfileSettings>;
-  const now = new Date().toISOString();
-  const [saved] = await getDatabase()
-    .insert(userSettings)
-    .values({ id: `settings-${randomUUID()}`, userId: player.userId, ...changes, updatedAt: now })
-    .onConflictDoUpdate({ target: userSettings.userId, set: { ...changes, updatedAt: now } })
-    .returning(profileSettingsColumns);
-  if (saved === undefined) {
-    throw new Error(`No settings saved for player ${player.userId}`);
-  }
-  return saved;
-});
+const run = playerAction(
+  updateSettingsInput,
+  async (player, input) => {
+    const changes = Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined)
+    ) as Partial<ProfileSettings>;
+    const now = new Date().toISOString();
+    const [saved] = await getDatabase()
+      .insert(userSettings)
+      .values({ id: `settings-${randomUUID()}`, userId: player.userId, ...changes, updatedAt: now })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { ...changes, updatedAt: now } })
+      .returning(profileSettingsColumns);
+    if (saved === undefined) {
+      throw new Error(`No settings saved for player ${player.userId}`);
+    }
+    return saved;
+  },
+  { name: 'updateSettings' }
+);
 
 export async function updateSettings(
   input: z.input<typeof updateSettingsInput>

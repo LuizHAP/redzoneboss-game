@@ -29,6 +29,7 @@
     "build:website": "yarn workspace @endzone/website run build",
     "deploy:website": "bash scripts/deployWebsite.sh",
     "ci:local": "bash scripts/ciLocal.sh",
+    "load:live": "tsx scripts/liveGameLoad/liveGameLoad.ts",
     "start:backend": "yarn workspace @endzone/backend run start",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
@@ -78,6 +79,7 @@
     "playwright": "1.57.0",
     "prettier": "3.8.1",
     "ts-morph": "27.0.2",
+    "tsx": "4.21.0",
     "typescript": "^5.3.3"
   },
   "engines": {

@@ -4,7 +4,9 @@ export interface SilentPostgres {
   url: string;
   goSilent: () => void;
   queriesWithoutAnswer: () => number;
+  mostWithoutAnswerOnOneConnection: () => number;
   failEverything: () => void;
+  dropConnections: () => void;
   close: () => Promise<void>;
 }
 
@@ -16,6 +18,7 @@ interface Client {
   parameters: number;
   errored: boolean;
   held: string[];
+  unanswered: number;
 }
 
 const TEXT_TYPE_OID = 25;
@@ -82,15 +85,24 @@ function fail(client: Client, type: string): void {
 }
 
 // Answers every query with an empty result until told to go silent, then only counts what arrives:
-// Supavisor's transaction mode never answers a pipeline, so a client that waits for each answer
+// Supavisor's transaction mode never answers a pipeline, so a connection that waits for each answer
 // sends exactly one query. Failing everything afterwards lets the client give up and close.
 export async function startSilentPostgres(): Promise<SilentPostgres> {
   let mode: Mode = 'answer';
   let unanswered = 0;
   const clients = new Set<Client>();
+  const everyClient: Client[] = [];
 
   const server = createServer((socket) => {
-    const client: Client = { socket, pending: [], parameters: 0, errored: false, held: [] };
+    const client: Client = {
+      socket,
+      pending: [],
+      parameters: 0,
+      errored: false,
+      held: [],
+      unanswered: 0,
+    };
+    everyClient.push(client);
     clients.add(client);
     socket.on('close', () => clients.delete(client));
     let buffer = Buffer.alloc(0);
@@ -116,7 +128,9 @@ export async function startSilentPostgres(): Promise<SilentPostgres> {
         } else if (mode === 'fail') {
           fail(client, type);
         } else {
-          unanswered += type === 'P' || type === 'Q' ? 1 : 0;
+          const query = type === 'P' || type === 'Q' ? 1 : 0;
+          unanswered += query;
+          client.unanswered += query;
           client.held.push(type);
         }
       }
@@ -133,12 +147,17 @@ export async function startSilentPostgres(): Promise<SilentPostgres> {
       mode = 'silent';
     },
     queriesWithoutAnswer: () => unanswered,
+    mostWithoutAnswerOnOneConnection: () =>
+      Math.max(0, ...everyClient.map((client) => client.unanswered)),
     failEverything: () => {
       mode = 'fail';
       clients.forEach((client) => {
         client.held.forEach((type) => fail(client, type));
         client.held = [];
       });
+    },
+    dropConnections: () => {
+      clients.forEach((client) => client.socket.destroy());
     },
     close: async () => {
       clients.forEach((client) => client.socket.destroy());

@@ -23,6 +23,8 @@ export type RefusalError = Extract<
 >;
 
 export interface PlayerActionOptions {
+  /** The action's name in its timing line. */
+  name?: string;
   /** False for a change made many times in a row, whose last step refreshes the page. */
   refreshes?: boolean;
 }

@@ -12,16 +12,20 @@ import { getDatabase } from '@game/server/db/database';
 
 const generatePlayoffsInput = z.object({ seasonId: z.string().min(1) });
 
-const run = playerAction(generatePlayoffsInput, async (player, { seasonId }) => {
-  if (!developmentToolsEnabled()) {
-    throw new ActionRefusal('not_allowed', 'Generating the playoffs is a development tool');
-  }
-  if (player.career?.seasonId !== seasonId) {
-    throw new ActionRefusal('not_allowed', 'That season is not your career');
-  }
-  const bracket = await createPlayoffService(getDatabase()).generatePlayoffBracket(seasonId);
-  return { playoffGamesGenerated: bracket.playoffGamesGenerated };
-});
+const run = playerAction(
+  generatePlayoffsInput,
+  async (player, { seasonId }) => {
+    if (!developmentToolsEnabled()) {
+      throw new ActionRefusal('not_allowed', 'Generating the playoffs is a development tool');
+    }
+    if (player.career?.seasonId !== seasonId) {
+      throw new ActionRefusal('not_allowed', 'That season is not your career');
+    }
+    const bracket = await createPlayoffService(getDatabase()).generatePlayoffBracket(seasonId);
+    return { playoffGamesGenerated: bracket.playoffGamesGenerated };
+  },
+  { name: 'generatePlayoffs' }
+);
 
 export async function generatePlayoffs(
   input: z.input<typeof generatePlayoffsInput>

@@ -1,8 +1,7 @@
 import 'server-only';
 
-import { games, type Game } from '@endzone/database/schema/games';
-import { findCurrentWeek } from '@endzone/league/domains/season/findCurrentWeek/findCurrentWeek';
-import { eq } from 'drizzle-orm';
+import type { Game } from '@endzone/database/schema/games';
+import { readCurrentWeek } from '@endzone/league/services/season/readCurrentWeek';
 
 import { ActionRefusal } from '../actionRefusal';
 import { teamGame } from './teamGame';
@@ -17,11 +16,7 @@ export async function currentWeekGame(player: VerifiedPlayer, gameId: string): P
   if (game.status === 'completed') {
     return game;
   }
-  const seasonGames = await getDatabase()
-    .select({ week: games.week, status: games.status })
-    .from(games)
-    .where(eq(games.seasonId, game.seasonId));
-  if (game.week !== findCurrentWeek(seasonGames)) {
+  if (game.week !== (await readCurrentWeek(getDatabase(), game.seasonId))) {
     throw new ActionRefusal('not_allowed', "That game is not this week's");
   }
   return game;

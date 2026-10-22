@@ -39,7 +39,7 @@ const run = playerAction(
       liveGameFacade().executeLivePlay(gameId, playType, tacticalDecision, snap)
     );
   },
-  { refreshes: false }
+  { name: 'playSnap', refreshes: false }
 );
 
 export async function playSnap(

@@ -18,7 +18,10 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import { yardsToEndzone } from '../yardsToEndzone';
 import type { GameEngineState } from './engineState';
-import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
+import {
+  executeBackendPlay as defaultExecuteBackendPlay,
+  type BackendPlayResult,
+} from './executeBackendPlay';
 import { mergeWeek } from './mergeLiveStatus';
 import { readLiveGame } from './readLiveGame';
 import { reopenedGameState } from './reopenedGame';
@@ -29,12 +32,19 @@ const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
 
 const STALE_GAME_MESSAGE = 'This game moved on in another window. Reload the page to continue.';
 
+// The next snap, asked for while the previous one still replays (contracts/prefetch.md).
+export interface PrefetchedSnap {
+  snap: number | null;
+  result: Promise<BackendPlayResult>;
+}
+
 export interface EnginePlayContext {
   setState: Dispatch<SetStateAction<GameEngineState>>;
   stateRef: MutableRefObject<GameEngineState>;
   playIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
   playCountRef: MutableRefObject<number>;
   snapRef: MutableRefObject<number | null>;
+  prefetchRef?: MutableRefObject<PrefetchedSnap | null>;
   /** Test seam only. Defaults to the real backend call. */
   executeBackendPlay?: typeof defaultExecuteBackendPlay;
 }
@@ -50,6 +60,7 @@ export async function executePlayAsync(
     playIntervalRef,
     playCountRef,
     snapRef,
+    prefetchRef,
     executeBackendPlay = defaultExecuteBackendPlay,
   } = ctx;
 
@@ -170,19 +181,28 @@ export async function executePlayAsync(
     playType = 'field_goal';
   }
 
-  // Call backend API with team information
-  const result = await executeBackendPlay(
-    currentState.gameState.gameId,
-    playType,
-    tacticalDecision,
-    currentState.homeTeam,
-    currentState.awayTeam,
-    {
-      teamId: isPossessionHome ? currentState.homeTeam.id : currentState.awayTeam.id,
-      isHome: isPossessionHome,
-    },
-    snapRef.current
-  );
+  // A snap already asked for is this one only when its call is the computer's: the server has
+  // played it, so the same snap number with another call would get its answer anyway.
+  const prefetched = prefetchRef?.current ?? null;
+  if (prefetchRef) prefetchRef.current = null;
+  const result =
+    prefetched !== null &&
+    prefetched.snap === snapRef.current &&
+    playType === 'auto' &&
+    tacticalDecision === undefined
+      ? await prefetched.result
+      : await executeBackendPlay(
+          currentState.gameState.gameId,
+          playType,
+          tacticalDecision,
+          currentState.homeTeam,
+          currentState.awayTeam,
+          {
+            teamId: isPossessionHome ? currentState.homeTeam.id : currentState.awayTeam.id,
+            isHome: isPossessionHome,
+          },
+          snapRef.current
+        );
 
   if (result.kind === 'game_over') {
     setState((prev) => ({
@@ -385,6 +405,29 @@ export async function executePlayAsync(
     tacticalPrompt,
     isPaused: shouldShowPrompt ? true : prev.isPaused,
   }));
+
+  // Off a 4th down the next call is always the computer's, so it can be asked for now and shown
+  // after this play's replay; a 4th down waits for the player, as do a pause and the end.
+  const gameOver =
+    updatedNewState.phase === 'game_over' ||
+    (updatedNewState.clock.quarter === 4 && updatedNewState.clock.timeRemaining <= 0);
+  if (prefetchRef && !isNextFourthDown && !gameOver && !shouldShowPrompt) {
+    prefetchRef.current = {
+      snap: result.nextSnap,
+      result: executeBackendPlay(
+        currentState.gameState.gameId,
+        'auto',
+        undefined,
+        currentState.homeTeam,
+        currentState.awayTeam,
+        {
+          teamId: nextIsPossessionHome ? currentState.homeTeam.id : currentState.awayTeam.id,
+          isHome: nextIsPossessionHome,
+        },
+        result.nextSnap
+      ),
+    };
+  }
 
   return highlights;
 }

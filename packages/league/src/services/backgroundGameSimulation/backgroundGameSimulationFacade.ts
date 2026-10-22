@@ -23,7 +23,7 @@ import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import {
@@ -38,11 +38,12 @@ import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
 import type { WeekGamePlayer } from './decideWeekGames/types';
 import { elapsedSeconds } from './elapsedSeconds';
 import { lockLiveGame, saveLiveGame } from './liveGameStore/liveGameStore';
+import { applyRosters, rostersOf } from './liveGameStore/liveRosters';
 import { applySituation, parseSituation, toSituation } from './liveGameStore/situation';
 import { StaleSnapError } from './liveGameStore/staleSnapError';
 import { startOverWithoutSituation } from './liveGameStore/startOver';
+import type { LiveRosters } from './liveGameStore/types';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
-import { loadTeamAbbreviations } from './loadTeamAbbreviations';
 import { fallbackExtraPoint } from './playExecution/fallbackExtraPoint';
 import {
   applySkillOutcome,
@@ -68,14 +69,14 @@ import type {
   LivePlayView,
   LiveGameRead,
 } from './types';
+import { assignRosters } from './weekRosters/assignRosters';
+import type { WeekRosters } from './weekRosters/types';
+import { loadWeekRosters } from './weekRosters/weekRosters';
 import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
-import { rosterOf } from '../../repositories/roster/rosterOf';
-import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
-import { prepareTeamRoster } from '../instantGame/prepareTeamRoster';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
@@ -88,7 +89,7 @@ export class BackgroundGameSimulationFacade {
     new RandomGenerator(seedOf(gameId, change));
 
   readonly weekGamePlayer: WeekGamePlayer = {
-    prepare: (game) => this.prepareWeekGame(game),
+    prepare: (game, rosters) => this.prepareWeekGame(game, rosters),
     playSnap: (worker, snap) => this.playBackgroundSnap(worker, snap),
   };
 
@@ -98,7 +99,7 @@ export class BackgroundGameSimulationFacade {
   ) {}
 
   /** One of the week's other games, ready to be played from its kickoff by the server. */
-  private async prepareWeekGame(game: Game): Promise<BackgroundGameWorker> {
+  private async prepareWeekGame(game: Game, rosters: WeekRosters): Promise<BackgroundGameWorker> {
     const db = this.db;
     if (!db) throw new Error('Database not available');
     const worker = createWorker(
@@ -108,7 +109,7 @@ export class BackgroundGameSimulationFacade {
       game.seasonId,
       game.week
     );
-    await this.loadPlayersForWorker(db, worker);
+    await this.loadPlayersForWorker(db, worker, rosters);
     return worker;
   }
 
@@ -199,6 +200,50 @@ export class BackgroundGameSimulationFacade {
    * request instead of one per play.
    */
   async finishLiveGame(
+    gameId: string
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
+    const db = this.db;
+    if (!db) throw new Error('Database not available');
+    const { worker, saved } = await this.loadLiveWorker(db, gameId);
+    if (saved !== undefined) return this.finishInOneChange(db, worker);
+    return this.finishSnapBySnap(gameId);
+  }
+
+  // Each play takes the seed of the snap it would have been, so the game ends as snap by snap,
+  // with one load, one transaction and the writes in batches.
+  private async finishInOneChange(
+    db: Database,
+    worker: BackgroundGameWorker
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
+    const { gameId } = worker;
+    const week = { seasonId: worker.seasonId, week: worker.week };
+    const nextSnap = await db.transaction(async (tx) => {
+      const record = await lockLiveGame(tx, gameId);
+      if (record === null) throw new Error('Game is over');
+      applySituation(worker, record.situation);
+      worker.sink = createSnapSink(gameId);
+      let snap = record.snap;
+      let answer: unknown = record.answer;
+      for (let play = 0; play < MAX_PLAYS_TO_FINISH && !worker.isCompleted; play++) {
+        this.seedForChange(worker, snap);
+        try {
+          answer = await this.playLivePlay(worker, 'auto');
+        } catch (error) {
+          if (!(error instanceof Error) || error.message !== 'Game is over') throw error;
+          break;
+        }
+        snap++;
+      }
+      await flushSnapSink(tx, worker.sink);
+      delete worker.sink;
+      await revealWeekGames(tx, week, Infinity);
+      await saveLiveGame(tx, gameId, snap, toSituation(worker), answer);
+      return snap;
+    });
+    return { gameState: this.formatLiveGameState(worker), nextSnap };
+  }
+
+  private async finishSnapBySnap(
     gameId: string
   ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
     for (let play = 0; play < MAX_PLAYS_TO_FINISH; play++) {
@@ -564,12 +609,8 @@ export class BackgroundGameSimulationFacade {
   }> {
     const db = this.db;
     if (!db) throw new Error('Database not available');
-    const worker = await this.loadLiveWorker(db, gameId);
+    const { worker, saved } = await this.loadLiveWorker(db, gameId);
     const week = { seasonId: worker.seasonId, week: worker.week };
-    const [saved] = await db
-      .select({ snap: liveGames.snap })
-      .from(liveGames)
-      .where(eq(liveGames.gameId, gameId));
     const weekGames =
       saved === undefined ? await decideWeekGames(db, worker, this.weekGamePlayer) : [];
 
@@ -605,7 +646,14 @@ export class BackgroundGameSimulationFacade {
       await flushSnapSink(tx, worker.sink);
       delete worker.sink;
       await revealWeekGames(tx, week, worker.isCompleted ? Infinity : elapsedSeconds(worker));
-      await saveLiveGame(tx, gameId, current + 1, toSituation(worker), answer);
+      await saveLiveGame(
+        tx,
+        gameId,
+        current + 1,
+        toSituation(worker),
+        answer,
+        record === null ? rostersOf(worker) : undefined
+      );
       return {
         answer: answer as A,
         nextSnap: current + 1,
@@ -624,12 +672,21 @@ export class BackgroundGameSimulationFacade {
     worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
   }
 
-  private async loadLiveWorker(db: Database, gameId: string): Promise<BackgroundGameWorker> {
+  // A game kicked off before its rosters were kept with it loads them as the kickoff did.
+  private async loadLiveWorker(
+    db: Database,
+    gameId: string
+  ): Promise<{ worker: BackgroundGameWorker; saved: { snap: number } | undefined }> {
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const worker = createWorkerFromGame(game);
-    await this.loadPlayersForWorker(db, worker);
-    return worker;
+    const [saved] = await db
+      .select({ snap: liveGames.snap, rosters: liveGames.rosters })
+      .from(liveGames)
+      .where(eq(liveGames.gameId, gameId));
+    if (saved?.rosters) applyRosters(worker, saved.rosters as LiveRosters);
+    else await this.loadPlayersForWorker(db, worker);
+    return { worker, saved };
   }
 
   /** What a reopened game page needs to continue the game where it stopped. */
@@ -1502,83 +1559,16 @@ export class BackgroundGameSimulationFacade {
    */
   private async loadPlayersForWorker(
     db: Database,
-    worker: import('./types').BackgroundGameWorker
+    worker: BackgroundGameWorker,
+    rosters?: WeekRosters
   ): Promise<void> {
     if (!db) return;
-
-    // Get all active players for both teams, from the roster of the game's career
-    const scope = await rosterScopeOfSeason(db, worker.seasonId);
-    const roster = rosterOf(db, scope);
-    const homePlayers = await db
-      .select()
-      .from(roster)
-      .where(and(eq(roster.teamId, worker.homeTeamId), eq(roster.status, 'active')));
-
-    const awayPlayers = await db
-      .select()
-      .from(roster)
-      .where(and(eq(roster.teamId, worker.awayTeamId), eq(roster.status, 'active')));
-
-    // Filter by position and create name map
-    const homeQBs = homePlayers.filter((p) => p.position === 'QB');
-    const homeRBs = homePlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
-    const homeWRs = homePlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
-
-    const awayQBs = awayPlayers.filter((p) => p.position === 'QB');
-    const awayRBs = awayPlayers.filter((p) => p.position === 'RB' || p.position === 'FB');
-    const awayWRs = awayPlayers.filter((p) => p.position === 'WR' || p.position === 'TE');
-
-    // Select best QB by overall rating
-    const homeQB =
-      homeQBs.length > 0
-        ? homeQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
-        : null;
-    const awayQB =
-      awayQBs.length > 0
-        ? awayQBs.reduce((best, p) => (p.overallRating > (best?.overallRating || 0) ? p : best))
-        : null;
-
-    // Get top 5 RBs and WRs by overall rating
-    const topHomeRBs = homeRBs
-      .sort((a, b) => b.overallRating - a.overallRating)
-      .slice(0, 5)
-      .map((p) => p.id);
-    const topHomeWRs = homeWRs
-      .sort((a, b) => b.overallRating - a.overallRating)
-      .slice(0, 5)
-      .map((p) => p.id);
-    const topAwayRBs = awayRBs
-      .sort((a, b) => b.overallRating - a.overallRating)
-      .slice(0, 5)
-      .map((p) => p.id);
-    const topAwayWRs = awayWRs
-      .sort((a, b) => b.overallRating - a.overallRating)
-      .slice(0, 5)
-      .map((p) => p.id);
-
-    // Create player name map and OVR map
-    const allPlayers = [...homePlayers, ...awayPlayers];
-    if (!worker.playerNames) worker.playerNames = new Map();
-    if (!worker.playerOVRs) worker.playerOVRs = new Map();
-    for (const player of allPlayers) {
-      worker.playerNames.set(player.id, `${player.firstName} ${player.lastName}`);
-      worker.playerOVRs.set(player.id, player.overallRating);
-    }
-
-    // Assign to worker (only if not undefined)
-    if (homeQB?.id) worker.homeQB = homeQB.id;
-    if (awayQB?.id) worker.awayQB = awayQB.id;
-    worker.homeRBs = topHomeRBs;
-    worker.awayRBs = topAwayRBs;
-    worker.homeWRs = topHomeWRs;
-    worker.awayWRs = topAwayWRs;
-
+    const loaded =
+      rosters ??
+      (await loadWeekRosters(db, worker.seasonId, [worker.homeTeamId, worker.awayTeamId]));
+    assignRosters(worker, loaded);
     // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
     // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
-    worker.sharedHomeRoster = await prepareTeamRoster(db, worker.homeTeamId, scope);
-    worker.sharedAwayRoster = await prepareTeamRoster(db, worker.awayTeamId, scope);
     worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
-    // The conditions are rolled once, at the game's first change, and saved with it.
-    await loadTeamAbbreviations(db, worker);
   }
 }

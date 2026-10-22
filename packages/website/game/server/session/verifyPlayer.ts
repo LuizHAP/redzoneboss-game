@@ -1,8 +1,9 @@
 import 'server-only';
 
+import { careers } from '@endzone/database/schema/careers';
+import { seasons } from '@endzone/database/schema/seasons';
 import { users } from '@endzone/database/schema/users';
-import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
@@ -33,15 +34,21 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   if (authUserId === null) {
     return null;
   }
-  const db = getDatabase();
-  const [row] = await db
-    .select({ id: users.id })
+  // The user and their active career's latest season in one round trip.
+  const [row] = await getDatabase()
+    .select({ id: users.id, careerId: careers.id, teamId: careers.teamId, seasonId: seasons.id })
     .from(users)
+    .leftJoin(careers, and(eq(careers.userId, users.id), eq(careers.status, 'active')))
+    .leftJoin(seasons, eq(seasons.careerId, careers.id))
     .where(eq(users.id, authUserId))
+    .orderBy(desc(seasons.year))
     .limit(1);
   if (row === undefined) {
     return null;
   }
-  const career = await readActiveCareer(db, row.id);
+  const career =
+    row.careerId !== null && row.teamId !== null && row.seasonId !== null
+      ? { id: row.careerId, teamId: row.teamId, seasonId: row.seasonId }
+      : null;
   return { authUserId, userId: row.id, teamId: career?.teamId ?? null, career };
 });

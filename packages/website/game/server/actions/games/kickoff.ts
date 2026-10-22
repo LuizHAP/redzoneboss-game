@@ -26,7 +26,7 @@ const run = playerAction(
       liveGameFacade().executeLiveOpeningKickoff(gameId, receivingTeam, snap)
     );
   },
-  { refreshes: false }
+  { name: 'kickoff', refreshes: false }
 );
 
 export async function kickoff(input: z.input<typeof kickoffInput>): Promise<ActionResult<Kickoff>> {

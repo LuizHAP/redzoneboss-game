@@ -1,3 +1,4 @@
+import type { SimulationTeamRoster } from '@endzone/shared/types/simulation';
 import type { z } from 'zod';
 
 import type { situationSchema } from './situationSchema';
@@ -8,4 +9,20 @@ export interface LiveGameRecord {
   snap: number;
   situation: Situation;
   answer: unknown;
+}
+
+// Both teams as the opening kickoff found them, kept with the live game for its every snap.
+export interface LiveRosters {
+  homeQB?: string | undefined;
+  awayQB?: string | undefined;
+  homeRBs?: string[] | undefined;
+  awayRBs?: string[] | undefined;
+  homeWRs?: string[] | undefined;
+  awayWRs?: string[] | undefined;
+  homeTeamAbbreviation?: string | undefined;
+  awayTeamAbbreviation?: string | undefined;
+  playerNames: [string, string][];
+  playerOVRs: [string, number][];
+  sharedHomeRoster?: SimulationTeamRoster | undefined;
+  sharedAwayRoster?: SimulationTeamRoster | undefined;
 }

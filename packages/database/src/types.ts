@@ -1,4 +1,6 @@
+import type { Logger } from 'drizzle-orm/logger';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import type pg from 'pg';
 import type postgres from 'postgres';
 
 import type * as schema from './schema/schema';
@@ -16,4 +18,13 @@ export type DatabaseOptions = Pick<
 export interface DatabaseConnection {
   db: Database;
   close: () => Promise<void>;
+}
+
+export interface PoolerDatabaseOptions {
+  max?: number;
+  logger?: Logger;
+}
+
+export interface PoolerDatabaseConnection extends DatabaseConnection {
+  pool: pg.Pool;
 }

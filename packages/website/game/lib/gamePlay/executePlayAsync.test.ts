@@ -876,3 +876,95 @@ describe('executePlayAsync', () => {
     });
   });
 });
+
+// contracts/prefetch.md: the server's time hides behind the replay, and never ahead of the player.
+describe('the next snap during the replay', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const played = (nextSnap: number, overrides: Partial<SimulationGameState> = {}) => ({
+    ...makeBackendResult(),
+    nextSnap,
+    newState: { ...makeBackendResult().newState, ...overrides },
+  });
+
+  it('is asked for as soon as a play answers, then shown in its turn without a second request', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const prefetchRef: EnginePlayContext['prefetchRef'] = { current: null };
+    ctx.snapRef.current = 4;
+    const backend = vi.fn().mockResolvedValueOnce(played(5)).mockResolvedValueOnce(played(6));
+
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(2);
+    expect(backend.mock.calls[1]).toEqual([
+      'game-1',
+      'auto',
+      undefined,
+      HOME,
+      AWAY,
+      { teamId: HOME.id, isHome: true },
+      5,
+    ]);
+    expect(stateRef.current.plays).toHaveLength(1);
+
+    backend.mockResolvedValueOnce(played(7));
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(3);
+    expect(backend.mock.calls[2]?.[6]).toBe(6);
+    expect(stateRef.current.plays).toHaveLength(2);
+    expect(ctx.snapRef.current).toBe(6);
+  });
+
+  it('waits for the player when the play leaves a 4th down', async () => {
+    const { ctx } = makeHarness(makeEngineState());
+    const prefetchRef: EnginePlayContext['prefetchRef'] = { current: null };
+    const backend = vi.fn().mockResolvedValueOnce(
+      played(5, {
+        downAndDistance: { down: 4, distance: 2, lineOfScrimmage: 60, firstDownMarker: 62 },
+      })
+    );
+
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(1);
+    expect(prefetchRef.current).toBeNull();
+  });
+
+  it('asks for nothing after the game ends', async () => {
+    const { ctx } = makeHarness(makeEngineState());
+    const prefetchRef: EnginePlayContext['prefetchRef'] = { current: null };
+    const backend = vi.fn().mockResolvedValueOnce(played(5, { phase: 'game_over' }));
+
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(1);
+    expect(prefetchRef.current).toBeNull();
+  });
+
+  it('shows a failed snap asked ahead as the retry, in its turn', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+    const prefetchRef: EnginePlayContext['prefetchRef'] = { current: null };
+    const backend = vi
+      .fn()
+      .mockResolvedValueOnce(played(5))
+      .mockResolvedValueOnce({ kind: 'failed', message: 'The play could not be made' });
+
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+    expect(stateRef.current.playError).toBeFalsy();
+
+    await executePlayAsync({ ...ctx, prefetchRef, executeBackendPlay: backend });
+
+    expect(backend).toHaveBeenCalledTimes(2);
+    expect(stateRef.current).toMatchObject({
+      isPaused: true,
+      playError: 'The play could not be made',
+    });
+  });
+});

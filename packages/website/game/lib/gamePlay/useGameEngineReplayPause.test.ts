@@ -123,7 +123,7 @@ describe('useGameEngine — the replay pause after a highlight', () => {
       await vi.advanceTimersByTimeAsync(ms);
     });
 
-  it('waits right after the play that made the highlight, and not after the next one', async () => {
+  it('shows the next play right after the highlight replay, having asked for it during it', async () => {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {
       await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
@@ -140,14 +140,21 @@ describe('useGameEngine — the replay pause after a highlight', () => {
     await advance(100);
     act(() => result.current.actions.proceedToGamePlay());
 
-    for (let elapsed = 0; snapTimes.length < 3 && elapsed < 10_000; elapsed += 100) {
+    // When each play shows: the next snap is asked for during the replay, but shown after it.
+    const shownAt: number[] = [];
+    const playsBefore = result.current.state.plays.length;
+    for (let elapsed = 0; shownAt.length < 3 && elapsed < 10_000; elapsed += 100) {
       await advance(100);
+      while (playsBefore + shownAt.length < result.current.state.plays.length) {
+        shownAt.push(Date.now());
+      }
     }
     act(() => result.current.actions.pauseGame());
 
-    const [bigPlay, routinePlay, nextSnap] = snapTimes as [number, number, number];
+    const [bigPlay, routinePlay, nextPlay] = shownAt as [number, number, number];
     expect(routinePlay - bigPlay).toBeGreaterThanOrEqual(HIGHLIGHT_REPLAY_MS);
-    expect(nextSnap - routinePlay).toBeLessThan(HIGHLIGHT_REPLAY_MS);
+    expect(nextPlay - routinePlay).toBeLessThan(HIGHLIGHT_REPLAY_MS);
+    expect(snapTimes[1]! - snapTimes[0]!).toBeLessThan(HIGHLIGHT_REPLAY_MS);
   });
 
   it("waits for the opening kickoff's replay before the first snap", async () => {

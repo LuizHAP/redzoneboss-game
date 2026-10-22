@@ -1,4 +1,7 @@
+import type { Logger } from 'drizzle-orm/logger';
+
 export interface TestDatabaseOptions {
+  logger?: Logger;
   /** When true (default), keeps the season, standings and schedule the migrations bring. */
   seed?: boolean;
   /**

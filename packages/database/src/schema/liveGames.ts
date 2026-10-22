@@ -12,6 +12,8 @@ export const liveGames = pgTable('live_games', {
   snap: integer('snap').notNull(),
   situation: jsonb('situation').notNull(),
   answer: jsonb('answer'),
+  // Both teams' rosters from the opening kickoff, so a snap does not load them again.
+  rosters: jsonb('rosters'),
   updatedAt: text('updated_at')
     .notNull()
     .default(sql`now()::text`),

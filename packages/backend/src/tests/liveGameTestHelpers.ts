@@ -46,9 +46,9 @@ export async function liveWorkerOf(
   gameId: string
 ): Promise<BackgroundGameWorker> {
   const loader = facade as unknown as {
-    loadLiveWorker(db: unknown, id: string): Promise<BackgroundGameWorker>;
+    loadLiveWorker(db: unknown, id: string): Promise<{ worker: BackgroundGameWorker }>;
   };
-  const worker = await loader.loadLiveWorker(database(), gameId);
+  const { worker } = await loader.loadLiveWorker(database(), gameId);
   applySituation(worker, await readLiveSituation(gameId));
   return worker;
 }

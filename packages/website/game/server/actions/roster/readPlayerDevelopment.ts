@@ -34,7 +34,7 @@ const run = playerAction(
       },
     };
   },
-  { refreshes: false }
+  { name: 'readPlayerDevelopment', refreshes: false }
 );
 
 export async function readPlayerDevelopment(

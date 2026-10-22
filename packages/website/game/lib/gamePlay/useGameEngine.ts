@@ -46,7 +46,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
 import { buildInitialTeamStats } from './engineActions';
 import { initialState, type GameEngineState } from './engineState';
-import { executePlayAsync as runPlayAsync } from './executePlayAsync';
+import { executePlayAsync as runPlayAsync, type PrefetchedSnap } from './executePlayAsync';
 import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
@@ -75,6 +75,7 @@ export function useGameEngine(): GameEngine {
   const snapRef = useRef<number | null>(null);
   // The play the server is running, so nothing else drives the live game at the same time
   const playInFlightRef = useRef<Promise<void>>(Promise.resolve());
+  const prefetchRef = useRef<PrefetchedSnap | null>(null);
   const playRunningRef = useRef(false);
   // Track current state for async access in executePlayAsync
   const stateRef = useRef(state);
@@ -225,6 +226,7 @@ export function useGameEngine(): GameEngine {
 
         playCountRef.current = 0;
         snapRef.current = liveGame?.nextSnap ?? 0;
+        prefetchRef.current = null;
         console.log('[GamePlay] Game initialized, waiting for coin toss', {
           gameId,
           ceremonyPhase: 'coin_toss',
@@ -366,6 +368,7 @@ export function useGameEngine(): GameEngine {
       playIntervalRef,
       playCountRef,
       snapRef,
+      prefetchRef,
     });
     playInFlightRef.current = play.then(
       () => undefined,
@@ -786,6 +789,10 @@ export function useGameEngine(): GameEngine {
     stateRef.current = paused;
     setState(paused);
     await playInFlightRef.current;
+    // A snap asked for ahead is played on the server already; Sim to End goes on after it.
+    const ahead = prefetchRef.current;
+    prefetchRef.current = null;
+    if (ahead !== null) await ahead.result;
 
     const finished = await finishLiveGame(current.gameId);
     if (finished.kind === 'finished') snapRef.current = finished.nextSnap;

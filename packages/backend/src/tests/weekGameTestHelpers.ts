@@ -14,6 +14,7 @@ import {
   flushSnapSink,
 } from '@endzone/league/services/backgroundGameSimulation/snapSink/snapSink';
 import type { BackgroundGameWorker } from '@endzone/league/services/backgroundGameSimulation/types';
+import { loadWeekRosters } from '@endzone/league/services/backgroundGameSimulation/weekRosters/weekRosters';
 import { asc, eq } from 'drizzle-orm';
 
 import { getDatabase } from '@/db/connection';
@@ -39,7 +40,8 @@ export async function weekGameOf(
   gameId: string
 ): Promise<{ worker: BackgroundGameWorker; play: () => Promise<void> }> {
   const player = facade.weekGamePlayer;
-  const worker = await player.prepare(await gameRow(gameId));
+  const game = await gameRow(gameId);
+  const worker = await player.prepare(game, await loadWeekRosters(database(), game.seasonId));
   let snap = 0;
   return {
     worker,

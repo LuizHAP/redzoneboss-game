@@ -6,6 +6,7 @@ import { elapsedSeconds } from '../elapsedSeconds';
 import { createSnapSink } from '../snapSink/snapSink';
 import type { BackgroundGameWorker } from '../types';
 import type { WeekGamePlayer } from './types';
+import { loadWeekRosters } from '../weekRosters/weekRosters';
 
 // A game with overtime runs a few hundred snaps; this only stops one that never ends.
 const MAX_SNAPS = 2000;
@@ -27,9 +28,11 @@ export async function decideWeekGames(
         ne(games.id, live.gameId)
       )
     );
+  if (others.length === 0) return [];
+  const rosters = await loadWeekRosters(db, live.seasonId);
   const decided: NewDecidedPlay[] = [];
   for (const game of others) {
-    decided.push(...(await decideGame(await player.prepare(game), player.playSnap)));
+    decided.push(...(await decideGame(await player.prepare(game, rosters), player.playSnap)));
   }
   return decided;
 }

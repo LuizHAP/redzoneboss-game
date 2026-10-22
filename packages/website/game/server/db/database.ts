@@ -1,13 +1,13 @@
 import 'server-only';
 
-import { createDatabase } from '@endzone/database/createDatabase';
+import { createPoolerDatabase } from '@endzone/database/createPoolerDatabase';
 import type { Database, DatabaseConnection } from '@endzone/database/types';
+import { attachDatabasePool } from '@vercel/functions';
 
-// Supabase's transaction pooler lends a server connection per transaction, so prepared statements
-// cannot be kept; one connection per instance, closed once idle, suits short-lived functions.
-// The pooler never answers a query sent before the previous one answered, and postgres.js sends a
-// query without parameters right behind another unless max_pipeline is 0 (1 still allows two).
-const POOLER_OPTIONS = { prepare: false, max: 1, idle_timeout: 20, max_pipeline: 0 } as const;
+import { queryCountLogger } from '@game/server/telemetry/queryCount';
+
+// Requests that share a Fluid instance share its pool, so one connection would queue them all.
+const POOL_SIZE = 5;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -37,7 +37,10 @@ export function getDatabase(): Database {
     if (process.env.NODE_ENV === 'development') {
       assertLocalDatabase(url);
     }
-    store.gameDatabase = createDatabase(url, POOLER_OPTIONS);
+    const connection = createPoolerDatabase(url, { max: POOL_SIZE, logger: queryCountLogger });
+    // Closes the idle connections before Vercel suspends the instance.
+    attachDatabasePool(connection.pool);
+    store.gameDatabase = connection;
   }
   return store.gameDatabase.db;
 }

@@ -19,7 +19,7 @@ const run = playerAction(
     const result = await simulateGameQuick(getDatabase(), gameId);
     return { homeScore: result.finalScore.home, awayScore: result.finalScore.away };
   },
-  { refreshes: false }
+  { name: 'simulateGame', refreshes: false }
 );
 
 export async function simulateGame(

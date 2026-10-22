@@ -9,6 +9,7 @@ import type { ActionResult, PlayerActionOptions } from './types';
 
 import type { VerifiedPlayer } from '@game/server/session/types';
 import { verifyPlayer } from '@game/server/session/verifyPlayer';
+import { countQueries, type QueryCount } from '@game/server/telemetry/queryCount';
 
 import { isGameOpen } from '@/lib/gameAvailability';
 
@@ -18,6 +19,29 @@ export function playerAction<Schema extends z.ZodType, Data>(
   schema: Schema,
   change: (player: VerifiedPlayer, input: z.output<Schema>) => Promise<Data>,
   options: PlayerActionOptions = {}
+): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
+  const answer = answerOf(schema, change, options);
+  // One line per answer, for reading a real session's times from the function logs.
+  return async (input) => {
+    const started = performance.now();
+    const count: QueryCount = { queries: 0 };
+    const result = await countQueries(count, () => answer(input));
+    console.log(
+      `[game-action] ${JSON.stringify({
+        action: options.name ?? 'action',
+        ms: Math.round(performance.now() - started),
+        queries: count.queries,
+        outcome: result.ok ? 'ok' : result.error,
+      })}`
+    );
+    return result;
+  };
+}
+
+function answerOf<Schema extends z.ZodType, Data>(
+  schema: Schema,
+  change: (player: VerifiedPlayer, input: z.output<Schema>) => Promise<Data>,
+  options: PlayerActionOptions
 ): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
   return async (input) => {
     if (!(await isGameOpen())) {

@@ -71,6 +71,13 @@
       "when": 1792634459144,
       "tag": "20261022020059_careers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792679257238,
+      "tag": "20261022142737_live_game_rosters",
+      "breakpoints": true
     }
   ]
 }

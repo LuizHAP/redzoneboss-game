@@ -17,26 +17,30 @@ import { getDatabase } from '@game/server/db/database';
 
 const chooseTeamInput = z.object({ teamId: teamSchema.shape.id });
 
-const run = playerAction(chooseTeamInput, async (player, { teamId }) => {
-  const db = getDatabase();
-  const [team] = await db
-    .select(teamSummaryColumns)
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .limit(1);
-  if (team === undefined) {
-    throw new ActionRefusal('invalid_input', 'That team does not exist');
-  }
-  try {
-    await chooseCareerTeam(db, player.userId, teamId);
-  } catch (error) {
-    if (error instanceof CareerAlreadyActiveError) {
-      throw new ActionRefusal('not_allowed', 'Your franchise is already changing');
+const run = playerAction(
+  chooseTeamInput,
+  async (player, { teamId }) => {
+    const db = getDatabase();
+    const [team] = await db
+      .select(teamSummaryColumns)
+      .from(teams)
+      .where(eq(teams.id, teamId))
+      .limit(1);
+    if (team === undefined) {
+      throw new ActionRefusal('invalid_input', 'That team does not exist');
     }
-    throw error;
-  }
-  return toTeamSummary(team);
-});
+    try {
+      await chooseCareerTeam(db, player.userId, teamId);
+    } catch (error) {
+      if (error instanceof CareerAlreadyActiveError) {
+        throw new ActionRefusal('not_allowed', 'Your franchise is already changing');
+      }
+      throw error;
+    }
+    return toTeamSummary(team);
+  },
+  { name: 'chooseTeam' }
+);
 
 export async function chooseTeam(
   input: z.input<typeof chooseTeamInput>

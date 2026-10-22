@@ -12,16 +12,20 @@ import { getDatabase } from '@game/server/db/database';
 
 const advanceWeekInput = z.object({ week: createGameSchema.shape.week });
 
-const run = playerAction(advanceWeekInput, async (player, { week }) => {
-  if (player.career === null) {
-    throw new ActionRefusal('not_allowed', 'Choose a team first');
-  }
-  const advanced = await advanceSeasonWeek(getDatabase(), {
-    seasonId: player.career.seasonId,
-    week,
-  });
-  return { currentWeek: advanced.currentWeek };
-});
+const run = playerAction(
+  advanceWeekInput,
+  async (player, { week }) => {
+    if (player.career === null) {
+      throw new ActionRefusal('not_allowed', 'Choose a team first');
+    }
+    const advanced = await advanceSeasonWeek(getDatabase(), {
+      seasonId: player.career.seasonId,
+      week,
+    });
+    return { currentWeek: advanced.currentWeek };
+  },
+  { name: 'advanceWeek' }
+);
 
 export async function advanceWeek(
   input: z.input<typeof advanceWeekInput>

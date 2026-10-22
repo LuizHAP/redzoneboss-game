@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ActionRefusal } from './actionRefusal';
 import { playerAction } from './playerAction';
 
+import { queryCountLogger } from '@game/server/telemetry/queryCount';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
 import { closeGameForTest } from '@game/server/testing/testGameFlag';
@@ -99,5 +100,30 @@ describe('a player action', () => {
     });
     expect(await broken({ amount: 1 })).toEqual({ ok: false, error: 'failed' });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('logs its name, time, queries and outcome when it answers', async () => {
+    const counted = await openServerTestDatabase({ seed: false, logger: queryCountLogger });
+    await signUpForTest(counted, PLAYER);
+    signInForTest(PLAYER);
+    const lines = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await playerAction(schema, change, { name: 'testChange' })({ amount: 3 });
+    await playerAction(schema, change, { name: 'testChange' })({ amount: 1.5 });
+
+    const logged = lines.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.startsWith('[game-action] '))
+      .map((line) => JSON.parse(line.slice('[game-action] '.length)) as Record<string, unknown>);
+    expect(logged).toEqual([
+      { action: 'testChange', ms: expect.any(Number), queries: expect.any(Number), outcome: 'ok' },
+      {
+        action: 'testChange',
+        ms: expect.any(Number),
+        queries: expect.any(Number),
+        outcome: 'invalid_input',
+      },
+    ]);
+    expect(logged[0]!.queries).toBeGreaterThan(0);
   });
 });

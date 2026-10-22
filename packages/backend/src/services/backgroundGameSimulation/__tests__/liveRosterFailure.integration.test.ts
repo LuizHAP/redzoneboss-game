@@ -7,8 +7,10 @@ import { backgroundGameSimulation } from '../backgroundGameSimulation';
 
 import { initTestDatabase } from '@/tests/testDatabase';
 
-vi.mock('@endzone/league/services/instantGame/prepareTeamRoster', () => ({
-  prepareTeamRoster: vi.fn(() => Promise.reject(new Error('roster unavailable'))),
+vi.mock('@endzone/league/services/instantGame/buildTeamRoster', () => ({
+  buildTeamRoster: vi.fn(() => {
+    throw new Error('roster unavailable');
+  }),
 }));
 
 describe('a live game whose rosters cannot load', () => {

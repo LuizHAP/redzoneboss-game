@@ -36,7 +36,7 @@ function readMigrations(): string[] {
 
 // One PGlite at a time: creating a database closes the previous one.
 export async function createTestDatabase(options: TestDatabaseOptions = {}): Promise<Database> {
-  const { seed = true, referenceData = seed } = options;
+  const { seed = true, referenceData = seed, logger } = options;
 
   await client?.close();
 
@@ -46,7 +46,7 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
     await client.exec(migration);
   }
 
-  const db = drizzle(client, { schema });
+  const db = drizzle(client, { schema, ...(logger ? { logger } : {}) });
 
   if (!seed) {
     await db.delete(games);

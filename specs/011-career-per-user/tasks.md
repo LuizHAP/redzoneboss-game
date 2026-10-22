@@ -263,10 +263,14 @@ are unchanged and its own week-1 game plays (spec US1).
       with its 32 games, a new one at week 1 (T037's path);
     - with T039 in, B's seven screens read before and after A played and advanced another week:
       identical.
-- [ ] T035 Gates: `yarn test`, `yarn typecheck`, `yarn lint`, `yarn lint:arch`, `yarn prettier
+- [x] T035 Gates: `yarn test`, `yarn typecheck`, `yarn lint`, `yarn lint:arch`, `yarn prettier
 --check .`; OpenQodex review; push and open the PR `RED-11: Uma carreira por usuário`; `yarn
 ci:local` on its head. After the merge, the owner deploys with the `game` flag off until they
       have checked their own career; then `/finish-issue RED-11`.
+  - Done (recorded 2026-10-22 on RED-85's branch): OpenQodex review
+    `20261022-025523-d1883d785f93` with no findings, PR #50 with `local-ci` green on 5545d4cb,
+    merged as baa74b17 at 11:46 UTC and deployed by the owner (website-qr9770vgx);
+    `/finish-issue RED-11` deleted the issue and removed the worktree and branch.
 
 ## Dependencies
 

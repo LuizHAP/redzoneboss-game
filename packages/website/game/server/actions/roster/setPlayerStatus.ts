@@ -14,15 +14,19 @@ const setPlayerStatusInput = z.object({
   status: z.enum(['active', 'inactive', 'injured_reserve', 'practice_squad']),
 });
 
-const run = playerAction(setPlayerStatusInput, async (player, { playerId, status }) => {
-  const row = await teamPlayerRow(player, playerId);
-  await createRosterService(getDatabase(), { careerId: player.career!.id }).updatePlayerStatus(
-    row.id,
-    row.teamId ?? '',
-    status
-  );
-  return { playerId, status };
-});
+const run = playerAction(
+  setPlayerStatusInput,
+  async (player, { playerId, status }) => {
+    const row = await teamPlayerRow(player, playerId);
+    await createRosterService(getDatabase(), { careerId: player.career!.id }).updatePlayerStatus(
+      row.id,
+      row.teamId ?? '',
+      status
+    );
+    return { playerId, status };
+  },
+  { name: 'setPlayerStatus' }
+);
 
 export async function setPlayerStatus(
   input: z.input<typeof setPlayerStatusInput>

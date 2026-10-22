@@ -18,7 +18,7 @@ const run = playerAction(
     await teamGame(player, gameId);
     return liveGameFacade().readLiveGame(gameId);
   },
-  { refreshes: false }
+  { name: 'readLiveState', refreshes: false }
 );
 
 export async function readLiveState(

@@ -20,11 +20,13 @@
   "dependencies": {
     "@endzone/shared": "*",
     "drizzle-orm": "^0.36.4",
+    "pg": "8.23.1",
     "postgres": "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.4.6",
     "@types/node": "^20.10.6",
+    "@types/pg": "8.23.1",
     "typescript": "^5.3.3",
     "vitest": "^3.2.4"
   },
