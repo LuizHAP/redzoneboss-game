@@ -99,6 +99,7 @@ export function BroadcastMain({
         down={inPlay ? (gameState?.downAndDistance ?? null) : null}
         isFinal={isFinal}
       />
+      {playError !== null && <PlayErrorBanner message={playError} onRetry={onResume} />}
       <BroadcastFieldCard
         gameState={gameState}
         homeTeam={homeTeam}
@@ -120,8 +121,6 @@ export function BroadcastMain({
           onSimulateInstantly,
         }}
       />
-
-      {playError !== null && <PlayErrorBanner message={playError} onRetry={onResume} />}
 
       <BroadcastPanels
         plays={plays}

@@ -63,7 +63,10 @@ export function fieldHighlightsOf(
   } else {
     const score = scores[0];
     const decisive = after && score ? decisiveKickOf(play, score, followUps, after) : null;
-    const takeaway = play.isTurnover && play.scoringTeam === undefined;
+    const takeaway =
+      play.isTurnover &&
+      play.scoringTeam === undefined &&
+      play.highlight.kind !== 'turnover_on_downs';
     const madeBy =
       play.scoringTeam ?? (takeaway ? (offenseIsHome ? 'away' : 'home') : play.offense);
     highlights.push({

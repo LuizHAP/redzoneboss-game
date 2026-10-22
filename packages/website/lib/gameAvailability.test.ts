@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetGameAvailability, isGameOpen } from './gameAvailability';
 
 const maybeSingle = vi.fn();
-const eq = vi.fn(() => ({ maybeSingle }));
+const abortSignal = vi.fn((_signal: AbortSignal) => ({ maybeSingle }));
+const eq = vi.fn(() => ({ abortSignal }));
 const select = vi.fn(() => ({ eq }));
 const from = vi.fn(() => ({ select }));
 const createApiClient = vi.fn(() => ({ from }));
@@ -52,6 +53,28 @@ describe('isGameOpen', () => {
     });
 
     await expect(isGameOpen()).resolves.toBe(false);
+  });
+
+  // A read with no limit held a live snap 57 s in production (2026-10-22): the game paused on the
+  // browser's 15 s timeout.
+  it('gives up on a read after 2 seconds', async () => {
+    maybeSingle.mockResolvedValue({ data: { enabled: true }, error: null });
+
+    await isGameOpen();
+
+    const signal = abortSignal.mock.calls[0]?.[0];
+    expect(signal).toBeInstanceOf(AbortSignal);
+    await new Promise((resolve) => setTimeout(resolve, 2_050));
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('keeps the last answer read when a later read fails, so a game in progress stays open', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    maybeSingle.mockResolvedValue({ data: { enabled: true }, error: null });
+    await isGameOpen(1_000);
+    maybeSingle.mockResolvedValue({ data: null, error: new Error('AbortError: timed out') });
+
+    await expect(isGameOpen(16_000)).resolves.toBe(true);
   });
 
   it('keeps the answer for 15 seconds, then reads the flag again', async () => {

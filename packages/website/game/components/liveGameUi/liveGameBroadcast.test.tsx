@@ -282,6 +282,20 @@ describe('LiveGameBroadcast, the broadcast layout', () => {
     expect(screen.getByTestId('field-visualization')).toBeInTheDocument();
   });
 
+  // Under the field, a laptop never showed it: the game sat paused in production (2026-10-22) with
+  // the reason out of sight.
+  it('says why the game stopped above the field, where the controls are', () => {
+    uiSlice = { ...uiSlice, isPaused: true, playError: 'The server took too long to answer' };
+    render(<LiveGameBroadcast {...props} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('The server took too long to answer');
+    expect(
+      alert.compareDocumentPosition(screen.getByTestId('broadcast-field-card')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   // The field and the list each read the play: the list lit the one the field had already left
   it('lights in the play-by-play the play the field is replaying', () => {
     const run = (description: string, yardsGained: number): SimulationEvent => ({

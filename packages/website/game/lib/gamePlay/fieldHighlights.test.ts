@@ -41,6 +41,25 @@ describe('fieldHighlightsOf', () => {
     expect(fieldHighlightsOf(snap({}), [])[0]?.isSack).toBeUndefined();
   });
 
+  // GB's failed 4th down read "IND · TURNOVER ON DOWNS" in production (2026-10-22), as if IND had
+  // lost the ball. The badge names the offense that failed; a takeaway, the team that took it.
+  it('names the offense on a turnover on downs, and the defense on a takeaway', () => {
+    const onDowns = snap({
+      down: 4,
+      isTurnover: true,
+      isFirstDown: false,
+      highlight: { kind: 'turnover_on_downs', label: 'TURNOVER ON DOWNS' },
+    });
+    const interception = snap({
+      result: 'interception',
+      isTurnover: true,
+      highlight: { kind: 'interception', label: 'INTERCEPTED' },
+    });
+
+    expect(fieldHighlightsOf(onDowns, [])[0]?.teamIsHome).toBe(true);
+    expect(fieldHighlightsOf(interception, [])[0]?.teamIsHome).toBe(false);
+  });
+
   // The second half's opening kickoff took the quarter of the snap before it, the second's, and its
   // replay pointed the first half's way.
   it('replays a follow-up in the quarter it ran in', () => {
