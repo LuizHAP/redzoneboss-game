@@ -1,6 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  text,
+  integer,
+  primaryKey,
+  unique,
+  uniqueIndex,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 
+import { careers } from './careers';
 import { enumCheck } from './enumCheck';
 import { teams } from './teams';
 
@@ -10,7 +19,9 @@ export const seasons = pgTable(
   'seasons',
   {
     id: text('id').primaryKey(),
-    year: integer('year').notNull().unique(),
+    year: integer('year').notNull(),
+    // Null for the league's base season, which careers copy and the site never plays.
+    careerId: text('career_id').references((): AnyPgColumn => careers.id),
     name: text('name').notNull(), // e.g., "2024 NFL Season"
     status: text('status', { enum: seasonStatuses }).notNull().default('upcoming'),
     startDate: text('start_date'),
@@ -26,6 +37,10 @@ export const seasons = pgTable(
   },
   (table) => ({
     statusCheck: enumCheck('seasons_status_check', table.status, seasonStatuses),
+    careerYearUnique: unique('seasons_career_id_year_unique').on(table.careerId, table.year),
+    baseYearUnique: uniqueIndex('seasons_base_year_unique')
+      .on(table.year)
+      .where(sql`${table.careerId} is null`),
   })
 ).enableRLS();
 

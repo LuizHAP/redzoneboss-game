@@ -8,5 +8,5 @@ export default async function GameEntryPage(): Promise<never> {
   if (player === null) {
     redirect(gamePaths.login);
   }
-  redirect(player.teamId === null ? gamePaths.franchise : gamePaths.dashboard);
+  redirect(player.career === null ? gamePaths.franchise : gamePaths.dashboard);
 }

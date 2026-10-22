@@ -6,14 +6,7 @@
  * delegating to the new focused services.
  */
 
-import {
-  games,
-  liveGames,
-  plays,
-  players,
-  type Game,
-  type NewPlay,
-} from '@endzone/database/schema/schema';
+import { games, liveGames, plays, type Game, type NewPlay } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import { clockAfter } from '@endzone/engine/gameState/helpers';
 import { resolveKickoff } from '@endzone/engine/kickoff/kickoff';
@@ -40,7 +33,6 @@ import {
   toPlayCall,
 } from './chooseBackgroundPlay';
 import { clientPlayCall } from './clientPlayCall';
-import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { decideWeekGames } from './decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
 import type { WeekGamePlayer } from './decideWeekGames/types';
@@ -80,6 +72,9 @@ import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
+import { rosterOf } from '../../repositories/roster/rosterOf';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
+import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { prepareTeamRoster } from '../instantGame/prepareTeamRoster';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
@@ -1511,16 +1506,18 @@ export class BackgroundGameSimulationFacade {
   ): Promise<void> {
     if (!db) return;
 
-    // Get all active players for both teams
+    // Get all active players for both teams, from the roster of the game's career
+    const scope = await rosterScopeOfSeason(db, worker.seasonId);
+    const roster = rosterOf(db, scope);
     const homePlayers = await db
       .select()
-      .from(players)
-      .where(and(eq(players.teamId, worker.homeTeamId), eq(players.status, 'active')));
+      .from(roster)
+      .where(and(eq(roster.teamId, worker.homeTeamId), eq(roster.status, 'active')));
 
     const awayPlayers = await db
       .select()
-      .from(players)
-      .where(and(eq(players.teamId, worker.awayTeamId), eq(players.status, 'active')));
+      .from(roster)
+      .where(and(eq(roster.teamId, worker.awayTeamId), eq(roster.status, 'active')));
 
     // Filter by position and create name map
     const homeQBs = homePlayers.filter((p) => p.position === 'QB');
@@ -1578,8 +1575,8 @@ export class BackgroundGameSimulationFacade {
 
     // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
     // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
-    worker.sharedHomeRoster = await prepareTeamRoster(db, worker.homeTeamId);
-    worker.sharedAwayRoster = await prepareTeamRoster(db, worker.awayTeamId);
+    worker.sharedHomeRoster = await prepareTeamRoster(db, worker.homeTeamId, scope);
+    worker.sharedAwayRoster = await prepareTeamRoster(db, worker.awayTeamId, scope);
     worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
     // The conditions are rolled once, at the game's first change, and saved with it.
     await loadTeamAbbreviations(db, worker);

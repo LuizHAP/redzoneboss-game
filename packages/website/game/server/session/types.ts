@@ -1,7 +1,11 @@
+import type { ActiveCareer } from '@endzone/league/services/career/types';
+
 export interface VerifiedPlayer {
   authUserId: string;
   userId: string;
+  // The active career's team, kept beside the career because most screens need only the team.
   teamId: string | null;
+  career: ActiveCareer | null;
 }
 
-export type TeamPlayer = VerifiedPlayer & { teamId: string };
+export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

@@ -17,17 +17,11 @@ describe('the division standings', () => {
       .set({ wins: 3 })
       .where(and(eq(teamStats.teamId, bears!.id), eq(teamStats.seasonId, season!.id)));
 
-    const standings = await getStandings();
+    const standings = await getStandings(season!.id);
 
     const divisions = Object.values(standings!).flatMap((conference) => Object.values(conference));
     expect(divisions.map((division) => division.length)).toEqual(Array(8).fill(4));
     expect(standings!.NFC.North[0]).toMatchObject({ teamId: bears!.id, wins: 3, divisionRank: 1 });
     expect(standings!.NFC.North.map((team) => team.divisionRank)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('are none before the league has a season', async () => {
-    await openServerTestDatabase({ seed: false, referenceData: true });
-
-    expect(await getStandings()).toBeNull();
   });
 });

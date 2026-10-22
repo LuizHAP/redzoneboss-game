@@ -46,7 +46,11 @@ export class TeamStatsService {
       // Tiebreaker: point differential
       const aDiff = a.pointsFor - a.pointsAgainst;
       const bDiff = b.pointsFor - b.pointsAgainst;
-      return bDiff - aDiff;
+      if (bDiff !== aDiff) return bDiff - aDiff;
+
+      // Then points scored, and the team last, so the order never depends on the rows' order.
+      if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
+      return a.teamId.localeCompare(b.teamId);
     });
   }
 }

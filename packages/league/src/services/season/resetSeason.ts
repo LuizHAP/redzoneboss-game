@@ -15,6 +15,8 @@ import { NotFoundError } from '../../errors/apiError';
 import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+import { copyBaseSchedule } from '../career/copyBaseSchedule';
+import { readBaseSeason } from '../career/readBaseSeason';
 import { createScheduleGenerator } from '../scheduleGenerator/generateSeasonSchedule';
 
 // Plays and box scores reference the games, so they go first.
@@ -57,11 +59,17 @@ export async function resetSeason(db: Database, request: { seasonId?: string | u
       async (stats) => {
         await tx.insert(teamStats).values(stats).onConflictDoNothing();
       },
-      (seasonId, seasonYear) =>
-        createScheduleGenerator(tx).generate({
+      async (seasonId, seasonYear) => {
+        // A career starts over on the league's own schedule, as it began.
+        if (season.careerId !== null) {
+          const gamesGenerated = await copyBaseSchedule(tx, await readBaseSeason(tx), seasonId);
+          return { gamesGenerated, teamsScheduled: 32 };
+        }
+        return createScheduleGenerator(tx).generate({
           seasonId,
           startDate: season.startDate ?? new Date(seasonYear, 8, 8).toISOString(),
-        })
+        });
+      }
     );
     await tx
       .update(seasons)

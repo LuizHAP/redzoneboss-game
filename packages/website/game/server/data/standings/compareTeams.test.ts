@@ -15,7 +15,7 @@ describe('two teams compared', () => {
       .set({ status: 'completed', homeScore: 27, awayScore: 20 })
       .where(eq(games.id, game!.id));
 
-    const comparison = await compareTeams(game!.awayTeamId, game!.homeTeamId);
+    const comparison = await compareTeams(game!.seasonId, game!.awayTeamId, game!.homeTeamId);
 
     expect(comparison?.team1).toMatchObject({ id: game!.awayTeamId, stats: { wins: 0 } });
     expect(comparison?.team2.id).toBe(game!.homeTeamId);
@@ -27,6 +27,6 @@ describe('two teams compared', () => {
     const db = await openServerTestDatabase();
     const [game] = await db.select().from(games).limit(1);
 
-    expect(await compareTeams(game!.homeTeamId, 'team-nowhere')).toBeNull();
+    expect(await compareTeams(game!.seasonId, game!.homeTeamId, 'team-nowhere')).toBeNull();
   });
 });

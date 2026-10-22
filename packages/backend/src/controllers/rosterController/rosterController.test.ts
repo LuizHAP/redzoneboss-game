@@ -51,6 +51,7 @@ describe('RosterController', () => {
     mockDb = {
       select: vi.fn().mockReturnThis(),
       from: vi.fn().mockReturnThis(),
+      as: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
       limit: vi.fn().mockReturnThis(),
       orderBy: vi.fn().mockReturnThis(),
@@ -341,7 +342,7 @@ describe('RosterController', () => {
       (mockDb as { limit: Mock }).limit.mockResolvedValueOnce([
         { id: 'team-1', name: 'Team', city: 'City' },
       ]);
-      (mockDb as { orderBy: Mock }).orderBy.mockResolvedValueOnce([]);
+      (mockDb as { orderBy: Mock }).orderBy.mockResolvedValue([]);
 
       await getSalaryCap(req, res);
 

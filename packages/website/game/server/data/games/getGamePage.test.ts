@@ -8,6 +8,7 @@ import { getGamePage } from './getGamePage';
 import { finishGame } from '@game/server/actions/games/finishGame';
 import { kickoff } from '@game/server/actions/games/kickoff';
 import type { TeamPlayer } from '@game/server/session/types';
+import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamGameForTest } from '@game/server/testing/teamGameForTest';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
@@ -23,7 +24,7 @@ describe("a live game's page", () => {
   beforeEach(async () => {
     db = await openServerTestDatabase();
     player = await teamPlayerForTest(db);
-    ({ gameId, otherGameId } = await teamGameForTest(db, player.teamId));
+    ({ gameId, otherGameId } = await teamGameForTest(db, player));
   });
 
   it("opens the team's game with both teams, their records, and the week's other games", async () => {
@@ -46,6 +47,16 @@ describe("a live game's page", () => {
 
   it("does not open another team's game", async () => {
     expect(await getGamePage(player, otherGameId)).toBeNull();
+  });
+
+  it("does not open the same team's game in another player's career", async () => {
+    const other = await careerForTest(db, player.teamId);
+    const { gameId: theirGameId } = await teamGameForTest(db, {
+      teamId: player.teamId,
+      career: other,
+    });
+
+    expect(await getGamePage(player, theirGameId)).toBeNull();
   });
 
   it(

@@ -1,6 +1,6 @@
 import { gameSettings, seasons } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, isNull } from 'drizzle-orm';
 
 /**
  * Resolve which season an action should operate on.
@@ -33,6 +33,12 @@ export async function resolveCurrentSeasonId(
     return pinnedSeasonId;
   }
 
-  const latestSeason = await db.select().from(seasons).orderBy(desc(seasons.year)).limit(1);
+  // A career's season is never "the current one": careers name their own.
+  const latestSeason = await db
+    .select()
+    .from(seasons)
+    .where(isNull(seasons.careerId))
+    .orderBy(desc(seasons.year))
+    .limit(1);
   return latestSeason[0]?.id ?? null;
 }

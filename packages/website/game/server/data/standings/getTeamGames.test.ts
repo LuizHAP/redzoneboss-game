@@ -36,7 +36,7 @@ describe("a team's games", () => {
       }))
     );
 
-    const teamGames = await getTeamGames(teamId);
+    const teamGames = await getTeamGames('season-2026', teamId);
 
     expect(teamGames.map((game) => game.id)).toEqual(schedule.map((game) => game.id));
     expect(teamGames.find((game) => game.id === first!.id)).toMatchObject({

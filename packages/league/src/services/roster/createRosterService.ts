@@ -5,10 +5,12 @@ import { RosterValidationService } from './rosterValidationService';
 import { SalaryCapService } from './salaryCapService';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
 import { DrizzlePlayerRepository } from '../../repositories/player/drizzlePlayerRepository';
+import { BASE_ROSTER } from '../../repositories/roster/rosterOf';
+import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 
-export function createRosterService(db: Database): RosterService {
-  const playerRepo = new DrizzlePlayerRepository(db);
+export function createRosterService(db: Database, scope: RosterScope = BASE_ROSTER): RosterService {
+  const playerRepo = new DrizzlePlayerRepository(db, scope);
   const leagueRulesRepo = new DrizzleLeagueRulesRepository(db);
   return new RosterService(
     playerRepo,

@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { games, teamGameStats } from '@endzone/database/schema/games';
+import { teamStats } from '@endzone/database/schema/seasons';
 import { teams } from '@endzone/database/schema/teams';
-import { DrizzleTeamStatsRepository } from '@endzone/league/repositories/stats/drizzleTeamStatsRepository';
-import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
 import { and, eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
@@ -13,17 +12,18 @@ import { getDatabase } from '@game/server/db/database';
 
 const total = (column: AnyPgColumn) => sql<number>`COALESCE(SUM(${column}), 0)`.mapWith(Number);
 
-export async function getTeamStats(teamId: string): Promise<TeamDetails | null> {
+export async function getTeamStats(seasonId: string, teamId: string): Promise<TeamDetails | null> {
   const db = getDatabase();
-  const [[team], seasonStats, currentSeasonId] = await Promise.all([
+  const [[team], seasonStats] = await Promise.all([
     db.select().from(teams).where(eq(teams.id, teamId)).limit(1),
-    new DrizzleTeamStatsRepository(db).findByTeam(teamId),
-    resolveCurrentSeasonId(db),
+    db
+      .select()
+      .from(teamStats)
+      .where(and(eq(teamStats.teamId, teamId), eq(teamStats.seasonId, seasonId))),
   ]);
   if (team === undefined) {
     return null;
   }
-  const seasonId = currentSeasonId ?? seasonStats[0]?.seasonId ?? null;
   const [aggregateStats] = await db
     .select({
       totalYards: total(teamGameStats.totalYards),
@@ -41,12 +41,7 @@ export async function getTeamStats(teamId: string): Promise<TeamDetails | null> 
     })
     .from(teamGameStats)
     .innerJoin(games, eq(teamGameStats.gameId, games.id))
-    .where(
-      and(
-        eq(teamGameStats.teamId, teamId),
-        seasonId === null ? undefined : eq(games.seasonId, seasonId)
-      )
-    );
+    .where(and(eq(teamGameStats.teamId, teamId), eq(games.seasonId, seasonId)));
   return {
     team,
     seasonStats,

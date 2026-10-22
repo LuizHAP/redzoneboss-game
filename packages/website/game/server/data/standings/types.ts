@@ -35,6 +35,7 @@ export interface RankedTeam extends Omit<TeamStanding, 'divisionRank' | 'confere
 }
 
 export interface GameRecordsFilter {
+  seasonId: string;
   status: Game['status'] | null;
   week: number | null;
   limit: number;

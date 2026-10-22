@@ -3,19 +3,14 @@ import 'server-only';
 import { teams } from '@endzone/database/schema/teams';
 import { winPercentage } from '@endzone/league/domains/standings/winPercentage';
 import { DrizzleTeamStatsRepository } from '@endzone/league/repositories/stats/drizzleTeamStatsRepository';
-import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
 import { TeamStatsService } from '@endzone/league/services/stats/teamStatsService';
 
 import type { RankedTeam } from './types';
 
 import { getDatabase } from '@game/server/db/database';
 
-export async function getRankings(): Promise<RankedTeam[]> {
+export async function getRankings(seasonId: string): Promise<RankedTeam[]> {
   const db = getDatabase();
-  const seasonId = await resolveCurrentSeasonId(db);
-  if (seasonId === null) {
-    return [];
-  }
   const [stats, allTeams] = await Promise.all([
     new TeamStatsService(new DrizzleTeamStatsRepository(db)).getLeagueRankings(seasonId),
     db.select().from(teams),

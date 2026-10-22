@@ -32,7 +32,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   const player = await requireTeamPlayer(gamePaths.schedule);
   const [hub, season, { week: requestedWeek }] = await Promise.all([
     getHub(player),
-    getCurrentSeason(),
+    getCurrentSeason(player.career.seasonId),
     searchParams,
   ]);
   const schedule = await readSchedule(season, requestedWeek);

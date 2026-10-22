@@ -1,5 +1,9 @@
 import { teams } from '@endzone/database/schema/teams';
+import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
+import { endCareer } from '@endzone/league/services/career/endCareer';
+import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { requirePlayer, requireTeamPlayer } from './requirePlayer';
@@ -46,16 +50,30 @@ describe('the verified player', () => {
     );
   });
 
-  it('is the player the session names, with the team on their record', async () => {
+  it("is the player the session names, with their career's team", async () => {
     await signUpForTest(db, PLAYER, teamId);
     signInForTest(PLAYER);
+    const career = await readActiveCareer(db, PLAYER);
 
-    expect(await verifyPlayer()).toEqual({ authUserId: PLAYER, userId: PLAYER, teamId });
-    expect(await requireTeamPlayer('/play/roster')).toEqual({
+    const expected = { authUserId: PLAYER, userId: PLAYER, teamId, career };
+    expect(career).toMatchObject({ teamId });
+    expect(await verifyPlayer()).toEqual(expected);
+    expect(await requireTeamPlayer('/play/roster')).toEqual(expected);
+  });
+
+  it('has no team without an active career, whatever team the profile still names', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    await endCareer(db, (await readActiveCareer(db, PLAYER))!.id);
+    await db.update(users).set({ favoriteTeamId: teamId }).where(eq(users.id, PLAYER));
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toEqual({
       authUserId: PLAYER,
       userId: PLAYER,
-      teamId,
+      teamId: null,
+      career: null,
     });
+    await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
 
   it('sends a player without a team to choose one where the screen needs it', async () => {
@@ -66,6 +84,7 @@ describe('the verified player', () => {
       authUserId: PLAYER,
       userId: PLAYER,
       teamId: null,
+      career: null,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -81,6 +100,7 @@ describe('the verified player', () => {
       authUserId: E2E_USER_ID,
       userId: E2E_USER_ID,
       teamId: null,
+      career: null,
     });
   });
 

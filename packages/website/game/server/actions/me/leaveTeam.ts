@@ -1,7 +1,6 @@
 'use server';
 
-import { users } from '@endzone/database/schema/users';
-import { eq } from 'drizzle-orm';
+import { endCareer } from '@endzone/league/services/career/endCareer';
 import { z } from 'zod';
 
 import { playerAction } from '../playerAction';
@@ -10,10 +9,9 @@ import type { ActionResult } from '../types';
 import { getDatabase } from '@game/server/db/database';
 
 const run = playerAction(z.undefined(), async (player) => {
-  await getDatabase()
-    .update(users)
-    .set({ favoriteTeamId: null, updatedAt: new Date().toISOString() })
-    .where(eq(users.id, player.userId));
+  if (player.career !== null) {
+    await endCareer(getDatabase(), player.career.id);
+  }
   return null;
 });
 

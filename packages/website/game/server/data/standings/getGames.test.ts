@@ -17,9 +17,27 @@ describe('the game records', () => {
     const played = weekOne.slice(0, 3).map((game) => game.id);
     await db.update(games).set({ status: 'completed' }).where(inArray(games.id, played));
 
-    const completed = await getGames({ status: 'completed', week: 1, limit: 10, offset: 0 });
-    const secondPage = await getGames({ status: 'completed', week: 1, limit: 2, offset: 2 });
-    const wholeWeek = await getGames({ status: null, week: 1, limit: 50, offset: 0 });
+    const completed = await getGames({
+      seasonId: 'season-2026',
+      status: 'completed',
+      week: 1,
+      limit: 10,
+      offset: 0,
+    });
+    const secondPage = await getGames({
+      seasonId: 'season-2026',
+      status: 'completed',
+      week: 1,
+      limit: 2,
+      offset: 2,
+    });
+    const wholeWeek = await getGames({
+      seasonId: 'season-2026',
+      status: null,
+      week: 1,
+      limit: 50,
+      offset: 0,
+    });
 
     expect(completed.map((game) => game.gameId).sort()).toEqual([...played].sort());
     expect(completed.every((game) => game.homeTeam.id === game.homeTeamId)).toBe(true);

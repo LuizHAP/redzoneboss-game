@@ -1,16 +1,19 @@
 import 'server-only';
 
 import { games, plays } from '@endzone/database/schema/games';
-import { count, eq, or } from 'drizzle-orm';
+import { and, count, eq, or } from 'drizzle-orm';
 
 import type { TeamGame } from './types';
 import { awayTeams, homeTeams } from '../games/gameTeams';
 
 import { getDatabase } from '@game/server/db/database';
 
-// Every season's games of the team, as the Express route answered the screen, which sends no season.
-export async function getTeamGames(teamId: string): Promise<TeamGame[]> {
+export async function getTeamGames(seasonId: string, teamId: string): Promise<TeamGame[]> {
   const db = getDatabase();
+  const ofTeam = and(
+    eq(games.seasonId, seasonId),
+    or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId))
+  );
   const [teamGames, playCounts] = await Promise.all([
     db
       .select({
@@ -28,13 +31,13 @@ export async function getTeamGames(teamId: string): Promise<TeamGame[]> {
       .from(games)
       .innerJoin(homeTeams, eq(homeTeams.id, games.homeTeamId))
       .innerJoin(awayTeams, eq(awayTeams.id, games.awayTeamId))
-      .where(or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId)))
+      .where(ofTeam)
       .orderBy(games.week),
     db
       .select({ gameId: plays.gameId, playCount: count() })
       .from(plays)
       .innerJoin(games, eq(games.id, plays.gameId))
-      .where(or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId)))
+      .where(ofTeam)
       .groupBy(plays.gameId),
   ]);
   const playCountOf = new Map(playCounts.map((row) => [row.gameId, row.playCount]));

@@ -4,7 +4,6 @@ import { StandingsCalculatorService } from '@endzone/league/domains/standings/st
 import { DrizzleGameRepository } from '@endzone/league/repositories/game/drizzleGameRepository';
 import { DrizzleSeasonRepository } from '@endzone/league/repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
-import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
 
 import type { StandingsByConference, TeamStanding } from './types';
 import type { Conference, Division } from '../league/types';
@@ -14,12 +13,8 @@ import { getDatabase } from '@game/server/db/database';
 const CONFERENCES: Conference[] = ['AFC', 'NFC'];
 const DIVISIONS: Division[] = ['North', 'South', 'East', 'West'];
 
-export async function getStandings(): Promise<StandingsByConference | null> {
+export async function getStandings(seasonId: string): Promise<StandingsByConference | null> {
   const db = getDatabase();
-  const seasonId = await resolveCurrentSeasonId(db);
-  if (seasonId === null) {
-    return null;
-  }
   const calculator = new StandingsCalculatorService(
     new DrizzleTeamRepository(db),
     new DrizzleSeasonRepository(db),

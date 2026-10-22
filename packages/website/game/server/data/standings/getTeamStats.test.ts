@@ -24,7 +24,7 @@ describe("a team's statistics", () => {
       thirdDownAttempts: 12,
     });
 
-    const details = await getTeamStats(teamId);
+    const details = await getTeamStats('season-2026', teamId);
 
     expect(details?.team.id).toBe(teamId);
     expect(details?.seasonStats).toEqual(
@@ -43,6 +43,6 @@ describe("a team's statistics", () => {
   it('are none for a team the league does not have', async () => {
     await openServerTestDatabase();
 
-    expect(await getTeamStats('team-nowhere')).toBeNull();
+    expect(await getTeamStats('season-2026', 'team-nowhere')).toBeNull();
   });
 });

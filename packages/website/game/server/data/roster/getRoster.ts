@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { players, type Player } from '@endzone/database/schema/players';
+import type { Player } from '@endzone/database/schema/players';
+import { rosterOf } from '@endzone/league/repositories/roster/rosterOf';
 import { createRosterService } from '@endzone/league/services/roster/createRosterService';
 import type { RosterCounts } from '@endzone/league/services/roster/types';
 import { eq } from 'drizzle-orm';
@@ -16,13 +17,15 @@ export async function getRoster(
   player: TeamPlayer
 ): Promise<{ roster: TeamRoster; rosterCounts: RosterCounts | null }> {
   const db = getDatabase();
+  const scope = { careerId: player.career.id };
+  const careerRoster = rosterOf(db, scope);
   const [{ roster, rosterCounts }, rows] = await Promise.all([
-    createRosterService(db).getTeamRoster({
+    createRosterService(db, scope).getTeamRoster({
       teamId: player.teamId,
       includeSalary: false,
       includeCounts: true,
     }),
-    db.select().from(players).where(eq(players.teamId, player.teamId)),
+    db.select().from(careerRoster).where(eq(careerRoster.teamId, player.teamId)),
   ]);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const rowsOf = (group: { id: string }[]): Player[] =>

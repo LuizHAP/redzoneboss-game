@@ -30,6 +30,10 @@ describe("a game's plays", () => {
       await db.insert(plays).values(play(id, time));
     }
 
-    expect((await getPlays(game!.id)).map((read) => read.id)).toEqual(['first', 'second', 'third']);
+    expect((await getPlays(game!.seasonId, game!.id)).map((read) => read.id)).toEqual([
+      'first',
+      'second',
+      'third',
+    ]);
   });
 });

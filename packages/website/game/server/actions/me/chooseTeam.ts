@@ -1,7 +1,8 @@
 'use server';
 
 import { teams } from '@endzone/database/schema/teams';
-import { users } from '@endzone/database/schema/users';
+import { CareerAlreadyActiveError } from '@endzone/league/services/career/careerAlreadyActiveError';
+import { chooseCareerTeam } from '@endzone/league/services/career/chooseCareerTeam';
 import { teamSchema } from '@endzone/shared/schemas';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -26,10 +27,14 @@ const run = playerAction(chooseTeamInput, async (player, { teamId }) => {
   if (team === undefined) {
     throw new ActionRefusal('invalid_input', 'That team does not exist');
   }
-  await db
-    .update(users)
-    .set({ favoriteTeamId: teamId, updatedAt: new Date().toISOString() })
-    .where(eq(users.id, player.userId));
+  try {
+    await chooseCareerTeam(db, player.userId, teamId);
+  } catch (error) {
+    if (error instanceof CareerAlreadyActiveError) {
+      throw new ActionRefusal('not_allowed', 'Your franchise is already changing');
+    }
+    throw error;
+  }
   return toTeamSummary(team);
 });
 

@@ -338,108 +338,117 @@ export function TeamStatistics({
                 <span className="text-sm font-medium">Game History</span>
               </div>
               <div className="space-y-2">
-                {games.map((game) => (
-                  <Dialog
-                    key={game.id}
-                    open={selectedGameId === game.id}
-                    onOpenChange={(open) => onGameSelect?.(open ? game.id : null)}
-                  >
-                    <DialogTrigger asChild>
-                      <button className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left">
-                        <div className="flex items-center gap-3">
-                          <div className="text-sm font-medium">Week {game.week}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {game.isHomeGame ? 'vs' : '@'} {game.opponentAbbr}
-                          </div>
+                {games.map((game) =>
+                  game.playCount === 0 ? (
+                    <div
+                      key={game.id}
+                      className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="text-sm font-medium">Week {game.week}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {game.isHomeGame ? 'vs' : '@'} {game.opponentAbbr}
                         </div>
-                        <div className="flex items-center gap-3">
-                          <div className="text-sm font-bold">{teamGameResult(game)}</div>
-                          <div
-                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                              game.playCount > 0
-                                ? 'bg-green-500/20 text-green-600'
-                                : 'bg-red-500/20 text-red-600'
-                            }`}
-                          >
-                            <Play className="w-3 h-3" />
-                            {game.playCount > 0 ? `${game.playCount} plays` : 'No plays'}
-                          </div>
-                        </div>
-                      </button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                      <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                          <div
-                            className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold"
-                            style={{
-                              backgroundColor: team?.primaryColor,
-                              color: teamText(team?.secondaryColor, team?.primaryColor),
-                            }}
-                          >
-                            {team?.abbreviation}
-                          </div>
-                          Week {game.week} {game.isHomeGame ? 'vs' : '@'} {game.opponentName}
-                          {teamGameScore(game) !== null && (
-                            <span className="text-lg font-normal">({teamGameScore(game)})</span>
-                          )}
-                        </DialogTitle>
-                      </DialogHeader>
-                      <div className="mt-4">
-                        {isLoadingPlays || plays === null ? (
-                          <div className="flex justify-center py-8">
-                            <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
-                          </div>
-                        ) : gamePlays.length > 0 ? (
-                          <div className="space-y-2">
-                            {gamePlays.map((play) => (
-                              <div
-                                key={play.id}
-                                className={`p-3 rounded-lg border ${
-                                  play.isScoring
-                                    ? 'bg-yellow-500/10 border-yellow-500/20'
-                                    : 'bg-background/50'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-3">
-                                    <div className="text-sm font-medium">
-                                      Q{play.quarter} {play.time}
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">
-                                      {play.down && play.distance
-                                        ? `${play.down} & ${play.distance} @ ${play.yardLine}`
-                                        : play.description.split(' ').slice(0, 3).join(' ')}
-                                    </div>
-                                  </div>
-                                  <div className="text-sm text-right">
-                                    {play.yardsGained !== null && play.yardsGained !== 0 && (
-                                      <span
-                                        className={`font-medium ${
-                                          play.yardsGained > 0 ? 'text-green-600' : 'text-red-600'
-                                        }`}
-                                      >
-                                        {play.yardsGained > 0 ? '+' : ''}
-                                        {play.yardsGained} yards
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="mt-1 text-sm text-muted-foreground">
-                                  {play.description}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-center py-8 text-muted-foreground">
-                            No plays recorded for this game
-                          </div>
-                        )}
                       </div>
-                    </DialogContent>
-                  </Dialog>
-                ))}
+                      <div className="text-sm font-bold">{teamGameResult(game)}</div>
+                    </div>
+                  ) : (
+                    <Dialog
+                      key={game.id}
+                      open={selectedGameId === game.id}
+                      onOpenChange={(open) => onGameSelect?.(open ? game.id : null)}
+                    >
+                      <DialogTrigger asChild>
+                        <button className="w-full flex items-center justify-between p-3 rounded-lg border bg-background/50 hover:bg-background/70 transition-colors text-left">
+                          <div className="flex items-center gap-3">
+                            <div className="text-sm font-medium">Week {game.week}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {game.isHomeGame ? 'vs' : '@'} {game.opponentAbbr}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="text-sm font-bold">{teamGameResult(game)}</div>
+                            <div className="flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-green-500/20 text-green-600">
+                              <Play className="w-3 h-3" />
+                              {game.playCount} plays
+                            </div>
+                          </div>
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2">
+                            <div
+                              className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold"
+                              style={{
+                                backgroundColor: team?.primaryColor,
+                                color: teamText(team?.secondaryColor, team?.primaryColor),
+                              }}
+                            >
+                              {team?.abbreviation}
+                            </div>
+                            Week {game.week} {game.isHomeGame ? 'vs' : '@'} {game.opponentName}
+                            {teamGameScore(game) !== null && (
+                              <span className="text-lg font-normal">({teamGameScore(game)})</span>
+                            )}
+                          </DialogTitle>
+                        </DialogHeader>
+                        <div className="mt-4">
+                          {isLoadingPlays || plays === null ? (
+                            <div className="flex justify-center py-8">
+                              <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
+                            </div>
+                          ) : gamePlays.length > 0 ? (
+                            <div className="space-y-2">
+                              {gamePlays.map((play) => (
+                                <div
+                                  key={play.id}
+                                  className={`p-3 rounded-lg border ${
+                                    play.isScoring
+                                      ? 'bg-yellow-500/10 border-yellow-500/20'
+                                      : 'bg-background/50'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="text-sm font-medium">
+                                        Q{play.quarter} {play.time}
+                                      </div>
+                                      <div className="text-sm text-muted-foreground">
+                                        {play.down && play.distance
+                                          ? `${play.down} & ${play.distance} @ ${play.yardLine}`
+                                          : play.description.split(' ').slice(0, 3).join(' ')}
+                                      </div>
+                                    </div>
+                                    <div className="text-sm text-right">
+                                      {play.yardsGained !== null && play.yardsGained !== 0 && (
+                                        <span
+                                          className={`font-medium ${
+                                            play.yardsGained > 0 ? 'text-green-600' : 'text-red-600'
+                                          }`}
+                                        >
+                                          {play.yardsGained > 0 ? '+' : ''}
+                                          {play.yardsGained} yards
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="mt-1 text-sm text-muted-foreground">
+                                    {play.description}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                              No plays recorded for this game
+                            </div>
+                          )}
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  )
+                )}
               </div>
             </div>
           )}

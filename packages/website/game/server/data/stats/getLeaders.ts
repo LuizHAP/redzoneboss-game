@@ -2,7 +2,6 @@ import 'server-only';
 
 import { findTeamPlayerLeaders } from '@endzone/league/services/playerStatsTracker/findTeamPlayerLeaders';
 import { playerStatsTrackerService } from '@endzone/league/services/playerStatsTracker/playerStatsTracker';
-import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
 
 import type { StatLeader, StatLeadersRead } from './types';
 
@@ -13,10 +12,7 @@ const LEADERS_SHOWN = 10;
 
 export async function getLeaders(player: TeamPlayer): Promise<StatLeadersRead | null> {
   const db = getDatabase();
-  const seasonId = await resolveCurrentSeasonId(db);
-  if (seasonId === null) {
-    return null;
-  }
+  const { seasonId } = player.career;
   // The league's query also selects each leader's team, which its type leaves out.
   const leaders = (await playerStatsTrackerService.getTopStatLeaders(
     db,

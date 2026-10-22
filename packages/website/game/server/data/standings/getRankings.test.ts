@@ -16,7 +16,7 @@ describe('the league rankings', () => {
       .set({ wins: 3, losses: 1, pointsFor: 90, pointsAgainst: 30 })
       .where(and(eq(teamStats.teamId, leader!.teamId), eq(teamStats.seasonId, season!.id)));
 
-    const rankings = await getRankings();
+    const rankings = await getRankings(season!.id);
 
     expect(rankings).toHaveLength(32);
     expect(rankings[0]).toMatchObject({

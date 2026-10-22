@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
+import { careerGame } from './careerGame';
 
 import { getDatabase } from '@game/server/db/database';
 
@@ -13,7 +14,8 @@ const simulateGameInput = z.object({ gameId: gameSchema.shape.id });
 
 const run = playerAction(
   simulateGameInput,
-  async (_player, { gameId }) => {
+  async (player, { gameId }) => {
+    await careerGame(player, gameId);
     const result = await simulateGameQuick(getDatabase(), gameId);
     return { homeScore: result.finalScore.home, awayScore: result.finalScore.away };
   },

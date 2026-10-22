@@ -54,7 +54,8 @@ async function teamInfoOf(team: GameRecordTeam, seasonId: string): Promise<TeamI
   };
 }
 
-// The game page opens only a game of the player's team, the one the Central links to.
+// The game page opens only a game of the player's team in their career, the one the Central links
+// to.
 export async function getGamePage(player: TeamPlayer, gameId: string): Promise<GamePage | null> {
   const db = getDatabase();
   const [row] = await db
@@ -68,7 +69,7 @@ export async function getGamePage(player: TeamPlayer, gameId: string): Promise<G
     .innerJoin(homeTeams, eq(homeTeams.id, games.homeTeamId))
     .innerJoin(awayTeams, eq(awayTeams.id, games.awayTeamId))
     .innerJoin(stadiums, eq(stadiums.id, games.stadiumId))
-    .where(eq(games.id, gameId))
+    .where(and(eq(games.id, gameId), eq(games.seasonId, player.career.seasonId)))
     .limit(1);
   if (row === undefined || !isTeamGame(row.game, player.teamId)) {
     return null;

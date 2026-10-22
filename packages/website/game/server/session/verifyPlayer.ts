@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { users } from '@endzone/database/schema/users';
+import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
 import { eq } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
@@ -32,10 +33,15 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   if (authUserId === null) {
     return null;
   }
-  const [row] = await getDatabase()
-    .select({ id: users.id, teamId: users.favoriteTeamId })
+  const db = getDatabase();
+  const [row] = await db
+    .select({ id: users.id })
     .from(users)
     .where(eq(users.id, authUserId))
     .limit(1);
-  return row === undefined ? null : { authUserId, userId: row.id, teamId: row.teamId };
+  if (row === undefined) {
+    return null;
+  }
+  const career = await readActiveCareer(db, row.id);
+  return { authUserId, userId: row.id, teamId: career?.teamId ?? null, career };
 });

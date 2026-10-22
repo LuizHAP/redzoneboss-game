@@ -1,17 +1,20 @@
-import { players, teams } from '@endzone/database/schema/schema';
+import { teams } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import { convertToSimulationPlayer } from '@endzone/engine/roster/playerConverter';
 import type { SimulationPlayer, SimulationTeamRoster } from '@endzone/shared/types/simulation';
 import { and, eq } from 'drizzle-orm';
 
 import { determineStarters } from './determineStarters';
+import { BASE_ROSTER, rosterOf } from '../../repositories/roster/rosterOf';
+import type { RosterScope } from '../../repositories/roster/types';
 
 /**
  * Prepares a team roster for simulation
  */
 export async function prepareTeamRoster(
   db: Database,
-  teamId: string
+  teamId: string,
+  scope: RosterScope = BASE_ROSTER
 ): Promise<SimulationTeamRoster> {
   // Get team information
   const team = await db.query.teams.findFirst({
@@ -23,9 +26,11 @@ export async function prepareTeamRoster(
   }
 
   // Get all players for the team
-  const teamPlayers = await db.query.players.findMany({
-    where: and(eq(players.teamId, teamId), eq(players.status, 'active')),
-  });
+  const roster = rosterOf(db, scope);
+  const teamPlayers = await db
+    .select()
+    .from(roster)
+    .where(and(eq(roster.teamId, teamId), eq(roster.status, 'active')));
 
   if (teamPlayers.length === 0) {
     throw new Error(`No players found for team: ${teamId}`);

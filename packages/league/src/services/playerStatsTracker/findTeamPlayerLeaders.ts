@@ -3,6 +3,8 @@ import { players, teams, positions } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import { eq, and } from 'drizzle-orm';
 
+import { rosterOf } from '../../repositories/roster/rosterOf';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 import { DrizzlePlayerStatsRepository } from '../../repositories/stats/drizzlePlayerStatsRepository';
 
 /**
@@ -26,9 +28,10 @@ export async function findTeamPlayerLeaders(
   const allPlayerStats = await playerStatsRepo.findByTeamAndSeason(userTeamId, seasonId);
 
   // Get player details
+  const roster = rosterOf(db, await rosterScopeOfSeason(db, seasonId));
   const playersWithStats = await Promise.all(
     allPlayerStats.map(async (stats) => {
-      const player = await db.select().from(players).where(eq(players.id, stats.playerId)).limit(1);
+      const player = await db.select().from(roster).where(eq(roster.id, stats.playerId)).limit(1);
       return {
         stats,
         player: player[0] ?? null,

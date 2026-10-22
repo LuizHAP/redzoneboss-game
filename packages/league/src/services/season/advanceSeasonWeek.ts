@@ -3,6 +3,7 @@ import type { Database } from '@endzone/database/types';
 import { and, eq, ne } from 'drizzle-orm';
 
 import { recalculateSeasonStats } from './recalculateSeasonStats';
+import { removeOtherGamesPlays } from './removeOtherGamesPlays';
 import { resolveCurrentSeasonId } from './resolveCurrentSeasonId';
 import { SeasonManagementService } from './seasonManagementService';
 import type { AdvanceSeasonWeekRequest } from './types';
@@ -82,18 +83,27 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
       new DrizzleSeasonRepository(tx)
     );
 
-    return seasonManagementService.advanceWeek(targetSeasonId, currentWeek, async (toComplete) => {
-      for (const game of toComplete) {
-        await tx
-          .update(games)
-          .set({ quarter: 4, timeRemaining: '00:00', updatedAt: new Date().toISOString() })
-          .where(eq(games.id, game.id));
+    const advanced = await seasonManagementService.advanceWeek(
+      targetSeasonId,
+      currentWeek,
+      async (toComplete) => {
+        for (const game of toComplete) {
+          await tx
+            .update(games)
+            .set({ quarter: 4, timeRemaining: '00:00', updatedAt: new Date().toISOString() })
+            .where(eq(games.id, game.id));
 
-        // finalizeGame marks the game completed, updates both teams' season
-        // records and aggregates player stats from the saved plays. Idempotent,
-        // so games the workers already finalized are skipped automatically.
-        await finalizeGame(game.id, undefined, tx);
+          // finalizeGame marks the game completed, updates both teams' season
+          // records and aggregates player stats from the saved plays. Idempotent,
+          // so games the workers already finalized are skipped automatically.
+          await finalizeGame(game.id, undefined, tx);
+        }
       }
-    });
+    );
+    // Only after every game of the week is finalized: their stats come from these plays.
+    if (seasonRow.careerId !== null) {
+      await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);
+    }
+    return advanced;
   });
 }

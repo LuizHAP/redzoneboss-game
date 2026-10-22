@@ -17,8 +17,8 @@ export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> 
 
 export async function requireTeamPlayer(returnUrl: string): Promise<TeamPlayer> {
   const player = await requirePlayer(returnUrl);
-  if (player.teamId === null) {
+  if (player.career === null) {
     redirect(gamePaths.franchise);
   }
-  return { ...player, teamId: player.teamId };
+  return { ...player, teamId: player.career.teamId, career: player.career };
 }

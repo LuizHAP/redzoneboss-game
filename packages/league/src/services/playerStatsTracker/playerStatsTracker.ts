@@ -1,9 +1,11 @@
-import { playerStats, players, teams } from '@endzone/database/schema/schema';
+import { playerStats, teams } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import type { PositionValue } from '@endzone/shared/schemas';
 import { eq, and, sql } from 'drizzle-orm';
 
 import type { PlayerSeasonStats, TopStatLeaders, StatImpact, StatType } from './types';
+import { rosterOf } from '../../repositories/roster/rosterOf';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 
 /**
  * Player Stats Tracker Service
@@ -129,6 +131,8 @@ export class PlayerStatsTrackerService {
    * NOTE: Uses LEFT JOIN from players to include ALL players, even those without stats (shown as 0)
    */
   async getTopStatLeaders(db: Database, seasonId: string, limit = 10): Promise<TopStatLeaders> {
+    // A player's team is the one they are on in the season's career.
+    const roster = rosterOf(db, await rosterScopeOfSeason(db, seasonId));
     const getLeaders = async (statColumn: string, positionFilter?: PositionValue) => {
       // LEFT JOIN from players to playerStats ensures ALL players are included
       // Players without stats will have NULL values, which we COALESCE to 0
@@ -138,10 +142,10 @@ export class PlayerStatsTrackerService {
 
       const results = await db
         .select({
-          playerId: players.id,
-          playerName: sql<string>`${players.firstName} || ' ' || ${players.lastName}`,
-          position: players.position,
-          teamId: players.teamId,
+          playerId: roster.id,
+          playerName: sql<string>`${roster.firstName} || ' ' || ${roster.lastName}`,
+          position: roster.position,
+          teamId: roster.teamId,
           teamName: teams.name,
           teamCity: teams.city,
           teamAbbreviation: teams.abbreviation,
@@ -172,14 +176,19 @@ export class PlayerStatsTrackerService {
           punts: sql<number>`COALESCE(${playerStats.punts}, 0)`,
           puntYards: sql<number>`COALESCE(${playerStats.puntYards}, 0)`,
         })
-        .from(players)
+        .from(roster)
         .leftJoin(
           playerStats,
-          and(eq(playerStats.playerId, players.id), eq(playerStats.seasonId, seasonId))
+          and(eq(playerStats.playerId, roster.id), eq(playerStats.seasonId, seasonId))
         )
-        .leftJoin(teams, eq(players.teamId, teams.id))
-        .where(positionFilter ? eq(players.position, positionFilter) : undefined)
-        .orderBy(sql.raw(`${statColumn} DESC NULLS LAST`))
+        .leftJoin(teams, eq(roster.teamId, teams.id))
+        .where(positionFilter ? eq(roster.position, positionFilter) : undefined)
+        .orderBy(
+          sql.raw(`${statColumn} DESC NULLS LAST`),
+          roster.lastName,
+          roster.firstName,
+          roster.id
+        )
         .limit(fetchLimit);
 
       // Custom sorting for field goals with proper tiebreaker
@@ -350,12 +359,13 @@ export class PlayerStatsTrackerService {
     playerId: string,
     seasonId: string
   ): Promise<PlayerSeasonStats | null> {
+    const roster = rosterOf(db, await rosterScopeOfSeason(db, seasonId));
     const result = await db
       .select({
         playerId: playerStats.playerId,
-        playerName: sql<string>`${players.firstName} || ' ' || ${players.lastName}`,
-        position: players.position,
-        teamId: players.teamId,
+        playerName: sql<string>`${roster.firstName} || ' ' || ${roster.lastName}`,
+        position: roster.position,
+        teamId: roster.teamId,
         seasonId: playerStats.seasonId,
         gamesPlayed: playerStats.gamesPlayed,
         passingYards: playerStats.passingYards,
@@ -380,7 +390,7 @@ export class PlayerStatsTrackerService {
         extraPointsAttempted: playerStats.extraPointsAttempted,
       })
       .from(playerStats)
-      .innerJoin(players, eq(playerStats.playerId, players.id))
+      .innerJoin(roster, eq(playerStats.playerId, roster.id))
       .where(and(eq(playerStats.playerId, playerId), eq(playerStats.seasonId, seasonId)))
       .limit(1);
 

@@ -14,12 +14,12 @@ describe('the current season', () => {
     await db.update(seasons).set({ currentWeek: 9 }).where(eq(seasons.id, season!.id));
     await db.update(games).set({ status: 'completed' }).where(eq(games.week, 1));
 
-    expect(await getCurrentSeason()).toMatchObject({ id: season!.id, currentWeek: 2 });
+    expect(await getCurrentSeason(season!.id)).toMatchObject({ id: season!.id, currentWeek: 2 });
   });
 
-  it('is none before the league has a season', async () => {
-    await openServerTestDatabase({ seed: false, referenceData: true });
+  it('is none for a season that does not exist', async () => {
+    await openServerTestDatabase();
 
-    expect(await getCurrentSeason()).toBeNull();
+    expect(await getCurrentSeason('no-such-season')).toBeNull();
   });
 });

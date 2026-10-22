@@ -1,4 +1,4 @@
-import { games, players, plays, teamGameStats } from '@endzone/database/schema/schema';
+import { games, plays, teamGameStats } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
@@ -10,6 +10,8 @@ import {
   createSeasonRecordStore,
 } from '../../domains/season/recordGameResult/drizzleSeasonStores';
 import { recordGameResult } from '../../domains/season/recordGameResult/recordGameResult';
+import { rosterOf } from '../../repositories/roster/rosterOf';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 import { DrizzlePlayerStatsRepository } from '../../repositories/stats/drizzlePlayerStatsRepository';
 import { DrizzleTeamStatsRepository } from '../../repositories/stats/drizzleTeamStatsRepository';
 import { LiveGameStatsService } from '../stats/liveGameStatsService';
@@ -79,9 +81,10 @@ async function finalizeInTransaction(
 
   const gamePlays = await db.select().from(plays).where(eq(plays.gameId, gameId));
   if (gamePlays.length > 0) {
+    const roster = rosterOf(db, await rosterScopeOfSeason(db, game.seasonId));
     const [homePlayers, awayPlayers] = await Promise.all([
-      db.select().from(players).where(eq(players.teamId, game.homeTeamId)),
-      db.select().from(players).where(eq(players.teamId, game.awayTeamId)),
+      db.select().from(roster).where(eq(roster.teamId, game.homeTeamId)),
+      db.select().from(roster).where(eq(roster.teamId, game.awayTeamId)),
     ]);
 
     const statsService = new LiveGameStatsService(

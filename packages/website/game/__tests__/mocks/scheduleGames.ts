@@ -5,6 +5,7 @@ import type { CurrentSeason } from '@game/server/data/season/types';
 export const regularSeason: CurrentSeason = {
   id: 'season-1',
   year: 2026,
+  careerId: null,
   name: '2026 NFL Season',
   status: 'regular',
   startDate: null,

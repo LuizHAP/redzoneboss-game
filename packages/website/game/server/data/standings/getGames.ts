@@ -8,8 +8,8 @@ import { awayTeams, gameTeamColumns, homeTeams } from '../games/gameTeams';
 
 import { getDatabase } from '@game/server/db/database';
 
-// Every season's games, as the Express route answered the screen, which sends no season.
 export async function getGames({
+  seasonId,
   status,
   week,
   limit,
@@ -38,6 +38,7 @@ export async function getGames({
     .innerJoin(awayTeams, eq(awayTeams.id, games.awayTeamId))
     .where(
       and(
+        eq(games.seasonId, seasonId),
         status === null ? undefined : eq(games.status, status),
         week === null ? undefined : eq(games.week, week)
       )

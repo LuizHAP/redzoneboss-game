@@ -9,6 +9,8 @@ import { eq, and, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 
 import { IPlayerStatsRepository } from './iPlayerStatsRepository';
+import { rosterOf } from '../roster/rosterOf';
+import { rosterScopeOfSeason } from '../roster/rosterScopeOfSeason';
 
 /**
  * Drizzle implementation of player stats repository
@@ -32,12 +34,14 @@ export class DrizzlePlayerStatsRepository implements IPlayerStatsRepository {
     return this.findById(playerId, seasonId);
   }
 
+  // A team's players are the ones on it in the season's career.
   async findByTeamAndSeason(teamId: string, seasonId: string): Promise<PlayerStats[]> {
+    const roster = rosterOf(this.db, await rosterScopeOfSeason(this.db, seasonId));
     return this.db
       .select()
       .from(playerStats)
-      .innerJoin(players, eq(playerStats.playerId, players.id))
-      .where(and(eq(players.teamId, teamId), eq(playerStats.seasonId, seasonId)))
+      .innerJoin(roster, eq(playerStats.playerId, roster.id))
+      .where(and(eq(roster.teamId, teamId), eq(playerStats.seasonId, seasonId)))
       .then((rows) => rows.map((r) => r.player_stats));
   }
 

@@ -1,13 +1,14 @@
 import 'server-only';
 
-import { plays } from '@endzone/database/schema/games';
-import { eq } from 'drizzle-orm';
+import { games, plays } from '@endzone/database/schema/games';
+import { and, eq } from 'drizzle-orm';
 
 import type { GamePlay } from './types';
 
 import { getDatabase } from '@game/server/db/database';
 
-export async function getPlays(gameId: string): Promise<GamePlay[]> {
+// Only a game of the season asked for, so another career's game reads as no plays.
+export async function getPlays(seasonId: string, gameId: string): Promise<GamePlay[]> {
   return (
     getDatabase()
       .select({
@@ -26,7 +27,8 @@ export async function getPlays(gameId: string): Promise<GamePlay[]> {
         isScoring: plays.isScoring,
       })
       .from(plays)
-      .where(eq(plays.gameId, gameId))
+      .innerJoin(games, eq(games.id, plays.gameId))
+      .where(and(eq(plays.gameId, gameId), eq(games.seasonId, seasonId)))
       // Plays are saved in game order; the clock text ("9:59" < "14:37") cannot sort them
       .orderBy(plays.sequence)
   );

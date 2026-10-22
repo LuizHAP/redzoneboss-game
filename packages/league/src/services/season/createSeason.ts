@@ -1,6 +1,6 @@
 import { gameSettings, seasons, type Season } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
 import type { CreateSeasonRequest } from './types';
@@ -34,7 +34,11 @@ export async function createSeason(
   const seasonYear = request.year ?? new Date().getFullYear();
   const seasonName = request.name ?? `${seasonYear} NFL Season`;
 
-  const [existing] = await db.select().from(seasons).where(eq(seasons.year, seasonYear)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(seasons)
+    .where(and(eq(seasons.year, seasonYear), isNull(seasons.careerId)))
+    .limit(1);
   if (existing !== undefined) {
     return { season: existing, created: false };
   }

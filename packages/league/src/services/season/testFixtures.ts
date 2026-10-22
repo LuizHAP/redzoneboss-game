@@ -10,6 +10,7 @@ import type { TeamWithStats } from '../../repositories/season/iSeasonRepository'
 export const mockSeason: Season = {
   id: 'season-1',
   year: 2024,
+  careerId: null,
   name: '2024 Season',
   status: 'regular',
   startDate: '2024-09-01',

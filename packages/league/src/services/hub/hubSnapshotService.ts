@@ -1,11 +1,4 @@
-import {
-  games,
-  players,
-  seasons,
-  stadiums,
-  teamStats,
-  teams,
-} from '@endzone/database/schema/schema';
+import { games, seasons, stadiums, teamStats, teams } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import type { HubSnapshot, HubTeam } from '@endzone/shared/types/hub';
 import { eq } from 'drizzle-orm';
@@ -18,6 +11,9 @@ import { findCurrentWeek } from '../../domains/season/findCurrentWeek/findCurren
 import { StandingsCalculatorService } from '../../domains/standings/standingsCalculatorService';
 import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
+import { BASE_ROSTER, rosterOf } from '../../repositories/roster/rosterOf';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
+import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
@@ -40,20 +36,21 @@ async function loadTeam(db: Database, teamId: string): Promise<HubTeam | null> {
   };
 }
 
-function loadPlayers(db: Database, teamId: string): Promise<HubPlayer[]> {
+function loadPlayers(db: Database, scope: RosterScope, teamId: string): Promise<HubPlayer[]> {
+  const roster = rosterOf(db, scope);
   return db
     .select({
-      id: players.id,
-      firstName: players.firstName,
-      lastName: players.lastName,
-      position: players.position,
-      number: players.number,
-      overallRating: players.overallRating,
-      salary: players.salary,
-      isStarter: players.isStarter,
+      id: roster.id,
+      firstName: roster.firstName,
+      lastName: roster.lastName,
+      position: roster.position,
+      number: roster.number,
+      overallRating: roster.overallRating,
+      salary: roster.salary,
+      isStarter: roster.isStarter,
     })
-    .from(players)
-    .where(eq(players.teamId, teamId));
+    .from(roster)
+    .where(eq(roster.teamId, teamId));
 }
 
 function loadSeasonGames(db: Database, seasonId: string): Promise<HubGameRow[]> {
@@ -81,13 +78,20 @@ function currentOpponentId(seasonGames: HubGameRow[], teamId: string): string | 
   return game.homeTeamId === teamId ? game.awayTeamId : game.homeTeamId;
 }
 
-export async function loadHubSnapshot(db: Database, teamId: string): Promise<HubSnapshot | null> {
+// A career passes its own season; without one, the Express's current base season.
+export async function loadHubSnapshot(
+  db: Database,
+  teamId: string,
+  careerSeasonId?: string
+): Promise<HubSnapshot | null> {
   const team = await loadTeam(db, teamId);
   if (!team) return null;
 
-  const teamPlayers = await loadPlayers(db, teamId);
+  const scope =
+    careerSeasonId === undefined ? BASE_ROSTER : await rosterScopeOfSeason(db, careerSeasonId);
+  const teamPlayers = await loadPlayers(db, scope, teamId);
   const { salaryCap } = await new DrizzleLeagueRulesRepository(db).getRules();
-  const seasonId = await resolveCurrentSeasonId(db);
+  const seasonId = await resolveCurrentSeasonId(db, careerSeasonId);
   const season =
     seasonId !== null
       ? ((await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1))[0] ?? null)
@@ -121,7 +125,7 @@ export async function loadHubSnapshot(db: Database, teamId: string): Promise<Hub
     team.division
   );
   const opponentId = currentOpponentId(seasonGames, teamId);
-  const opponentPlayers = opponentId !== null ? await loadPlayers(db, opponentId) : [];
+  const opponentPlayers = opponentId !== null ? await loadPlayers(db, scope, opponentId) : [];
 
   return buildHubSnapshot({
     team,

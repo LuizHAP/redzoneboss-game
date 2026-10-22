@@ -74,4 +74,8 @@ T001 → T002 → T003 → T004 → T005, T006 → T007 → T008.
     max 214–262 ms; the three readers 30/30 rounds each, worst 8 ms (franchise) and 20 ms (10
     parameterless). Four games of the same week at once: `deadlock detected`, directly too
     (research D5, outside this fix).
-- [ ] T012 Run the full gates, review with openqodex, open the follow-up PR and run `yarn ci:local`.
+- [x] T012 Run the full gates, review with openqodex, open the follow-up PR and run `yarn ci:local`.
+  - 2026-10-21 (recorded on RED-11's branch): `yarn test` green (website 1,484, backend 688),
+    typecheck and lint clean; OpenQodex review `20261021-124500-689875a76f62` passed with no
+    findings; PR #49 with `local-ci` green on baf50fd8, merged as 562404a2 at 12:56 UTC. T008 stays
+    open until the owner plays in production after the deploy.

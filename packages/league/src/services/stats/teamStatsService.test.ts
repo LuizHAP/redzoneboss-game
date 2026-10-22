@@ -214,4 +214,31 @@ describe('TeamStatsService', () => {
       expect(rankings[1]?.teamId).toBe('team1');
     });
   });
+
+  it('ranks teams level on record and point differential the same whatever order they are read in', () => {
+    const level = (teamId: string, pointsFor: number, pointsAgainst: number): TeamStats => ({
+      ...mockTeamStats[0]!,
+      teamId,
+      wins: 1,
+      losses: 0,
+      pointsFor,
+      pointsAgainst,
+    });
+    const browns = level('team-cle', 28, 21);
+    const bears = level('team-chi', 20, 13);
+    const giants = level('team-nyg', 20, 13);
+    const service = new TeamStatsService({} as ITeamStatsRepository);
+
+    const ranked = [
+      service.calculateStatRankings([browns, bears, giants]),
+      service.calculateStatRankings([giants, bears, browns]),
+      service.calculateStatRankings([bears, giants, browns]),
+    ].map((order) => order.map((team) => team.teamId));
+
+    expect(ranked).toEqual([
+      ['team-cle', 'team-chi', 'team-nyg'],
+      ['team-cle', 'team-chi', 'team-nyg'],
+      ['team-cle', 'team-chi', 'team-nyg'],
+    ]);
+  });
 });

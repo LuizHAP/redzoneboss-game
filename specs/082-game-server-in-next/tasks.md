@@ -461,7 +461,7 @@ request" 2–4 for the shell, the franchise screen and the profile.
   games and `7-3 W` for the live one. On the dev server, the Bengals' history read `17-22 L`,
   `27-19 W`, then `Scheduled` from week 3.
 
-- [ ] T029 PR 3 gates, as T016, with quickstart "after pull request 3" (the Express stopped, a deploy
+- [x] T029 PR 3 gates, as T016, with quickstart "after pull request 3" (the Express stopped, a deploy
       mid-game); PR `RED-82: ... (3/3)`; after the merge, main's run and `/finish-issue RED-82`.
 
   **Progress** (2026-10-20): `yarn test` green (website 226 files, 1,477 tests), `yarn typecheck`,
@@ -480,6 +480,12 @@ request" 2–4 for the shell, the franchise screen and the profile.
   reopened at the same situation (2nd & 6 at the 82) and the next snap played on from it, no play
   lost or repeated; FAST SIM then finished it (19–27, 164 plays, the week's 16 games final). A real
   rebuild mid-game is left to the owner (quickstart step 3).
+
+  **Done** (recorded 2026-10-21 on RED-11's branch): PR #46 merged as cff49adb on 2026-10-20 at
+  19:21 UTC, with `local-ci` green on a1efd8a9 (GitHub Actions still blocked by billing).
+  `/finish-issue RED-82` deleted the issue from Linear and removed `.worktrees/red-82` and its local
+  branch. Still open from the quickstart: a real rebuild mid-game and a run with the Express
+  stopped.
 
 ---
 

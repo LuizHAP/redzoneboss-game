@@ -15,14 +15,19 @@ describe('the game entry', () => {
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/login'));
   });
 
-  it('sends a player without a franchise to choose one', async () => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null });
+  it('sends a player without a career to choose a franchise', async () => {
+    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null, career: null });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/franchise'));
   });
 
-  it('sends a player with a franchise to the Central', async () => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB' });
+  it('sends a player with a career to its Central', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      career: { id: 'c', teamId: 'GB', seasonId: 's' },
+    });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/dashboard'));
   });

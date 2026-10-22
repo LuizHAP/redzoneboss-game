@@ -1,56 +1,65 @@
 import { games } from '@endzone/database/schema/games';
-import { gameSettings } from '@endzone/database/schema/gameSettings';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
-import { eq } from 'drizzle-orm';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { and, eq } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSeason } from './createSeason';
 import { resetSeason } from './resetSeason';
 
+import type { TeamPlayer } from '@game/server/session/types';
+import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 
-async function leagueWithoutSeason(): Promise<Database> {
-  const db = await openServerTestDatabase({ seed: false, referenceData: true });
-  await teamPlayerForTest(db);
-  return db;
-}
+const BASE_SEASON = 'season-2026';
 
 describe("the Central's development tools", () => {
+  let db: Database;
+  let player: TeamPlayer;
+
+  beforeEach(async () => {
+    db = await openServerTestDatabase();
+    player = await teamPlayerForTest(db);
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('start a season with its whole schedule, pinned as the current one, in development', async () => {
-    const db = await leagueWithoutSeason();
+  const gamesOf = (seasonId: string) => db.select().from(games).where(eq(games.seasonId, seasonId));
 
-    const result = await createSeason();
+  it("answer the career's own season, which it began with, and start no other", async () => {
+    const seasonsBefore = await db.select().from(seasons);
 
-    const [season] = await db.select().from(seasons);
-    expect(result).toEqual({ ok: true, data: { seasonId: season!.id } });
-    expect(season).toMatchObject({ status: 'regular', currentWeek: 1 });
-    expect((await db.select().from(gameSettings))[0]!.currentSeasonId).toBe(season!.id);
-    expect((await db.select().from(games)).length).toBeGreaterThan(250);
+    expect(await createSeason()).toEqual({ ok: true, data: { seasonId: player.career.seasonId } });
+    expect(await db.select().from(seasons)).toEqual(seasonsBefore);
   });
 
-  it('reset the season to a fresh schedule in development', async () => {
-    const db = await leagueWithoutSeason();
-    await createSeason();
-    const [played] = await db.select().from(games).limit(1);
-    await db
-      .update(games)
-      .set({ status: 'completed', homeScore: 21 })
-      .where(eq(games.id, played!.id));
+  it("reset only the career's season, onto the league's schedule, in development", async () => {
+    const other = await careerForTest(db, player.teamId);
+    for (const seasonId of [player.career.seasonId, other.seasonId]) {
+      await db
+        .update(games)
+        .set({ status: 'completed', homeScore: 21 })
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
+    }
+    const otherGames = await gamesOf(other.seasonId);
 
     const result = await resetSeason();
 
-    expect(result).toMatchObject({ ok: true });
-    expect(await db.select().from(games).where(eq(games.status, 'completed'))).toEqual([]);
+    expect(result).toMatchObject({
+      ok: true,
+      data: { seasonId: player.career.seasonId, gamesGenerated: 256 },
+    });
+    const own = await gamesOf(player.career.seasonId);
+    expect(own).toHaveLength((await gamesOf(BASE_SEASON)).length);
+    expect(own.filter((game) => game.status === 'completed')).toEqual([]);
+    expect(await gamesOf(other.seasonId)).toEqual(otherGames);
   });
 
   it('are refused in production, and change nothing', async () => {
-    const db = await leagueWithoutSeason();
+    const before = await gamesOf(player.career.seasonId);
     vi.stubEnv('NODE_ENV', 'production');
 
     expect(await createSeason()).toEqual({
@@ -63,6 +72,6 @@ describe("the Central's development tools", () => {
       error: 'not_allowed',
       message: 'Resetting the season is a development tool',
     });
-    expect(await db.select().from(seasons)).toEqual([]);
+    expect(await gamesOf(player.career.seasonId)).toEqual(before);
   });
 });

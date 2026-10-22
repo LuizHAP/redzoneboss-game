@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 
 import { prepareTeamRoster } from './prepareTeamRoster';
 import { saveSimulationResultIn } from './saveInstantGame';
+import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 
 /**
  * Simulates a game between two teams
@@ -46,8 +47,9 @@ export async function simulateGame(
   );
 
   // Prepare rosters
-  const homeRoster = await prepareTeamRoster(db, game.homeTeamId);
-  const awayRoster = await prepareTeamRoster(db, game.awayTeamId);
+  const scope = await rosterScopeOfSeason(db, game.seasonId);
+  const homeRoster = await prepareTeamRoster(db, game.homeTeamId, scope);
+  const awayRoster = await prepareTeamRoster(db, game.awayTeamId, scope);
 
   // No seasonId: given one, the engine writes each play to the season stats, and
   // saveSimulationResult writes the game's totals again.

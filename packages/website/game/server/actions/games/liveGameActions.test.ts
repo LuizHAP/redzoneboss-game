@@ -8,6 +8,8 @@ import { kickoff } from './kickoff';
 import { playSnap } from './playSnap';
 import { readLiveState } from './readLiveState';
 
+import type { TeamPlayer } from '@game/server/session/types';
+import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamGameForTest } from '@game/server/testing/teamGameForTest';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
@@ -25,14 +27,15 @@ describe("the live game's actions", () => {
   let gameId: string;
   let otherGameId: string;
   let laterGameId: string;
+  let player: TeamPlayer;
 
   const playsOf = async () =>
     db.select({ id: plays.id }).from(plays).where(eq(plays.gameId, gameId));
 
   beforeEach(async () => {
     db = await openServerTestDatabase();
-    const player = await teamPlayerForTest(db);
-    ({ gameId, otherGameId, laterGameId } = await teamGameForTest(db, player.teamId));
+    player = await teamPlayerForTest(db);
+    ({ gameId, otherGameId, laterGameId } = await teamGameForTest(db, player));
   });
 
   // Each call builds its own server instance over the saved situation (SC-003).
@@ -92,6 +95,26 @@ describe("the live game's actions", () => {
       expect(refused).toMatchObject({ ok: false, error: 'not_allowed' });
     }
     expect(await db.select().from(plays).where(eq(plays.gameId, otherGameId))).toEqual([]);
+  });
+
+  it("refuse the same team's game in another player's career, playing nothing", async () => {
+    const other = await careerForTest(db, player.teamId);
+    const { gameId: theirGameId } = await teamGameForTest(db, {
+      teamId: player.teamId,
+      career: other,
+    });
+
+    for (const refused of [
+      await kickoff({ gameId: theirGameId, receivingTeam: 'home', snap: 0 }),
+      await playSnap({ gameId: theirGameId, playType: 'auto' }),
+      await finishGame({ gameId: theirGameId }),
+      await readLiveState({ gameId: theirGameId }),
+    ]) {
+      expect(refused).toMatchObject({ ok: false, error: 'not_allowed' });
+    }
+    expect(await db.select().from(plays).where(eq(plays.gameId, theirGameId))).toEqual([]);
+    const [theirs] = await db.select().from(games).where(eq(games.id, theirGameId));
+    expect(theirs?.status).toBe('scheduled');
   });
 
   it("refuse to play the team's game of a later week, playing nothing", async () => {

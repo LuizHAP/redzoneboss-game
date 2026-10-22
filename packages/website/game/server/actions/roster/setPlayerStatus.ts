@@ -16,7 +16,11 @@ const setPlayerStatusInput = z.object({
 
 const run = playerAction(setPlayerStatusInput, async (player, { playerId, status }) => {
   const row = await teamPlayerRow(player, playerId);
-  await createRosterService(getDatabase()).updatePlayerStatus(row.id, row.teamId ?? '', status);
+  await createRosterService(getDatabase(), { careerId: player.career!.id }).updatePlayerStatus(
+    row.id,
+    row.teamId ?? '',
+    status
+  );
   return { playerId, status };
 });
 

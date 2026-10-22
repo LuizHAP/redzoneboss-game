@@ -1,20 +1,19 @@
 import { games } from '@endzone/database/schema/games';
-import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
-import { gte } from 'drizzle-orm';
+import { and, eq, gte } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { generatePlayoffs } from './generatePlayoffs';
 
 import { getPlayoffBracket } from '@game/server/data/season/getPlayoffBracket';
+import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 
 async function leagueInSeason(): Promise<{ db: Database; seasonId: string }> {
   const db = await openServerTestDatabase();
-  await teamPlayerForTest(db);
-  const [season] = await db.select().from(seasons);
-  return { db, seasonId: season!.id };
+  const player = await teamPlayerForTest(db);
+  return { db, seasonId: player.career.seasonId };
 }
 
 describe("the schedule's Generate playoffs", () => {
@@ -39,6 +38,22 @@ describe("the schedule's Generate playoffs", () => {
     expect(wildCard.every((game) => game.week === 18 && game.homeTeam.id === game.homeTeamId)).toBe(
       true
     );
+  });
+
+  it("is refused for another player's career, and schedules nothing there", async () => {
+    const { db } = await leagueInSeason();
+    const other = await careerForTest(db, 'team-cin');
+
+    expect(await generatePlayoffs({ seasonId: other.seasonId })).toMatchObject({
+      ok: false,
+      error: 'not_allowed',
+    });
+    expect(
+      await db
+        .select()
+        .from(games)
+        .where(and(eq(games.seasonId, other.seasonId), gte(games.week, 18)))
+    ).toEqual([]);
   });
 
   it('is refused in production, and schedules nothing', async () => {

@@ -4,6 +4,7 @@ import { advanceSeasonWeek } from '@endzone/league/services/season/advanceSeason
 import { createGameSchema } from '@endzone/shared/schemas';
 import { z } from 'zod';
 
+import { ActionRefusal } from '../actionRefusal';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
@@ -11,8 +12,14 @@ import { getDatabase } from '@game/server/db/database';
 
 const advanceWeekInput = z.object({ week: createGameSchema.shape.week });
 
-const run = playerAction(advanceWeekInput, async (_player, { week }) => {
-  const advanced = await advanceSeasonWeek(getDatabase(), { week });
+const run = playerAction(advanceWeekInput, async (player, { week }) => {
+  if (player.career === null) {
+    throw new ActionRefusal('not_allowed', 'Choose a team first');
+  }
+  const advanced = await advanceSeasonWeek(getDatabase(), {
+    seasonId: player.career.seasonId,
+    week,
+  });
   return { currentWeek: advanced.currentWeek };
 });
 

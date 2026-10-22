@@ -15,5 +15,8 @@ export async function teamPlayerForTest(db: Database): Promise<TeamPlayer> {
   }
   await signUpForTest(db, TEAM_PLAYER, team.id);
   const player = await playerForTest(TEAM_PLAYER);
-  return { ...player, teamId: team.id };
+  if (player.career === null) {
+    throw new Error('The team player has no career.');
+  }
+  return { ...player, teamId: player.career.teamId, career: player.career };
 }
