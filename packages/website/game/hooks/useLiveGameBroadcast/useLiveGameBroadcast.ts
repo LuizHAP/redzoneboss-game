@@ -13,6 +13,7 @@ import { useGameSlices } from './useGameSlices';
 import { usePostGameAdvance } from './usePostGameAdvance';
 
 import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
+import { useCoinTossCeremony } from '@game/hooks/useCoinTossCeremony/useCoinTossCeremony';
 import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
 import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
@@ -64,6 +65,16 @@ export function useLiveGameBroadcast({
     isPlaying,
     ceremonyPhase,
     initializeGame: initializeGameVoid,
+  });
+
+  useCoinTossCeremony({
+    ceremonyPhase,
+    coinTossResult: game.coinTossResult,
+    homeTeamId: homeTeam.id,
+    userTeamId,
+    handleCoinTossChoices: game.handleCoinTossChoices,
+    proceedToKickoff: game.proceedToKickoff,
+    proceedToGamePlay: game.proceedToGamePlay,
   });
 
   const goToDashboard = React.useCallback(() => {

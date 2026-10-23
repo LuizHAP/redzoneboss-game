@@ -2,11 +2,10 @@
  * Broadcast Overlays
  *
  * Every layer that floats above the broadcast: the pause/details modal, the
- * tactical-decision toasts, the post-game final modal, and the pre-game
- * ceremony modals. Grouped so the orchestrator composes one overlay slot.
+ * tactical-decision toasts and the post-game final modal. Grouped so the
+ * orchestrator composes one overlay slot.
  */
 
-import type { CeremonyPhase, CoinTossResult, KickoffResult } from '@endzone/shared/types/ceremony';
 import type {
   SimulationEvent,
   PlayerGameStats,
@@ -14,7 +13,6 @@ import type {
   SimulationGameState,
 } from '@endzone/shared/types/simulation';
 
-import { GameCeremonyModals } from '../gameCeremonyModals/gameCeremonyModals';
 import { GameFinalModal } from '../gameFinalModal/gameFinalModal';
 import { PauseModal } from '../pauseModal/pauseModal';
 import { TacticalDecisionToasts } from '../tacticalDecisionToasts/tacticalDecisionToasts';
@@ -48,15 +46,6 @@ export interface BroadcastOverlaysProps {
   advanceMessage: string;
   onContinueToNextWeek: () => void;
   continueLabel?: string | undefined;
-
-  // Pre-game ceremony
-  ceremonyPhase: CeremonyPhase;
-  userTeamId: string | null;
-  coinTossResult: CoinTossResult | null;
-  kickoffResult: KickoffResult | null;
-  onCoinTossChoices: React.ComponentProps<typeof GameCeremonyModals>['onCoinTossChoices'];
-  onProceedToKickoff: () => void;
-  onProceedToGamePlay: () => void;
 }
 
 export function BroadcastOverlays({
@@ -82,13 +71,6 @@ export function BroadcastOverlays({
   advanceMessage,
   onContinueToNextWeek,
   continueLabel,
-  ceremonyPhase,
-  userTeamId,
-  coinTossResult,
-  kickoffResult,
-  onCoinTossChoices,
-  onProceedToKickoff,
-  onProceedToGamePlay,
 }: BroadcastOverlaysProps) {
   return (
     <>
@@ -132,18 +114,6 @@ export function BroadcastOverlays({
           continueLabel={continueLabel}
         />
       )}
-
-      <GameCeremonyModals
-        ceremonyPhase={ceremonyPhase}
-        homeTeam={homeTeam}
-        awayTeam={awayTeam}
-        userTeamId={userTeamId}
-        coinTossResult={coinTossResult}
-        kickoffResult={kickoffResult}
-        onCoinTossChoices={onCoinTossChoices}
-        onProceedToKickoff={onProceedToKickoff}
-        onProceedToGamePlay={onProceedToGamePlay}
-      />
     </>
   );
 }

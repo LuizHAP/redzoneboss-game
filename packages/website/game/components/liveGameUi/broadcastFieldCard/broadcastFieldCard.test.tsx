@@ -11,6 +11,11 @@ import { NO_HIGHLIGHTS } from '@game/lib/gamePlay/noHighlights';
 import { ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
 import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
 
+// restoreAllMocks below drops the setup's matchMedia stub, which the coin toss reads.
+vi.mock('@game/hooks/usePrefersReducedMotion/usePrefersReducedMotion', () => ({
+  usePrefersReducedMotion: () => false,
+}));
+
 const team = (abbreviation: string, primaryColor: string, secondaryColor: string): TeamInfo => ({
   id: abbreviation,
   name: abbreviation,
@@ -126,12 +131,12 @@ describe('BroadcastFieldCard, the caption', () => {
     expect(screen.getByTestId('caption-text')).toHaveTextContent('Coleman for 4');
   });
 
-  it('shows no play before the first one, and the field waiting during the coin toss', () => {
+  it('shows no play before the first one, and the coin toss on the field', () => {
     card({ ceremonyPhase: 'coin_toss' });
 
     expect(screen.queryByTestId('caption-text')).not.toBeInTheDocument();
-    expect(screen.getByText('Game Starting Soon')).toBeInTheDocument();
-    expect(screen.getByText('Coin Toss in Progress...')).toBeInTheDocument();
+    expect(screen.getByTestId('coin-toss-scene')).toBeInTheDocument();
+    expect(screen.getByText('The coin is in the air')).toBeInTheDocument();
   });
 });
 

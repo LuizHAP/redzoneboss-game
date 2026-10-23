@@ -3,7 +3,7 @@
  * scoreboard, the field card, the game's story, then the rest of the week and the keyboard legend.
  */
 
-import type { CeremonyPhase } from '@endzone/shared/types/ceremony';
+import type { CeremonyPhase, CoinTossResult } from '@endzone/shared/types/ceremony';
 import type {
   SimulationEvent,
   SimulationGameState,
@@ -36,6 +36,7 @@ export interface BroadcastMainProps {
   isLoading: boolean;
   speed: SimulationSpeed;
   ceremonyPhase: CeremonyPhase;
+  coinTossResult?: CoinTossResult | null;
   backgroundGames: BackgroundGame[];
   currentWeek: number;
   /** The field's replays and the caption under them, which the play-by-play lights */
@@ -64,6 +65,7 @@ export function BroadcastMain({
   isLoading,
   speed,
   ceremonyPhase,
+  coinTossResult = null,
   backgroundGames,
   currentWeek,
   sequence,
@@ -107,6 +109,7 @@ export function BroadcastMain({
         sequence={sequence}
         caption={caption}
         ceremonyPhase={ceremonyPhase}
+        coinTossResult={coinTossResult}
         controls={{
           isPlaying,
           isPaused,

@@ -3,7 +3,7 @@ import { useTheme } from 'next-themes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BroadcastScoreboard } from './broadcastScoreboard/broadcastScoreboard';
-import { KickoffModal } from './kickoffModal/kickoffModal';
+import { CoinTossScene } from './coinTossScene/coinTossScene';
 
 import { contrastRatio } from '@game/lib/teamColor/readableTeamColor';
 
@@ -80,27 +80,15 @@ describe('team-colored text in the live game, dark theme', () => {
     }
   });
 
-  it("reads the kickoff's abbreviations at 4.5:1 or more", () => {
-    render(
-      <KickoffModal
-        isOpen
-        homeTeam={PACKERS}
-        awayTeam={RAIDERS}
-        result={{
-          kickingTeamId: 'team-gb',
-          receivingTeamId: 'team-lv',
-          kickDistance: 65,
-          ballCaughtAt: 5,
-          returnYards: 20,
-          startingYardLine: 25,
-          isTouchback: false,
-        }}
-        onContinue={vi.fn()}
-      />
-    );
+  it("reads each coin face's abbreviation at 4.5:1 or more on its team's color", () => {
+    render(<CoinTossScene homeTeam={PACKERS} awayTeam={RAIDERS} result={null} />);
 
-    for (const element of [...screen.getAllByText('GB'), ...screen.getAllByText('LV')]) {
-      expect(contrastRatio(inlineColor(element), '#262626')).toBeGreaterThanOrEqual(4.5);
+    for (const side of ['home', 'away']) {
+      const face = screen.getByTestId(`coin-face-${side}`);
+      const abbreviation = face.querySelector('span') as HTMLElement;
+      expect(
+        contrastRatio(inlineColor(abbreviation), inlineBackground(face))
+      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

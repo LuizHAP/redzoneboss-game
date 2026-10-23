@@ -1,4 +1,4 @@
-import type { CeremonyPhase } from '@endzone/shared/types/ceremony';
+import type { CeremonyPhase, CoinTossResult } from '@endzone/shared/types/ceremony';
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
 import type { HighlightSequence } from '@game/lib/gamePlay/replayTypes';
@@ -12,6 +12,8 @@ export interface BroadcastFieldCardProps {
   sequence: HighlightSequence;
   caption: PlayCaption | null;
   ceremonyPhase: CeremonyPhase;
+  /** The pre-game toss the field shows while the ceremony runs */
+  coinTossResult?: CoinTossResult | null;
   controls: BroadcastControlsProps;
 }
 

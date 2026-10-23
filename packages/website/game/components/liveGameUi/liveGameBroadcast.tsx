@@ -19,7 +19,7 @@ import { cn } from '@game/lib/utils';
  * Inner component that uses the GamePlay context
  */
 function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
-  const { gameId, homeTeam, awayTeam, stadium, userTeamId, className } = props;
+  const { gameId, homeTeam, awayTeam, stadium, className } = props;
   const {
     game,
     ui,
@@ -50,6 +50,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         isLoading={game.isLoading}
         speed={game.speed}
         ceremonyPhase={game.ceremonyPhase}
+        coinTossResult={game.coinTossResult}
         backgroundGames={game.backgroundGames}
         currentWeek={game.currentWeek}
         sequence={replay.sequence}
@@ -92,13 +93,6 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
           void handleViewStatusComplete();
         }}
         continueLabel={game.openedFinished ? 'Back to Central' : undefined}
-        ceremonyPhase={game.ceremonyPhase}
-        userTeamId={userTeamId}
-        coinTossResult={game.coinTossResult}
-        kickoffResult={game.kickoffResult}
-        onCoinTossChoices={game.handleCoinTossChoices}
-        onProceedToKickoff={game.proceedToKickoff}
-        onProceedToGamePlay={game.proceedToGamePlay}
       />
     </div>
   );

@@ -197,12 +197,20 @@ describe('LiveGameBroadcast', () => {
     expect(screen.queryByTestId('live-game-broadcast')).not.toBeInTheDocument();
   });
 
-  it('renders the pre-game placeholder while the ceremony is running', () => {
-    uiSlice = { ...uiSlice, ceremonyPhase: 'coin_toss', isPlaying: false };
+  it('opens a fresh game on the coin toss on the field, drawn with no window and no button', () => {
+    vi.mocked(actions.handleCoinTossChoices).mockClear();
+    uiSlice = { ...uiSlice, ceremonyPhase: 'coin_toss', isPlaying: false, coinTossResult: null };
 
     render(<LiveGameBroadcast {...props} />);
 
-    expect(screen.getByText('Game Starting Soon')).toBeInTheDocument();
+    expect(screen.getByTestId('coin-toss-scene')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    for (const name of ['HEADS', 'TAILS', 'Continue to Kickoff', 'Start Game']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(actions.handleCoinTossChoices).toHaveBeenCalledWith(
+      expect.objectContaining({ userCall: null, decision: 'defer' })
+    );
   });
 
   // The final summary opened in the render that brought the last play, over its replay

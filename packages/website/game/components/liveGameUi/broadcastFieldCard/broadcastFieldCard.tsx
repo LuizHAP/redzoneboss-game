@@ -1,3 +1,4 @@
+import { CoinTossScene } from '../coinTossScene/coinTossScene';
 import { FieldVisualization } from '../fieldVisualization/fieldVisualization';
 import { BroadcastControls } from './components/broadcastControls/broadcastControls';
 import { GameProgressBar } from './components/gameProgressBar/gameProgressBar';
@@ -5,12 +6,6 @@ import { PlayCaption } from './components/playCaption/playCaption';
 import type { BroadcastFieldCardProps } from './types';
 
 import { gameProgress } from '@game/lib/gamePlay/gameProgress';
-
-const CEREMONY_LINES: Record<string, string> = {
-  coin_toss: 'Coin Toss in Progress...',
-  kickoff_pending: 'Preparing for Kickoff...',
-  kickoff_result: 'Preparing for Kickoff...',
-};
 
 /**
  * The broadcast's field card: the field and its replay, the play on the field with the controls
@@ -23,6 +18,7 @@ export function BroadcastFieldCard({
   sequence,
   caption,
   ceremonyPhase,
+  coinTossResult = null,
   controls,
 }: BroadcastFieldCardProps) {
   const clock = gameState?.clock;
@@ -46,12 +42,7 @@ export function BroadcastFieldCard({
           sequence={sequence}
         />
       ) : (
-        <div className="mt-10 flex h-[190px] items-center justify-center rounded-lg border border-broadcast-line bg-[#2b6631] text-center text-white/70 sm:h-[230px] lg:h-[260px]">
-          <div>
-            <p className="font-display text-lg tracking-wide">Game Starting Soon</p>
-            <p className="text-sm">{CEREMONY_LINES[ceremonyPhase]}</p>
-          </div>
-        </div>
+        <CoinTossScene homeTeam={homeTeam} awayTeam={awayTeam} result={coinTossResult} />
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <PlayCaption caption={caption} homeTeam={homeTeam} awayTeam={awayTeam} />
