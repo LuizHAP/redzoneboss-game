@@ -29,7 +29,7 @@ describe('a pass', () => {
     const scene = replaySceneOf(highlight([segment('air', 30, 42), segment('ground', 42, 55)]));
 
     expect(scene.marks).toEqual([
-      { kind: 'catch', at: { yard: 42, lane: 0.5 }, time: 880, team: 'home' },
+      { kind: 'catch', at: { yard: 42, lane: 0.5 }, time: 650, team: 'home' },
     ]);
     expect(scene.dimBall).toBe(false);
   });
@@ -38,7 +38,7 @@ describe('a pass', () => {
     const scene = replaySceneOf(highlight([segment('air', 30, 46, { caught: false })]));
 
     expect(scene.marks).toEqual([
-      { kind: 'x', at: { yard: 46, lane: 0.5 }, time: 880, team: null },
+      { kind: 'x', at: { yard: 46, lane: 0.5 }, time: 650, team: null },
     ]);
     expect(scene.dimBall).toBe(true);
   });
@@ -52,11 +52,11 @@ describe('a pass', () => {
       from: { yard: 46, lane: 0.5 },
       to: { yard: 50, lane: 0.5 },
       team: 'home',
-      start: 880,
-      end: 1350,
+      start: 650,
+      end: 1120,
     });
     expect(scene.marks.map(({ kind }) => kind)).toEqual(['x']);
-    expect(scene.stop).toBe(1350);
+    expect(scene.stop).toBe(1120);
   });
 
   it('hops a pass thrown toward its own end zone the other way, and no farther than the end line', () => {
@@ -82,9 +82,11 @@ describe('a pass', () => {
         teamIsHome: false,
       })
     );
+    // Its word squeezes the play: the return ends at 1054 ms, the word must be in by 1100
+    const quicker = 1020 / 1054;
 
     expect(scene.marks).toEqual([
-      { kind: 'swap', at: { yard: 63, lane: 0.5 }, time: 880, team: 'away' },
+      { kind: 'swap', at: { yard: 63, lane: 0.5 }, time: 650 * quicker, team: 'away' },
     ]);
     expect(scene.segments.map(({ team }) => team)).toEqual(['home', 'away']);
   });

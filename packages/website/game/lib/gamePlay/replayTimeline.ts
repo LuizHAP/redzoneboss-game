@@ -2,7 +2,7 @@ import type { SceneSegment } from './replayTypes';
 
 /** The ball shows at the snap before it moves */
 export const SETUP_MS = 200;
-export const PASS_AIR_MS = 680;
+export const PASS_AIR_MS = 450;
 export const KICK_AIR_MS = 950;
 /** The beat at a catch, between the ball in the air and the run after it */
 export const CATCH_MS = 80;
@@ -17,6 +17,11 @@ const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 
 /** The ball on the ground: 25 ms a yard, never under 250 ms nor over 750. */
 export function groundMs(yards: number): number {
   return Math.min(750, Math.max(250, 25 * Math.abs(yards)));
+}
+
+/** The run after a catch, quicker than a carry: 18 ms a yard, never under 200 ms nor over 550. */
+export function catchRunMs(yards: number): number {
+  return Math.min(550, Math.max(200, 18 * Math.abs(yards)));
 }
 
 /**

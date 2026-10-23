@@ -1,17 +1,17 @@
 import { bigWordOf } from './bigWords';
 import { attacksRight } from './fieldOrientation';
 import { FINAL_WORD_START_MS } from './finalHighlight';
-import { HIGHLIGHT_REPLAY_MS } from './replayLength';
+import { HIGHLIGHT_REPLAY_MS, replayMsOf } from './replayLength';
 import type { ReplayScene } from './replayTypes';
 import { squeezed } from './squeezeScene';
 import type { FieldHighlight } from './types';
 
 /** The word comes in a beat after the ball stops, and stays at least this long */
 const WORD_DELAY_MS = 80;
-const WORD_MIN_MS = 1100;
+const WORD_MIN_MS = 900;
 /** The neutral words, NO GOOD and the quarter's end, are smaller */
 const NEUTRAL_SIZE = 0.72;
-const QUARTER_END = { start: 300, end: 2300, size: NEUTRAL_SIZE };
+const QUARTER_END = { start: 300, end: HIGHLIGHT_REPLAY_MS - 500, size: NEUTRAL_SIZE };
 /** The game's end stays on the field */
 const GAME_END = { start: FINAL_WORD_START_MS, end: Infinity, size: NEUTRAL_SIZE };
 
@@ -27,7 +27,8 @@ export function withBigWord(scene: ReplayScene, highlight: FieldHighlight): Repl
     return { ...scene, word: { ...word, ...timing, origin: 'center' } };
   }
 
-  const latest = HIGHLIGHT_REPLAY_MS - WORD_MIN_MS;
+  const length = replayMsOf(highlight);
+  const latest = length - WORD_MIN_MS;
   const timed =
     scene.stop + WORD_DELAY_MS > latest
       ? squeezed(scene, (latest - WORD_DELAY_MS) / scene.stop)
@@ -48,7 +49,7 @@ export function withBigWord(scene: ReplayScene, highlight: FieldHighlight): Repl
     word: {
       ...word,
       start,
-      end: HIGHLIGHT_REPLAY_MS,
+      end: length,
       size: word.tone === 'neutral' ? NEUTRAL_SIZE : 1,
       origin: word.team === null ? 'center' : towardRight ? 'left' : 'right',
     },

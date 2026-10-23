@@ -159,6 +159,35 @@ describe('HighlightReplay', () => {
     expect(screen.getByTestId('replay-trail')).toHaveAttribute('opacity', '1');
   });
 
+  it("keeps the drive's last two plays on the field, fading, and starts a new drive clean", () => {
+    const gain = (from: number, to: number, offenseIsHome = true): FieldHighlight => ({
+      kind: 'routine',
+      label: '',
+      quarter: 1,
+      offenseIsHome,
+      teamIsHome: offenseIsHome,
+      path: { segments: [{ kind: 'ground', from, to, team: 'offense' }] },
+      routine: { badge: [{ team: 'home' }, ` +${to - from} YARDS`], team: 'home' },
+    });
+    const ghosts = () =>
+      screen.queryAllByTestId('replay-ghost').map((ghost) => ghost.style.opacity);
+    const { rerender } = render(<Replay highlights={[gain(30, 36)]} />);
+    expect(ghosts()).toEqual([]);
+
+    advance(ROUTINE_REPLAY_MS);
+    rerender(<Replay highlights={[gain(36, 40)]} />);
+    expect(ghosts()).toEqual(['0.35']);
+
+    advance(ROUTINE_REPLAY_MS);
+    rerender(<Replay highlights={[gain(40, 47)]} />);
+    advance(ROUTINE_REPLAY_MS);
+    rerender(<Replay highlights={[gain(47, 50)]} />);
+    expect(ghosts()).toEqual(['0.35', '0.15']);
+
+    rerender(<Replay highlights={[gain(50, 55, false)]} />);
+    expect(ghosts()).toEqual([]);
+  });
+
   it('draws nothing without a highlight', () => {
     render(<Replay highlights={[]} />);
     expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();

@@ -29,7 +29,19 @@ describe('replayPause', () => {
 
   it('holds a routine play for its short replay only', () => {
     expect(ROUTINE_REPLAY_MS).toBe(1200);
-    expect(replayPause('fast', [highlight, routine, routine])).toBe(5200);
+    expect(replayPause('fast', [highlight, routine, routine])).toBe(4400);
+  });
+
+  it('holds a highlight 2 s, and a decisive kick 2.8 s for its longer flight', () => {
+    const decisive: FieldHighlight = {
+      ...highlight,
+      kind: 'field_goal',
+      label: '48-YARD FIELD GOAL',
+      decisive: {},
+    };
+
+    expect(replayPause('fast', [highlight])).toBe(2000);
+    expect(replayPause('fast', [decisive])).toBe(2800);
   });
 
   it('does not hold a game being simulated instantly', () => {

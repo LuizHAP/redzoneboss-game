@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groundMs, markProgress, segmentProgress } from './replayTimeline';
+import { catchRunMs, groundMs, markProgress, segmentProgress } from './replayTimeline';
 import type { SceneSegment } from './replayTypes';
 
 const timed = (kind: SceneSegment['kind'], bend = false): SceneSegment => ({
@@ -28,6 +28,15 @@ describe('groundMs', () => {
     expect(groundMs(-16)).toBe(400);
     expect(groundMs(3)).toBe(250);
     expect(groundMs(60)).toBe(750);
+  });
+});
+
+describe('catchRunMs', () => {
+  it('runs after a catch 18 ms a yard, between 200 and 550 ms', () => {
+    expect(catchRunMs(20)).toBe(360);
+    expect(catchRunMs(-20)).toBe(360);
+    expect(catchRunMs(4)).toBe(200);
+    expect(catchRunMs(50)).toBe(550);
   });
 });
 

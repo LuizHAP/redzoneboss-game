@@ -153,7 +153,7 @@ describe('ReplayStage, the trail', () => {
 describe('ReplayStage, the ball', () => {
   it('grows to 160% at the top of an arc, its shadow on the ground under it', () => {
     stage(play([pass]));
-    advance(200 + 340);
+    advance(200 + 225);
 
     expect(ballScale()[1]).toBeCloseTo(1.6, 1);
     expect(screen.getByTestId('ball-shadow')).toHaveAttribute('cy', '130');
@@ -178,7 +178,7 @@ describe('ReplayStage, the ball', () => {
 describe('ReplayStage, the badge', () => {
   it("comes in when the ball stops, in the team's color", () => {
     stage(play([pass]));
-    advance(800);
+    advance(600);
     expect(screen.queryByTestId('replay-badge')).not.toBeInTheDocument();
 
     advance(400);
@@ -268,11 +268,11 @@ describe('ReplayStage, who has the ball', () => {
         label: 'INTERCEPTION',
       })
     );
-    advance(800);
+    advance(600);
     const [thrown] = screen.getAllByTestId('replay-segment');
     expect(ring()).toHaveAttribute('stroke', thrown!.getAttribute('stroke')!);
 
-    // Picked off at 880 ms; the return's trail starts after the beat at the catch
+    // Picked off at 650 ms; the return's trail starts after the beat at the catch
     advance(100);
     const afterPick = ring().getAttribute('stroke');
     advance(200);
@@ -291,7 +291,8 @@ describe('ReplayStage, who has the ball', () => {
         { kind: 'return_touchdown', label: 'PUNT RETURN TD' }
       )
     );
-    advance(1100);
+    // The word squeezes the play: the punt comes down at 1150 × 1020 / 1480 ≈ 793 ms
+    advance(750);
     expect(ring()).toHaveAttribute('stroke', '#d50a0a');
     advance(100);
     expect(ring()).not.toHaveAttribute('stroke', '#d50a0a');
@@ -436,7 +437,7 @@ describe('ReplayStage, with less motion', () => {
     expect(screen.getByTestId('big-word').style.opacity).toBe('1');
     expect(screen.queryByTestId('end-zone-light')).not.toBeInTheDocument();
 
-    advance(2700);
+    advance(1900);
     expect(screen.getByTestId('big-word').style.opacity).toBe('1');
 
     advance(100);

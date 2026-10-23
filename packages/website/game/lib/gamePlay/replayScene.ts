@@ -4,7 +4,14 @@ import { fieldGoalSceneOf, isFieldGoal } from './fieldGoalScene';
 import { attacksRight } from './fieldOrientation';
 import { withBounce } from './incompleteBounce';
 import { ROUTINE_STOP_MS } from './replayLength';
-import { CATCH_MS, KICK_AIR_MS, PASS_AIR_MS, SETUP_MS, groundMs } from './replayTimeline';
+import {
+  CATCH_MS,
+  KICK_AIR_MS,
+  PASS_AIR_MS,
+  SETUP_MS,
+  catchRunMs,
+  groundMs,
+} from './replayTimeline';
 import type { ReplayScene, SceneSegment, TeamSide } from './replayTypes';
 import { runCut } from './runCut';
 import { sceneMarksOf } from './sceneMarks';
@@ -24,10 +31,11 @@ function passArc(yards: number): number {
   return 0.22 + 0.1 * Math.min(1, Math.abs(yards) / 40);
 }
 
-function durationOf(segment: PathSegment): number {
+function durationOf(segment: PathSegment, before: PathSegment | undefined): number {
   if (segment.kind === 'air') return PASS_AIR_MS;
   if (segment.kind === 'kick') return KICK_AIR_MS;
-  return groundMs(segment.to - segment.from);
+  const yards = segment.to - segment.from;
+  return before?.kind === 'air' ? catchRunMs(yards) : groundMs(yards);
 }
 
 function arcOf(segment: PathSegment): number {
@@ -51,7 +59,7 @@ function timedSegments(
   return path.map((segment, i, all): SceneSegment => {
     if (segment.kind === 'ground' && i > 0 && all[i - 1]!.kind !== 'ground') clock += CATCH_MS;
     const start = clock;
-    clock += durationOf(segment);
+    clock += durationOf(segment, all[i - 1]);
     const place = placeOf(segment, i === 0);
     return {
       kind: segment.kind,

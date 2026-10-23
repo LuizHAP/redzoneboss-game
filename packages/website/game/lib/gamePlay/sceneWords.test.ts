@@ -21,11 +21,11 @@ const ground = (from: number, to: number, team: PathSegment['team'] = 'offense')
 });
 
 describe('the big word in a replay', () => {
-  it('comes in 80 ms after the ball stops and stays until 2.8 s', () => {
+  it('comes in 80 ms after the ball stops and stays until 2 s', () => {
     const scene = replaySceneOf(highlight([ground(90, 100)], {}));
 
     expect(scene.stop).toBe(450);
-    expect(scene.word).toMatchObject({ text: 'TOUCHDOWN', team: 'home', start: 530, end: 2800 });
+    expect(scene.word).toMatchObject({ text: 'TOUCHDOWN', team: 'home', start: 530, end: 2000 });
   });
 
   it("opens from the side the word's team attacks", () => {
@@ -48,20 +48,20 @@ describe('the big word in a replay', () => {
     expect(replaySceneOf(pickSix).lights[0]?.endZone).toBe('own');
   });
 
-  it('squeezes a long play so its word still shows for 1.1 s', () => {
+  it('squeezes a long play so its word still shows for 0.9 s', () => {
     const kickReturn = highlight(
       [{ kind: 'kick', from: 35, to: 100, team: 'offense' }, ground(100, -5, 'defense')],
       { kind: 'return_touchdown', teamIsHome: false }
     );
     const scene = replaySceneOf(kickReturn);
 
-    expect(scene.word?.start).toBe(1700);
-    expect(scene.stop).toBe(1620);
-    expect(scene.segments.at(-1)?.end).toBe(1620);
+    expect(scene.word?.start).toBe(1100);
+    expect(scene.stop).toBe(1020);
+    expect(scene.segments.at(-1)?.end).toBe(1020);
     expect(scene.marks[0]?.time).toBeCloseTo(scene.segments[0]!.end);
   });
 
-  it("holds the quarter's end from 300 ms to 2.3 s, at 72% of the size, with no badge", () => {
+  it("holds the quarter's end from 300 ms to 1.5 s, at 72% of the size, with no badge", () => {
     const scene = replaySceneOf({
       kind: 'end_of_quarter',
       label: 'END OF Q1',
@@ -75,7 +75,7 @@ describe('the big word in a replay', () => {
       tone: 'neutral',
       team: null,
       start: 300,
-      end: 2300,
+      end: 1500,
       size: 0.72,
       origin: 'center',
     });

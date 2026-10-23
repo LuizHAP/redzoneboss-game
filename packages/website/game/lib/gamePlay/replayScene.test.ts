@@ -25,14 +25,20 @@ const offense = (kind: PathSegment['kind'], from: number, to: number): PathSegme
 });
 
 describe('replaySceneOf, timing', () => {
-  it('throws a pass in 680 ms, holds 80 ms at the catch, then runs 25 ms a yard', () => {
+  it('throws a pass in 450 ms, holds 80 ms at the catch, then runs 18 ms a yard', () => {
     const scene = replaySceneOf(highlight([offense('air', 30, 42), offense('ground', 42, 55)]));
 
     expect(scene.segments.map(({ start, end }) => [start, end])).toEqual([
-      [200, 880],
-      [960, 1285],
+      [200, 650],
+      [730, 964],
     ]);
-    expect(scene.stop).toBe(1285);
+    expect(scene.stop).toBe(964);
+  });
+
+  it('carries a run 25 ms a yard', () => {
+    const scene = replaySceneOf(highlight([offense('ground', 30, 46)]));
+
+    expect(scene.segments[0]).toMatchObject({ start: 200, end: 600 });
   });
 
   it('flies a kick for 950 ms', () => {
@@ -110,7 +116,7 @@ describe('replaySceneOf, a routine play', () => {
     const scene = replaySceneOf(routine([offense('air', 30, 36), offense('ground', 36, 39)]));
 
     expect(scene.stop).toBeCloseTo(900);
-    expect(scene.segments[0]?.start).toBeCloseTo(200 * (900 / 1210));
+    expect(scene.segments[0]?.start).toBeCloseTo(200 * (900 / 930));
     expect(scene.word).toBeNull();
   });
 
