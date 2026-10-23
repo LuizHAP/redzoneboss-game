@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { careers } from '@endzone/database/schema/careers';
+import { gameInvites } from '@endzone/database/schema/gameInvites';
 import { seasons } from '@endzone/database/schema/seasons';
 import { users } from '@endzone/database/schema/users';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
@@ -34,10 +35,17 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   if (authUserId === null) {
     return null;
   }
-  // The user and their active career's latest season in one round trip.
+  // The user, their invite and their active career's latest season in one round trip.
   const [row] = await getDatabase()
-    .select({ id: users.id, careerId: careers.id, teamId: careers.teamId, seasonId: seasons.id })
+    .select({
+      id: users.id,
+      careerId: careers.id,
+      teamId: careers.teamId,
+      seasonId: seasons.id,
+      invite: gameInvites.email,
+    })
     .from(users)
+    .leftJoin(gameInvites, eq(gameInvites.email, sql`lower(${users.email})`))
     .leftJoin(careers, and(eq(careers.userId, users.id), eq(careers.status, 'active')))
     .leftJoin(seasons, eq(seasons.careerId, careers.id))
     .where(eq(users.id, authUserId))
@@ -50,5 +58,11 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     row.careerId !== null && row.teamId !== null && row.seasonId !== null
       ? { id: row.careerId, teamId: row.teamId, seasonId: row.seasonId }
       : null;
-  return { authUserId, userId: row.id, teamId: career?.teamId ?? null, career };
+  return {
+    authUserId,
+    userId: row.id,
+    teamId: career?.teamId ?? null,
+    career,
+    invited: row.invite !== null,
+  };
 });

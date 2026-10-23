@@ -16,6 +16,10 @@ vi.mock('@game/server/actions/me/chooseTeam', () => ({
   chooseTeam: (input: unknown) => chooseTeam(input),
 }));
 vi.mock('@game/server/actions/me/leaveTeam', () => ({ leaveTeam: () => leaveTeam() }));
+const trackGameEvent = vi.fn();
+vi.mock('@game/lib/analytics/gameAnalytics', () => ({
+  trackGameEvent: (...args: unknown[]) => trackGameEvent(...args),
+}));
 
 const GB = {
   id: 'GB',
@@ -73,6 +77,7 @@ describe("the player's franchise in the browser", () => {
     await act(() => result.current.selectFranchise(CHI));
     expect(chooseTeam).toHaveBeenCalledWith({ teamId: 'CHI' });
     expect(result.current.selectedFranchise?.id).toBe('CHI');
+    expect(trackGameEvent).toHaveBeenCalledWith('franchise_chosen', { teamId: 'CHI' });
 
     await act(() => result.current.clearFranchise());
     expect(leaveTeam).toHaveBeenCalledOnce();
@@ -87,6 +92,7 @@ describe("the player's franchise in the browser", () => {
 
     expect(result.current.error).toBe('Failed to save franchise selection');
     expect(result.current.selectedFranchise).toBeNull();
+    expect(trackGameEvent).not.toHaveBeenCalled();
   });
 
   it('has no franchise for a browser that is not signed in', () => {

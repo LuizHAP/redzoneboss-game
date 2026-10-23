@@ -33,6 +33,11 @@ vi.mock('@game/lib/auth', () => ({
   useAuth: () => auth,
 }));
 
+const trackGameEvent = vi.fn();
+vi.mock('@game/lib/analytics/gameAnalytics', () => ({
+  trackGameEvent: (...args: unknown[]) => trackGameEvent(...args),
+}));
+
 beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
@@ -106,6 +111,7 @@ describe('successful sign-in', () => {
     await waitFor(() => {
       expect(loadPage).toHaveBeenCalledWith('/play/standings');
     });
+    expect(trackGameEvent).toHaveBeenCalledWith('game_login');
   });
 
   it('does not redirect when signIn returns an error', async () => {
@@ -120,7 +126,19 @@ describe('successful sign-in', () => {
     await waitFor(() => {
       expect(auth.signIn).toHaveBeenCalled();
     });
+    expect(trackGameEvent).not.toHaveBeenCalled();
     expect(loadPage).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('a player who forgot the password', () => {
+  it('finds the way to a new one under the password field', () => {
+    render(<LoginScreen />);
+
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
+      'href',
+      '/play/forgot-password'
+    );
   });
 });

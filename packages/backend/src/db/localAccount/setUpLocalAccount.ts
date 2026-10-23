@@ -31,4 +31,11 @@ const messages = {
     'No local account: set LOCAL_ACCOUNT_EMAIL and LOCAL_ACCOUNT_PASSWORD in .env.development.local to have the reset create one.',
 };
 
-console.log(messages[await createLocalAccount(client.auth.admin, process.env)]);
+// The service role skips the table's row security, which lets no API client in.
+const admin = {
+  invite: async (email: string) =>
+    client.from('game_invites').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true }),
+  createUser: client.auth.admin.createUser.bind(client.auth.admin),
+};
+
+console.log(messages[await createLocalAccount(admin, process.env)]);

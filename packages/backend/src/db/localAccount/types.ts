@@ -5,6 +5,8 @@ export interface NewLocalAccount {
 }
 
 export interface LocalAccountAdmin {
+  /** Puts the email on the game's invite list, which a sign-up needs while the game is closed */
+  invite(email: string): Promise<{ error: { message: string } | null }>;
   createUser(
     account: NewLocalAccount
   ): Promise<{ error: { code?: string | undefined; message: string } | null }>;

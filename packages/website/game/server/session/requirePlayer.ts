@@ -1,7 +1,8 @@
 import 'server-only';
 
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
+import { mayPlay } from './mayPlay';
 import type { TeamPlayer, VerifiedPlayer } from './types';
 import { verifyPlayer } from './verifyPlayer';
 
@@ -11,6 +12,9 @@ export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> 
   const player = await verifyPlayer();
   if (player === null) {
     redirect(loginWithReturnUrl(returnUrl));
+  }
+  if (!(await mayPlay(player))) {
+    notFound();
   }
   return player;
 }

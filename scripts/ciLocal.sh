@@ -66,6 +66,8 @@ migrations_apply_from_zero() {
   mkdir -p "$FRESH/supabase/migrations"
   sed -E -e 's/^project_id = .*/project_id = "endzone-ci-local"/' \
     -e 's/(port = )544([0-9]{2})/\1564\2/' "$WORK/supabase/config.toml" >"$FRESH/supabase/config.toml"
+  # The config names the email templates by path, and the stack won't start without them
+  cp -R "$WORK/supabase/templates" "$FRESH/supabase/"
   supabase db start --workdir "$FRESH"
   supabase db push --workdir "$WORK" --yes \
     --db-url "postgresql://postgres:postgres@127.0.0.1:$FRESH_DB_PORT/postgres?sslmode=disable"

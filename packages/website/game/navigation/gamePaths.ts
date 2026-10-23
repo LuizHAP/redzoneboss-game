@@ -6,6 +6,8 @@ export const gamePaths = {
   entry: ENTRY,
   login: `${ENTRY}/login`,
   signup: `${ENTRY}/signup`,
+  forgotPassword: `${ENTRY}/forgot-password`,
+  resetPassword: `${ENTRY}/reset-password`,
   dashboard: `${ENTRY}/dashboard`,
   franchise: `${ENTRY}/franchise`,
   franchiseChange: `${ENTRY}/franchise?change=true`,

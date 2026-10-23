@@ -44,10 +44,10 @@ function answerOf<Schema extends z.ZodType, Data>(
   options: PlayerActionOptions
 ): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
   return async (input) => {
-    if (!(await isGameOpen())) {
+    const [open, player] = await Promise.all([isGameOpen(), verifyPlayer()]);
+    if (!open && player?.invited !== true) {
       return { ok: false, error: 'game_closed' };
     }
-    const player = await verifyPlayer();
     if (player === null) {
       return { ok: false, error: 'not_signed_in' };
     }

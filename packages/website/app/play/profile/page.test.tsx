@@ -25,7 +25,7 @@ describe('the profile page', () => {
   });
 
   it("hands the screen the signed-in player's profile, read on the server", async () => {
-    const player = { authUserId: 'u', userId: 'u', teamId: null };
+    const player = { authUserId: 'u', userId: 'u', teamId: null, invited: true };
     verifyPlayer.mockResolvedValue(player);
     getProfile.mockResolvedValue({ user: { id: 'u' } });
 

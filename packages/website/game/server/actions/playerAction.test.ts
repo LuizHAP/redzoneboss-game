@@ -8,6 +8,7 @@ import { ActionRefusal } from './actionRefusal';
 import { playerAction } from './playerAction';
 
 import { queryCountLogger } from '@game/server/telemetry/queryCount';
+import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
 import { closeGameForTest } from '@game/server/testing/testGameFlag';
@@ -47,6 +48,26 @@ describe('a player action', () => {
       error: 'game_closed',
     });
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it('does the change for an invited player while the game is closed to the public', async () => {
+    await inviteForTest(db, PLAYER);
+    signInForTest(PLAYER);
+    closeGameForTest();
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: true,
+      data: { who: PLAYER, amount: 3 },
+    });
+  });
+
+  it('answers game_closed without a session while the game is closed', async () => {
+    closeGameForTest();
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: false,
+      error: 'game_closed',
+    });
   });
 
   it('answers not_signed_in without a session', async () => {

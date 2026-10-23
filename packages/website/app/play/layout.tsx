@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { PlayerGameShell } from '@game/components/playerGameShell/playerGameShell';
 
 import { GameLeagueIdentity } from '@/components/gameLeagueIdentity/gameLeagueIdentity';
+import { PostHogPageView, PostHogProvider } from '@/components/postHogProvider/postHogProvider';
 
 export const metadata: Metadata = {
   title: 'Redzone Boss',
@@ -45,11 +46,16 @@ export default function GameLayout({
 }>) {
   return (
     <div className={`game-shell ${barlow.variable} ${oswald.variable}`}>
-      <Suspense>
-        <GameLeagueIdentity>
-          <PlayerGameShell>{children}</PlayerGameShell>
-        </GameLeagueIdentity>
-      </Suspense>
+      <PostHogProvider>
+        <Suspense>
+          <PostHogPageView />
+        </Suspense>
+        <Suspense>
+          <GameLeagueIdentity>
+            <PlayerGameShell>{children}</PlayerGameShell>
+          </GameLeagueIdentity>
+        </Suspense>
+      </PostHogProvider>
     </div>
   );
 }

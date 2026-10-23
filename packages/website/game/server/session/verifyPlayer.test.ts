@@ -10,8 +10,10 @@ import { requirePlayer, requireTeamPlayer } from './requirePlayer';
 import { verifyPlayer } from './verifyPlayer';
 
 import { E2E_USER_ID } from '@game/lib/e2eIdentity';
+import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
+import { closeGameForTest } from '@game/server/testing/testGameFlag';
 import { signInForTest } from '@game/server/testing/testSession';
 
 const e2eCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
@@ -55,7 +57,7 @@ describe('the verified player', () => {
     signInForTest(PLAYER);
     const career = await readActiveCareer(db, PLAYER);
 
-    const expected = { authUserId: PLAYER, userId: PLAYER, teamId, career };
+    const expected = { authUserId: PLAYER, userId: PLAYER, teamId, career, invited: false };
     expect(career).toMatchObject({ teamId });
     expect(await verifyPlayer()).toEqual(expected);
     expect(await requireTeamPlayer('/play/roster')).toEqual(expected);
@@ -72,6 +74,7 @@ describe('the verified player', () => {
       userId: PLAYER,
       teamId: null,
       career: null,
+      invited: false,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -85,8 +88,37 @@ describe('the verified player', () => {
       userId: PLAYER,
       teamId: null,
       career: null,
+      invited: false,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
+  });
+
+  // While the game is closed to the public, only the invited play: an account from before the
+  // invites, or one the database owner made, meets the not-found page.
+  it('shows a screen to an invited player while the game is closed, and the not-found page to anyone else', async () => {
+    const STRANGER = '7a1c2b3a-0000-4000-8000-000000000009';
+    await signUpForTest(db, PLAYER, teamId);
+    await signUpForTest(db, STRANGER, teamId);
+    await inviteForTest(db, PLAYER);
+    closeGameForTest();
+
+    signInForTest(PLAYER);
+    expect(await requireTeamPlayer('/play/roster')).toMatchObject({
+      authUserId: PLAYER,
+      invited: true,
+    });
+
+    signInForTest(STRANGER);
+    await expect(requirePlayer('/play/profile')).rejects.toEqual(
+      expect.objectContaining({ digest: expect.stringContaining('404') })
+    );
+  });
+
+  it('shows a screen to anyone signed in while the game is open', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+
+    expect(await requireTeamPlayer('/play/roster')).toMatchObject({ invited: false, teamId });
   });
 
   it('stands the E2E user in for the session in development, while the browser is signed in', async () => {
@@ -101,6 +133,7 @@ describe('the verified player', () => {
       userId: E2E_USER_ID,
       teamId: null,
       career: null,
+      invited: false,
     });
   });
 

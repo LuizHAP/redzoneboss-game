@@ -22,7 +22,7 @@ const redirectTo = (path: string) =>
 
 describe('the franchise page', () => {
   beforeEach(() => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null });
+    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null, invited: true });
   });
 
   it('sends a visitor without a session to sign in, back to the franchise page after', async () => {
@@ -34,7 +34,7 @@ describe('the franchise page', () => {
   });
 
   it('sends a player who has a team to the Central unless they are changing it', async () => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB' });
+    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB', invited: true });
 
     await expect(open()).rejects.toEqual(redirectTo('/play/dashboard'));
     expect((await open({ change: 'true' })).props).toMatchObject({ isChangingFranchise: true });

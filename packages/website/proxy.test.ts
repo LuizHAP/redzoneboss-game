@@ -9,8 +9,10 @@ vi.mock('@/lib/gameAvailability', () => ({
   isGameOpen: () => Promise.resolve(open),
 }));
 
-function requestTo(path: string) {
-  return new NextRequest(new URL(path, 'http://localhost:3000'));
+function requestTo(path: string, cookie?: string) {
+  return new NextRequest(new URL(path, 'http://localhost:3000'), {
+    ...(cookie === undefined ? {} : { headers: { cookie } }),
+  });
 }
 
 describe('proxy', () => {
@@ -22,7 +24,7 @@ describe('proxy', () => {
     expect(config.matcher).toEqual(['/play', '/play/:path*']);
   });
 
-  it.each(['/play', '/play/login', '/play/game/abc'])(
+  it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
     'answers %s with the not-found page while the game is closed',
     async (path) => {
       const response = await proxy(requestTo(path));
@@ -43,6 +45,26 @@ describe('proxy', () => {
     expect(response.status).toBe(404);
     expect(response.headers.get('x-nextjs-action-not-found')).toBe('1');
     expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+  });
+
+  // The invited sign up and sign in while the game is closed to the public.
+  it.each(['/play/login', '/play/signup', '/play/forgot-password', '/play/reset-password'])(
+    'lets %s through while the game is closed',
+    async (path) => {
+      const response = await proxy(requestTo(path));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    }
+  );
+
+  it('lets a signed-in request through while the game is closed, for the server to check its invite', async () => {
+    const signedIn = await proxy(
+      requestTo('/play/roster', 'sb-127-auth-token.0=base64-abc; sb-127-auth-token.1=def')
+    );
+    const otherCookie = await proxy(requestTo('/play/roster', 'theme=dark'));
+
+    expect(signedIn.headers.get('x-middleware-next')).toBe('1');
+    expect(otherCookie.status).toBe(404);
   });
 
   it('lets the request through while the game is open', async () => {

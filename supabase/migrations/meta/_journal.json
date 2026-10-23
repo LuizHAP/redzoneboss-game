@@ -78,6 +78,20 @@
       "when": 1792679257238,
       "tag": "20261022142737_live_game_rosters",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792770529774,
+      "tag": "20261023154849_game_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792770594483,
+      "tag": "20261023154954_signup_needs_invite",
+      "breakpoints": true
     }
   ]
 }

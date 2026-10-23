@@ -23,6 +23,7 @@ import {
 } from '@game/components/ui/card/card';
 import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
+import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
 import { useAuth } from '@game/lib/auth';
 import { gamePaths, isGameReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
@@ -70,6 +71,7 @@ export function LoginScreen() {
       const { error: signInError } = await signIn(email, password);
 
       if (!signInError) {
+        trackGameEvent('game_login');
         loadPage(getRedirectUrl());
       }
     },
@@ -149,6 +151,12 @@ export function LoginScreen() {
                 disabled={isLoading}
                 data-testid="login-password"
               />
+              <Link
+                href={gamePaths.forgotPassword}
+                className="block text-right text-sm text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

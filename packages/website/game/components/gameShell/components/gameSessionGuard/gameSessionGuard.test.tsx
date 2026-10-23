@@ -30,16 +30,21 @@ describe('GameSessionGuard', () => {
     auth = { user: null, isLoading: false, isConfigured: true };
   });
 
-  it.each(['/play', '/play/login', '/play/signup', '/play/franchise', '/play/profile'])(
-    'lets a visitor without a session reach %s, which decides on its own',
-    (path) => {
-      pathname = path;
-      render(<GameSessionGuard>screen</GameSessionGuard>);
+  it.each([
+    '/play',
+    '/play/login',
+    '/play/signup',
+    '/play/forgot-password',
+    '/play/reset-password',
+    '/play/franchise',
+    '/play/profile',
+  ])('lets a visitor without a session reach %s, which decides on its own', (path) => {
+    pathname = path;
+    render(<GameSessionGuard>screen</GameSessionGuard>);
 
-      expect(screen.getByText('screen')).toBeInTheDocument();
-      expect(replace).not.toHaveBeenCalled();
-    }
-  );
+    expect(screen.getByText('screen')).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
 
   it('sends a visitor without a session to sign in, coming back to the screen asked for', () => {
     search = 'tab=games';

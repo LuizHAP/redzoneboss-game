@@ -77,6 +77,17 @@ describe('anonymous visitor', () => {
     expect(screen.getByLabelText(/^Email/i)).toBeInTheDocument();
   });
 
+  // The database refuses an email off the invite list, and Supabase Auth says only this.
+  it('tells an email with no invite why it cannot sign up', () => {
+    auth.error = { message: 'Database error saving new user' };
+
+    render(<SignupScreen />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This email has no invite to Redzone Boss yet'
+    );
+  });
+
   it('renders the password and confirmation fields', () => {
     render(<SignupScreen />);
 

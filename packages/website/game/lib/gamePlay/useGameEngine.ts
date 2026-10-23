@@ -61,6 +61,8 @@ import type {
   TeamInfo,
 } from './types';
 
+import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
+
 export interface GameEngine {
   state: GameEngineState;
   actions: GameActionsValue;
@@ -462,6 +464,7 @@ export function useGameEngine(): GameEngine {
       if (served) {
         snapRef.current = served.nextSnap ?? null;
         setState((prev) => applyServedKickoff(prev, served));
+        trackGameEvent('game_started', { gameId });
         return;
       }
       drawLocalKickoff();

@@ -34,6 +34,13 @@ describe('the privacy policy page', () => {
     expect(html).toContain('Google Analytics');
   });
 
+  // The game's analytics name the player by the account id and count these moments.
+  it("covers the game's accounts and what its analytics record", () => {
+    expect(html).toContain('Contas do jogo: email, nome de usuário');
+    expect(html).toContain('ligados ao identificador da conta, não ao email');
+    expect(html).toContain('Resend');
+  });
+
   it('gives purposes, legal basis, retention, rights and how to withdraw', () => {
     expect(html).toContain('Para que usamos');
     expect(html).toContain('art. 7º');

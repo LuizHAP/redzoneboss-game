@@ -17,3 +17,4 @@ export * from './partnerApplications';
 export * from './liveGames';
 export * from './careers';
 export * from './careerPlayers';
+export * from './gameInvites';

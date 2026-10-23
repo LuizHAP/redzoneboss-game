@@ -6,6 +6,8 @@ export interface VerifiedPlayer {
   // The active career's team, kept beside the career because most screens need only the team.
   teamId: string | null;
   career: ActiveCareer | null;
+  /** On the invite list, so the game opens for them while it is closed to the public */
+  invited: boolean;
 }
 
 export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

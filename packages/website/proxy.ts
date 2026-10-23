@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { isGameOpen } from '@/lib/gameAvailability';
+import { opensWhileClosed } from '@/lib/opensWhileClosed';
 
 // No route answers this address, so Next renders the site's not-found page; the status has to be
 // set here, or Vercel serves that page with a 200.
 const CLOSED_GAME_PATH = '/404';
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  if (await isGameOpen()) {
+  if (opensWhileClosed(request) || (await isGameOpen())) {
     return NextResponse.next();
   }
   // A Server Action is a POST to the page's own address. Answered as an action the server does not

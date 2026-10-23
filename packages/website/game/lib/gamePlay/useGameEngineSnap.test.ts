@@ -8,6 +8,10 @@ import { freshGame, kickoff, playSnap, served } from '@game/__tests__/mocks/game
 
 vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
 vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+const trackGameEvent = vi.fn();
+vi.mock('@game/lib/analytics/gameAnalytics', () => ({
+  trackGameEvent: (...args: unknown[]) => trackGameEvent(...args),
+}));
 
 const HOME: TeamInfo = {
   id: 'home-1',
@@ -135,6 +139,7 @@ describe('useGameEngine — the snap number', () => {
 
     expect(kickoffBodies).toEqual([{ receivingTeam: 'away', snap: 0 }]);
     expect(playSnaps.slice(0, 2)).toEqual([1, 2]);
+    expect(trackGameEvent).toHaveBeenCalledWith('game_started', { gameId: 'user-game' });
   }, 10_000);
 
   it('sends the same number again when Try again follows a failed play', async () => {

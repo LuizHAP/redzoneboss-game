@@ -7,13 +7,18 @@ const SETTINGS = { LOCAL_ACCOUNT_EMAIL: 'dev@example.com', LOCAL_ACCOUNT_PASSWOR
 
 function fakeAdmin(error: { code?: string; message: string } | null = null) {
   const created: NewLocalAccount[] = [];
+  const invited: string[] = [];
   const admin: LocalAccountAdmin = {
+    invite: async (email) => {
+      invited.push(email);
+      return { error: null };
+    },
     createUser: async (account) => {
       created.push(account);
       return { error };
     },
   };
-  return { admin, created };
+  return { admin, created, invited };
 }
 
 describe('createLocalAccount', () => {
@@ -24,6 +29,15 @@ describe('createLocalAccount', () => {
     expect(created).toEqual([
       { email: 'dev@example.com', password: '123456', email_confirm: true },
     ]);
+  });
+
+  // Every reset turns the game flag off, and then only an invited email gets an account.
+  it('invites the account before creating it', async () => {
+    const { admin, invited } = fakeAdmin();
+
+    await createLocalAccount(admin, { ...SETTINGS, LOCAL_ACCOUNT_EMAIL: 'Dev@Example.com' });
+
+    expect(invited).toEqual(['dev@example.com']);
   });
 
   it('leaves an account that already exists as it is', async () => {

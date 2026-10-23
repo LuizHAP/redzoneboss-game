@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '12 de outubro de 2026';
+export const PRIVACY_UPDATED_AT = '23 de outubro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -16,19 +16,20 @@ export const privacySections: PolicySection[] = [
     items: [
       'Lista de novidades: nome, email, idioma do navegador, endereço IP, descrição do navegador (user agent), a origem do cadastro (o parceiro ou a campanha do link pelo qual você chegou) e a data.',
       'Programa de parceiros: nome, email, link do perfil, plataforma, faixa de audiência, a mensagem que você escrever, a data do consentimento, a origem, o endereço IP, a descrição do navegador e a data.',
-      'Contas do jogo: o jogo ainda não está aberto ao público. Quando abrir, esta política passa a cobrir as contas.',
+      'Contas do jogo: email, nome de usuário, a senha (guardada cifrada pela Supabase), a franquia, as carreiras e os jogos. Enquanto o jogo não abre ao público, guardamos também a lista de emails convidados para jogar.',
     ],
   },
   {
     title: 'Ferramentas de análise',
     paragraphs: [
-      'O site usa o PostHog para contar visitas e o cadastro na lista, o que inclui o email informado no cadastro. Em produção, o site também pode carregar o Google Analytics e o Google Tag Manager. Essas ferramentas usam identificadores no seu navegador para contar visitas.',
+      'O site usa o PostHog para contar visitas e o cadastro na lista, o que inclui o email informado no cadastro. No jogo, o PostHog conta as visitas às telas e registra a entrada na conta, a franquia escolhida, os jogos iniciados e terminados e as semanas avançadas, ligados ao identificador da conta, não ao email. Em produção, o site também pode carregar o Google Analytics e o Google Tag Manager. Essas ferramentas usam identificadores no seu navegador para contar visitas.',
     ],
   },
   {
     title: 'Para que usamos',
     items: [
       'Enviar novidades do projeto e convites para testes, a quem está na lista.',
+      'Manter a sua conta e o seu jogo, e enviar os emails da conta, como o link para trocar a senha.',
       'Avaliar e responder candidaturas ao programa de parceiros.',
       'Saber de onde vêm os cadastros, para medir parceiros e campanhas.',
       'Proteger os formulários contra abuso, com o endereço IP.',
@@ -44,7 +45,7 @@ export const privacySections: PolicySection[] = [
   {
     title: 'Com quem compartilhamos',
     paragraphs: [
-      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém.',
+      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados e contas), Resend (envio dos emails da conta), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém.',
     ],
   },
   {
@@ -52,6 +53,7 @@ export const privacySections: PolicySection[] = [
     items: [
       'Lista de novidades: até você pedir para sair ou até a lista acabar.',
       'Candidaturas de parceiros: até 12 meses depois do último contato.',
+      'Contas do jogo: até você pedir a remoção da conta.',
       'Dados das ferramentas de análise: pelos prazos de cada ferramenta.',
     ],
   },

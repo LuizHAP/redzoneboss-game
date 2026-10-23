@@ -11,6 +11,8 @@ const OPEN_PATHS = new Set<string>([
   gamePaths.entry,
   gamePaths.login,
   gamePaths.signup,
+  gamePaths.forgotPassword,
+  gamePaths.resetPassword,
   gamePaths.franchise,
   gamePaths.profile,
 ]);

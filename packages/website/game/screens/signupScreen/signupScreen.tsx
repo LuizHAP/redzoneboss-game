@@ -10,6 +10,8 @@ import { Loader2, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
+import { signUpErrorText } from './signUpErrorText';
+
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import {
@@ -123,7 +125,9 @@ export function SignupScreen() {
           <CardContent className="space-y-4">
             {(error || localError) && (
               <Alert variant="destructive">
-                <AlertDescription>{localError || error?.message}</AlertDescription>
+                <AlertDescription>
+                  {localError ?? (error ? signUpErrorText(error.message) : null)}
+                </AlertDescription>
               </Alert>
             )}
             {successMessage && (

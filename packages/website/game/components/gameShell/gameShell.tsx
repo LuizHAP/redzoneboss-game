@@ -3,6 +3,7 @@
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { useSyncExternalStore, type ReactNode } from 'react';
 
+import { GameAnalyticsIdentity } from './components/gameAnalyticsIdentity/gameAnalyticsIdentity';
 import { GameHeader } from './components/gameHeader/gameHeader';
 import { GameSessionGuard } from './components/gameSessionGuard/gameSessionGuard';
 
@@ -39,6 +40,7 @@ export function GameShell({
 
   return (
     <AuthProvider>
+      <GameAnalyticsIdentity />
       <FranchiseProvider team={team}>
         <OnboardingProvider>
           <NuqsAdapter>
