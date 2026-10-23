@@ -10,7 +10,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "measure:live-game": "tsx scripts/measureLiveGame/measureLiveGame.ts"
+    "measure:live-game": "tsx scripts/measureLiveGame/measureLiveGame.ts",
+    "emails:auth": "tsx scripts/writeAuthEmails/writeAuthEmails.ts"
   },
   "dependencies": {
     "@endzone/database": "*",
@@ -48,6 +49,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.4.6",
+    "@react-email/components": "1.0.12",
+    "@react-email/render": "2.1.0",
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.1",
