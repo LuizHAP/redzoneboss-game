@@ -92,6 +92,7 @@ export const siteCopyPtBr: SiteCopy = {
   joBody:
     'Seja você fanático por dados, apaixonado por futebol americano ou desenvolvedor, seu feedback é bem-vindo.',
   joInstagram: 'INSTAGRAM',
+  joWhatsapp: 'ENTRAR NO GRUPO DO WHATSAPP',
   foot: '© 2026 Redzone Boss. Projeto independente.',
   metaTitle: 'Redzone Boss - O Simulador de Estratégia do Futebol Americano',
   nfEyebrow: 'ERRO 404',

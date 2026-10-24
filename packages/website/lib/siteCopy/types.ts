@@ -51,6 +51,7 @@ export interface SiteCopy {
   joTitle: string;
   joBody: string;
   joInstagram: string;
+  joWhatsapp: string;
   foot: string;
   metaTitle: string;
   nfEyebrow: string;

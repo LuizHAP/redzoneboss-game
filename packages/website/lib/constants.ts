@@ -10,9 +10,11 @@ export const SITE_CONFIG = {
   ).replace(/\/$/, ''),
 } as const;
 
-// The owner creates the WhatsApp Channel and the Discord server; until their addresses are set,
-// the site mentions neither.
+// Until the owner sets an address, the site mentions neither community. The WhatsApp variable kept
+// its first name, from before the community became a group.
+export const WHATSAPP_GROUP_URL = process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL;
+
 export const COMMUNITY_LINKS = [
-  { label: 'Canal no WhatsApp', href: process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL },
+  { label: 'Grupo no WhatsApp', href: WHATSAPP_GROUP_URL },
   { label: 'Discord', href: process.env.NEXT_PUBLIC_DISCORD_URL },
 ].filter((link): link is { label: string; href: string } => isPresent(link.href));
