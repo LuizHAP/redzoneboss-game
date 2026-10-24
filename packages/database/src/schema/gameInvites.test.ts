@@ -46,6 +46,17 @@ describe('signing up while the game is closed', () => {
     expect(await accounts(db)).toBe(1);
   });
 
+  it('refuses a revoked invite', async () => {
+    await db.execute(
+      sql`insert into public.game_invites (email, revoked_at) values ('coach@example.test', now())`
+    );
+
+    await expect(signUpThroughAuth(db, 'coach@example.test')).rejects.toThrow(
+      /no invite to the game/
+    );
+    expect(await accounts(db)).toBe(0);
+  });
+
   it('takes anyone once the game is open to the public', async () => {
     await db.execute(sql`update public.feature_flags set enabled = true where key = 'game'`);
 

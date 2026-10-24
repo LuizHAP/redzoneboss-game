@@ -10,6 +10,8 @@ export interface LocalAccountAdmin {
   createUser(
     account: NewLocalAccount
   ): Promise<{ error: { code?: string | undefined; message: string } | null }>;
+  /** Puts the account on the admin list, so /admin opens for it */
+  makeAdmin(email: string): Promise<{ error: { message: string } | null }>;
 }
 
 export type LocalAccountSettings = Record<string, string | undefined>;

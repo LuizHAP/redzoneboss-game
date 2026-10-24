@@ -3,7 +3,7 @@ import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { endCareer } from '@endzone/league/services/career/endCareer';
 import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { requirePlayer, requireTeamPlayer } from './requirePlayer';
@@ -109,6 +109,21 @@ describe('the verified player', () => {
     });
 
     signInForTest(STRANGER);
+    await expect(requirePlayer('/play/profile')).rejects.toEqual(
+      expect.objectContaining({ digest: expect.stringContaining('404') })
+    );
+  });
+
+  it('shows the not-found page to a player whose invite was revoked, from the next request', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    await inviteForTest(db, PLAYER);
+    closeGameForTest();
+    signInForTest(PLAYER);
+    expect(await requirePlayer('/play/profile')).toMatchObject({ invited: true });
+
+    await db.execute(sql`update public.game_invites set revoked_at = now()`);
+
+    expect(await verifyPlayer()).toMatchObject({ invited: false });
     await expect(requirePlayer('/play/profile')).rejects.toEqual(
       expect.objectContaining({ digest: expect.stringContaining('404') })
     );

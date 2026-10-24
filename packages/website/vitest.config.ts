@@ -9,6 +9,7 @@ export default defineConfig({
       // the game's Server Actions as plain modules.
       'server-only': require.resolve('next/dist/compiled/server-only/empty.js'),
       '@game': path.resolve(__dirname, './game'),
+      '@admin': path.resolve(__dirname, './admin'),
       '@': path.resolve(__dirname, '.'),
     },
   },
@@ -41,8 +42,12 @@ export default defineConfig({
           name: 'game',
           environment: 'jsdom',
           globals: true,
-          include: ['game/**/*.test.{ts,tsx}', 'app/play/**/*.test.{ts,tsx}'],
-          exclude: ['game/server/**', 'node_modules/**'],
+          include: [
+            'game/**/*.test.{ts,tsx}',
+            'app/play/**/*.test.{ts,tsx}',
+            'admin/**/*.test.{ts,tsx}',
+          ],
+          exclude: ['game/server/**', 'admin/server/**', 'node_modules/**'],
           setupFiles: ['./game/__tests__/setup.tsx'],
         },
       },
@@ -51,7 +56,7 @@ export default defineConfig({
         test: {
           name: 'server',
           environment: 'node',
-          include: ['game/server/**/*.test.ts'],
+          include: ['game/server/**/*.test.ts', 'admin/server/**/*.test.ts'],
           setupFiles: ['./game/server/testing/serverTestSetup.ts'],
           // Every test database applies all of supabase/migrations to a fresh PGlite.
           testTimeout: 30_000,

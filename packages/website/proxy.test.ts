@@ -21,7 +21,7 @@ describe('proxy', () => {
   });
 
   it('covers the game entry and every game address', () => {
-    expect(config.matcher).toEqual(['/play', '/play/:path*']);
+    expect(config.matcher).toEqual(['/play', '/play/:path*', '/admin', '/admin/:path*']);
   });
 
   it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
@@ -65,6 +65,24 @@ describe('proxy', () => {
 
     expect(signedIn.headers.get('x-middleware-next')).toBe('1');
     expect(otherCookie.status).toBe(404);
+  });
+
+  it.each(['/admin', '/admin/invites'])(
+    'answers %s with the not-found page without a session, whatever the flag',
+    async (path) => {
+      open = true;
+
+      const response = await proxy(requestTo(path));
+
+      expect(response.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/404');
+      expect(response.status).toBe(404);
+    }
+  );
+
+  it('lets a signed-in request to /admin through while the game is closed, for the page to check', async () => {
+    const response = await proxy(requestTo('/admin/invites', 'sb-127-auth-token=base64-abc'));
+
+    expect(response.headers.get('x-middleware-next')).toBe('1');
   });
 
   it('lets the request through while the game is open', async () => {

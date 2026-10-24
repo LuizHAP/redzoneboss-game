@@ -229,6 +229,13 @@ visitor without a session to `/play/login`, a player without a franchise to `/pl
 everyone else to `/play/dashboard` (the Central). Every screen but the entry, login and signup
 requires a session. Signing out lands on the site's `/`.
 
+### Admin area (`/admin`)
+
+`packages/website/admin/` (alias `@admin/*`) holds the admin area, with its pages in
+`app/admin/`: the game's invites, the welcome email sent through Resend, and Resend's delivery
+webhook at `app/api/webhooks/resend`. Only accounts in the `admins` table open it; everyone else gets
+the not-found page, whatever the game's flag. `yarn db:reset` makes the local account an admin.
+
 ## Key Patterns
 
 - Player attributes are position-specific (QBAttributes, RBAttributes, etc.) with 1-100 ratings

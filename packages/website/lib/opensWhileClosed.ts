@@ -2,14 +2,14 @@ import type { NextRequest } from 'next/server';
 
 import { gamePaths } from '@game/navigation/gamePaths';
 
+import { hasSessionCookie } from '@/lib/hasSessionCookie';
+
 const ACCOUNT_PATHS: readonly string[] = [
   gamePaths.login,
   gamePaths.signup,
   gamePaths.forgotPassword,
   gamePaths.resetPassword,
 ];
-// @supabase/ssr's session cookie, split into numbered chunks when it is long
-const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
 
 /**
  * What passes the proxy while the game is closed to the public: the account screens, so the invited
@@ -18,5 +18,5 @@ const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
  */
 export function opensWhileClosed(request: NextRequest): boolean {
   if (ACCOUNT_PATHS.includes(request.nextUrl.pathname)) return true;
-  return request.cookies.getAll().some(({ name }) => SESSION_COOKIE.test(name));
+  return hasSessionCookie(request);
 }

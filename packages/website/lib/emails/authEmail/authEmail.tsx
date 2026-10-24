@@ -39,9 +39,12 @@ export function AuthEmail({
   buttonLabel,
   url,
   note,
+  lang = 'en',
+  fallbackText = 'Button not working? Paste this link into your browser:',
+  footer = 'You got this email because of a Redzone Boss account.',
 }: AuthEmailProps) {
   return (
-    <Html lang="en">
+    <Html lang={lang}>
       <Head>
         <meta name="color-scheme" content="dark" />
         <meta name="supported-color-schemes" content="dark" />
@@ -107,7 +110,7 @@ export function AuthEmail({
               {note}
             </Text>
             <Text style={{ ...small, margin: '16px 0 0' }}>
-              Button not working? Paste this link into your browser:
+              {fallbackText}
               <br />
               <Link href={url} style={{ color: COLORS.amber, wordBreak: 'break-all' }}>
                 {url}
@@ -115,7 +118,7 @@ export function AuthEmail({
             </Text>
           </Section>
           <Text style={{ ...small, padding: '24px 8px 0' }}>
-            You got this email because of a Redzone Boss account.
+            {footer}
             <br />
             <Link href="https://redzoneboss.com" style={{ color: COLORS.muted }}>
               redzoneboss.com

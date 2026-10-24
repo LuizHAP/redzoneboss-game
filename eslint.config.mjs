@@ -44,8 +44,8 @@ export default [
       import: importPlugin,
     },
     settings: {
-      // `@game/*` is the site app's alias for the game's code; without this it reads as an npm scope.
-      'import/internal-regex': '^@game/',
+      // `@game/*` and `@admin/*` are the site app's aliases; without this they read as npm scopes.
+      'import/internal-regex': '^@(game|admin)/',
     },
     rules: {
       // TypeScript-specific rules

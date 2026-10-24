@@ -22,7 +22,8 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@game/*": ["./game/*"]
+      "@game/*": ["./game/*"],
+      "@admin/*": ["./admin/*"]
     }
   },
   "include": [

@@ -8,6 +8,7 @@ export default {
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/**/*.{js,ts,jsx,tsx,mdx}',
     './game/**/*.{js,ts,jsx,tsx,mdx}',
+    './admin/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
@@ -69,6 +70,21 @@ export default {
           amber: 'var(--bc-amber)',
           live: 'var(--bc-live)',
           loss: 'var(--bc-loss)',
+        },
+        admin: {
+          page: '#0f0505',
+          surface: '#1a0a0a',
+          sidebar: '#140808',
+          band: '#1c0b0b',
+          well: '#120707',
+          line: '#3a1414',
+          rule: '#2a1010',
+          field: '#4a1d1d',
+          active: '#2a0f0f',
+          ink: '#f5f0f0',
+          soft: '#c9bfbf',
+          muted: '#a39a9a',
+          faint: '#8f8585',
         },
         site: {
           page: '#0f0505',

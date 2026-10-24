@@ -92,6 +92,20 @@
       "when": 1792770594483,
       "tag": "20261023154954_signup_needs_invite",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792844945854,
+      "tag": "20261024122905_admin_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792844958879,
+      "tag": "20261024122918_revoked_invite_cannot_sign_up",
+      "breakpoints": true
     }
   ]
 }

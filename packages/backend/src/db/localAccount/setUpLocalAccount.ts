@@ -36,6 +36,13 @@ const admin = {
   invite: async (email: string) =>
     client.from('game_invites').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true }),
   createUser: client.auth.admin.createUser.bind(client.auth.admin),
+  makeAdmin: async (email: string) => {
+    const { data, error } = await client.from('users').select('id').eq('email', email).single();
+    if (error !== null) return { error };
+    return client
+      .from('admins')
+      .upsert({ user_id: data.id }, { onConflict: 'user_id', ignoreDuplicates: true });
+  },
 };
 
 console.log(messages[await createLocalAccount(admin, process.env)]);

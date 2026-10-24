@@ -8,6 +8,7 @@ const SETTINGS = { LOCAL_ACCOUNT_EMAIL: 'dev@example.com', LOCAL_ACCOUNT_PASSWOR
 function fakeAdmin(error: { code?: string; message: string } | null = null) {
   const created: NewLocalAccount[] = [];
   const invited: string[] = [];
+  const admins: string[] = [];
   const admin: LocalAccountAdmin = {
     invite: async (email) => {
       invited.push(email);
@@ -17,8 +18,12 @@ function fakeAdmin(error: { code?: string; message: string } | null = null) {
       created.push(account);
       return { error };
     },
+    makeAdmin: async (email) => {
+      admins.push(email);
+      return { error: null };
+    },
   };
-  return { admin, created, invited };
+  return { admin, created, invited, admins };
 }
 
 describe('createLocalAccount', () => {
@@ -44,6 +49,17 @@ describe('createLocalAccount', () => {
     const { admin } = fakeAdmin({ code: 'email_exists', message: 'already registered' });
 
     expect(await createLocalAccount(admin, SETTINGS)).toBe('exists');
+  });
+
+  it('puts the account on the admin list, new or already there', async () => {
+    const fresh = fakeAdmin();
+    const existing = fakeAdmin({ code: 'email_exists', message: 'already registered' });
+
+    await createLocalAccount(fresh.admin, { ...SETTINGS, LOCAL_ACCOUNT_EMAIL: 'Dev@Example.com' });
+    await createLocalAccount(existing.admin, SETTINGS);
+
+    expect(fresh.admins).toEqual(['dev@example.com']);
+    expect(existing.admins).toEqual(['dev@example.com']);
   });
 
   it.each([{ LOCAL_ACCOUNT_EMAIL: 'dev@example.com' }, { LOCAL_ACCOUNT_PASSWORD: '123456' }, {}])(

@@ -18,3 +18,5 @@ export * from './liveGames';
 export * from './careers';
 export * from './careerPlayers';
 export * from './gameInvites';
+export * from './admins';
+export * from './welcomeEmails';

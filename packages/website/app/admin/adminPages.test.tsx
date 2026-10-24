@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import NewInvitePage from './invites/new/page';
+import InvitesPage from './invites/page';
+import * as WelcomeEmailRoute from './invites/welcome-email/route';
+import AdminPage from './page';
+
+import { AdminFrame } from '@admin/components/adminFrame/adminFrame';
+
+const verifyAdmin = vi.fn();
+const listInvites = vi.fn();
+const readKnownInvites = vi.fn();
+vi.mock('@admin/server/session/verifyAdmin', () => ({ verifyAdmin: () => verifyAdmin() }));
+vi.mock('@admin/server/data/listInvites', () => ({ listInvites: () => listInvites() }));
+vi.mock('@admin/server/data/readKnownInvites', () => ({
+  readKnownInvites: () => readKnownInvites(),
+}));
+vi.mock('@admin/server/data/countActiveInvites', () => ({ countActiveInvites: async () => 8 }));
+vi.mock('@game/server/db/database', () => ({ getDatabase: () => ({}) }));
+vi.mock('@/lib/gameAvailability', () => ({ isGameOpen: async () => false }));
+vi.mock('@admin/screens/invitesScreen/invitesScreen', () => ({ InvitesScreen: () => null }));
+vi.mock('@admin/screens/inviteScreen/inviteScreen', () => ({ InviteScreen: () => null }));
+vi.mock('@admin/components/adminSidebar/adminSidebar', () => ({ AdminSidebar: () => null }));
+
+const NOT_FOUND = expect.objectContaining({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' });
+const ADMIN = { userId: 'a', email: 'owner@example.com', name: null };
+
+describe('the /admin pages', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('answer not found to anyone who is not an admin, reading nothing', async () => {
+    verifyAdmin.mockResolvedValue(null);
+
+    await expect(AdminFrame({ children: null })).rejects.toEqual(NOT_FOUND);
+    await expect(AdminPage()).rejects.toEqual(NOT_FOUND);
+    await expect(InvitesPage()).rejects.toEqual(NOT_FOUND);
+    await expect(NewInvitePage()).rejects.toEqual(NOT_FOUND);
+    expect((await WelcomeEmailRoute.GET()).status).toBe(404);
+    expect(listInvites).not.toHaveBeenCalled();
+    expect(readKnownInvites).not.toHaveBeenCalled();
+  });
+
+  it('give an admin the sidebar, the panel and the welcome email', async () => {
+    verifyAdmin.mockResolvedValue(ADMIN);
+    listInvites.mockResolvedValue([]);
+
+    const frame = await AdminFrame({ children: null });
+    const panel = await InvitesPage();
+    const email = await WelcomeEmailRoute.GET();
+
+    expect(JSON.stringify(frame)).toContain('"inviteCount":8');
+    expect(panel.props).toMatchObject({ rows: [], gameOpen: false, totals: { invited: 0 } });
+    expect(email.headers.get('content-type')).toContain('text/html');
+    expect(await email.text()).toContain('Criar minha conta');
+  });
+
+  it('send /admin to the invites panel', async () => {
+    verifyAdmin.mockResolvedValue(ADMIN);
+
+    await expect(AdminPage()).rejects.toEqual(
+      expect.objectContaining({ digest: expect.stringContaining(';/admin/invites;') })
+    );
+  });
+});
