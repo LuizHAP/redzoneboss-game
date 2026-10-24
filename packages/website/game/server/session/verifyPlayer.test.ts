@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { requirePlayer, requireTeamPlayer } from './requirePlayer';
 import { verifyPlayer } from './verifyPlayer';
 
+import { adminForTest } from '@admin/server/testing/adminForTest';
 import { E2E_USER_ID } from '@game/lib/e2eIdentity';
 import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
@@ -57,7 +58,14 @@ describe('the verified player', () => {
     signInForTest(PLAYER);
     const career = await readActiveCareer(db, PLAYER);
 
-    const expected = { authUserId: PLAYER, userId: PLAYER, teamId, career, invited: false };
+    const expected = {
+      authUserId: PLAYER,
+      userId: PLAYER,
+      teamId,
+      career,
+      invited: false,
+      admin: false,
+    };
     expect(career).toMatchObject({ teamId });
     expect(await verifyPlayer()).toEqual(expected);
     expect(await requireTeamPlayer('/play/roster')).toEqual(expected);
@@ -75,6 +83,7 @@ describe('the verified player', () => {
       teamId: null,
       career: null,
       invited: false,
+      admin: false,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -89,13 +98,13 @@ describe('the verified player', () => {
       teamId: null,
       career: null,
       invited: false,
+      admin: false,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
 
-  // While the game is closed to the public, only the invited play: an account from before the
-  // invites, or one the database owner made, meets the not-found page.
-  it('shows a screen to an invited player while the game is closed, and the not-found page to anyone else', async () => {
+  // While the game is closed to the public, only the invited and admins play.
+  it('shows a screen to an invited player while the game is closed, and the maintenance page to anyone else', async () => {
     const STRANGER = '7a1c2b3a-0000-4000-8000-000000000009';
     await signUpForTest(db, PLAYER, teamId);
     await signUpForTest(db, STRANGER, teamId);
@@ -109,12 +118,19 @@ describe('the verified player', () => {
     });
 
     signInForTest(STRANGER);
-    await expect(requirePlayer('/play/profile')).rejects.toEqual(
-      expect.objectContaining({ digest: expect.stringContaining('404') })
-    );
+    await expect(requirePlayer('/play/profile')).rejects.toEqual(redirectTo('/maintenance'));
   });
 
-  it('shows the not-found page to a player whose invite was revoked, from the next request', async () => {
+  it('lets an admin play while the game is closed, without an invite', async () => {
+    await adminForTest(db, PLAYER);
+    closeGameForTest();
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toMatchObject({ invited: false, admin: true });
+    expect(await requirePlayer('/play/profile')).toMatchObject({ admin: true });
+  });
+
+  it('sends a player whose invite was revoked to the maintenance page, from the next request', async () => {
     await signUpForTest(db, PLAYER, teamId);
     await inviteForTest(db, PLAYER);
     closeGameForTest();
@@ -124,9 +140,7 @@ describe('the verified player', () => {
     await db.execute(sql`update public.game_invites set revoked_at = now()`);
 
     expect(await verifyPlayer()).toMatchObject({ invited: false });
-    await expect(requirePlayer('/play/profile')).rejects.toEqual(
-      expect.objectContaining({ digest: expect.stringContaining('404') })
-    );
+    await expect(requirePlayer('/play/profile')).rejects.toEqual(redirectTo('/maintenance'));
   });
 
   it('shows a screen to anyone signed in while the game is open', async () => {
@@ -149,6 +163,7 @@ describe('the verified player', () => {
       teamId: null,
       career: null,
       invited: false,
+      admin: false,
     });
   });
 

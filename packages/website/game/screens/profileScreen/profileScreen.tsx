@@ -377,15 +377,6 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                 </div>
               )}
             </CardContent>
-            {profile?.favoriteTeam && (
-              <CardFooter>
-                <Link href={gamePaths.franchiseChange}>
-                  <Button variant="outline" size="sm">
-                    Change Team
-                  </Button>
-                </Link>
-              </CardFooter>
-            )}
           </Card>
 
           {/* Settings Card */}

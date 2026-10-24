@@ -1,5 +1,6 @@
 import type { Database } from '@endzone/database/types';
 import { BadRequestError, ConflictError } from '@endzone/league/errors/apiError';
+import { sql } from 'drizzle-orm';
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -52,6 +53,17 @@ describe('a player action', () => {
 
   it('does the change for an invited player while the game is closed to the public', async () => {
     await inviteForTest(db, PLAYER);
+    signInForTest(PLAYER);
+    closeGameForTest();
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: true,
+      data: { who: PLAYER, amount: 3 },
+    });
+  });
+
+  it('does the change for an admin while the game is closed to the public', async () => {
+    await db.execute(sql`insert into public.admins (user_id) values (${PLAYER})`);
     signInForTest(PLAYER);
     closeGameForTest();
 

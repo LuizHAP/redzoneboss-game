@@ -7,5 +7,9 @@ import { verifyPlayer } from '@game/server/session/verifyPlayer';
 export async function PlayerGameShell({ children }: { children: ReactNode }) {
   const player = await verifyPlayer();
   const team = player === null ? null : await getMyTeam(player);
-  return <GameShell team={team}>{children}</GameShell>;
+  return (
+    <GameShell team={team} isAdmin={player?.admin === true}>
+      {children}
+    </GameShell>
+  );
 }

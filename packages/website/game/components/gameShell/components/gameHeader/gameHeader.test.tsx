@@ -41,21 +41,30 @@ describe('GameHeader', () => {
   });
 
   it('links the logo to the game entry', () => {
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     expect(screen.getByRole('link', { name: /redzone boss/i })).toHaveAttribute('href', '/play');
   });
 
   it("shows the site's wordmark instead of the old helmet logo", () => {
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     const link = screen.getByRole('link', { name: /redzone boss/i });
     expect(link.querySelector('img')).toBeNull();
     expect(link).toHaveTextContent('REDZONEBOSS');
   });
 
+  it('links an admin to /admin, and nobody else', () => {
+    user = { id: 'user-1' };
+    const { rerender } = render(<GameHeader isAdmin={false} />);
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+
+    rerender(<GameHeader isAdmin />);
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+  });
+
   it('offers no sign-out without a session', () => {
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     expect(screen.queryByTestId('logout-button')).not.toBeInTheDocument();
   });
@@ -63,7 +72,7 @@ describe('GameHeader', () => {
   it('signs out and lands on the site home page', async () => {
     user = { id: 'user-1' };
     signOut.mockResolvedValue({ error: null });
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     await userEvent.click(screen.getByTestId('logout-button'));
 
@@ -74,7 +83,7 @@ describe('GameHeader', () => {
   it('stays on the screen when signing out fails', async () => {
     user = { id: 'user-1' };
     signOut.mockResolvedValue({ error: new Error('network') });
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     await userEvent.click(screen.getByTestId('logout-button'));
 
@@ -85,7 +94,7 @@ describe('GameHeader', () => {
   it('shows the signing-out state while the session is busy', () => {
     user = { id: 'user-1' };
     isLoading = true;
-    render(<GameHeader />);
+    render(<GameHeader isAdmin={false} />);
 
     expect(screen.getByTestId('logout-button')).toBeDisabled();
   });

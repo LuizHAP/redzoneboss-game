@@ -8,6 +8,8 @@ export interface VerifiedPlayer {
   career: ActiveCareer | null;
   /** On the invite list, so the game opens for them while it is closed to the public */
   invited: boolean;
+  /** On the admin list, so the game opens for them while it is closed, like the invited */
+  admin: boolean;
 }
 
 export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

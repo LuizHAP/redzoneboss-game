@@ -79,7 +79,7 @@ describe('resending and revoking an invite', () => {
     expect(revoked).toMatchObject({ ok: true, data: { revokedAt: expect.any(String) } });
     signInForTest(PLAYER);
     await expect(requirePlayer('/play/profile')).rejects.toEqual(
-      expect.objectContaining({ digest: expect.stringContaining('404') })
+      expect.objectContaining({ digest: expect.stringContaining(';/maintenance;') })
     );
   });
 

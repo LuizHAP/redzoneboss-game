@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { admins } from '@endzone/database/schema/admins';
 import { careers } from '@endzone/database/schema/careers';
 import { gameInvites } from '@endzone/database/schema/gameInvites';
 import { seasons } from '@endzone/database/schema/seasons';
@@ -17,7 +18,8 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   if (authUserId === null) {
     return null;
   }
-  // The user, their invite and their active career's latest season in one round trip.
+  // The user, their invite, their admin row and their active career's latest season in one round
+  // trip.
   const [row] = await getDatabase()
     .select({
       id: users.id,
@@ -25,12 +27,14 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
       teamId: careers.teamId,
       seasonId: seasons.id,
       invite: gameInvites.email,
+      admin: admins.userId,
     })
     .from(users)
     .leftJoin(
       gameInvites,
       and(eq(gameInvites.email, sql`lower(${users.email})`), isNull(gameInvites.revokedAt))
     )
+    .leftJoin(admins, eq(admins.userId, users.id))
     .leftJoin(careers, and(eq(careers.userId, users.id), eq(careers.status, 'active')))
     .leftJoin(seasons, eq(seasons.careerId, careers.id))
     .where(eq(users.id, authUserId))
@@ -49,5 +53,6 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     teamId: career?.teamId ?? null,
     career,
     invited: row.invite !== null,
+    admin: row.admin !== null,
   };
 });

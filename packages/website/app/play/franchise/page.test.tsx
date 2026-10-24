@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import FranchisePage from './page';
 
@@ -25,6 +25,10 @@ describe('the franchise page', () => {
     verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null, invited: true });
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('sends a visitor without a session to sign in, back to the franchise page after', async () => {
     verifyPlayer.mockResolvedValue(null);
 
@@ -38,6 +42,13 @@ describe('the franchise page', () => {
 
     await expect(open()).rejects.toEqual(redirectTo('/play/dashboard'));
     expect((await open({ change: 'true' })).props).toMatchObject({ isChangingFranchise: true });
+  });
+
+  it('never lets a player change team in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB', invited: true });
+
+    await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
   });
 
   it('hands the screen the franchises and the team the address opens, with its roster', async () => {

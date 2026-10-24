@@ -1,5 +1,7 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
+
+import type { GameHeaderProps } from './types';
 
 import { ThemeSwitcher } from '@game/components/themeSwitcher/themeSwitcher';
 import { Button } from '@game/components/ui/button/button';
@@ -8,7 +10,7 @@ import { gamePaths } from '@game/navigation/gamePaths';
 
 import { Wordmark } from '@/components/wordmark/wordmark';
 
-export function GameHeader() {
+export function GameHeader({ isAdmin }: GameHeaderProps) {
   const { user, isLoading, signOut } = useAuth();
 
   const handleSignOut = async () => {
@@ -26,6 +28,14 @@ export function GameHeader() {
           <Wordmark size="footer" className="text-foreground" />
         </Link>
         <div className="flex items-center gap-2">
+          {isAdmin && (
+            <Button variant="outline" size="sm" asChild className="text-xs sm:text-sm">
+              <a href="/admin">
+                <ShieldCheck className="mr-1 h-4 w-4" />
+                Admin
+              </a>
+            </Button>
+          )}
           {user !== null && (
             <Button
               variant="outline"

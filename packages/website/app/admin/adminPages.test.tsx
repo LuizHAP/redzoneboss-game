@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import FlagsPage from './flags/page';
 import NewInvitePage from './invites/new/page';
 import InvitesPage from './invites/page';
 import * as WelcomeEmailRoute from './invites/welcome-email/route';
@@ -10,15 +11,20 @@ import { AdminFrame } from '@admin/components/adminFrame/adminFrame';
 const verifyAdmin = vi.fn();
 const listInvites = vi.fn();
 const readKnownInvites = vi.fn();
+const listFeatureFlags = vi.fn();
 vi.mock('@admin/server/session/verifyAdmin', () => ({ verifyAdmin: () => verifyAdmin() }));
 vi.mock('@admin/server/data/listInvites', () => ({ listInvites: () => listInvites() }));
 vi.mock('@admin/server/data/readKnownInvites', () => ({
   readKnownInvites: () => readKnownInvites(),
 }));
+vi.mock('@admin/server/data/listFeatureFlags', () => ({
+  listFeatureFlags: () => listFeatureFlags(),
+}));
 vi.mock('@admin/server/data/countActiveInvites', () => ({ countActiveInvites: async () => 8 }));
 vi.mock('@game/server/db/database', () => ({ getDatabase: () => ({}) }));
 vi.mock('@/lib/gameAvailability', () => ({ isGameOpen: async () => false }));
 vi.mock('@admin/screens/invitesScreen/invitesScreen', () => ({ InvitesScreen: () => null }));
+vi.mock('@admin/screens/flagsScreen/flagsScreen', () => ({ FlagsScreen: () => null }));
 vi.mock('@admin/screens/inviteScreen/inviteScreen', () => ({ InviteScreen: () => null }));
 vi.mock('@admin/components/adminSidebar/adminSidebar', () => ({ AdminSidebar: () => null }));
 
@@ -37,9 +43,11 @@ describe('the /admin pages', () => {
     await expect(AdminPage()).rejects.toEqual(NOT_FOUND);
     await expect(InvitesPage()).rejects.toEqual(NOT_FOUND);
     await expect(NewInvitePage()).rejects.toEqual(NOT_FOUND);
+    await expect(FlagsPage()).rejects.toEqual(NOT_FOUND);
     expect((await WelcomeEmailRoute.GET()).status).toBe(404);
     expect(listInvites).not.toHaveBeenCalled();
     expect(readKnownInvites).not.toHaveBeenCalled();
+    expect(listFeatureFlags).not.toHaveBeenCalled();
   });
 
   it('give an admin the sidebar, the panel and the welcome email', async () => {
@@ -54,6 +62,14 @@ describe('the /admin pages', () => {
     expect(panel.props).toMatchObject({ rows: [], gameOpen: false, totals: { invited: 0 } });
     expect(email.headers.get('content-type')).toContain('text/html');
     expect(await email.text()).toContain('Criar minha conta');
+  });
+
+  it('give an admin the feature flags', async () => {
+    verifyAdmin.mockResolvedValue(ADMIN);
+    const flags = [{ key: 'game', enabled: true, updatedAt: '2026-10-24T17:02:11Z' }];
+    listFeatureFlags.mockResolvedValue(flags);
+
+    expect((await FlagsPage()).props).toEqual({ flags });
   });
 
   it('send /admin to the invites panel', async () => {

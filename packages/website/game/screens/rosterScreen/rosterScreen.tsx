@@ -1,15 +1,6 @@
 'use client';
 
-import {
-  Loader2,
-  Home,
-  LogOut,
-  Users,
-  ChevronLeft,
-  LayoutGrid,
-  List,
-  RefreshCw,
-} from 'lucide-react';
+import { Loader2, Home, Users, ChevronLeft, LayoutGrid, List, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -67,7 +58,7 @@ function isRosterStatus(status: Player['status']): status is RosterStatus {
 export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
   const teamText = useTeamTextColor();
   const router = useRouter();
-  const { selectedFranchise, isLoading: isFranchiseLoading, clearFranchise } = useFranchise();
+  const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
 
   const [isRefreshing, startRefresh] = useTransition();
 
@@ -99,11 +90,6 @@ export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
   const handleModalClose = () => {
     setIsModalOpen(false);
     setSelectedPlayer(null);
-  };
-
-  const handleChangeFranchise = async () => {
-    await clearFranchise();
-    router.push(gamePaths.franchiseChange);
   };
 
   // Get players for current tab
@@ -285,16 +271,6 @@ export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
                 Home
               </Button>
             </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void handleChangeFranchise();
-              }}
-            >
-              <LogOut className="h-4 w-4 mr-1" />
-              Change Team
-            </Button>
           </div>
         </div>
       </header>

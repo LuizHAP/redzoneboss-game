@@ -3,6 +3,7 @@ const RESOLVE_BASE = 'http://game.invalid';
 
 export const gamePaths = {
   site: '/',
+  maintenance: '/maintenance',
   entry: ENTRY,
   login: `${ENTRY}/login`,
   signup: `${ENTRY}/signup`,

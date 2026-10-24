@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 let open = true;
 
 export function closeGameForTest(): void {
@@ -10,5 +12,5 @@ export function reopenGameForTest(): void {
 
 export const testGameAvailabilityModule = {
   isGameOpen: async () => open,
-  forgetGameAvailability: () => {},
+  forgetGameAvailability: vi.fn(),
 };

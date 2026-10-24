@@ -3,7 +3,7 @@ import { games } from '@endzone/database/schema/games';
 import type { Database } from '@endzone/database/types';
 import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chooseTeam } from './chooseTeam';
 import { leaveTeam } from './leaveTeam';
@@ -17,6 +17,19 @@ describe('leaving the team', () => {
 
   beforeEach(async () => {
     ({ db, teamIds } = await twoPlayersForTest());
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('is refused in production, keeping the career', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    signInForTest(PLAYER_A);
+    const career = await readActiveCareer(db, PLAYER_A);
+
+    expect(await leaveTeam()).toMatchObject({ ok: false, error: 'not_allowed' });
+    expect(await readActiveCareer(db, PLAYER_A)).toEqual(career);
   });
 
   it("archives only the signed-in player's career, with its data", async () => {

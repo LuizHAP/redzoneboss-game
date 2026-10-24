@@ -171,7 +171,9 @@ Supabase; the real project is never reached from a developer machine.
 - **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:3000/play/**`. After a
   change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 - **The game's release flag**: the `game` row of `feature_flags` starts off, as in the real
-  project, so every `/play` address answers 404 and the site shows no game button. To work on the
+  project, so every `/play` address but the account screens sends anyone neither invited nor admin
+  to the maintenance page (`/maintenance`, 503 without a session), and the site shows no game
+  button. Admins switch it in `/admin/flags`. To work on the
   game locally: `psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`
   (or Supabase Studio). Every `yarn db:reset` turns it off again; the site keeps the answer for 15
   seconds.
@@ -232,9 +234,11 @@ requires a session. Signing out lands on the site's `/`.
 ### Admin area (`/admin`)
 
 `packages/website/admin/` (alias `@admin/*`) holds the admin area, with its pages in
-`app/admin/`: the game's invites, the welcome email sent through Resend, and Resend's delivery
-webhook at `app/api/webhooks/resend`. Only accounts in the `admins` table open it; everyone else gets
-the not-found page, whatever the game's flag. `yarn db:reset` makes the local account an admin.
+`app/admin/`: the game's invites, the welcome email sent through Resend, the feature flags, and
+Resend's delivery webhook at `app/api/webhooks/resend`. Only accounts in the `admins` table open it;
+everyone else gets the not-found page, whatever the game's flag. Admins also play while the game is
+closed, and the game's header links them to `/admin`. `yarn db:reset` makes the local account an
+admin.
 
 ## Key Patterns
 

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 
+import { developmentToolsEnabled } from '@game/lib/developmentTools';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { FranchiseScreen } from '@game/screens/franchiseScreen/franchiseScreen';
 import { getFranchise } from '@game/server/data/league/getFranchise';
@@ -19,7 +20,7 @@ async function readTeamDetails(teamId: string | string[] | undefined) {
 
 export default async function FranchisePage({ searchParams }: { searchParams: SearchParams }) {
   const { change, team } = await searchParams;
-  const isChanging = change === 'true';
+  const isChanging = change === 'true' && developmentToolsEnabled();
   const player = await requirePlayer(isChanging ? gamePaths.franchiseChange : gamePaths.franchise);
   if (player.teamId !== null && !isChanging) {
     redirect(gamePaths.dashboard);

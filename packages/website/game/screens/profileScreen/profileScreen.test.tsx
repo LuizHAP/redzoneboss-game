@@ -58,6 +58,23 @@ describe('page load', () => {
     expect(screen.getByTestId('profile-card')).toBeInTheDocument();
     expect(screen.getByTestId('username-value')).toHaveTextContent('coach');
   });
+
+  it('shows the favorite team without offering to change it', () => {
+    const favoriteTeam = {
+      id: 'GB',
+      name: 'Packers',
+      city: 'Green Bay',
+      abbreviation: 'GB',
+      conference: 'NFC',
+      division: 'North',
+      primaryColor: '#203731',
+      secondaryColor: '#FFB612',
+    } as const;
+    render(<ProfileScreen profile={{ ...PROFILE, favoriteTeam }} />);
+
+    expect(screen.getByTestId('team-name')).toHaveTextContent('Green Bay Packers');
+    expect(screen.queryByRole('button', { name: 'Change Team' })).not.toBeInTheDocument();
+  });
 });
 
 describe('save profile', () => {

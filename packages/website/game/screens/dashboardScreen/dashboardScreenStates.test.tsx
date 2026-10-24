@@ -128,11 +128,12 @@ describe('development tools', () => {
     await waitFor(() => expect(resetSeason).toHaveBeenCalledTimes(calls));
   });
 
-  it('show only Change Team in production, where the season tools are refused', async () => {
+  it('shows none of them in production, Change Team included', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     renderHq(makeHubSnapshot({ season: null, weekCard: null }));
 
-    expect(await screen.findByRole('button', { name: /Change Team/ })).toBeInTheDocument();
+    expect(await screen.findByText('No active season')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change Team/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset Season' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start season' })).not.toBeInTheDocument();
     expect(screen.queryByText('Development Tools')).not.toBeInTheDocument();

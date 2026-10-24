@@ -23,6 +23,7 @@ describe('the game entry', () => {
       teamId: null,
       career: null,
       invited: true,
+      admin: false,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/franchise'));
@@ -35,23 +36,35 @@ describe('the game entry', () => {
       teamId: 'GB',
       career: { id: 'c', teamId: 'GB', seasonId: 's' },
       invited: true,
+      admin: false,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/dashboard'));
   });
 
-  // While the game is closed to the public, an account off the invite list meets the not-found page.
-  it('answers a player off the invite list with the not-found page while the game is closed', async () => {
+  it('sends an account neither invited nor admin to the maintenance page while the game is closed', async () => {
     verifyPlayer.mockResolvedValue({
       authUserId: 'u',
       userId: 'u',
       teamId: null,
       career: null,
       invited: false,
+      admin: false,
     });
 
-    await expect(GameEntryPage()).rejects.toEqual(
-      expect.objectContaining({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
-    );
+    await expect(GameEntryPage()).rejects.toEqual(redirectTo('/maintenance'));
+  });
+
+  it('lets an admin in while the game is closed', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: null,
+      career: null,
+      invited: false,
+      admin: true,
+    });
+
+    await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/franchise'));
   });
 });

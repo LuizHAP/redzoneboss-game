@@ -39,3 +39,18 @@ export interface InviteRow {
   lastGameAt: string | null;
   lastAccessAt: string | null;
 }
+
+/** One feature flag as the flags page shows it. */
+export interface FeatureFlagRow {
+  key: string;
+  enabled: boolean;
+  /** ISO date of the last change */
+  updatedAt: string;
+}
+
+/** How the flags page names a flag, and what it asks before turning it off. */
+export interface FlagLabel {
+  title: string;
+  description: string;
+  confirmOff?: { question: string; action: string };
+}

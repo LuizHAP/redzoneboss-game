@@ -30,6 +30,17 @@ describe('the admin sidebar', () => {
     expect(screen.getByText('owner@example.com')).toBeInTheDocument();
   });
 
+  it('marks Feature flags as the current page on the flags screen', () => {
+    setPathname('/admin/flags');
+    render(<AdminSidebar inviteCount={8} admin={ADMIN} />);
+
+    expect(screen.getByRole('link', { name: 'Feature flags' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.getByRole('link', { name: /Convites/ })).not.toHaveAttribute('aria-current');
+  });
+
   it('signs out and lands on the site', async () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });

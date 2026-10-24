@@ -23,7 +23,16 @@ describe('the game shell the server reads for the player', () => {
     const shell = await PlayerGameShell({ children: 'screen' });
 
     expect(getMyTeam).toHaveBeenCalledWith(player);
-    expect(shell.props).toEqual({ team: TEAM, children: 'screen' });
+    expect(shell.props).toEqual({ team: TEAM, isAdmin: false, children: 'screen' });
+  });
+
+  it('tells the shell the player is an admin', async () => {
+    verifyPlayer.mockResolvedValue({ authUserId: 'user-1', userId: 'user-1', admin: true });
+    getMyTeam.mockResolvedValue(TEAM);
+
+    const shell = await PlayerGameShell({ children: 'screen' });
+
+    expect(shell.props.isAdmin).toBe(true);
   });
 
   it('hands it no team without a session', async () => {
@@ -31,7 +40,7 @@ describe('the game shell the server reads for the player', () => {
 
     const shell = await PlayerGameShell({ children: 'screen' });
 
-    expect(shell.props.team).toBeNull();
+    expect(shell.props).toMatchObject({ team: null, isAdmin: false });
     expect(getMyTeam).not.toHaveBeenCalled();
   });
 });

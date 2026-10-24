@@ -1,16 +1,18 @@
 'use client';
 
-import { ExternalLink, Mail } from 'lucide-react';
-import Link from 'next/link';
+import { ExternalLink, Flag, LogOut, Mail } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
-import { SignOutButton } from './components/signOutButton/signOutButton';
+import { SidebarLink } from './components/sidebarLink/sidebarLink';
 import type { AdminSidebarProps } from './types';
 
+import { SignOutButton } from '@/components/signOutButton/signOutButton';
+
 const INVITES_PATH = '/admin/invites';
+const FLAGS_PATH = '/admin/flags';
 
 export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
-  const onInvites = usePathname().startsWith(INVITES_PATH);
+  const pathname = usePathname();
   const initial = (admin.name ?? admin.email).charAt(0).toUpperCase();
 
   return (
@@ -34,24 +36,25 @@ export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
       </div>
 
       <nav aria-label="Principal" className="flex-1 border-b border-admin-rule p-3">
-        <Link
-          href={INVITES_PATH}
-          aria-current={onInvites ? 'page' : undefined}
-          className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2 text-sm ${
-            onInvites
-              ? 'bg-admin-active font-semibold text-white shadow-[inset_2px_0_0_#dc2626]'
-              : 'text-[#d9cfcf] hover:bg-admin-active'
-          }`}
-        >
-          <Mail
-            aria-hidden
-            className={`size-4 ${onInvites ? 'text-site-amber' : 'text-admin-faint'}`}
-          />
-          <span className="flex-1">Convites</span>
-          <span className="min-w-[22px] rounded-full bg-admin-rule px-[7px] py-px text-center text-xs font-semibold text-[#e8dede]">
-            {inviteCount}
-          </span>
-        </Link>
+        <ul className="flex flex-col gap-0.5">
+          <li>
+            <SidebarLink
+              href={INVITES_PATH}
+              label="Convites"
+              icon={Mail}
+              current={pathname.startsWith(INVITES_PATH)}
+              count={inviteCount}
+            />
+          </li>
+          <li>
+            <SidebarLink
+              href={FLAGS_PATH}
+              label="Feature flags"
+              icon={Flag}
+              current={pathname.startsWith(FLAGS_PATH)}
+            />
+          </li>
+        </ul>
       </nav>
 
       <div className="flex flex-col gap-0.5 p-3">
@@ -62,7 +65,10 @@ export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
           <ExternalLink aria-hidden className="size-4" />
           Abrir o jogo
         </a>
-        <SignOutButton />
+        <SignOutButton className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm text-admin-soft hover:bg-admin-active hover:text-white disabled:opacity-60">
+          <LogOut aria-hidden className="size-4" />
+          Sair
+        </SignOutButton>
       </div>
 
       <div className="flex items-center gap-2.5 border-t border-admin-line bg-admin-band p-3.5">

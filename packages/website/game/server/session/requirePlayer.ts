@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
 import { mayPlay } from './mayPlay';
 import type { TeamPlayer, VerifiedPlayer } from './types';
@@ -14,7 +14,7 @@ export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> 
     redirect(loginWithReturnUrl(returnUrl));
   }
   if (!(await mayPlay(player))) {
-    notFound();
+    redirect(gamePaths.maintenance);
   }
   return player;
 }

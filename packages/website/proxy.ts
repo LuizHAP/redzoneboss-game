@@ -1,12 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { gamePaths } from '@game/navigation/gamePaths';
+
 import { isGameOpen } from '@/lib/gameAvailability';
 import { hasSessionCookie } from '@/lib/hasSessionCookie';
 import { opensWhileClosed } from '@/lib/opensWhileClosed';
-
-// No route answers this address, so Next renders the site's not-found page; the status has to be
-// set here, or Vercel serves that page with a 200.
-const CLOSED_GAME_PATH = '/404';
 
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
@@ -33,7 +31,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       headers: { 'content-type': 'text/plain', 'x-nextjs-action-not-found': '1' },
     });
   }
-  return NextResponse.rewrite(new URL(CLOSED_GAME_PATH, request.url), { status: 404 });
+  // A rewrite answers with the page's own 200 unless the status is set here.
+  if (isAdminPath(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL('/404', request.url), { status: 404 });
+  }
+  return NextResponse.rewrite(new URL(gamePaths.maintenance, request.url), { status: 503 });
 }
 
 export const config = {

@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
 import { gamePaths } from '@game/navigation/gamePaths';
 import { mayPlay } from '@game/server/session/mayPlay';
@@ -10,7 +10,7 @@ export default async function GameEntryPage(): Promise<never> {
     redirect(gamePaths.login);
   }
   if (!(await mayPlay(player))) {
-    notFound();
+    redirect(gamePaths.maintenance);
   }
   redirect(player.career === null ? gamePaths.franchise : gamePaths.dashboard);
 }

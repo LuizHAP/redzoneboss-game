@@ -161,45 +161,11 @@ describe('refresh button', () => {
   });
 });
 
-describe('change franchise', () => {
-  it('clears the franchise and navigates with change: true', async () => {
-    const user = userEvent.setup();
+describe('change team', () => {
+  it('is not offered on the roster', async () => {
     renderRoster();
     await screen.findByTestId('roster-page');
 
-    await user.click(screen.getByRole('button', { name: /Change Team/i }));
-
-    await waitFor(() => {
-      expect(franchise.clearFranchise).toHaveBeenCalledTimes(1);
-    });
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/franchise?change=true');
-    });
-  });
-
-  // clearFranchise is awaited before navigating, so the ordering below is the
-  // contract the arrow wrapper must preserve.
-  it('navigates only after clearFranchise resolves', async () => {
-    let resolveClear: () => void = () => {};
-    franchise.clearFranchise.mockReturnValue(
-      new Promise<void>((resolve) => {
-        resolveClear = resolve;
-      })
-    );
-    const user = userEvent.setup();
-    renderRoster();
-    await screen.findByTestId('roster-page');
-
-    await user.click(screen.getByRole('button', { name: /Change Team/i }));
-
-    await waitFor(() => expect(franchise.clearFranchise).toHaveBeenCalled());
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-
-    resolveClear();
-
-    await waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith('/play/franchise?change=true');
-    });
+    expect(screen.queryByRole('button', { name: /Change Team/i })).not.toBeInTheDocument();
   });
 });

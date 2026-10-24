@@ -25,12 +25,14 @@ describe('proxy', () => {
   });
 
   it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
-    'answers %s with the not-found page while the game is closed',
+    'answers %s with the maintenance page while the game is closed',
     async (path) => {
       const response = await proxy(requestTo(path));
 
-      expect(response.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/404');
-      expect(response.status).toBe(404);
+      expect(response.headers.get('x-middleware-rewrite')).toBe(
+        'http://localhost:3000/maintenance'
+      );
+      expect(response.status).toBe(503);
     }
   );
 
@@ -64,7 +66,7 @@ describe('proxy', () => {
     const otherCookie = await proxy(requestTo('/play/roster', 'theme=dark'));
 
     expect(signedIn.headers.get('x-middleware-next')).toBe('1');
-    expect(otherCookie.status).toBe(404);
+    expect(otherCookie.status).toBe(503);
   });
 
   it.each(['/admin', '/admin/invites'])(
