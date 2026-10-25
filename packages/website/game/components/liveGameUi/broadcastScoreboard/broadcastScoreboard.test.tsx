@@ -45,6 +45,16 @@ const right = () => within(screen.getByTestId('scoreboard-right'));
 
 // The old scoreboard had no down and distance, and its teams sat in no broadcast order
 describe('BroadcastScoreboard', () => {
+  it("shows each team's logo in place of its box when it has one", () => {
+    board({ awayTeam: { ...ATL, logoUrl: '/teamLogos/atl.png' } });
+
+    expect(left().getByRole('img', { name: 'ATL Falcons' })).toHaveAttribute(
+      'src',
+      '/teamLogos/atl.png'
+    );
+    expect(right().getByTestId('team-box')).toHaveTextContent('CHI');
+  });
+
   it('puts the away team on the left and the home team on the right, each with its box, name and score', () => {
     board();
 

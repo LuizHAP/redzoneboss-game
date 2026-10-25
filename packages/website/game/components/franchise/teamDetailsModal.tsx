@@ -1,6 +1,7 @@
 import { Home, Trophy, Users, Loader2 } from 'lucide-react';
 import * as React from 'react';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
 import {
@@ -94,24 +95,10 @@ const TeamDetailsModal: React.FC<TeamDetailsModalProps> = ({
               }}
             >
               <div className="flex items-center gap-4 sm:gap-6">
-                {/* Team Logo */}
-                <div
-                  className="flex h-16 w-16 sm:h-24 sm:w-24 items-center justify-center rounded-xl text-2xl sm:text-4xl font-bold shadow-lg shrink-0"
-                  style={{
-                    backgroundColor: team.primaryColor,
-                    color: teamText(team.secondaryColor, team.primaryColor),
-                  }}
-                >
-                  {team.logoUrl ? (
-                    <img
-                      src={team.logoUrl}
-                      alt={`${team.city} ${team.name} logo`}
-                      className="h-full w-full object-contain rounded-xl"
-                    />
-                  ) : (
-                    team.abbreviation
-                  )}
-                </div>
+                <TeamMark
+                  team={team}
+                  className="h-16 w-16 rounded-xl text-2xl sm:h-24 sm:w-24 sm:text-4xl"
+                />
 
                 {/* Team Name & Info */}
                 <div className="min-w-0">

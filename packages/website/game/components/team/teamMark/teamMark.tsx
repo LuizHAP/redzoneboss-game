@@ -1,3 +1,7 @@
+import { useTheme } from 'next-themes';
+import { useState } from 'react';
+
+import { teamLogoForTheme } from './teamLogoForTheme';
 import type { TeamMarkProps, TeamMarkSize } from './types';
 
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
@@ -15,12 +19,16 @@ export function TeamMark({ team, size = 'md', className }: TeamMarkProps) {
   const teamText = useTeamTextColor();
   const label = teamFullName(team);
   const sizeClass = SIZE_CLASSES[size];
+  const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
+  const { resolvedTheme } = useTheme();
 
-  if (team.logoUrl !== null && team.logoUrl !== '') {
+  const logoUrl = team.logoUrl ?? null;
+  if (logoUrl !== null && logoUrl !== '' && logoUrl !== brokenLogo) {
     return (
       <img
-        src={team.logoUrl}
+        src={teamLogoForTheme(logoUrl, resolvedTheme === 'dark')}
         alt={label}
+        onError={() => setBrokenLogo(logoUrl)}
         className={cn('shrink-0 rounded-md border-0 object-contain', sizeClass, className)}
       />
     );

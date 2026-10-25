@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
@@ -62,24 +63,11 @@ const TeamCard = React.forwardRef<HTMLDivElement, TeamCardProps>(
       >
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            {/* Team Logo Placeholder */}
-            <div
-              className="flex h-16 w-16 items-center justify-center rounded-lg text-2xl font-bold"
-              style={{
-                backgroundColor: primaryColor,
-                color: teamText(secondaryColor, primaryColor),
-              }}
-              data-testid={`team-logo-${id}`}
-            >
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt={`${city} ${name} logo`}
-                  className="h-full w-full object-contain rounded-lg"
-                />
-              ) : (
-                abbreviation
-              )}
+            <div data-testid={`team-logo-${id}`}>
+              <TeamMark
+                team={{ city, name, abbreviation, primaryColor, secondaryColor, logoUrl }}
+                className="h-16 w-16 text-2xl"
+              />
             </div>
             {/* Conference/Division Badge */}
             <div className="flex flex-col items-end gap-1">

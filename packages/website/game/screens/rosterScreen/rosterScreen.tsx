@@ -14,6 +14,7 @@ import {
   POSITION_GROUPS,
   type RosterFiltersState,
 } from '@game/components/roster/rosterFilters';
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent } from '@game/components/ui/card/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
@@ -220,24 +221,10 @@ export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
               </Button>
             </Link>
 
-            {/* Team Logo */}
-            <div
-              className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl text-lg sm:text-xl font-bold shadow-lg shrink-0"
-              style={{
-                backgroundColor: selectedFranchise.primaryColor,
-                color: teamText(selectedFranchise.secondaryColor, selectedFranchise.primaryColor),
-              }}
-            >
-              {selectedFranchise.logoUrl ? (
-                <img
-                  src={selectedFranchise.logoUrl}
-                  alt={`${selectedFranchise.city} ${selectedFranchise.name} logo`}
-                  className="h-full w-full object-contain rounded-xl"
-                />
-              ) : (
-                selectedFranchise.abbreviation
-              )}
-            </div>
+            <TeamMark
+              team={selectedFranchise}
+              className="h-12 w-12 rounded-xl text-lg sm:h-14 sm:w-14 sm:text-xl"
+            />
 
             {/* Page Title */}
             <div>

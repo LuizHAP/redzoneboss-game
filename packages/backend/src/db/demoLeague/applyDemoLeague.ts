@@ -42,6 +42,7 @@ async function applyTeams(tx: Database, demo: DemoTeam[]): Promise<void> {
         city: team.city,
         name: team.city,
         abbreviation: team.abbreviation,
+        logoUrl: null,
       })
       .where(eq(teams.id, team.id))
       .returning({ id: teams.id });

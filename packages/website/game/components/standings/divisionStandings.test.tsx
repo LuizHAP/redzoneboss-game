@@ -30,6 +30,22 @@ function pctOf(abbreviation: string): string {
 }
 
 describe('DivisionStandings', () => {
+  it("shows each team's logo beside its rank", () => {
+    render(
+      <DivisionStandings
+        standings={{
+          NFC: { North: [{ ...team('GB', 1, 0, 0), logoUrl: '/teamLogos/gb.png' }] },
+        }}
+        selectedConference="NFC"
+      />
+    );
+
+    expect(screen.getByRole('img', { name: 'GB GB Team' })).toHaveAttribute(
+      'src',
+      '/teamLogos/gb.png'
+    );
+  });
+
   it('counts a tie as half a win and prints a perfect record as 1.000', () => {
     render(
       <DivisionStandings

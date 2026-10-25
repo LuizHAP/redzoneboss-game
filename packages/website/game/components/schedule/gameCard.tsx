@@ -1,5 +1,6 @@
 import { Calendar, MapPin, Trophy } from 'lucide-react';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card, CardContent } from '@game/components/ui/card/card';
 import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
@@ -151,20 +152,7 @@ function TeamRow({
   return (
     <div className={`flex items-center justify-between ${isLoser ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-3">
-        {/* Team Logo */}
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold shrink-0"
-          style={{
-            backgroundColor: `${team.primaryColor}20`,
-            color: teamText(team.primaryColor, undefined, 0.125),
-          }}
-        >
-          {team.logoUrl ? (
-            <img src={team.logoUrl} alt={team.name} className="h-8 w-8 object-contain" />
-          ) : (
-            team.abbreviation
-          )}
-        </div>
+        <TeamMark team={team} className="h-10 w-10 text-sm" />
 
         {/* Team Info */}
         <div>

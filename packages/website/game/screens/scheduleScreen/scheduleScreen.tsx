@@ -6,6 +6,7 @@ import * as React from 'react';
 
 import { PlayoffBracket } from '@game/components/schedule/playoffBracket';
 import { ScheduleView } from '@game/components/schedule/scheduleView';
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Button } from '@game/components/ui/button/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import { useFranchise } from '@game/lib/franchise';
@@ -57,24 +58,10 @@ export function ScheduleScreen({ season, week, games, seeding, bracket }: Schedu
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            {/* Team Logo */}
-            <div
-              className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-xl text-2xl sm:text-3xl font-bold shadow-lg shrink-0"
-              style={{
-                backgroundColor: selectedFranchise.primaryColor,
-                color: teamText(selectedFranchise.secondaryColor, selectedFranchise.primaryColor),
-              }}
-            >
-              {selectedFranchise.logoUrl ? (
-                <img
-                  src={selectedFranchise.logoUrl}
-                  alt={`${selectedFranchise.city} ${selectedFranchise.name} logo`}
-                  className="h-full w-full object-contain rounded-xl"
-                />
-              ) : (
-                selectedFranchise.abbreviation
-              )}
-            </div>
+            <TeamMark
+              team={selectedFranchise}
+              className="h-16 w-16 rounded-xl text-2xl sm:h-20 sm:w-20 sm:text-3xl"
+            />
 
             {/* Team Info */}
             <div>

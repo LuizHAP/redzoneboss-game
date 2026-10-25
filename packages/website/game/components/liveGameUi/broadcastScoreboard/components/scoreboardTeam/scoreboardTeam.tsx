@@ -1,5 +1,6 @@
 import type { ScoreboardTeamProps } from '../../types';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { boxInk } from '@game/lib/teamColor/boxInk';
 import { cn } from '@game/lib/utils';
 
@@ -33,13 +34,21 @@ export function ScoreboardTeam({ team, score, timeouts, hasBall, side }: Scorebo
       )}
       style={{ ['--team' as string]: team.primaryColor }}
     >
-      <div
-        data-testid="team-box"
-        className="flex size-10 flex-none items-center justify-center rounded-lg border-2 font-display text-base font-bold min-[560px]:size-12"
-        style={{ backgroundColor: team.primaryColor, borderColor: team.secondaryColor, color: ink }}
-      >
-        {team.abbreviation}
-      </div>
+      {team.logoUrl !== undefined && team.logoUrl !== '' ? (
+        <TeamMark team={team} className="size-10 flex-none min-[560px]:size-12" />
+      ) : (
+        <div
+          data-testid="team-box"
+          className="flex size-10 flex-none items-center justify-center rounded-lg border-2 font-display text-base font-bold min-[560px]:size-12"
+          style={{
+            backgroundColor: team.primaryColor,
+            borderColor: team.secondaryColor,
+            color: ink,
+          }}
+        >
+          {team.abbreviation}
+        </div>
+      )}
       <div className={cn('min-w-0 flex-1', right && 'text-right')}>
         <div className="hidden truncate font-display text-xl font-semibold leading-tight tracking-wide text-broadcast-ink dark:text-white min-[560px]:block">
           {team.name.toUpperCase()}

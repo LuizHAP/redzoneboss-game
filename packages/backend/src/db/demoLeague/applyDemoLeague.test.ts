@@ -72,6 +72,17 @@ describe('applyDemoLeague', () => {
     }
   });
 
+  it('takes every real logo away, the demo cannot show one', async () => {
+    expect((await db.select({ logoUrl: teams.logoUrl }).from(teams))[0]?.logoUrl).toMatch(
+      /^\/teamLogos\//
+    );
+
+    await applyDemoLeague(db);
+
+    const logos = await db.select({ logoUrl: teams.logoUrl }).from(teams);
+    expect(logos.filter((row) => row.logoUrl !== null)).toEqual([]);
+  });
+
   it('renames the stadiums and moves Orange County to Anaheim', async () => {
     const before = await db.select().from(stadiums).where(eq(stadiums.id, 'stadium-buf'));
 

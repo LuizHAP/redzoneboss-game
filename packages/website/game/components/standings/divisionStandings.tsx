@@ -2,9 +2,9 @@ import { winPercentage } from '@endzone/league/domains/standings/winPercentage';
 import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder';
 import { Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
 import { pctLabel } from '@game/lib/career/pctLabel';
-import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface TeamStanding {
   teamId: string;
@@ -36,7 +36,6 @@ export function DivisionStandings({
   selectedConference,
   onTeamClick,
 }: DivisionStandingsProps) {
-  const teamText = useTeamTextColor();
   const conferences = selectedConference ? [selectedConference] : (['AFC', 'NFC'] as const);
   const divisions = ['North', 'South', 'East', 'West'] as const;
 
@@ -132,15 +131,21 @@ export function DivisionStandings({
                           onClick={() => onTeamClick?.(team.teamId)}
                         >
                           <div className="col-span-5 flex items-center gap-2">
-                            <div
-                              className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold shrink-0"
-                              style={{
-                                backgroundColor: team.primaryColor,
-                                color: teamText(team.secondaryColor, team.primaryColor),
-                              }}
-                            >
+                            <span className="w-3 shrink-0 text-xs font-bold text-muted-foreground">
                               {index + 1}
-                            </div>
+                            </span>
+                            <TeamMark
+                              team={{
+                                city: team.teamCity,
+                                name: team.teamName,
+                                abbreviation: team.abbreviation,
+                                primaryColor: team.primaryColor,
+                                secondaryColor: team.secondaryColor,
+                                logoUrl: team.logoUrl,
+                              }}
+                              size="xs"
+                              className="h-6 w-6"
+                            />
                             <div className="truncate">
                               <span className="font-medium text-sm">{team.abbreviation}</span>
                               <span className="hidden sm:inline text-xs text-muted-foreground ml-1">
