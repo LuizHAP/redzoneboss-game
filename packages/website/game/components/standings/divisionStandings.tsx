@@ -1,7 +1,9 @@
+import { winPercentage } from '@endzone/league/domains/standings/winPercentage';
 import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder';
 import { Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
+import { pctLabel } from '@game/lib/career/pctLabel';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
 interface TeamStanding {
@@ -38,14 +40,8 @@ export function DivisionStandings({
   const conferences = selectedConference ? [selectedConference] : (['AFC', 'NFC'] as const);
   const divisions = ['North', 'South', 'East', 'West'] as const;
 
-  const getWinPercentage = (team: TeamStanding): string => {
-    const wins = team.wins ?? 0;
-    const losses = team.losses ?? 0;
-    const ties = team.ties ?? 0;
-    const total = wins + losses + ties;
-    if (total === 0) return '.000';
-    return (wins / total).toFixed(3).slice(1);
-  };
+  const getWinPercentage = (team: TeamStanding): string =>
+    pctLabel(winPercentage(team.wins ?? 0, team.losses ?? 0, team.ties ?? 0));
 
   const getPointDiff = (team: TeamStanding): number => {
     return (team.pointsFor ?? 0) - (team.pointsAgainst ?? 0);

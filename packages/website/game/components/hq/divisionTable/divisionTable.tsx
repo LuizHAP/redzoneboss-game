@@ -2,13 +2,10 @@ import type { DivisionTableProps } from './types';
 
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
+import { pctLabel } from '@game/lib/career/pctLabel';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { cn } from '@game/lib/utils';
 import { gamePaths } from '@game/navigation/gamePaths';
-
-function pctLabel(winPercentage: number): string {
-  return winPercentage.toFixed(3).replace(/^0/, '');
-}
 
 function differentialLabel(differential: number): string {
   return differential > 0 ? `+${differential}` : String(differential);
