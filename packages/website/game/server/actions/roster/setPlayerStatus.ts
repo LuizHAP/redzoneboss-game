@@ -7,6 +7,7 @@ import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 import { teamPlayerRow } from './teamPlayerRow';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { getDatabase } from '@game/server/db/database';
 
 const setPlayerStatusInput = z.object({
@@ -23,6 +24,7 @@ const run = playerAction(
       row.teamId ?? '',
       status
     );
+    captureServerEvent(player, 'roster_status_changed', { status, position: row.position });
     return { playerId, status };
   },
   { name: 'setPlayerStatus' }

@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { usePostHog } from 'posthog-js/react';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
 import { cn } from '@/lib/utils';
 
 interface WrapperLinkProps extends Omit<React.ComponentProps<typeof Link>, 'href'> {
   children: React.ReactNode;
   href: string;
-  eventName?: string;
 }
 
 export function WrapperLink({
@@ -18,20 +17,17 @@ export function WrapperLink({
   target = '_blank',
   rel = 'noopener noreferrer',
   className,
-  eventName = 'link_clicked',
   ...props
 }: WrapperLinkProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const posthog = usePostHog();
-
   const handleClick = () => {
     // Get current page (from) and destination page (to)
     const fromPage = pathname || '/';
     const toPage = href.startsWith('http') ? href : href;
 
     // Track link click event with from and to page information
-    posthog?.capture(eventName, {
+    trackEvent('link_clicked', {
       from_page: fromPage,
       to_page: toPage,
       link_url: href,

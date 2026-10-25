@@ -11,6 +11,7 @@ import type { TeamPlayer } from '@game/server/session/types';
 import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { signOutForTest } from '@game/server/testing/testSession';
 
 describe("the roster's actions", () => {
@@ -50,6 +51,14 @@ describe("the roster's actions", () => {
       data: { playerId: ownId, status: 'inactive' },
     });
     expect(await statusOf(ownId)).toBe('inactive');
+    const [own] = await db.select().from(players).where(eq(players.id, ownId));
+    expect(serverEventsForTest('roster_status_changed')).toEqual([
+      {
+        person: player,
+        event: 'roster_status_changed',
+        properties: { status: 'inactive', position: own!.position },
+      },
+    ]);
   });
 
   it("change only the player's career: the base roster and another career keep the status", async () => {
@@ -75,6 +84,7 @@ describe("the roster's actions", () => {
       error: 'not_allowed',
     });
     expect(await statusOf(otherId)).toBe(before);
+    expect(serverEventsForTest('roster_status_changed')).toEqual([]);
   });
 
   it("read a player's OVR analysis, development and potential", async () => {

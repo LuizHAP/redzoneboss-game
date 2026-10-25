@@ -115,6 +115,19 @@ _Example of marking unclear requirements:_
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+## Measurement _(mandatory)_
+
+<!--
+  Every feature is born measured (constitution principle VI). Name what tells the owner the feature
+  is used and liked, and where they will see it. Event and chart names follow
+  packages/website/lib/analytics/ (eventCatalog.ts, featureCatalog.ts, dashboards/).
+  When the feature needs no measurement (a refactor, a fix with no new behavior), write "None" and why.
+-->
+
+- **Events**: [new or changed events: name, what it measures, its properties, browser or server]
+- **Features**: [new entries for `feature_used`, if any]
+- **Dashboards**: [charts added or changed, and on which dashboard]
+
 ## Success Criteria _(mandatory)_
 
 <!--

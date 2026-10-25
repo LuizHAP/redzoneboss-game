@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { chooseUsername } from './chooseUsername';
 
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { signInForTest } from '@game/server/testing/testSession';
 import {
   PLAYER_A,
@@ -38,6 +39,13 @@ describe('choosing the username of an account a provider made', () => {
     expect(result).toEqual({ ok: true, data: { username: 'Coach_A' } });
     expect(await chosen(db, PLAYER_A)).toEqual({ username: 'Coach_A', usernameChosen: true });
     expect(await rowsOf(db, PLAYER_B)).toEqual(before);
+    expect(serverEventsForTest('username_chosen')).toEqual([
+      {
+        person: expect.objectContaining({ authUserId: PLAYER_A }),
+        event: 'username_chosen',
+        properties: undefined,
+      },
+    ]);
   });
 
   it('refuses a name another player has, and keeps asking', async () => {
@@ -52,6 +60,7 @@ describe('choosing the username of an account a provider made', () => {
       message: `Username '${taken}' is already taken`,
     });
     expect((await chosen(db, PLAYER_A))!.usernameChosen).toBe(false);
+    expect(serverEventsForTest('username_chosen')).toEqual([]);
   });
 
   it.each([

@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SignupForm } from './signupForm';
 
-const capture = vi.fn();
-vi.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }));
+const trackEvent = vi.fn();
+vi.mock('@/lib/analytics/trackEvent', () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
 
 const fetchMock = vi.fn();
 
@@ -24,7 +26,7 @@ async function fillAndSend(name: string, email: string) {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
-  capture.mockClear();
+  trackEvent.mockClear();
   window.location.hash = '';
 });
 
@@ -48,7 +50,7 @@ describe('SignupForm', () => {
       email: 'vince@example.com',
       website: '',
     });
-    expect(capture).toHaveBeenCalledWith('newsletter_signup', expect.anything());
+    expect(trackEvent).toHaveBeenCalledWith('newsletter_signup', expect.anything());
   });
 
   it('sends the campaign of the visit with the sign-up', async () => {

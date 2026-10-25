@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { updateSettings } from './updateSettings';
 
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { signInForTest } from '@game/server/testing/testSession';
 import {
   PLAYER_A,
@@ -33,6 +34,15 @@ describe("saving the player's settings", () => {
       gameSpeed: 'fast',
     });
     expect(await rowsOf(db, PLAYER_B)).toEqual(before);
+    expect(
+      serverEventsForTest('settings_changed').map(({ event, properties }) => ({
+        event,
+        properties,
+      }))
+    ).toEqual([
+      { event: 'settings_changed', properties: { settings: ['theme'] } },
+      { event: 'settings_changed', properties: { settings: ['gameSpeed'] } },
+    ]);
   });
 
   it('refuses a theme the game does not have', async () => {
@@ -43,6 +53,7 @@ describe("saving the player's settings", () => {
       error: 'invalid_input',
     });
     expect((await rowsOf(db, PLAYER_A)).settings).toBeNull();
+    expect(serverEventsForTest('settings_changed')).toEqual([]);
   });
 
   it('refuses without a session and changes nothing', async () => {

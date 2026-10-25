@@ -10,7 +10,6 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 
 import { useAuth } from './auth';
 
-import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
 import { chooseTeam } from '@game/server/actions/me/chooseTeam';
 import { leaveTeam } from '@game/server/actions/me/leaveTeam';
 import type { TeamSummary } from '@game/server/data/league/types';
@@ -95,7 +94,6 @@ export function FranchiseProvider({ team, children }: FranchiseProviderProps) {
         setError('Failed to save franchise selection');
         throw new Error(`Saving the franchise failed: ${result.error}`);
       }
-      trackGameEvent('franchise_chosen', { teamId: franchise.id });
     },
     [serverTeam]
   );

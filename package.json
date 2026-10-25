@@ -22,6 +22,7 @@
     "dev:backend": "yarn workspace @endzone/backend run dev",
     "_dev:backend": "yarn workspace @endzone/backend run _dev",
     "dev:website": "yarn workspace @endzone/website run dev",
+    "analytics:dashboards": "yarn workspace @endzone/website analytics:dashboards",
     "build": "yarn workspaces foreach --all --topological-dev --exclude redzone-boss run build",
     "build:packages": "yarn workspaces foreach --all --topological-dev --exclude redzone-boss run build",
     "build:backend": "yarn workspace @endzone/backend run build",

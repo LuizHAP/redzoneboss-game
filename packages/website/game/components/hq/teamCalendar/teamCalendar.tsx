@@ -60,7 +60,7 @@ export function TeamCalendar({ upcoming, results, teamId }: TeamCalendarProps) {
         </TabsContent>
       </Tabs>
       <div className="flex justify-end border-t px-4 py-3">
-        <HqLink to={gamePaths.schedule} label="Full schedule" />
+        <HqLink to={gamePaths.schedule} label="Full schedule" feature="central.team_calendar" />
       </div>
     </Card>
   );

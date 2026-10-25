@@ -9,11 +9,19 @@ import {
   SelectValue,
 } from '@game/components/ui/select/select';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <Select value={theme ?? 'system'} onValueChange={(v) => setTheme(v)}>
+    <Select
+      value={theme ?? 'system'}
+      onValueChange={(v) => {
+        trackEvent('feature_used', { feature: 'header.theme_switch' });
+        setTheme(v);
+      }}
+    >
       <SelectTrigger className="h-8 w-24 text-xs border-input bg-background">
         <SelectValue />
       </SelectTrigger>

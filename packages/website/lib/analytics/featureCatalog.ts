@@ -1,0 +1,11 @@
+export const FEATURES = {
+  'central.division_table': "The Central's division table link to the standings",
+  'central.roster_pulse': "The Central's roster pulse link to the roster",
+  'central.team_calendar': "The Central's calendar link to the full schedule",
+  'central.no_games': "The Central's link to the schedule on a week without a game",
+  'live.player_stats_tab': "A tab of the live game's player stats panel",
+  'live.pause_menu_tab': "A tab of the live game's pause menu",
+  'header.theme_switch': "The game header's theme switch",
+} as const satisfies Record<string, string>;
+
+export type FeatureName = keyof typeof FEATURES;

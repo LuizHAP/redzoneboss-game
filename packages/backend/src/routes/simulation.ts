@@ -381,8 +381,8 @@ router.post(
       res.status(400).json({ success: false, error: 'gameId is required' });
       return;
     }
-    const data = await backgroundGameSimulation.finishLiveGame(gameId);
-    res.json({ success: true, data });
+    const { gameState, nextSnap } = await backgroundGameSimulation.finishLiveGame(gameId);
+    res.json({ success: true, data: { gameState, nextSnap } });
   })
 );
 

@@ -75,5 +75,9 @@ The first token is the Linear identifier (`RED-12`).
    - Leave the remote branch alone unless the user asks.
    - Fast-forward the main checkout (`git pull --ff-only` on `main`).
 
-8. **Report** what happened to the issue, the worktree and the branch, and the spec path that now
-   holds the issue's record.
+8. **Dashboards.** When the merged pull request changed `packages/website/lib/analytics/` (new
+   events or charts), run `/sync-dashboards` so Redzone's PostHog shows them. If the connector does
+   not reach Redzone's project, say the dashboards are still to sync.
+
+9. **Report** what happened to the issue, the worktree, the branch and the dashboards, and the spec
+   path that now holds the issue's record.

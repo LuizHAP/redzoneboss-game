@@ -8,7 +8,10 @@ const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-muted-for
 
 export function RosterPulse({ roster }: RosterPulseProps) {
   return (
-    <HqBlock title="Roster pulse" link={{ to: gamePaths.roster, label: 'Roster' }}>
+    <HqBlock
+      title="Roster pulse"
+      link={{ to: gamePaths.roster, label: 'Roster', feature: 'central.roster_pulse' }}
+    >
       <div className="grid grid-cols-2 gap-4">
         <div>
           <p className={LABEL}>Team OVR</p>

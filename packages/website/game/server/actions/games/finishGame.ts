@@ -11,6 +11,7 @@ import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
+import { sendGameFinished } from './sendGameFinished';
 
 import { getDatabase } from '@game/server/db/database';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
@@ -24,8 +25,11 @@ type FinishedLiveGame = Awaited<ReturnType<BackgroundGameSimulationFacade['finis
 const run = playerAction(
   finishGameInput,
   async (player, { gameId }): Promise<FinishedLiveGame> => {
-    await currentWeekGame(player, gameId);
+    const weekGame = await currentWeekGame(player, gameId);
     const finished = await liveChange(() => liveGameFacade().finishLiveGame(gameId));
+    if (finished.finishedNow) {
+      sendGameFinished(player, weekGame, finished.gameState, 'simulated_rest');
+    }
     const db = getDatabase();
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     return { ...finished, boxScore: game === undefined ? null : await loadGameBoxScore(db, game) };

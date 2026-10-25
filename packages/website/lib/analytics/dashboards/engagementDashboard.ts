@@ -1,0 +1,152 @@
+import { trendsChart } from './chartQueries';
+import type { DashboardDefinition } from './types';
+
+export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
+  key: 'engagement',
+  name: 'Redzone · Engajamento',
+  description: 'Como as pessoas jogam: quanto, o quê e do que gostam.',
+  charts: [
+    trendsChart(
+      {
+        key: 'active_players_daily',
+        name: 'Jogadores ativos por dia',
+        description: 'Pessoas únicas com qualquer evento no site ou no jogo, por dia.',
+      },
+      { series: [{ event: null, math: 'dau' }] }
+    ),
+    trendsChart(
+      {
+        key: 'active_players_weekly',
+        name: 'Jogadores ativos por semana',
+        description: 'Pessoas únicas com qualquer evento, por semana, nos últimos 90 dias.',
+      },
+      { series: [{ event: null, math: 'dau' }], interval: 'week', dateFrom: '-90d' }
+    ),
+    trendsChart(
+      {
+        key: 'games_started_and_finished',
+        name: 'Jogos começados e terminados',
+        description: 'Jogos ao vivo que começaram e jogos que terminaram, por dia.',
+      },
+      {
+        series: [
+          { event: 'game_started', label: 'Começados' },
+          { event: 'game_finished', label: 'Terminados' },
+        ],
+      }
+    ),
+    trendsChart(
+      {
+        key: 'games_finished_by_how',
+        name: 'Como os jogos terminam',
+        description: 'Jogados até o fim, snap a snap, ou simulados até o fim.',
+      },
+      { series: [{ event: 'game_finished' }], breakdown: 'finished_by', display: 'ActionsPie' }
+    ),
+    trendsChart(
+      {
+        key: 'game_results',
+        name: 'Resultados dos jogadores',
+        description: 'Vitórias, derrotas e empates dos jogos terminados.',
+      },
+      { series: [{ event: 'game_finished' }], breakdown: 'result', display: 'ActionsPie' }
+    ),
+    trendsChart(
+      {
+        key: 'season_depth',
+        name: 'Até que semana as pessoas chegam',
+        description: 'Jogadores únicos por semana da temporada alcançada.',
+      },
+      {
+        series: [{ event: 'week_advanced', math: 'dau' }],
+        breakdown: 'week',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'franchises_chosen',
+        name: 'Franquias escolhidas',
+        description: 'Os times que as pessoas escolhem.',
+      },
+      { series: [{ event: 'franchise_chosen' }], breakdown: 'team', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'features_used',
+        name: 'Recursos usados',
+        description: 'Jogadores únicos por recurso do catálogo de recursos, nos últimos 30 dias.',
+      },
+      {
+        series: [{ event: 'feature_used', math: 'dau' }],
+        breakdown: 'feature',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'fourth_down_decisions',
+        name: 'Decisões de 4ª descida',
+        description: 'Punt, field goal, go for it ou deixar o técnico decidir.',
+      },
+      { series: [{ event: 'fourth_down_decision' }], breakdown: 'decision', display: 'ActionsPie' }
+    ),
+    trendsChart(
+      {
+        key: 'coach_decides',
+        name: 'O técnico decide as 4ª descidas',
+        description: 'Vezes que ligaram (true) ou desligaram (false) as decisões automáticas.',
+      },
+      {
+        series: [{ event: 'live_coach_decides_toggled' }],
+        breakdown: 'enabled',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'live_speed',
+        name: 'Velocidade escolhida na partida',
+        description: 'Para qual velocidade as pessoas mudam a partida ao vivo.',
+      },
+      { series: [{ event: 'live_speed_changed' }], breakdown: 'speed', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'live_pauses',
+        name: 'Pausas na partida',
+        description: 'Pausas por dia e jogadores que pausaram.',
+      },
+      {
+        series: [
+          { event: 'live_paused', label: 'Pausas' },
+          { event: 'live_paused', math: 'dau', label: 'Jogadores' },
+        ],
+      }
+    ),
+    trendsChart(
+      {
+        key: 'roster_changes',
+        name: 'Mudanças no elenco',
+        description: 'Para qual situação os jogadores movem atletas do elenco.',
+      },
+      {
+        series: [{ event: 'roster_status_changed' }],
+        breakdown: 'status',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'settings_changed',
+        name: 'Configurações alteradas',
+        description: 'Quais configurações as pessoas mudam.',
+      },
+      {
+        series: [{ event: 'settings_changed' }],
+        breakdown: 'settings',
+        display: 'ActionsBarValue',
+      }
+    ),
+  ],
+};

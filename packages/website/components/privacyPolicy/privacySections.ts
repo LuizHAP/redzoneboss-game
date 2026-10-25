@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '24 de outubro de 2026';
+export const PRIVACY_UPDATED_AT = '25 de outubro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -23,7 +23,7 @@ export const privacySections: PolicySection[] = [
   {
     title: 'Ferramentas de análise',
     paragraphs: [
-      'O site usa o PostHog para contar visitas e o cadastro na lista, o que inclui o email informado no cadastro. No jogo, o PostHog conta as visitas às telas e registra a entrada na conta, a franquia escolhida, os jogos iniciados e terminados e as semanas avançadas, ligados ao identificador da conta, não ao email. Em produção, o site também pode carregar o Google Analytics e o Google Tag Manager. Essas ferramentas usam identificadores no seu navegador para contar visitas.',
+      'O site usa o PostHog para contar visitas e o cadastro na lista, o que inclui o email informado no cadastro. No jogo, o PostHog conta as visitas às telas e registra a criação da conta e a forma de entrar (email, Google, Apple ou Discord), a escolha do nome de usuário e da franquia, os jogos iniciados e terminados com o placar, as semanas avançadas, as mudanças no elenco e nas configurações, as escolhas feitas durante a partida (velocidade, pausa, decisões de 4ª descida) e as partes do jogo usadas. Esses registros vão ligados ao identificador da conta e a se ela é convidada ou de administrador, nunca ao email. Em produção, o site também pode carregar o Google Analytics e o Google Tag Manager. Essas ferramentas usam identificadores no seu navegador para contar visitas.',
     ],
   },
   {

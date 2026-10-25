@@ -127,6 +127,13 @@
       "when": 1792896168109,
       "tag": "20261025024248_provider_signup_chooses_username",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792938324521,
+      "tag": "20261025142524_signup_counted_at",
+      "breakpoints": true
     }
   ]
 }

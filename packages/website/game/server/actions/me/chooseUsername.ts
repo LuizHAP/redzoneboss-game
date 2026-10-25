@@ -8,6 +8,7 @@ import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 import { refuseTakenUsername, usernameField } from './usernameRules';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { getDatabase } from '@game/server/db/database';
 
 const chooseUsernameInput = z.object({ username: usernameField });
@@ -21,6 +22,7 @@ const run = playerAction(
       .update(users)
       .set({ username: input.username, usernameChosen: true, updatedAt: new Date().toISOString() })
       .where(eq(users.id, player.userId));
+    captureServerEvent(player, 'username_chosen');
     return { username: input.username };
   },
   { name: 'chooseUsername' }

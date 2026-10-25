@@ -15,6 +15,8 @@ import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { cn } from '@game/lib/utils';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
 interface PlayerStatsPanelProps {
   /** Home team info */
   homeTeam: TeamInfo | null;
@@ -50,7 +52,13 @@ export function PlayerStatsPanel({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden p-0">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            trackEvent('feature_used', { feature: 'live.player_stats_tab' });
+            setActiveTab(v as typeof activeTab);
+          }}
+        >
           <TabsList className="w-full justify-start px-4 py-2 border-b border-white/10 bg-transparent rounded-none h-auto flex-wrap gap-1">
             <TabsTrigger value="team" className="text-xs">
               <BarChart3 className="h-3 w-3 mr-1" />

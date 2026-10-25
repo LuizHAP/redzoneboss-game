@@ -7,6 +7,7 @@ import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
+import { sendGameFinished } from './sendGameFinished';
 
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
 
@@ -34,10 +35,14 @@ type PlayedSnap = Awaited<ReturnType<BackgroundGameSimulationFacade['executeLive
 const run = playerAction(
   playSnapInput,
   async (player, { gameId, playType, tacticalDecision, snap }) => {
-    await currentWeekGame(player, gameId);
-    return liveChange(() =>
+    const game = await currentWeekGame(player, gameId);
+    const played = await liveChange(() =>
       liveGameFacade().executeLivePlay(gameId, playType, tacticalDecision, snap)
     );
+    if (played.gameState.isCompleted && !played.replayed) {
+      sendGameFinished(player, game, played.gameState, 'snap');
+    }
+    return played;
   },
   { name: 'playSnap', refreshes: false }
 );

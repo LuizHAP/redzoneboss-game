@@ -15,7 +15,6 @@ import { usePostGameAdvance } from './usePostGameAdvance';
 import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
 import { useCoinTossCeremony } from '@game/hooks/useCoinTossCeremony/useCoinTossCeremony';
 import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
-import { useGameFinishedEvent } from '@game/hooks/useGameFinishedEvent/useGameFinishedEvent';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
 import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 import { gamePaths } from '@game/navigation/gamePaths';
@@ -76,12 +75,6 @@ export function useLiveGameBroadcast({
     handleCoinTossChoices: game.handleCoinTossChoices,
     proceedToKickoff: game.proceedToKickoff,
     proceedToGamePlay: game.proceedToGamePlay,
-  });
-
-  useGameFinishedEvent({
-    gameId,
-    isOver: gameState?.phase === 'game_over',
-    openedFinished: game.openedFinished,
   });
 
   const goToDashboard = React.useCallback(() => {

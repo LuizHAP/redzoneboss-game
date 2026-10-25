@@ -8,6 +8,7 @@ import { ActionRefusal } from '../actionRefusal';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { getDatabase } from '@game/server/db/database';
 
 const advanceWeekInput = z.object({ week: createGameSchema.shape.week });
@@ -22,6 +23,7 @@ const run = playerAction(
       seasonId: player.career.seasonId,
       week,
     });
+    captureServerEvent(player, 'week_advanced', { week: advanced.currentWeek });
     return { currentWeek: advanced.currentWeek };
   },
   { name: 'advanceWeek' }

@@ -1,0 +1,42 @@
+import type { EventCatalog } from './types';
+
+export const EVENT_CATALOG: EventCatalog = {
+  $pageview: { source: 'browser', description: 'A page of the site or the game was opened' },
+  newsletter_signup: {
+    source: 'browser',
+    description: "Someone joined the site's waiting list",
+  },
+  link_clicked: { source: 'browser', description: 'A link on the site was clicked' },
+  live_speed_changed: {
+    source: 'browser',
+    description: 'The player changed the speed of a live game',
+  },
+  live_paused: { source: 'browser', description: 'The player paused a live game' },
+  live_coach_decides_toggled: {
+    source: 'browser',
+    description: 'The player let the coach call their 4th downs, or took them back',
+  },
+  fourth_down_decision: {
+    source: 'browser',
+    description: 'The player answered a 4th-down prompt',
+  },
+  feature_used: {
+    source: 'browser',
+    description: 'The player used a part of the game named in the feature catalog',
+  },
+  account_created: { source: 'server', description: 'A game account was created' },
+  game_login: { source: 'server', description: 'A player signed in to the game' },
+  username_chosen: {
+    source: 'server',
+    description: 'A player whose account came from a sign-in provider chose their username',
+  },
+  franchise_chosen: { source: 'server', description: 'A player chose their franchise' },
+  game_started: { source: 'server', description: "A player's live game kicked off" },
+  game_finished: { source: 'server', description: "A player's game ended" },
+  week_advanced: { source: 'server', description: 'A player advanced their season a week' },
+  roster_status_changed: {
+    source: 'server',
+    description: 'A player moved someone on their roster (active, inactive, IR, practice squad)',
+  },
+  settings_changed: { source: 'server', description: 'A player changed their game settings' },
+};

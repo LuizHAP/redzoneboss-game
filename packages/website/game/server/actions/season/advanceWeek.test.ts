@@ -10,6 +10,7 @@ import type { TeamPlayer } from '@game/server/session/types';
 import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 
 describe('advancing the week', () => {
   let db: Database;
@@ -32,6 +33,7 @@ describe('advancing the week', () => {
       message: expect.stringMatching(/^Cannot advance past week 1: 16 game\(s\)/),
     });
     expect(await weekOf(player.career.seasonId)).toBe(1);
+    expect(serverEventsForTest('week_advanced')).toEqual([]);
   });
 
   it("moves the career's season to the next week once every game of it is over, and no other", async () => {
@@ -47,6 +49,9 @@ describe('advancing the week', () => {
     expect(await weekOf(player.career.seasonId)).toBe(2);
     expect(await weekOf(other.seasonId)).toBe(1);
     expect(await weekOf('season-2026')).toBe(1);
+    expect(serverEventsForTest('week_advanced')).toEqual([
+      { person: player, event: 'week_advanced', properties: { week: 2 } },
+    ]);
   });
 
   it('refuses a week that is not a week', async () => {

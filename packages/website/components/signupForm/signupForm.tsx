@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePostHog } from 'posthog-js/react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -11,6 +10,7 @@ import { SignupSuccess } from './components/signupSuccess/signupSuccess';
 import { postSignup } from './postSignup';
 
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
+import { trackEvent } from '@/lib/analytics/trackEvent';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 import { cn } from '@/lib/utils';
 import { signupSchema, type SignupFormData } from '@/lib/validations';
@@ -23,8 +23,6 @@ export function SignupForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const posthog = usePostHog();
-
   const t = getSiteCopy();
 
   const {
@@ -55,8 +53,7 @@ export function SignupForm() {
 
       setIsSuccess(true);
 
-      // Track signup event in PostHog
-      posthog?.capture('newsletter_signup', {
+      trackEvent('newsletter_signup', {
         email: data.email,
         name: data.name,
         language: 'pt-BR',

@@ -23,7 +23,7 @@ export function DivisionTable({ divisionName, rows, teamId }: DivisionTableProps
   return (
     <HqBlock
       title={divisionName}
-      link={{ to: gamePaths.standings, label: 'Standings' }}
+      link={{ to: gamePaths.standings, label: 'Standings', feature: 'central.division_table' }}
       bodyClassName="p-0"
     >
       <table className="w-full text-sm">

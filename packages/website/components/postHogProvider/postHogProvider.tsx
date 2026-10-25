@@ -5,6 +5,7 @@ import posthog from 'posthog-js';
 import { PostHogProvider as PHProvider } from 'posthog-js/react';
 import { useEffect } from 'react';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
 import { isPresent } from '@/lib/isPresent';
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
@@ -47,9 +48,7 @@ export function PostHogPageView() {
       if (searchParams?.toString()) {
         url = `${url}?${searchParams.toString()}`;
       }
-      posthog.capture('$pageview', {
-        $current_url: url,
-      });
+      trackEvent('$pageview', { $current_url: url });
     }
   }, [pathname, searchParams]);
 

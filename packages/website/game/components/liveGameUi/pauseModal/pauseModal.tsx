@@ -22,6 +22,8 @@ import { Button } from '@game/components/ui/button/button';
 import type { TeamInfo, TacticalPrompt } from '@game/lib/gamePlay/types';
 import { cn } from '@game/lib/utils';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
 interface PauseModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -148,7 +150,10 @@ export function PauseModal({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  trackEvent('feature_used', { feature: 'live.pause_menu_tab' });
+                  setActiveTab(tab.id);
+                }}
                 className={cn(
                   'flex items-center gap-2 px-4 py-2 rounded-lg transition-all',
                   activeTab === tab.id

@@ -242,6 +242,26 @@ everyone else gets the not-found page, whatever the game's flag. Admins also pla
 closed, and the game's header links them to `/admin`. `yarn db:reset` makes the local account an
 admin.
 
+## Analytics (PostHog)
+
+Every feature ships its events and dashboard changes (constitution principle VI); the spec's
+Measurement section names them.
+
+- **Catalog**: `packages/website/lib/analytics/eventProperties.ts` types each event's properties
+  (browser or server), `eventCatalog.ts` describes it, `featureCatalog.ts` names the parts of the
+  game counted by `feature_used`. A new event is one entry in each and one call.
+- **Sending**: `trackEvent` (`@/lib/analytics/trackEvent`) in the browser for what only the browser
+  sees; `captureServerEvent` (`@game/server/analytics/captureServerEvent`) in Server Actions and
+  routes for funnel and outcome events, sent after the response with the account id and `is_admin`,
+  `invited`, `team_id`. Nothing is sent without `NEXT_PUBLIC_POSTHOG_KEY`. No other code calls
+  PostHog (`noRawCapture.test.ts`).
+- **Tests**: server tests read what was sent with `serverEventsForTest('<event>')`
+  (`@game/server/testing/testAnalytics`); browser tests mock `@/lib/analytics/trackEvent`.
+- **Dashboards**: declared in `packages/website/lib/analytics/dashboards/` against catalog events;
+  `catalogCoverage.test.ts` fails when an event is on no chart and gives no `offDashboard` reason.
+  `/sync-dashboards` writes them to Redzone's PostHog through the connector (it refuses another
+  project); `/finish-issue` runs it when the merge changed the analytics.
+
 ## Key Patterns
 
 - Player attributes are position-specific (QBAttributes, RBAttributes, etc.) with 1-100 ratings

@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { chooseTeam } from './chooseTeam';
 import { leaveTeam } from './leaveTeam';
 
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { signInForTest } from '@game/server/testing/testSession';
 import {
   PLAYER_A,
@@ -39,6 +40,13 @@ describe('choosing a team', () => {
     expect(season).toMatchObject({ careerId: career!.id, currentWeek: 1 });
     expect(await rowsOf(db, PLAYER_B)).toEqual(before);
     expect(await readActiveCareer(db, PLAYER_B)).toEqual(careerOfB);
+    expect(serverEventsForTest('franchise_chosen')).toEqual([
+      {
+        person: expect.objectContaining({ authUserId: PLAYER_A, teamId: teamIds[2] }),
+        event: 'franchise_chosen',
+        properties: { team_id: teamIds[2], team: expect.stringMatching(/^[A-Z]{2,3}$/) },
+      },
+    ]);
   });
 
   it('changes franchise from the change screen: the career is archived and a new one starts', async () => {
@@ -77,6 +85,7 @@ describe('choosing a team', () => {
       message: 'That team does not exist',
     });
     expect(await readActiveCareer(db, PLAYER_A)).toBeNull();
+    expect(serverEventsForTest('franchise_chosen')).toEqual([]);
   });
 
   it('refuses without a session and changes nothing', async () => {

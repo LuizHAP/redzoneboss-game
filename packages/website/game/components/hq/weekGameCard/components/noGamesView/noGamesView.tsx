@@ -32,7 +32,7 @@ export function NoGamesView({ team, season, record }: NoGamesViewProps) {
       <p className="mx-auto max-w-md text-sm text-muted-foreground">
         {`${team.city} finished ${recordLabel(record)}${standing}.${bracket}`}
       </p>
-      <HqLink to={gamePaths.schedule} label="View schedule" />
+      <HqLink to={gamePaths.schedule} label="View schedule" feature="central.no_games" />
     </div>
   );
 }

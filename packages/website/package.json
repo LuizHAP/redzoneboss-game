@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "measure:live-game": "tsx scripts/measureLiveGame/measureLiveGame.ts",
-    "emails:auth": "tsx scripts/writeAuthEmails/writeAuthEmails.ts"
+    "emails:auth": "tsx scripts/writeAuthEmails/writeAuthEmails.ts",
+    "analytics:dashboards": "tsx lib/analytics/dashboards/printDashboards.ts"
   },
   "dependencies": {
     "@endzone/database": "*",
@@ -43,6 +44,7 @@
     "nuqs": "2.8.6",
     "postgres": "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch",
     "posthog-js": "1.320.0",
+    "posthog-node": "5.55.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "7.71.0",

@@ -8,6 +8,7 @@ import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
 
 const kickoffInput = z.object({
@@ -21,10 +22,14 @@ type Kickoff = Awaited<ReturnType<BackgroundGameSimulationFacade['executeLiveOpe
 const run = playerAction(
   kickoffInput,
   async (player, { gameId, receivingTeam, snap }) => {
-    await currentWeekGame(player, gameId);
-    return liveChange(() =>
+    const game = await currentWeekGame(player, gameId);
+    const kicked = await liveChange(() =>
       liveGameFacade().executeLiveOpeningKickoff(gameId, receivingTeam, snap)
     );
+    if (!kicked.replayed) {
+      captureServerEvent(player, 'game_started', { game_id: game.id, week: game.week });
+    }
+    return kicked;
   },
   { name: 'kickoff', refreshes: false }
 );

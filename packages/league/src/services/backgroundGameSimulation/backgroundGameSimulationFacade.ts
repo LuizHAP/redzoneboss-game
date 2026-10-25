@@ -201,7 +201,7 @@ export class BackgroundGameSimulationFacade {
    */
   async finishLiveGame(
     gameId: string
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
     const db = this.db;
     if (!db) throw new Error('Database not available');
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
@@ -214,13 +214,15 @@ export class BackgroundGameSimulationFacade {
   private async finishInOneChange(
     db: Database,
     worker: BackgroundGameWorker
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
     const { gameId } = worker;
     const week = { seasonId: worker.seasonId, week: worker.week };
+    let finishedNow = false;
     const nextSnap = await db.transaction(async (tx) => {
       const record = await lockLiveGame(tx, gameId);
       if (record === null) throw new Error('Game is over');
       applySituation(worker, record.situation);
+      finishedNow = !worker.isCompleted;
       worker.sink = createSnapSink(gameId);
       let snap = record.snap;
       let answer: unknown = record.answer;
@@ -240,16 +242,16 @@ export class BackgroundGameSimulationFacade {
       await saveLiveGame(tx, gameId, snap, toSituation(worker), answer);
       return snap;
     });
-    return { gameState: this.formatLiveGameState(worker), nextSnap };
+    return { gameState: this.formatLiveGameState(worker), nextSnap, finishedNow };
   }
 
   private async finishSnapBySnap(
     gameId: string
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number }> {
+  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
     for (let play = 0; play < MAX_PLAYS_TO_FINISH; play++) {
       try {
-        const { gameState, nextSnap } = await this.executeLivePlay(gameId, 'auto');
-        if (gameState.isCompleted) return { gameState, nextSnap };
+        const { gameState, nextSnap, replayed } = await this.executeLivePlay(gameId, 'auto');
+        if (gameState.isCompleted) return { gameState, nextSnap, finishedNow: !replayed };
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
         if (message !== 'Game is over' && message !== 'Game is already completed') throw error;
@@ -257,7 +259,7 @@ export class BackgroundGameSimulationFacade {
       }
     }
     const { worker, snap } = await this.rebuildLiveWorker(gameId);
-    return { gameState: this.formatLiveGameState(worker), nextSnap: snap };
+    return { gameState: this.formatLiveGameState(worker), nextSnap: snap, finishedNow: false };
   }
 
   async executeLivePlay(
@@ -276,14 +278,20 @@ export class BackgroundGameSimulationFacade {
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it',
     snap?: number
   ): Promise<
-    ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']> & { nextSnap: number }
+    ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']> & {
+      nextSnap: number;
+      replayed: boolean;
+    }
   > {
-    const { worker, answer, nextSnap, week } = await this.runLiveChange(gameId, snap, (live) =>
-      this.playLivePlay(live, playType, tacticalDecision)
+    const { worker, answer, nextSnap, week, replayed } = await this.runLiveChange(
+      gameId,
+      snap,
+      (live) => this.playLivePlay(live, playType, tacticalDecision)
     );
     return {
       ...this.formatLivePlayResponse(worker, answer.play, answer.followUps, week),
       nextSnap,
+      replayed,
     };
   }
 
@@ -567,11 +575,20 @@ export class BackgroundGameSimulationFacade {
     gameState: LiveGameStateView;
     nextSnap: number;
     week: WeekScoreboardGame[];
+    replayed: boolean;
   }> {
-    const { worker, answer, nextSnap, week } = await this.runLiveChange(gameId, snap, (live) =>
-      this.playLiveOpeningKickoff(live, receivingTeam)
+    const { worker, answer, nextSnap, week, replayed } = await this.runLiveChange(
+      gameId,
+      snap,
+      (live) => this.playLiveOpeningKickoff(live, receivingTeam)
     );
-    return { kickoff: answer.kickoff, gameState: this.formatLiveGameState(worker), nextSnap, week };
+    return {
+      kickoff: answer.kickoff,
+      gameState: this.formatLiveGameState(worker),
+      nextSnap,
+      week,
+      replayed,
+    };
   }
 
   private async playLiveOpeningKickoff(
@@ -606,6 +623,7 @@ export class BackgroundGameSimulationFacade {
     answer: A;
     nextSnap: number;
     week: WeekScoreboardGame[];
+    replayed: boolean;
   }> {
     const db = this.db;
     if (!db) throw new Error('Database not available');
@@ -626,6 +644,7 @@ export class BackgroundGameSimulationFacade {
             nextSnap: current,
             gameOver: false,
             week: await readWeekScoreboard(tx, week, gameId),
+            replayed: true,
           };
         }
         throw new StaleSnapError(current);
@@ -659,11 +678,18 @@ export class BackgroundGameSimulationFacade {
         nextSnap: current + 1,
         gameOver,
         week: await readWeekScoreboard(tx, week, gameId),
+        replayed: false,
       };
     });
 
     if (outcome.gameOver) throw new Error('Game is over');
-    return { worker, answer: outcome.answer, nextSnap: outcome.nextSnap, week: outcome.week };
+    return {
+      worker,
+      answer: outcome.answer,
+      nextSnap: outcome.nextSnap,
+      week: outcome.week,
+      replayed: outcome.replayed,
+    };
   }
 
   private seedForChange(worker: BackgroundGameWorker, change: number): void {

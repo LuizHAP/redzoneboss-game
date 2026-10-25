@@ -11,6 +11,8 @@ import { cache } from 'react';
 import { readSessionUserId } from './readSessionUserId';
 import type { VerifiedPlayer } from './types';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
+import { countNewAccount } from '@game/server/analytics/countNewAccount';
 import { getDatabase } from '@game/server/db/database';
 
 export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
@@ -20,10 +22,12 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   }
   // The user, their invite, their admin row and their active career's latest season in one round
   // trip.
-  const [row] = await getDatabase()
+  const db = getDatabase();
+  const [row] = await db
     .select({
       id: users.id,
       usernameChosen: users.usernameChosen,
+      signupCountedAt: users.signupCountedAt,
       careerId: careers.id,
       teamId: careers.teamId,
       seasonId: seasons.id,
@@ -48,7 +52,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     row.careerId !== null && row.teamId !== null && row.seasonId !== null
       ? { id: row.careerId, teamId: row.teamId, seasonId: row.seasonId }
       : null;
-  return {
+  const player: VerifiedPlayer = {
     authUserId,
     userId: row.id,
     teamId: career?.teamId ?? null,
@@ -57,4 +61,10 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     admin: row.admin !== null,
     usernameChosen: row.usernameChosen,
   };
+  // Every way into the game, email or a provider, passes here once the account exists.
+  if (row.signupCountedAt === null) {
+    const method = await countNewAccount(db, authUserId);
+    if (method !== null) captureServerEvent(player, 'account_created', { method });
+  }
+  return player;
 });

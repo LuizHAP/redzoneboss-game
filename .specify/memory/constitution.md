@@ -1,13 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.2 → 1.0.3 (PATCH: the game's address moved from /jogar to /play, because
-  every page address is in English; no rule changes)
+- Version change: 1.0.3 → 1.1.0 (MINOR: principle VI added; the owner asked on 2026-10-25 that
+  "novas coisas que sejam feitas no futuro, já sempre nasçam com eventos novos e alterações nos
+  dashboards", RED-93)
 - Modified principles: none
-- Modified sections: Quality Gates (the UI check is at `localhost:3000/play`)
-- Sections added: none
+- Added principles: VI. Measured Features
+- Modified sections: Development Workflow (step 9, `/sync-dashboards` after the merge)
 - Sections removed: none
-- Templates checked: plan-template.md, spec-template.md and tasks-template.md read this file at
-  runtime; no change needed
+- Templates: overrides/spec-template.md gains the mandatory Measurement section;
+  overrides/tasks-template.md (new, a copy of the core template) gains the measurement task in the
+  polish phase; plan-template.md reads this file at runtime, no change needed
 - Deferred TODOs: none
 -->
 
@@ -80,6 +82,21 @@ review rounds; that history belongs in commit messages and specs.
 - Removing a column or table takes two releases: the code stops using it, and a later migration
   drops it.
 
+### VI. Measured Features
+
+- Every feature MUST ship the analytics that tell the owner it is used and liked: its events in
+  `packages/website/lib/analytics/eventCatalog.ts` (and its parts in `featureCatalog.ts`), sent only
+  through `trackEvent` (browser) or `captureServerEvent` (server), and its chart changes in
+  `packages/website/lib/analytics/dashboards/`.
+- Every spec MUST fill its Measurement section; a feature that needs no measurement says why there.
+- Events about an account carry its id, never its email. Funnel and outcome events are sent by the
+  server, so a blocked browser cannot drop them.
+- After the merge, `/sync-dashboards` MUST bring Redzone's PostHog in line with the declared
+  dashboards.
+
+Rationale: the game is in a closed beta and the owner decides what to build next from how people
+play; a feature nobody can measure cannot be judged.
+
 ## Quality Gates
 
 Before a pull request is opened, all of these MUST pass:
@@ -101,7 +118,7 @@ Before a pull request is opened, all of these MUST pass:
 7. The pull request is titled `RED-n: <title>`, so the Linear GitHub integration links it.
 8. On merge into `main`, CI applies pending migrations to the real project.
 9. `/finish-issue RED-n` confirms the spec holds the original issue text, then deletes the Linear
-   issue.
+   issue; when the merge changed the analytics, it runs `/sync-dashboards`.
 
 ## Governance
 
@@ -116,4 +133,4 @@ Before a pull request is opened, all of these MUST pass:
 - Every plan's Constitution Check and every review MUST verify compliance. A justified
   deviation is recorded in the plan's Complexity Tracking table.
 
-**Version**: 1.0.3 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-12
+**Version**: 1.1.0 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-25

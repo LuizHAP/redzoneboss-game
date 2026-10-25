@@ -5,7 +5,6 @@
 
 import type { AdvanceWeekResult } from './types';
 
-import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
 import { advanceWeek } from '@game/server/actions/season/advanceWeek';
 
 export interface AdvanceSeasonWeekParams {
@@ -20,7 +19,6 @@ export async function advanceSeasonWeek({
   setMessage('Advancing to next week...');
   const result = await advanceWeek({ week });
   if (result.ok) {
-    trackGameEvent('week_advanced', { week: result.data.currentWeek });
     setMessage(`Advanced to Week ${result.data.currentWeek}!`);
     return { ok: true, week: result.data.currentWeek };
   }

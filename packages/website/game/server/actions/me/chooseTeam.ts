@@ -11,6 +11,7 @@ import { ActionRefusal } from '../actionRefusal';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { teamSummaryColumns, toTeamSummary } from '@game/server/data/league/teamSummary';
 import type { TeamSummary } from '@game/server/data/league/types';
 import { getDatabase } from '@game/server/db/database';
@@ -37,7 +38,12 @@ const run = playerAction(
       }
       throw error;
     }
-    return toTeamSummary(team);
+    const summary = toTeamSummary(team);
+    captureServerEvent({ ...player, teamId }, 'franchise_chosen', {
+      team_id: teamId,
+      team: summary.abbreviation,
+    });
+    return summary;
   },
   { name: 'chooseTeam' }
 );

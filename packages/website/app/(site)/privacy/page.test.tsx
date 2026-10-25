@@ -37,7 +37,10 @@ describe('the privacy policy page', () => {
   // The game's analytics name the player by the account id and count these moments.
   it("covers the game's accounts and what its analytics record", () => {
     expect(html).toContain('Contas do jogo: email, nome de usuário');
-    expect(html).toContain('ligados ao identificador da conta, não ao email');
+    expect(html).toContain('as escolhas feitas durante a partida');
+    expect(html).toContain(
+      'ligados ao identificador da conta e a se ela é convidada ou de administrador, nunca ao email'
+    );
     expect(html).toContain('Resend');
   });
 

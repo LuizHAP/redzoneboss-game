@@ -15,6 +15,11 @@ import { PauseModal } from './pauseModal';
 
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 
+const trackEvent = vi.fn();
+vi.mock('@/lib/analytics/trackEvent', () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
+
 describe('PauseModal', () => {
   const mockHomeTeam: TeamInfo = {
     id: 'team1',
@@ -271,6 +276,7 @@ describe('PauseModal', () => {
     fireEvent.click(statsTab);
 
     expect(statsTab.closest('button')).toHaveClass('bg-primary');
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'live.pause_menu_tab' });
   });
 
   it('should switch to decisions tab when clicked', () => {

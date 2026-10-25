@@ -27,10 +27,10 @@ import {
 } from '@game/components/ui/card/card';
 import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
-import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
 import { useAuth } from '@game/lib/auth';
 import { gamePaths, isGameReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
+import { recordSignIn } from '@game/server/actions/me/recordSignIn';
 
 export function LoginScreen({ providers = [] }: LoginScreenProps) {
   const searchParams = useSearchParams();
@@ -77,7 +77,7 @@ export function LoginScreen({ providers = [] }: LoginScreenProps) {
       const { error: signInError } = await signIn(email, password);
 
       if (!signInError) {
-        trackGameEvent('game_login');
+        await recordSignIn();
         loadPage(getRedirectUrl());
       }
     },

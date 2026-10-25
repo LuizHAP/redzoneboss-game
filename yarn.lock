@@ -876,6 +876,7 @@ __metadata:
     postcss: "npm:8.5.6"
     postgres: "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch"
     posthog-js: "npm:1.320.0"
+    posthog-node: "npm:5.55.1"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
     react-hook-form: "npm:7.71.0"
@@ -2495,10 +2496,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@posthog/core@npm:^1.57.2":
+  version: 1.60.1
+  resolution: "@posthog/core@npm:1.60.1"
+  dependencies:
+    "@posthog/types": "npm:^1.416.0"
+  checksum: 10c0/77d10aee5d94e34fe2b5152274a995c9851155b83e5fd165dcd1fec5f51f64ea43f0e78bc606d270ee4871807b2c7cf47f7d03137cb62d04fc1093053cf58500
+  languageName: node
+  linkType: hard
+
 "@posthog/types@npm:1.320.0":
   version: 1.320.0
   resolution: "@posthog/types@npm:1.320.0"
   checksum: 10c0/0d5fa8c6b5d14df84a3253ec94f4687c3e3c5b502c09b0eff7877c5c88c27e57502bf733e8ec2bd0558d1352d4319ef91dca52a8dfac6d78182485ba78483074
+  languageName: node
+  linkType: hard
+
+"@posthog/types@npm:^1.416.0":
+  version: 1.416.0
+  resolution: "@posthog/types@npm:1.416.0"
+  checksum: 10c0/d3227a4b6423a1ce69db9c8e74ada17a5c3fd8ba824b0e6ed496744d907859717a0d3ad162bde08d5908679916896e7a1c4f1793ea74c6e641cf08928fe80c4e
   languageName: node
   linkType: hard
 
@@ -10322,6 +10339,20 @@ __metadata:
     query-selector-shadow-dom: "npm:^1.0.1"
     web-vitals: "npm:^4.2.4"
   checksum: 10c0/f69cec2bd4b5b9bbc2e7fffc41ee7e48bff8f87de67bc7cfc5386cc99f6a8659ca3c562f86f5062533da90f2493b1c24590218687d3c33081f25aa916f0e175c
+  languageName: node
+  linkType: hard
+
+"posthog-node@npm:5.55.1":
+  version: 5.55.1
+  resolution: "posthog-node@npm:5.55.1"
+  dependencies:
+    "@posthog/core": "npm:^1.57.2"
+  peerDependencies:
+    rxjs: ^7.0.0
+  peerDependenciesMeta:
+    rxjs:
+      optional: true
+  checksum: 10c0/204bc50c21209ba9c47a7f461c67dd684ea41c1fe88ee09ce05d936549ac7d2f824d00579a7a42bc02047bc45d6a07ff10e91ea60505d28d6d0e2a991a6e72b4
   languageName: node
   linkType: hard
 

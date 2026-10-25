@@ -49,6 +49,7 @@ import { initialState, type GameEngineState } from './engineState';
 import { executePlayAsync as runPlayAsync, type PrefetchedSnap } from './executePlayAsync';
 import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
+import { isFourthDownDecision } from './fourthDownDecision';
 import { applyServedKickoff, executeBackendKickoff } from './openingKickoff';
 import { reopenedGameState } from './reopenedGame';
 import { replayPause } from './replayLength';
@@ -61,7 +62,7 @@ import type {
   TeamInfo,
 } from './types';
 
-import { trackGameEvent } from '@game/lib/analytics/gameAnalytics';
+import { trackEvent } from '@/lib/analytics/trackEvent';
 
 export interface GameEngine {
   state: GameEngineState;
@@ -464,7 +465,6 @@ export function useGameEngine(): GameEngine {
       if (served) {
         snapRef.current = served.nextSnap ?? null;
         setState((prev) => applyServedKickoff(prev, served));
-        trackGameEvent('game_started', { gameId });
         return;
       }
       drawLocalKickoff();
@@ -626,6 +626,7 @@ export function useGameEngine(): GameEngine {
    * Pause the game
    */
   const pauseGame = useCallback(() => {
+    trackEvent('live_paused');
     // Clear the timeout (not interval, since we use setTimeout now)
     if (playIntervalRef.current) {
       clearTimeout(playIntervalRef.current);
@@ -671,6 +672,7 @@ export function useGameEngine(): GameEngine {
    */
   const setSimulationSpeed = useCallback(
     (speed: SimulationSpeed) => {
+      trackEvent('live_speed_changed', { speed });
       setState((prev) => {
         return { ...prev, speed };
       });
@@ -691,6 +693,9 @@ export function useGameEngine(): GameEngine {
   const submitDecision = useCallback(
     (optionId: string) => {
       console.log('[GamePlay] Decision submitted:', optionId);
+      if (isFourthDownDecision(optionId)) {
+        trackEvent('fourth_down_decision', { decision: optionId });
+      }
 
       // 'auto' hands the 4th down to the server's play caller: the next play goes with no decision
       const finalOptionId = optionId;
@@ -847,6 +852,7 @@ export function useGameEngine(): GameEngine {
    * Toggle AI decision maker on/off
    */
   const toggleAiDecisionMaker = useCallback(() => {
+    trackEvent('live_coach_decides_toggled', { enabled: !stateRef.current.aiDecisionMaker });
     setState((prev) => {
       const newValue = !prev.aiDecisionMaker;
       console.log('[GamePlay] Toggling AI decision maker:', newValue);

@@ -3,11 +3,16 @@
  */
 
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { ThemeSwitcher } from './themeSwitcher';
 
 import { SiteThemeProvider } from '@game/__tests__/utils/siteThemeProvider';
+
+const trackEvent = vi.fn();
+vi.mock('@/lib/analytics/trackEvent', () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
 
 describe('ThemeSwitcher', () => {
   beforeEach(() => {
@@ -93,6 +98,15 @@ describe('ThemeSwitcher', () => {
     // Check if Moon icon is present by checking for lucide-moon class
     const moonIcon = document.body.querySelector('.lucide-moon');
     expect(moonIcon).toBeInTheDocument();
+  });
+
+  it('counts a theme change as the header theme switch being used', () => {
+    renderWithProvider();
+
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Dark' }));
+
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.theme_switch' });
   });
 
   it('should render Monitor icon for system option', async () => {

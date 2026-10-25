@@ -14,6 +14,7 @@ import { E2E_USER_ID } from '@game/lib/e2eIdentity';
 import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { closeGameForTest } from '@game/server/testing/testGameFlag';
 import { signInForTest } from '@game/server/testing/testSession';
 
@@ -96,6 +97,48 @@ describe('the verified player', () => {
     signInForTest(PLAYER);
 
     expect(await verifyPlayer()).toMatchObject({ userId: PLAYER, usernameChosen: false });
+  });
+
+  it('counts a new account once, with how it signed up, however often the game sees it', async () => {
+    const PROVIDER_PLAYER = '7a1c2b3a-0000-4000-8000-000000000002';
+    await signUpForTest(db, PLAYER);
+    await db.execute(
+      sql`insert into auth.users (id, email, raw_app_meta_data)
+          values (${PROVIDER_PLAYER}, 'coach@gmail.test', ${JSON.stringify({ provider: 'google' })}::jsonb)`
+    );
+
+    signInForTest(PLAYER);
+    await verifyPlayer();
+    signInForTest(PROVIDER_PLAYER);
+    await verifyPlayer();
+    await verifyPlayer();
+    signInForTest(PLAYER);
+    await verifyPlayer();
+
+    expect(serverEventsForTest('account_created')).toEqual([
+      {
+        person: expect.objectContaining({ authUserId: PLAYER }),
+        event: 'account_created',
+        properties: { method: 'email' },
+      },
+      {
+        person: expect.objectContaining({ authUserId: PROVIDER_PLAYER }),
+        event: 'account_created',
+        properties: { method: 'google' },
+      },
+    ]);
+  });
+
+  it('never counts an account the game had before it counted sign-ups', async () => {
+    await signUpForTest(db, PLAYER);
+    await db
+      .update(users)
+      .set({ signupCountedAt: '2026-10-01T00:00:00Z' })
+      .where(eq(users.id, PLAYER));
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toMatchObject({ userId: PLAYER });
+    expect(serverEventsForTest('account_created')).toEqual([]);
   });
 
   it('sends a player without a team to choose one where the screen needs it', async () => {

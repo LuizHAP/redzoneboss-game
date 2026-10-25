@@ -33,9 +33,9 @@ vi.mock('@game/lib/auth', () => ({
   useAuth: () => auth,
 }));
 
-const trackGameEvent = vi.fn();
-vi.mock('@game/lib/analytics/gameAnalytics', () => ({
-  trackGameEvent: (...args: unknown[]) => trackGameEvent(...args),
+const recordSignIn = vi.fn().mockResolvedValue({ ok: true, data: null });
+vi.mock('@game/server/actions/me/recordSignIn', () => ({
+  recordSignIn: () => recordSignIn(),
 }));
 
 beforeEach(() => {
@@ -111,7 +111,7 @@ describe('successful sign-in', () => {
     await waitFor(() => {
       expect(loadPage).toHaveBeenCalledWith('/play/standings');
     });
-    expect(trackGameEvent).toHaveBeenCalledWith('game_login');
+    expect(recordSignIn).toHaveBeenCalledOnce();
   });
 
   it('does not redirect when signIn returns an error', async () => {
@@ -126,7 +126,7 @@ describe('successful sign-in', () => {
     await waitFor(() => {
       expect(auth.signIn).toHaveBeenCalled();
     });
-    expect(trackGameEvent).not.toHaveBeenCalled();
+    expect(recordSignIn).not.toHaveBeenCalled();
     expect(loadPage).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });

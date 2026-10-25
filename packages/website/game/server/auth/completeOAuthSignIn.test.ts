@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { completeOAuthSignIn } from './completeOAuthSignIn';
 
-const exchanged = () => vi.fn().mockResolvedValue({ error: null });
+import { serverEventsForTest } from '@game/server/testing/testAnalytics';
+
+const exchanged = () =>
+  vi.fn().mockResolvedValue({ data: { user: { id: 'auth-user-1' } }, error: null });
 
 function back(query: Record<string, string>): URLSearchParams {
   return new URLSearchParams(query);
@@ -16,6 +19,13 @@ describe('completing a provider sign-in', () => {
 
     expect(exchange).toHaveBeenCalledWith('abc');
     expect(target).toBe('/play');
+    expect(serverEventsForTest()).toEqual([
+      {
+        person: { authUserId: 'auth-user-1' },
+        event: 'game_login',
+        properties: { method: 'google' },
+      },
+    ]);
   });
 
   it('keeps the game page the player started from', async () => {
@@ -52,6 +62,7 @@ describe('completing a provider sign-in', () => {
 
     expect(target).toBe('/play/login?oauthError=no_invite&returnUrl=%2Fplay%2Froster');
     expect(exchange).not.toHaveBeenCalled();
+    expect(serverEventsForTest()).toEqual([]);
   });
 
   it("points Apple users at Hide My Email when Apple's address has no invite", async () => {
@@ -92,5 +103,6 @@ describe('completing a provider sign-in', () => {
     expect(await completeOAuthSignIn(back({ provider: 'google', code: 'old' }), exchange)).toBe(
       '/play/login?oauthError=failed'
     );
+    expect(serverEventsForTest()).toEqual([]);
   });
 });

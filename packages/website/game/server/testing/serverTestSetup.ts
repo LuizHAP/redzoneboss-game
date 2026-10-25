@@ -1,5 +1,6 @@
 import { afterEach, vi } from 'vitest';
 
+import { forgetServerEventsForTest } from './testAnalytics';
 import { reopenGameForTest } from './testGameFlag';
 import { signOutForTest } from './testSession';
 
@@ -13,6 +14,10 @@ vi.mock(
   async () => (await import('./testGameFlag')).testGameAvailabilityModule
 );
 vi.mock(
+  '@game/server/analytics/captureServerEvent',
+  async () => (await import('./testAnalytics')).testAnalyticsModule
+);
+vi.mock(
   '@game/server/db/database',
   async () => (await import('./serverTestDatabase')).serverTestDatabaseModule
 );
@@ -20,5 +25,6 @@ vi.mock(
 afterEach(() => {
   signOutForTest();
   reopenGameForTest();
+  forgetServerEventsForTest();
   vi.clearAllMocks();
 });
