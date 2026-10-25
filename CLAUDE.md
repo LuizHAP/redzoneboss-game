@@ -234,8 +234,10 @@ requires a session. Signing out lands on the site's `/`.
 ### Admin area (`/admin`)
 
 `packages/website/admin/` (alias `@admin/*`) holds the admin area, with its pages in
-`app/admin/`: the game's invites, the welcome email sent through Resend, the feature flags, and
-Resend's delivery webhook at `app/api/webhooks/resend`. Only accounts in the `admins` table open it;
+`app/admin/`: the game's invites, the welcome email sent through Resend, the partner prospects the
+Grok bot finds (pasted in `/admin/partners/import` or posted by the bot to `app/api/admin/prospects`
+with the `PROSPECTS_API_TOKEN` bearer), the feature flags, and Resend's delivery webhook at
+`app/api/webhooks/resend`. Only accounts in the `admins` table open it;
 everyone else gets the not-found page, whatever the game's flag. Admins also play while the game is
 closed, and the game's header links them to `/admin`. `yarn db:reset` makes the local account an
 admin.

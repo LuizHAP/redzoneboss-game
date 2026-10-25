@@ -41,6 +41,17 @@ describe('the admin sidebar', () => {
     expect(screen.getByRole('link', { name: /Convites/ })).not.toHaveAttribute('aria-current');
   });
 
+  it('marks Parceiros as the current page anywhere in the partner area', () => {
+    setPathname('/admin/partners/import');
+    render(<AdminSidebar inviteCount={8} admin={ADMIN} />);
+
+    expect(screen.getByRole('link', { name: 'Parceiros' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Parceiros' })).toHaveAttribute(
+      'href',
+      '/admin/partners'
+    );
+  });
+
   it('signs out and lands on the site', async () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });

@@ -1,15 +1,14 @@
 'use client';
 
-import { ExternalLink, Flag, LogOut, Mail } from 'lucide-react';
+import { ExternalLink, Flag, Handshake, LogOut, Mail } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 import { SidebarLink } from './components/sidebarLink/sidebarLink';
 import type { AdminSidebarProps } from './types';
 
-import { SignOutButton } from '@/components/signOutButton/signOutButton';
+import { ADMIN_PATHS } from '@admin/lib/adminPaths';
 
-const INVITES_PATH = '/admin/invites';
-const FLAGS_PATH = '/admin/flags';
+import { SignOutButton } from '@/components/signOutButton/signOutButton';
 
 export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
   const pathname = usePathname();
@@ -39,19 +38,27 @@ export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
         <ul className="flex flex-col gap-0.5">
           <li>
             <SidebarLink
-              href={INVITES_PATH}
+              href={ADMIN_PATHS.invites}
               label="Convites"
               icon={Mail}
-              current={pathname.startsWith(INVITES_PATH)}
+              current={pathname.startsWith(ADMIN_PATHS.invites)}
               count={inviteCount}
             />
           </li>
           <li>
             <SidebarLink
-              href={FLAGS_PATH}
+              href={ADMIN_PATHS.partners}
+              label="Parceiros"
+              icon={Handshake}
+              current={pathname.startsWith(ADMIN_PATHS.partners)}
+            />
+          </li>
+          <li>
+            <SidebarLink
+              href={ADMIN_PATHS.flags}
               label="Feature flags"
               icon={Flag}
-              current={pathname.startsWith(FLAGS_PATH)}
+              current={pathname.startsWith(ADMIN_PATHS.flags)}
             />
           </li>
         </ul>

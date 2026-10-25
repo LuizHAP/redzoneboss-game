@@ -1,0 +1,76 @@
+import type { z } from 'zod';
+
+import type { prospectSchema } from './prospectRoundSchema';
+import type { PROSPECT_BANDS, PROSPECT_KINDS, PROSPECT_STATUSES } from './prospectValues';
+
+export type ProspectKind = (typeof PROSPECT_KINDS)[number];
+export type ProspectBand = (typeof PROSPECT_BANDS)[number];
+export type ProspectStatus = (typeof PROSPECT_STATUSES)[number];
+
+/** One account of a round, checked and cleaned. */
+export type ProspectInput = z.output<typeof prospectSchema>;
+
+/** What storing a round does with one of its accounts. */
+export type RoundEntry =
+  | { kind: 'new'; handle: string; prospect: ProspectInput }
+  | { kind: 'existing'; handle: string }
+  | { kind: 'invalid'; handle: string; reason: string };
+
+export type RoundReview =
+  | { ok: true; round: string | null; entries: RoundEntry[] }
+  | { ok: false; error: 'not_json' | 'not_a_round' | 'too_many' };
+
+/** The pipeline as stored, to review a round against. */
+export interface KnownProspects {
+  handles: ReadonlySet<string>;
+  /** Each partner link in use, by the handle that holds it */
+  refs: ReadonlyMap<string, string>;
+}
+
+export interface RoundOutcome {
+  added: string[];
+  existing: string[];
+  invalid: { handle: string; reason: string }[];
+}
+
+/** One prospect as the pipeline shows it. Dates are ISO strings. */
+export interface ProspectRow {
+  id: string;
+  handle: string;
+  name: string;
+  kind: ProspectKind;
+  followers: number | null;
+  followersVerified: boolean;
+  band: ProspectBand;
+  score: number;
+  ref: string | null;
+  review: boolean;
+  why: string | null;
+  notes: string | null;
+  dm: string | null;
+  followUp: string | null;
+  status: ProspectStatus;
+  statusAt: string;
+  /** Newsletter sign-ups that came through the prospect's link */
+  signups: number;
+}
+
+export interface ApplicationRow {
+  id: string;
+  name: string;
+  email: string;
+  profileUrl: string;
+  platform: string;
+  audience: string;
+  message: string | null;
+  source: string;
+  createdAt: string;
+}
+
+/** The sign-ups one campaign source brought, with the prospect whose link it is. */
+export interface SignupSourceRow {
+  source: string;
+  signups: number;
+  lastAt: string;
+  prospectHandle: string | null;
+}

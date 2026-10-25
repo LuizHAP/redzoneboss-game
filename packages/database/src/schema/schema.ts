@@ -20,3 +20,5 @@ export * from './careerPlayers';
 export * from './gameInvites';
 export * from './admins';
 export * from './welcomeEmails';
+export * from './partnerProspects';
+export * from './partnerProspectStatusChanges';
