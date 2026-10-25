@@ -10,6 +10,8 @@ export interface VerifiedPlayer {
   invited: boolean;
   /** On the admin list, so the game opens for them while it is closed, like the invited */
   admin: boolean;
+  /** False for an account a sign-in provider made until its owner picks a username */
+  usernameChosen: boolean;
 }
 
 export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

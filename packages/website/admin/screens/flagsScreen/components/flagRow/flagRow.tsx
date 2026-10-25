@@ -44,9 +44,19 @@ export function FlagRow({ flag }: { flag: FeatureFlagRow }) {
             <StateChip tone={flag.enabled ? 'good' : 'neutral'}>
               {flag.enabled ? 'Ligada' : 'Desligada'}
             </StateChip>
+            {flag.connected !== undefined && (
+              <StateChip tone={flag.connected ? 'info' : 'pending'}>
+                {flag.connected ? 'Conectado na Supabase' : 'Sem conexão na Supabase'}
+              </StateChip>
+            )}
           </div>
           {label.description !== '' && (
             <p className="text-sm leading-normal text-admin-soft">{label.description}</p>
+          )}
+          {flag.enabled && flag.connected === false && (
+            <p className="text-sm leading-normal text-[#fcd34d]">
+              O botão não aparece enquanto o provedor não estiver conectado na Supabase.
+            </p>
           )}
           <span className="text-[13px] text-admin-muted">
             Alterada em {formatAdminDate(flag.updatedAt)}

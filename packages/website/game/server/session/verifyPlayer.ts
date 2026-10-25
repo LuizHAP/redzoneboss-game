@@ -23,6 +23,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   const [row] = await getDatabase()
     .select({
       id: users.id,
+      usernameChosen: users.usernameChosen,
       careerId: careers.id,
       teamId: careers.teamId,
       seasonId: seasons.id,
@@ -54,5 +55,6 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     career,
     invited: row.invite !== null,
     admin: row.admin !== null,
+    usernameChosen: row.usernameChosen,
   };
 });

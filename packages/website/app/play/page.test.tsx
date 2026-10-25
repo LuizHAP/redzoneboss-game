@@ -24,6 +24,7 @@ describe('the game entry', () => {
       career: null,
       invited: true,
       admin: false,
+      usernameChosen: true,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/franchise'));
@@ -37,6 +38,7 @@ describe('the game entry', () => {
       career: { id: 'c', teamId: 'GB', seasonId: 's' },
       invited: true,
       admin: false,
+      usernameChosen: true,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/dashboard'));
@@ -50,6 +52,7 @@ describe('the game entry', () => {
       career: null,
       invited: false,
       admin: false,
+      usernameChosen: true,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/maintenance'));
@@ -63,8 +66,60 @@ describe('the game entry', () => {
       career: null,
       invited: false,
       admin: true,
+      usernameChosen: true,
     });
 
     await expect(GameEntryPage()).rejects.toEqual(redirectTo('/play/franchise'));
+  });
+
+  it('asks an account a provider made to choose its username before anything else', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: null,
+      career: null,
+      invited: true,
+      admin: false,
+      usernameChosen: false,
+    });
+
+    await expect(
+      GameEntryPage({ searchParams: Promise.resolve({ returnUrl: '/play/roster' }) })
+    ).rejects.toEqual(redirectTo('/play/username?returnUrl=%2Fplay%2Froster'));
+  });
+
+  it('returns a player to the game page they signed in from', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      career: { id: 'c', teamId: 'GB', seasonId: 's' },
+      invited: true,
+      admin: false,
+      usernameChosen: true,
+    });
+
+    await expect(
+      GameEntryPage({ searchParams: Promise.resolve({ returnUrl: '/play/roster' }) })
+    ).rejects.toEqual(redirectTo('/play/roster'));
+  });
+
+  it('ignores a return address outside the game, or the entry itself', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      career: { id: 'c', teamId: 'GB', seasonId: 's' },
+      invited: true,
+      admin: false,
+      usernameChosen: true,
+    });
+
+    await expect(
+      GameEntryPage({ searchParams: Promise.resolve({ returnUrl: 'https://evil.test/' }) })
+    ).rejects.toEqual(redirectTo('/play/dashboard'));
+    await expect(
+      GameEntryPage({ searchParams: Promise.resolve({ returnUrl: '/play' }) })
+    ).rejects.toEqual(redirectTo('/play/dashboard'));
   });
 });

@@ -142,3 +142,60 @@ describe('a player who forgot the password', () => {
     );
   });
 });
+
+describe('a player back from a sign-in provider', () => {
+  it('reads that their email has no invite when the account was refused', () => {
+    setSearchParams('oauthError=no_invite');
+
+    render(<LoginScreen />);
+
+    expect(
+      screen.getByText(
+        'This email has no invite to Redzone Boss yet. Sign up with the email your invite was sent to.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("is told about Apple's Hide My Email when Apple's address had no invite", () => {
+    setSearchParams('oauthError=no_invite_apple');
+
+    render(<LoginScreen />);
+
+    expect(screen.getByText(/choose Share My Email/)).toBeInTheDocument();
+  });
+
+  it('reads that the sign-in was cancelled, or that it failed', () => {
+    setSearchParams('oauthError=cancelled');
+    const { unmount } = render(<LoginScreen />);
+    expect(screen.getByText(/Sign-in was cancelled/)).toBeInTheDocument();
+    unmount();
+
+    setSearchParams('oauthError=failed');
+    render(<LoginScreen />);
+    expect(screen.getByText(/Sign-in didn't finish/)).toBeInTheDocument();
+  });
+
+  it('ignores an error code it does not know', () => {
+    setSearchParams('oauthError=whatever');
+
+    render(<LoginScreen />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('the sign-in provider buttons', () => {
+  it('shows the providers switched on in /admin/flags above the email form', () => {
+    render(<LoginScreen providers={['google', 'discord']} />);
+
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue with Discord' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue with Apple' })).not.toBeInTheDocument();
+  });
+
+  it('shows none while every provider is off', () => {
+    render(<LoginScreen />);
+
+    expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument();
+  });
+});

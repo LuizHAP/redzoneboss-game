@@ -113,6 +113,20 @@
       "when": 1792874288614,
       "tag": "20261024203808_partner_prospects",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792896160720,
+      "tag": "20261025024240_username_chosen",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792896168109,
+      "tag": "20261025024248_provider_signup_chooses_username",
+      "breakpoints": true
     }
   ]
 }

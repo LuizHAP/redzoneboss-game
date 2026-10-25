@@ -65,6 +65,7 @@ describe('the verified player', () => {
       career,
       invited: false,
       admin: false,
+      usernameChosen: true,
     };
     expect(career).toMatchObject({ teamId });
     expect(await verifyPlayer()).toEqual(expected);
@@ -84,8 +85,17 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      usernameChosen: true,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
+  });
+
+  it('knows an account a sign-in provider made has not chosen its username yet', async () => {
+    await signUpForTest(db, PLAYER);
+    await db.update(users).set({ usernameChosen: false }).where(eq(users.id, PLAYER));
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toMatchObject({ userId: PLAYER, usernameChosen: false });
   });
 
   it('sends a player without a team to choose one where the screen needs it', async () => {
@@ -99,6 +109,7 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      usernameChosen: true,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -164,6 +175,7 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      usernameChosen: true,
     });
   });
 

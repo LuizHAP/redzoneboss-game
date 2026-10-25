@@ -7,10 +7,13 @@ import type { Database } from '../types';
 const ACCOUNT = '5c1a0000-0000-4000-8000-000000000b01';
 
 // Supabase Auth inserts the account connected as supabase_auth_admin, as it does on a sign-up.
-async function signUpThroughAuth(db: Database, email: string): Promise<void> {
+async function signUpThroughAuth(db: Database, email: string, provider = 'email'): Promise<void> {
   await db.execute(sql.raw('set session authorization supabase_auth_admin'));
   try {
-    await db.execute(sql`insert into auth.users (id, email) values (${ACCOUNT}, ${email})`);
+    await db.execute(
+      sql`insert into auth.users (id, email, raw_app_meta_data)
+          values (${ACCOUNT}, ${email}, ${JSON.stringify({ provider })}::jsonb)`
+    );
   } finally {
     await db.execute(sql.raw('reset session authorization'));
   }
@@ -36,6 +39,21 @@ describe('signing up while the game is closed', () => {
       /no invite to the game/
     );
     expect(await accounts(db)).toBe(0);
+  });
+
+  it('refuses an email with no invite that comes from a sign-in provider', async () => {
+    await expect(signUpThroughAuth(db, 'stranger@gmail.test', 'google')).rejects.toThrow(
+      /no invite to the game/
+    );
+    expect(await accounts(db)).toBe(0);
+  });
+
+  it('takes an invited email that comes from a sign-in provider', async () => {
+    await db.execute(sql`insert into public.game_invites (email) values ('coach@gmail.test')`);
+
+    await signUpThroughAuth(db, 'coach@gmail.test', 'discord');
+
+    expect(await accounts(db)).toBe(1);
   });
 
   it('takes an invited email, whatever its case', async () => {

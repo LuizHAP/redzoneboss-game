@@ -7,7 +7,8 @@ export const SUPABASE_PLATFORM_STUBS = `
   create role service_role nologin;
   create schema auth;
   create table auth.users (
-    id uuid primary key, email text, raw_user_meta_data jsonb, last_sign_in_at timestamptz
+    id uuid primary key, email text, raw_user_meta_data jsonb, raw_app_meta_data jsonb,
+    last_sign_in_at timestamptz
   );
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   create function auth.uid() returns uuid language sql stable as $$

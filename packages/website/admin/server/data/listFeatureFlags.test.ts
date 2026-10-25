@@ -15,9 +15,12 @@ describe('the feature flags list', () => {
     const flags = await listFeatureFlags(db);
 
     expect(flags.map(({ key, enabled }) => ({ key, enabled }))).toEqual([
+      { key: 'auth_apple', enabled: false },
+      { key: 'auth_discord', enabled: false },
+      { key: 'auth_google', enabled: false },
       { key: 'beta', enabled: true },
       { key: 'game', enabled: false },
     ]);
-    expect(flags[0]!.updatedAt).toBe('2026-10-24T17:02:11Z');
+    expect(flags[3]!.updatedAt).toBe('2026-10-24T17:02:11Z');
   });
 });

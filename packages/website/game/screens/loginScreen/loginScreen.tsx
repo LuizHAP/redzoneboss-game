@@ -11,6 +11,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
+import { oauthErrorText } from './oauthErrorText';
+import type { LoginScreenProps } from './types';
+
+import { OAuthButtons } from '@game/components/auth/oauthButtons/oauthButtons';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import {
@@ -28,8 +32,10 @@ import { useAuth } from '@game/lib/auth';
 import { gamePaths, isGameReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
 
-export function LoginScreen() {
-  const returnUrl = useSearchParams().get('returnUrl');
+export function LoginScreen({ providers = [] }: LoginScreenProps) {
+  const searchParams = useSearchParams();
+  const returnUrl = searchParams.get('returnUrl');
+  const oauthError = oauthErrorText(searchParams.get('oauthError'));
   const { signIn, isLoading, error, clearError, isConfigured, user } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -117,11 +123,12 @@ export function LoginScreen() {
           }}
         >
           <CardContent className="space-y-4">
-            {(error || localError) && (
+            {(error || localError || oauthError) && (
               <Alert variant="destructive">
-                <AlertDescription>{localError || error?.message}</AlertDescription>
+                <AlertDescription>{localError || error?.message || oauthError}</AlertDescription>
               </Alert>
             )}
+            <OAuthButtons returnUrl={returnUrl} providers={providers} disabled={isLoading} />
             <div className="space-y-2">
               <Label htmlFor="email" className="text-muted-foreground">
                 Email

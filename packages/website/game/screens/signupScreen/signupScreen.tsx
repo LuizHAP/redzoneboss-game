@@ -11,7 +11,9 @@ import Link from 'next/link';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
 import { signUpErrorText } from './signUpErrorText';
+import type { SignupScreenProps } from './types';
 
+import { OAuthButtons } from '@game/components/auth/oauthButtons/oauthButtons';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import {
@@ -28,7 +30,7 @@ import { useAuth } from '@game/lib/auth';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
 
-export function SignupScreen() {
+export function SignupScreen({ providers = [] }: SignupScreenProps) {
   const { signUp, isLoading, error, clearError, isConfigured, user } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -130,6 +132,7 @@ export function SignupScreen() {
                 </AlertDescription>
               </Alert>
             )}
+            <OAuthButtons returnUrl={null} providers={providers} disabled={isLoading} />
             {successMessage && (
               <Alert variant="success">
                 <CheckCircle className="h-4 w-4" />

@@ -23,6 +23,10 @@ vi.mock('@admin/server/data/listFeatureFlags', () => ({
 vi.mock('@admin/server/data/countActiveInvites', () => ({ countActiveInvites: async () => 8 }));
 vi.mock('@game/server/db/database', () => ({ getDatabase: () => ({}) }));
 vi.mock('@/lib/gameAvailability', () => ({ isGameOpen: async () => false }));
+const readConnectedProviders = vi.fn(async (_options: unknown) => ['google']);
+vi.mock('@game/server/auth/readConnectedProviders', () => ({
+  readConnectedProviders: (options: unknown) => readConnectedProviders(options),
+}));
 vi.mock('@admin/screens/invitesScreen/invitesScreen', () => ({ InvitesScreen: () => null }));
 vi.mock('@admin/screens/flagsScreen/flagsScreen', () => ({ FlagsScreen: () => null }));
 vi.mock('@admin/screens/inviteScreen/inviteScreen', () => ({ InviteScreen: () => null }));
@@ -64,12 +68,23 @@ describe('the /admin pages', () => {
     expect(await email.text()).toContain('Criar minha conta');
   });
 
-  it('give an admin the feature flags', async () => {
+  it('give an admin the feature flags, saying which sign-in providers are connected', async () => {
     verifyAdmin.mockResolvedValue(ADMIN);
-    const flags = [{ key: 'game', enabled: true, updatedAt: '2026-10-24T17:02:11Z' }];
-    listFeatureFlags.mockResolvedValue(flags);
+    const at = '2026-10-24T17:02:11Z';
+    listFeatureFlags.mockResolvedValue([
+      { key: 'auth_apple', enabled: true, updatedAt: at },
+      { key: 'auth_google', enabled: false, updatedAt: at },
+      { key: 'game', enabled: true, updatedAt: at },
+    ]);
 
-    expect((await FlagsPage()).props).toEqual({ flags });
+    expect((await FlagsPage()).props).toEqual({
+      flags: [
+        { key: 'auth_apple', enabled: true, updatedAt: at, connected: false },
+        { key: 'auth_google', enabled: false, updatedAt: at, connected: true },
+        { key: 'game', enabled: true, updatedAt: at },
+      ],
+    });
+    expect(readConnectedProviders).toHaveBeenCalledWith({ fresh: true });
   });
 
   it('send /admin to the invites panel', async () => {

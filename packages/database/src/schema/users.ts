@@ -28,6 +28,8 @@ export const users = pgTable('users', {
   dateOfBirth: date('date_of_birth', { mode: 'string' }),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
   displayName: text('display_name'),
+  // False only for an account a sign-in provider created, until its owner picks a username.
+  usernameChosen: boolean('username_chosen').notNull().default(true),
 }).enableRLS();
 
 const themes = ['light', 'dark', 'system'] as const;

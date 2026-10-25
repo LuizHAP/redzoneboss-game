@@ -67,8 +67,11 @@ describe('switching a feature flag', () => {
       ok: false,
       error: 'not_allowed',
     });
-    expect(await db.select({ key: featureFlags.key }).from(featureFlags)).toEqual([
-      { key: 'game' },
-    ]);
+    expect(
+      await db
+        .select({ key: featureFlags.key })
+        .from(featureFlags)
+        .where(eq(featureFlags.key, 'nope'))
+    ).toEqual([]);
   });
 });

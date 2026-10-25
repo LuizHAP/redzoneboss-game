@@ -9,6 +9,8 @@ export const gamePaths = {
   signup: `${ENTRY}/signup`,
   forgotPassword: `${ENTRY}/forgot-password`,
   resetPassword: `${ENTRY}/reset-password`,
+  authCallback: `${ENTRY}/auth/callback`,
+  username: `${ENTRY}/username`,
   dashboard: `${ENTRY}/dashboard`,
   franchise: `${ENTRY}/franchise`,
   franchiseChange: `${ENTRY}/franchise?change=true`,

@@ -1,5 +1,12 @@
 import type { FlagLabel } from './types';
 
+function providerFlag(name: string): FlagLabel {
+  return {
+    title: `Entrar com ${name}`,
+    description: `Mostra o botão "Continue with ${name}" no login e no cadastro do jogo, se o ${name} estiver conectado na Supabase (Authentication → Providers). Desligar só esconde o botão.`,
+  };
+}
+
 const FLAG_LABELS: Readonly<Record<string, FlagLabel>> = {
   game: {
     title: 'Jogo aberto',
@@ -11,6 +18,9 @@ const FLAG_LABELS: Readonly<Record<string, FlagLabel>> = {
       action: 'Desligar o jogo',
     },
   },
+  auth_google: providerFlag('Google'),
+  auth_apple: providerFlag('Apple'),
+  auth_discord: providerFlag('Discord'),
 };
 
 /** A flag the page does not know shows its key. */

@@ -41,6 +41,12 @@ describe('the privacy policy page', () => {
     expect(html).toContain('Resend');
   });
 
+  it('says what Google, Apple and Discord pass on when a player signs in with them', () => {
+    expect(html).toContain('Entrada com Google, Apple ou Discord');
+    expect(html).toContain('o seu email, o seu nome e a foto do perfil');
+    expect(html).toContain('Google, Apple e Discord (entrada na conta');
+  });
+
   it('gives purposes, legal basis, retention, rights and how to withdraw', () => {
     expect(html).toContain('Para que usamos');
     expect(html).toContain('art. 7º');

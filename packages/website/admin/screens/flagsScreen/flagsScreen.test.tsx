@@ -61,4 +61,45 @@ describe('the feature flags screen', () => {
     expect(setFeatureFlag).toHaveBeenCalledWith({ key: 'game', enabled: true });
     expect(await screen.findByRole('status')).toHaveTextContent('Não deu para mudar a flag.');
   });
+
+  it('names each sign-in provider flag, and turns one off without asking', async () => {
+    const user = userEvent.setup();
+    render(
+      <FlagsScreen
+        flags={[
+          { ...GAME_ON, key: 'auth_google' },
+          { ...GAME_ON, key: 'auth_discord', enabled: false },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('switch', { name: 'Entrar com Discord' })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
+    expect(screen.getByText(/Mostra o botão "Continue with Google"/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('switch', { name: 'Entrar com Google' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(setFeatureFlag).toHaveBeenCalledWith({ key: 'auth_google', enabled: false });
+  });
+
+  it('says whether each sign-in provider is connected in Supabase, and why an on flag shows no button', () => {
+    render(
+      <FlagsScreen
+        flags={[
+          { ...GAME_ON, key: 'auth_google', connected: true },
+          { ...GAME_ON, key: 'auth_apple', connected: false },
+          GAME_ON,
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Conectado na Supabase')).toBeInTheDocument();
+    expect(screen.getByText('Sem conexão na Supabase')).toBeInTheDocument();
+    expect(
+      screen.getByText('O botão não aparece enquanto o provedor não estiver conectado na Supabase.')
+    ).toBeInTheDocument();
+  });
 });

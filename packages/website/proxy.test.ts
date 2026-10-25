@@ -50,14 +50,17 @@ describe('proxy', () => {
   });
 
   // The invited sign up and sign in while the game is closed to the public.
-  it.each(['/play/login', '/play/signup', '/play/forgot-password', '/play/reset-password'])(
-    'lets %s through while the game is closed',
-    async (path) => {
-      const response = await proxy(requestTo(path));
+  it.each([
+    '/play/login',
+    '/play/signup',
+    '/play/forgot-password',
+    '/play/reset-password',
+    '/play/auth/callback',
+  ])('lets %s through while the game is closed', async (path) => {
+    const response = await proxy(requestTo(path));
 
-      expect(response.headers.get('x-middleware-next')).toBe('1');
-    }
-  );
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
 
   it('lets a signed-in request through while the game is closed, for the server to check its invite', async () => {
     const signedIn = await proxy(

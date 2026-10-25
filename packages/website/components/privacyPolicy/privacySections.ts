@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '23 de outubro de 2026';
+export const PRIVACY_UPDATED_AT = '24 de outubro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -17,6 +17,7 @@ export const privacySections: PolicySection[] = [
       'Lista de novidades: nome, email, idioma do navegador, endereço IP, descrição do navegador (user agent), a origem do cadastro (o parceiro ou a campanha do link pelo qual você chegou) e a data.',
       'Programa de parceiros: nome, email, link do perfil, plataforma, faixa de audiência, a mensagem que você escrever, a data do consentimento, a origem, o endereço IP, a descrição do navegador e a data.',
       'Contas do jogo: email, nome de usuário, a senha (guardada cifrada pela Supabase), a franquia, as carreiras e os jogos. Enquanto o jogo não abre ao público, guardamos também a lista de emails convidados para jogar.',
+      'Entrada com Google, Apple ou Discord: o serviço que você escolher nos passa o seu email, o seu nome e a foto do perfil, que a Supabase guarda junto da conta, além do identificador da sua conta nesse serviço. O jogo usa o email para conferir o convite e manter a conta; a senha desse serviço nunca chega até nós. A Apple pode passar um email de retransmissão no lugar do seu, se você escolher ocultá-lo.',
     ],
   },
   {
@@ -45,7 +46,7 @@ export const privacySections: PolicySection[] = [
   {
     title: 'Com quem compartilhamos',
     paragraphs: [
-      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados e contas), Resend (envio dos emails da conta), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém.',
+      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados e contas), Google, Apple e Discord (entrada na conta, para quem escolher um deles), Resend (envio dos emails da conta), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém.',
     ],
   },
   {

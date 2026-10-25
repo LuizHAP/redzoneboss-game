@@ -46,6 +46,8 @@ export interface FeatureFlagRow {
   enabled: boolean;
   /** ISO date of the last change */
   updatedAt: string;
+  /** For a sign-in provider's flag: whether the provider is connected in Supabase */
+  connected?: boolean;
 }
 
 /** How the flags page names a flag, and what it asks before turning it off. */
