@@ -327,6 +327,12 @@ export const OVERTIME = {
   /** Maximum overtime periods (regular season only has 1) */
   MAX_PERIODS: 1,
 
+  /** Postseason overtime periods are 15 minutes and go on until someone scores */
+  POSTSEASON_PERIOD_LENGTH: 15,
+
+  /** A cap so a simulation always ends: only a game neither side can ever score in reaches it */
+  POSTSEASON_MAX_PERIODS: 100,
+
   /**
    * Current NFL overtime rules (2023+ postseason format):
    * - Both teams get at least one possession UNLESS first team scores TD
@@ -412,6 +418,8 @@ export const PLAY_TIMING = {
 export const TIMEOUTS = {
   PER_HALF: 3,
   OVERTIME: 2,
+  /** A playoff overtime gives each team three timeouts for every two periods */
+  POSTSEASON_OVERTIME: 3,
 
   /** Seconds a play takes off the clock when a timeout follows it: a 6-second median */
   PLAY_SECONDS: { MIN: 5, MAX: 8 },

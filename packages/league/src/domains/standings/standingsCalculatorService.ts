@@ -13,6 +13,8 @@ import type {
   Division,
 } from '../../repositories/team/iTeamRepository';
 
+const DIVISIONS: readonly Division[] = ['North', 'South', 'East', 'West'];
+
 export class StandingsCalculatorService {
   constructor(
     private readonly teamRepo: ITeamRepository,
@@ -49,19 +51,38 @@ export class StandingsCalculatorService {
       conferenceRank: 0,
     }));
 
-    const sorted = this.applyConferenceTiebreakers(standings);
+    const sorted = this.applyConferenceTiebreakers(standings, seasonId);
     return sorted.map((s, i) => ({ ...s, conferenceRank: i + 1 }));
   }
 
-  async calculatePlayoffSeeds(seasonId: string, conference: Conference): Promise<PlayoffSeed[]> {
-    const divisionWinners = await this.getDivisionWinners(seasonId, conference);
-    const sortedWinners = sortByWinPercentage(divisionWinners);
+  // A conference's four division tables, North, South, East and West.
+  async calculateConferenceDivisions(
+    seasonId: string,
+    conference: Conference
+  ): Promise<DivisionStanding[][]> {
+    const tables: DivisionStanding[][] = [];
+    for (const division of DIVISIONS) {
+      tables.push(await this.calculateDivisionStandings(seasonId, conference, division));
+    }
+    return tables;
+  }
+
+  // Seeds from the division tables when the caller already has them.
+  async calculatePlayoffSeeds(
+    seasonId: string,
+    conference: Conference,
+    divisionTables?: DivisionStanding[][]
+  ): Promise<PlayoffSeed[]> {
+    const tables =
+      divisionTables ?? (await this.calculateConferenceDivisions(seasonId, conference));
+    const divisionWinners = tables.flatMap((table) => table.slice(0, 1));
+    const sortedWinners = sortByWinPercentage(divisionWinners, seasonId);
 
     const allStandings = await this.calculateConferenceStandings(seasonId, conference);
     const wildCards = allStandings.filter(
       (s) => !sortedWinners.some((w) => w.team.id === s.team.id)
     );
-    const sortedWildCards = sortByWinPercentage(wildCards).slice(0, 3);
+    const sortedWildCards = sortByWinPercentage(wildCards, seasonId).slice(0, 3);
 
     const seeds: PlayoffSeed[] = [
       ...sortedWinners.map((w, i) => ({
@@ -86,7 +107,7 @@ export class StandingsCalculatorService {
     const nfcStandings = await this.calculateConferenceStandings(seasonId, 'NFC');
 
     const allStandings = [...afcStandings, ...nfcStandings];
-    return sortByWinPercentage(allStandings) as ConferenceStanding[];
+    return sortByWinPercentage(allStandings, seasonId) as ConferenceStanding[];
   }
 
   private async applyDivisionTiebreakers(
@@ -96,7 +117,9 @@ export class StandingsCalculatorService {
     const grouped = groupByWinPercentage(standings);
     const result: DivisionStanding[] = [];
 
-    for (const group of grouped.values()) {
+    // Best record first; within a group the order head-to-head decided stands.
+    const byRecord = [...grouped.entries()].sort(([a], [b]) => b - a).map(([, group]) => group);
+    for (const group of byRecord) {
       if (group.length === 1) {
         result.push(group[0]!);
       } else if (group.length === 2) {
@@ -108,33 +131,17 @@ export class StandingsCalculatorService {
         );
         result.push(...resolved);
       } else {
-        result.push(...sortByWinPercentage(group));
+        result.push(...sortByWinPercentage(group, seasonId));
       }
     }
 
-    return sortByWinPercentage(result);
+    return result;
   }
 
-  private applyConferenceTiebreakers(standings: ConferenceStanding[]): ConferenceStanding[] {
-    return sortByWinPercentage(standings) as ConferenceStanding[];
-  }
-
-  private async getDivisionWinners(
-    seasonId: string,
-    conference: Conference
-  ): Promise<DivisionStanding[]> {
-    const divisions: Division[] = ['North', 'South', 'East', 'West'];
-    const winners: DivisionStanding[] = [];
-
-    for (const division of divisions) {
-      const divisionStandings = await this.calculateDivisionStandings(
-        seasonId,
-        conference,
-        division
-      );
-      if (divisionStandings.length > 0) winners.push(divisionStandings[0]!);
-    }
-
-    return winners;
+  private applyConferenceTiebreakers(
+    standings: ConferenceStanding[],
+    seasonId: string
+  ): ConferenceStanding[] {
+    return sortByWinPercentage(standings, seasonId) as ConferenceStanding[];
   }
 }

@@ -9,12 +9,14 @@ import { TEAM_TINT_CLASS, teamTint } from '@game/components/team/teamMark/teamTi
 import { isCareerPath } from '@game/lib/career/careerPaths';
 import { useCareer } from '@game/lib/career/careerProvider';
 import { useFranchise } from '@game/lib/franchise';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 import { teamFullName } from '@game/lib/teamNames/teamNames';
 
 export function CareerBar() {
   const pathname = usePathname();
   const { selectedFranchise } = useFranchise();
   const { snapshot, status } = useCareer();
+  const { conferenceNames } = useLeagueIdentity();
 
   if (!isCareerPath(pathname) || !selectedFranchise) return null;
 
@@ -37,7 +39,10 @@ export function CareerBar() {
                 {teamFullName(identity.team)}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {seasonLine(season, identity.weekCard, identity.record)}
+                {seasonLine(season, identity.weekCard, identity.record, {
+                  seed: identity.playoffs?.teamSeed ?? null,
+                  conference: conferenceNames[identity.team.conference],
+                })}
               </p>
             </div>
           </div>

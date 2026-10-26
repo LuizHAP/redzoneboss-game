@@ -15,6 +15,15 @@ import { teams } from './teams';
 
 const seasonStatuses = ['upcoming', 'preseason', 'regular', 'playoffs', 'completed'] as const;
 
+// The round a team lost in, or champion.
+export const playoffFinishes = [
+  'wild_card',
+  'divisional',
+  'conference',
+  'super_bowl',
+  'champion',
+] as const;
+
 export const seasons = pgTable(
   'seasons',
   {
@@ -60,6 +69,8 @@ export const teamStats = pgTable(
     pointsAgainst: integer('points_against').notNull().default(0),
     divisionRank: integer('division_rank'),
     conferenceRank: integer('conference_rank'),
+    playoffSeed: integer('playoff_seed'),
+    playoffFinish: text('playoff_finish', { enum: playoffFinishes }),
     createdAt: text('created_at')
       .notNull()
       .default(sql`now()::text`),
@@ -69,6 +80,11 @@ export const teamStats = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.teamId, table.seasonId] }),
+    playoffFinishCheck: enumCheck(
+      'team_stats_playoff_finish_check',
+      table.playoffFinish,
+      playoffFinishes
+    ),
   })
 ).enableRLS();
 

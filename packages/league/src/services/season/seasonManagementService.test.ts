@@ -20,6 +20,7 @@ const createMockGame = (
   seasonId,
   scheduledDate: '2024-10-01',
   week,
+  playoffRound: null,
   status,
   homeScore: 10,
   awayScore: 7,

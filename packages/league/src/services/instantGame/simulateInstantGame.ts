@@ -55,6 +55,7 @@ export async function simulateGame(
   // saveSimulationResult writes the game's totals again.
   const engine = createMatchEngineInstance(gameId, homeRoster, awayRoster, {
     ...options,
+    isPostseason: game.playoffRound !== null,
     config: {
       enableDetailedLogging: true,
       ...options?.config,

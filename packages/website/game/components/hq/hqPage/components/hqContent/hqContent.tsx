@@ -2,8 +2,11 @@ import type { HqContentProps } from './types';
 
 import { AroundTheLeague } from '@game/components/hq/aroundTheLeague/aroundTheLeague';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
+import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
+import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
 import { RecentResults } from '@game/components/hq/recentResults/recentResults';
 import { RosterPulse } from '@game/components/hq/rosterPulse/rosterPulse';
+import { SeasonHonors } from '@game/components/hq/seasonHonors/seasonHonors';
 import { TeamCalendar } from '@game/components/hq/teamCalendar/teamCalendar';
 import { TeamCard } from '@game/components/hq/teamCard/teamCard';
 import { WeekGameCard } from '@game/components/hq/weekGameCard/weekGameCard';
@@ -33,9 +36,16 @@ export function HqContent({ snapshot, cardActions }: HqContentProps) {
             team={team}
             season={season}
             record={record}
+            lastResult={snapshot.results[0] ?? null}
+            seasonResult={snapshot.seasonResult}
             {...cardActions}
           />
         </div>
+        {snapshot.offseason && (
+          <div className="order-4">
+            <OffseasonSummary summary={snapshot.offseason} />
+          </div>
+        )}
         <div className="order-4">
           <AroundTheLeague games={snapshot.weekGames} week={season.currentWeek} teamId={team.id} />
         </div>
@@ -44,6 +54,20 @@ export function HqContent({ snapshot, cardActions }: HqContentProps) {
         </div>
       </div>
       <div className={HQ_COLUMN}>
+        {snapshot.seasonResult && (
+          <div className="order-2">
+            <SeasonHonors result={snapshot.seasonResult} teamId={team.id} />
+          </div>
+        )}
+        {snapshot.playoffs && (
+          <div className="order-2">
+            <PlayoffPicture
+              playoffs={snapshot.playoffs}
+              teamId={team.id}
+              conference={team.conference}
+            />
+          </div>
+        )}
         <div className="order-2">
           <DivisionTable
             divisionName={`${conferenceNames[team.conference]} ${team.division}`}

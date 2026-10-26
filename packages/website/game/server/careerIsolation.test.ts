@@ -132,7 +132,10 @@ describe('two careers in the same database', () => {
       expect(await setPlayerStatus({ playerId: benched!.id, status: 'inactive' })).toMatchObject({
         ok: true,
       });
-      expect(await advanceWeek({ week: 1 })).toEqual({ ok: true, data: { currentWeek: 2 } });
+      expect(await advanceWeek({ week: 1 })).toEqual({
+        ok: true,
+        data: { currentWeek: 2, transition: null },
+      });
       const firstRows = await rowsOfSeason(db, first.career.seasonId);
       expect(
         firstRows.games.filter((game) => game.week === 1 && game.status !== 'completed')

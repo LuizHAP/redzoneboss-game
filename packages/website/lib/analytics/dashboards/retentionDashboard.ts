@@ -1,4 +1,4 @@
-import { lifecycleChart, retentionChart, stickinessChart } from './chartQueries';
+import { funnelChart, lifecycleChart, retentionChart, stickinessChart } from './chartQueries';
 import type { DashboardDefinition } from './types';
 
 export const RETENTION_DASHBOARD: DashboardDefinition = {
@@ -29,6 +29,18 @@ export const RETENTION_DASHBOARD: DashboardDefinition = {
         description: 'Em quantos dias dos últimos 30 cada jogador terminou um jogo.',
       },
       { event: 'game_finished' }
+    ),
+    funnelChart(
+      {
+        key: 'season_funnel',
+        name: 'Chegam ao fim da temporada',
+        description:
+          'De quem terminou um jogo, quantos chegaram aos playoffs, ao fim da temporada e abriram a seguinte.',
+      },
+      {
+        steps: ['game_finished', 'playoffs_started', 'season_completed', 'season_started'],
+        windowDays: 30,
+      }
     ),
   ],
 };

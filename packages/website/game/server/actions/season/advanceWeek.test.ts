@@ -45,7 +45,10 @@ describe('advancing the week', () => {
         .where(and(eq(games.seasonId, seasonId), eq(games.week, 1)));
     }
 
-    expect(await advanceWeek({ week: 1 })).toEqual({ ok: true, data: { currentWeek: 2 } });
+    expect(await advanceWeek({ week: 1 })).toEqual({
+      ok: true,
+      data: { currentWeek: 2, transition: null },
+    });
     expect(await weekOf(player.career.seasonId)).toBe(2);
     expect(await weekOf(other.seasonId)).toBe(1);
     expect(await weekOf('season-2026')).toBe(1);
@@ -56,5 +59,67 @@ describe('advancing the week', () => {
 
   it('refuses a week that is not a week', async () => {
     expect(await advanceWeek({ week: 0 })).toMatchObject({ ok: false, error: 'invalid_input' });
+  });
+
+  it('starts the playoffs when the last regular-season week closes', async () => {
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(eq(games.seasonId, player.career.seasonId));
+
+    expect(await advanceWeek({ week: 17 })).toEqual({
+      ok: true,
+      data: { currentWeek: 18, transition: 'playoffs_started' },
+    });
+    expect(serverEventsForTest('playoffs_started')).toEqual([
+      {
+        person: player,
+        event: 'playoffs_started',
+        properties: {
+          year: 2026,
+          seed: expect.toSatisfy((seed) => seed === null || (seed >= 1 && seed <= 7)),
+        },
+      },
+    ]);
+    expect(serverEventsForTest('season_completed')).toEqual([]);
+  });
+
+  it('sends the champion and the team finish when the Super Bowl ends the season', async () => {
+    const seasonId = player.career.seasonId;
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(eq(games.seasonId, seasonId));
+    await advanceWeek({ week: 17 });
+    for (const week of [18, 19, 20, 21]) {
+      await db
+        .update(games)
+        .set({ status: 'completed', homeScore: 27, awayScore: 20 })
+        .where(and(eq(games.seasonId, seasonId), eq(games.week, week)));
+      await advanceWeek({ week });
+    }
+
+    expect(serverEventsForTest('season_completed')).toEqual([
+      {
+        person: player,
+        event: 'season_completed',
+        properties: {
+          year: 2026,
+          champion_team: expect.stringMatching(/^[A-Z]{2,3}$/),
+          finish: expect.stringMatching(
+            /^(champion|super_bowl|conference|divisional|wild_card|missed)$/
+          ),
+        },
+      },
+    ]);
+  });
+
+  it('refuses a season that is over', async () => {
+    await db
+      .update(seasons)
+      .set({ status: 'completed' })
+      .where(eq(seasons.id, player.career.seasonId));
+
+    expect(await advanceWeek({ week: 22 })).toMatchObject({ ok: false, error: 'not_allowed' });
   });
 });

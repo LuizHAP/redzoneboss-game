@@ -69,4 +69,18 @@ describe('recalculateSeason', () => {
       pointsAgainst: 10,
     });
   });
+
+  it('replays the regular season only, leaving playoff games out of the records', async () => {
+    const { deps, recordStore } = createDeps([
+      { homeTeamId: 'a', awayTeamId: 'b', homeScore: 21, awayScore: 14, playoffRound: null },
+      { homeTeamId: 'a', awayTeamId: 'b', homeScore: 30, awayScore: 3, playoffRound: 'wild_card' },
+    ]);
+    await recalculateSeason(deps, 's1');
+
+    expect(recordStore.applyTeamRecordDelta).toHaveBeenCalledTimes(2);
+    expect(recordStore.applyTeamRecordDelta).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({ teamId: 'a', pointsFor: 21 })
+    );
+  });
 });

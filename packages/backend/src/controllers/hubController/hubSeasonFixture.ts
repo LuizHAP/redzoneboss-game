@@ -52,8 +52,16 @@ export async function insertSeason(db: Database, status: 'regular' | 'playoffs' 
     .onConflictDoUpdate({ target: gameSettings.id, set: { currentSeasonId: SEASON_ID } });
 }
 
-export async function setSeasonStatus(db: Database, status: 'regular' | 'playoffs') {
-  await db.update(seasons).set({ status }).where(eq(seasons.id, SEASON_ID));
+// The playoffs keep the week their stage recorded, so a playoff fixture names it.
+export async function setSeasonStatus(
+  db: Database,
+  status: 'regular' | 'playoffs',
+  currentWeek?: number
+) {
+  await db
+    .update(seasons)
+    .set({ status, ...(currentWeek === undefined ? {} : { currentWeek }) })
+    .where(eq(seasons.id, SEASON_ID));
 }
 
 export async function setGames(db: Database, fixtures: FixtureGame[]): Promise<string[]> {

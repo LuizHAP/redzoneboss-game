@@ -66,4 +66,29 @@ describe('AroundTheLeague', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.queryByText('Week 7')).not.toBeInTheDocument();
   });
+
+  it('becomes Around the playoffs in a playoff round, with the seeds', () => {
+    const seeded = (week: number, home: string, away: string, seeds: [number, number]) => {
+      const game = makeHubGame(week, home, away);
+      return {
+        ...game,
+        playoffRound: 'wild_card' as const,
+        home: { ...game.home, seed: seeds[0] },
+        away: { ...game.away, seed: seeds[1] },
+      };
+    };
+    renderBlock([seeded(18, 'GB', 'NO', [2, 7]), seeded(18, 'DET', 'MIN', [3, 6])]);
+
+    expect(screen.getByText('Around the playoffs')).toBeInTheDocument();
+    expect(screen.getByText('Wild Card round · 2 games')).toBeInTheDocument();
+    expect(screen.getByText('#2')).toBeInTheDocument();
+    expect(screen.getByText('#7')).toBeInTheDocument();
+  });
+
+  it('counts the lone Super Bowl as one game', () => {
+    const game = makeHubGame(21, 'GB', 'NO');
+    renderBlock([{ ...game, playoffRound: 'super_bowl' as const }]);
+
+    expect(screen.getByText('Super Bowl · 1 game')).toBeInTheDocument();
+  });
 });

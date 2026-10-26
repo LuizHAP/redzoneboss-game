@@ -1,9 +1,11 @@
 import type { HubSeason, HubTeam } from '@endzone/shared/types/hub';
+import type { PlayoffFinish } from '@endzone/shared/types/season';
 
 import type { DivisionTableInput } from '../buildDivisionTable/types';
+import type { OffseasonRow } from '../buildOffseasonSummary/types';
 import type { LineupPlayer } from '../lineupStrength/types';
 import type { RosterPlayer } from '../summarizeRoster/types';
-import type { HubGameRow, HubTeamRow } from '../toHubGame/types';
+import type { HubGameRow, HubLeagueTeam } from '../toHubGame/types';
 
 export type HubPlayer = RosterPlayer & LineupPlayer;
 
@@ -14,16 +16,22 @@ export interface TeamStatsRow {
   ties: number;
   pointsFor: number;
   pointsAgainst: number;
+  playoffSeed?: number | null;
+  playoffFinish?: PlayoffFinish | null;
+  divisionRank?: number | null;
 }
 
 export interface HubSnapshotInput {
   team: HubTeam;
-  season: Omit<HubSeason, 'currentWeek'> | null;
-  teamsById: Map<string, HubTeamRow>;
+  // currentWeek is the season's stored week; the snapshot shows the week to play.
+  season: HubSeason | null;
+  teamsById: Map<string, HubLeagueTeam>;
   seasonGames: HubGameRow[];
   teamStats: TeamStatsRow[];
   divisionStandings: DivisionTableInput[];
   players: HubPlayer[];
   opponentPlayers: LineupPlayer[];
   salaryCap: number;
+  // The team's changes from the offseason that opened this season; none for a first season.
+  offseasonRows?: OffseasonRow[];
 }

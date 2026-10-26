@@ -13,7 +13,7 @@ import { enumCheck } from './enumCheck';
 import { playerStatuses, players } from './players';
 import { teams } from './teams';
 
-// A career's copy of the roster columns playing can change; identity and ratings stay in players.
+// A career's copy of the columns playing and aging can change; identity stays in players.
 export const careerPlayers = pgTable(
   'career_players',
   {
@@ -29,6 +29,10 @@ export const careerPlayers = pgTable(
     contractYears: integer('contract_years').notNull(),
     isStarter: boolean('is_starter').notNull().default(false),
     depthChartPosition: integer('depth_chart_position').default(1),
+    // Null on a row the previous release wrote; readers fall back to players.
+    age: integer('age'),
+    experience: integer('experience'),
+    overallRating: integer('overall_rating'),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.careerId, table.playerId] }),

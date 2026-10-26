@@ -101,6 +101,7 @@ const createMockWorker = (overrides: Partial<Worker> = {}): Worker => ({
   ]),
   playerOVRs: new Map(),
   isOvertime: false,
+  isPostseason: false,
   overtimeNumber: 0,
   homeTeamHasPossessedInOT: false,
   awayTeamHasPossessedInOT: false,

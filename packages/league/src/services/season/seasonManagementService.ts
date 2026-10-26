@@ -125,6 +125,8 @@ export class SeasonManagementService {
       pointsAgainst: 0,
       divisionRank: null,
       conferenceRank: null,
+      playoffSeed: null,
+      playoffFinish: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }));

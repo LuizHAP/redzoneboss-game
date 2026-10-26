@@ -121,18 +121,20 @@ describe('GET /api/hub/:teamId', () => {
     expect(card?.nextGame?.id).toBe(ids[7]);
   });
 
-  it('shows no games when the team has no game left', async () => {
+  it('lets a team with no game this week advance it as a bye', async () => {
     await setGames(db, [...SIX_WEEKS_PLAYED, { week: 7, home: 'DET', away: 'MIN' }]);
 
     expect((await getHub('team-gb')).weekCard).toMatchObject({
-      state: 'noGames',
+      state: 'weekDone',
       game: null,
       nextGame: null,
+      offWeek: 'bye',
+      advance: { week: 7, label: 'Advance to week 8' },
     });
   });
 
-  it('shows the playoff game on game day, and no games to a team without one', async () => {
-    await setSeasonStatus(db, 'playoffs');
+  it('shows the playoff game on game day, and the off week to a team without one', async () => {
+    await setSeasonStatus(db, 'playoffs', 18);
     await setGames(db, [...SIX_WEEKS_PLAYED, { week: 18, home: 'GB', away: 'DET' }]);
 
     const gb = await getHub('team-gb');
@@ -141,7 +143,7 @@ describe('GET /api/hub/:teamId', () => {
 
     expect(gb.season?.status).toBe('playoffs');
     expect(gb.weekCard?.state).toBe('gameDay');
-    expect(min.weekCard?.state).toBe('noGames');
+    expect(min.weekCard).toMatchObject({ state: 'weekDone', offWeek: 'missedPlayoffs' });
   });
 
   it('answers 404 for an unknown team', async () => {

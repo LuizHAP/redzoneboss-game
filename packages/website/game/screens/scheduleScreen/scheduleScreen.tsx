@@ -31,7 +31,9 @@ export function ScheduleScreen({ season, week, games, seeding, bracket }: Schedu
   const teamText = useTeamTextColor();
   const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
-  const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>('schedule');
+  const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>(
+    season?.status === 'playoffs' || season?.status === 'completed' ? 'playoffs' : 'schedule'
+  );
 
   // Loading state
   if (isFranchiseLoading || !selectedFranchise) {
@@ -136,7 +138,6 @@ export function ScheduleScreen({ season, week, games, seeding, bracket }: Schedu
               seeding={seeding}
               bracket={bracket}
               teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
               userTeamId={selectedFranchise.id}
             />
           </TabsContent>

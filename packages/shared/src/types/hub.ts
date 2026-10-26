@@ -1,3 +1,5 @@
+import type { PlayoffFinish, PlayoffRound } from './season';
+
 export interface HubTeamSummary {
   id: string;
   city: string;
@@ -35,6 +37,7 @@ export interface HubGameSide {
   team: HubTeamSummary;
   record: { wins: number; losses: number; ties: number };
   score: number;
+  seed: number | null;
 }
 
 export interface HubGame {
@@ -44,15 +47,59 @@ export interface HubGame {
   scheduledDate: string;
   home: HubGameSide;
   away: HubGameSide;
+  playoffRound: PlayoffRound | null;
 }
 
-export type HubWeekCardState = 'gameDay' | 'inProgress' | 'weekDone' | 'noGames';
+export type HubWeekCardState = 'gameDay' | 'inProgress' | 'weekDone' | 'noGames' | 'seasonComplete';
+
+export type HubOffWeekReason = 'bye' | 'awaitingPlayoffs' | 'missedPlayoffs' | 'eliminated';
+
+export interface HubAdvance {
+  week: number;
+  label: string;
+}
 
 export interface HubWeekCard {
   state: HubWeekCardState;
   game: HubGame | null;
   nextGame: HubGame | null;
   strength: { home: number; away: number } | null;
+  offWeek: HubOffWeekReason | null;
+  advance: HubAdvance | null;
+}
+
+export interface HubPlayoffSeed {
+  seed: number;
+  team: HubTeamSummary;
+  wins: number;
+  losses: number;
+  ties: number;
+  finish: PlayoffFinish | null;
+}
+
+export interface HubPlayoffs {
+  round: PlayoffRound;
+  seeds: Record<'AFC' | 'NFC', HubPlayoffSeed[]>;
+  teamSeed: number | null;
+  teamFinish: PlayoffFinish | null;
+}
+
+export interface HubDivisionWinner {
+  team: HubTeamSummary;
+  conference: 'AFC' | 'NFC';
+  division: 'North' | 'South' | 'East' | 'West';
+}
+
+export interface HubSeasonResult {
+  year: number;
+  champion: HubTeamSummary;
+  superBowl: HubGame;
+  teamFinish: PlayoffFinish | 'missed';
+  teamSeed: number | null;
+  teamRun: HubGame[];
+  conferenceChampions: HubTeamSummary[];
+  divisionWinners: HubDivisionWinner[];
+  nextYear: number;
 }
 
 export interface HubStandingRow {
@@ -84,6 +131,30 @@ export interface HubRoster {
   salaryCap: number;
 }
 
+export interface HubOffseasonPlayer extends HubTopPlayer {
+  age: number;
+}
+
+export interface HubRetirement {
+  player: HubOffseasonPlayer;
+  seasons: number;
+  replacedBy: HubOffseasonPlayer;
+  slot: string;
+}
+
+export interface HubRatingChange {
+  player: HubOffseasonPlayer;
+  before: number;
+  after: number;
+}
+
+export interface HubOffseasonSummary {
+  year: number;
+  retirements: HubRetirement[];
+  risers: HubRatingChange[];
+  fallers: HubRatingChange[];
+}
+
 export interface HubSnapshot {
   team: HubTeam;
   season: HubSeason | null;
@@ -94,4 +165,7 @@ export interface HubSnapshot {
   upcoming: HubGame[];
   division: HubStandingRow[];
   roster: HubRoster;
+  playoffs: HubPlayoffs | null;
+  seasonResult: HubSeasonResult | null;
+  offseason: HubOffseasonSummary | null;
 }

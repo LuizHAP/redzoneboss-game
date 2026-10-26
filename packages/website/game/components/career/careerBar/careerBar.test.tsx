@@ -54,13 +54,19 @@ describe('CareerBar', () => {
     expect(bar).not.toHaveTextContent('Packers');
   });
 
-  it('shows the playoffs phase', () => {
+  it('shows the playoff round and the seed', () => {
     const snapshot = makeHubSnapshot();
-    career = ready({ ...snapshot, season: { ...snapshot.season!, status: 'playoffs' } });
+    career = ready({
+      ...snapshot,
+      season: { ...snapshot.season!, status: 'playoffs', currentWeek: 20, totalWeeks: 18 },
+      playoffs: { round: 'divisional', seeds: { AFC: [], NFC: [] }, teamSeed: 2, teamFinish: null },
+    });
 
     renderAt('/play/dashboard');
 
-    expect(screen.getByText('Week 7 · 2026 Playoffs · 3-3-0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Divisional round · 2026 Season · 3-3-0 · NFC #2 seed')
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -72,7 +78,14 @@ describe('CareerBar', () => {
     career = ready({
       ...snapshot,
       season: { ...snapshot.season!, status },
-      weekCard: { state: 'noGames', game: null, nextGame: null, strength: null },
+      weekCard: {
+        state: 'noGames',
+        game: null,
+        nextGame: null,
+        strength: null,
+        offWeek: null,
+        advance: null,
+      },
     });
 
     renderAt('/play/dashboard');

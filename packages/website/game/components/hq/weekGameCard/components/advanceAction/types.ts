@@ -1,5 +1,5 @@
 export interface AdvanceActionProps {
-  nextWeek: number;
+  label: string;
   isAdvancing: boolean;
   advanceMessage: string;
   failure: string | null;

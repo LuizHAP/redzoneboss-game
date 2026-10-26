@@ -84,7 +84,10 @@ describe("a career's standings once the week's other games lose their plays", ()
       const otherIds = others.map((game) => game.id);
       expect(await db.select().from(plays).where(inArray(plays.gameId, otherIds))).not.toEqual([]);
 
-      expect(await advanceWeek({ week: 1 })).toEqual({ ok: true, data: { currentWeek: 2 } });
+      expect(await advanceWeek({ week: 1 })).toEqual({
+        ok: true,
+        data: { currentWeek: 2, transition: null },
+      });
 
       expect(await standingsScreens(player, other!.homeTeamId, other!.awayTeamId)).toEqual(before);
       expect(await db.select().from(plays).where(inArray(plays.gameId, otherIds))).toEqual([]);

@@ -143,7 +143,8 @@ export function ScheduleView({
             </div>
             <WeekSelector
               currentWeek={season.currentWeek}
-              totalWeeks={season.status === 'playoffs' ? 21 : 17}
+              totalWeeks={season.status === 'regular' ? season.totalWeeks : season.totalWeeks + 4}
+              regularWeeks={season.totalWeeks}
               selectedWeek={shownWeek}
               onWeekChange={handleWeekChange}
               teamPrimaryColor={teamPrimaryColor}

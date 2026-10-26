@@ -2,7 +2,7 @@ import 'server-only';
 
 import { games } from '@endzone/database/schema/games';
 import { seasons } from '@endzone/database/schema/seasons';
-import { findCurrentWeek } from '@endzone/league/domains/season/findCurrentWeek/findCurrentWeek';
+import { displayedWeek } from '@endzone/league/domains/season/displayedWeek/displayedWeek';
 import { eq } from 'drizzle-orm';
 
 import type { CurrentSeason } from './types';
@@ -19,5 +19,7 @@ export async function getCurrentSeason(seasonId: string): Promise<CurrentSeason 
       .from(games)
       .where(eq(games.seasonId, seasonId)),
   ]);
-  return season === undefined ? null : { ...season, currentWeek: findCurrentWeek(seasonGames) };
+  return season === undefined
+    ? null
+    : { ...season, currentWeek: displayedWeek(seasonGames, season) };
 }

@@ -1,3 +1,4 @@
+import { ROOKIE_NAMES } from '@endzone/league/domains/offseason/rookieNames/rookieFullNames';
 import { describe, expect, it } from 'vitest';
 
 import { demoFirstNames, demoLastNames } from './demoNamePools';
@@ -36,5 +37,23 @@ describe('generateDemoPlayerNames', () => {
     expect(
       [...demoFirstNames, ...demoLastNames].filter((name) => real.has(name.toLowerCase()))
     ).toEqual([]);
+  });
+});
+
+describe('the names generated rookies take', () => {
+  it('are distinct pairs of the demo pools and none sounds like a real athlete', () => {
+    const firsts = new Set(demoFirstNames);
+    const lasts = new Set(demoLastNames);
+
+    expect(new Set(ROOKIE_NAMES).size).toBe(ROOKIE_NAMES.length);
+    expect(
+      ROOKIE_NAMES.filter((name) => {
+        const [first, ...last] = name.split(' ');
+        return !firsts.has(first!) || !lasts.has(last.join(' '));
+      })
+    ).toEqual([]);
+    expect(findRealMarks({ teams: [], playerNames: [...ROOKIE_NAMES] }, readRealMarks())).toEqual(
+      []
+    );
   });
 });

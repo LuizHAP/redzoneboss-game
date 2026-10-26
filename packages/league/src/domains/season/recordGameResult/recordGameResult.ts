@@ -29,6 +29,8 @@ export async function recordGameResult(
     input.extraGameFields
   );
   if (!claimed) return { recorded: false, reason: 'already_completed' };
+  // A playoff game counts in the bracket only: its box score stays in the game's plays.
+  if (existing.playoffRound != null) return { recorded: true };
 
   const [homeDelta, awayDelta] = computeTeamRecordDeltas(
     input.finalScore,

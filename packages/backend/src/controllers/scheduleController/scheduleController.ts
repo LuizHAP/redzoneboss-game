@@ -8,8 +8,6 @@ import {
   plays,
 } from '@endzone/database/schema/schema';
 import { findCurrentWeek } from '@endzone/league/domains/season/findCurrentWeek/findCurrentWeek';
-import { DrizzleGameRepository } from '@endzone/league/repositories/game/drizzleGameRepository';
-import { DrizzleSeasonRepository } from '@endzone/league/repositories/season/drizzleSeasonRepository';
 import { finalizeGame } from '@endzone/league/services/gameFinalization/gameFinalization';
 import { generateSeasonSchedule } from '@endzone/league/services/scheduleGenerator/generateSeasonSchedule';
 import { advanceSeasonWeek } from '@endzone/league/services/season/advanceSeasonWeek';
@@ -31,9 +29,7 @@ function getPlayoffService() {
   if (!db) {
     throw new Error('Database not initialized');
   }
-  const gameRepo = new DrizzleGameRepository(db);
-  const seasonRepo = new DrizzleSeasonRepository(db);
-  return new PlayoffService(gameRepo, seasonRepo);
+  return new PlayoffService(db);
 }
 
 // Local alias: every call site in this file already uses this name.

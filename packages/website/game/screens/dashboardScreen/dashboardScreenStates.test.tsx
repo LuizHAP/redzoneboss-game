@@ -87,7 +87,14 @@ describe('HQ page states', () => {
   it('says no games are left, with the final record and a link to the schedule', async () => {
     renderHq(
       makeHubSnapshot({
-        weekCard: { state: 'noGames', game: null, nextGame: null, strength: null },
+        weekCard: {
+          state: 'noGames',
+          game: null,
+          nextGame: null,
+          strength: null,
+          offWeek: null,
+          advance: null,
+        },
       })
     );
 

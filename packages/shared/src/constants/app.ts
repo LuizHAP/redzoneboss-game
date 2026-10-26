@@ -58,6 +58,7 @@ export const PLAYER_STATUS = {
   PRACTICE_SQUAD: 'practice_squad',
   FREE_AGENT: 'free_agent',
   SUSPENDED: 'suspended',
+  RETIRED: 'retired',
 } as const;
 
 export type PlayerStatusType = (typeof PLAYER_STATUS)[keyof typeof PLAYER_STATUS];

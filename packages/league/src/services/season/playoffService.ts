@@ -1,140 +1,95 @@
-import {
-  sortByRecord,
-  getDivisionWinners,
-  getWildCards,
-  createSeeding,
-  generateWildCardGames,
-  type ConferenceSeeding,
-  type PlayoffSeeding,
-} from './playoffHelper';
-import { NotFoundError, BadRequestError } from '../../errors/apiError';
-import type { IGameRepository } from '../../repositories/game/iGameRepository';
-import type { ISeasonRepository, TeamWithStats } from '../../repositories/season/iSeasonRepository';
+import { teamStats } from '@endzone/database/schema/seasons';
+import type { Database } from '@endzone/database/types';
+import { and, eq, isNotNull } from 'drizzle-orm';
 
-/**
- * Playoff bracket generation result
- */
-export interface PlayoffBracket {
-  playoffGamesGenerated: number;
-  afcSeeding: Array<{ seed: number; team: string; abbreviation: string }>;
-  nfcSeeding: Array<{ seed: number; team: string; abbreviation: string }>;
+import { startPlayoffs } from './stages/startPlayoffs';
+import type { ConferenceSeeding, PlayoffBracket, PlayoffSeeding } from './types';
+import { StandingsCalculatorService } from '../../domains/standings/standingsCalculatorService';
+import { BadRequestError, NotFoundError } from '../../errors/apiError';
+import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
+import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
+import type { TeamWithStats } from '../../repositories/season/iSeasonRepository';
+import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+
+function conferenceSeeding(
+  teams: TeamWithStats[],
+  seedOf: Map<string, number>,
+  conference: 'AFC' | 'NFC'
+): ConferenceSeeding {
+  const seeding = teams
+    .filter((team) => team.conference === conference && seedOf.has(team.teamId))
+    .map((team) => {
+      const seed = seedOf.get(team.teamId)!;
+      return {
+        ...team,
+        seed,
+        type: seed <= 4 ? ('division_winner' as const) : ('wild_card' as const),
+      };
+    })
+    .sort((a, b) => a.seed - b.seed);
+  return {
+    seeding,
+    divisionWinners: seeding.filter((team) => team.type === 'division_winner'),
+    wildCards: seeding.filter((team) => team.type === 'wild_card'),
+  };
 }
 
-/**
- * PlayoffService - Business logic for NFL playoff seeding and bracket generation
- *
- * Handles:
- * - Calculating playoff seeding based on regular season standings
- * - Identifying division winners and wild card teams
- * - Applying NFL tiebreaker rules
- * - Generating playoff bracket with Wild Card matchups
- */
+function toSummary(seeding: ConferenceSeeding): PlayoffBracket['afcSeeding'] {
+  return seeding.seeding.map((t) => ({
+    seed: t.seed,
+    team: t.teamName,
+    abbreviation: t.abbreviation,
+  }));
+}
+
+// Seeds once the playoffs started are the ones recorded; before, the standings project them.
 export class PlayoffService {
-  /**
-   * @param gameRepo - Game repository for persisting playoff games
-   * @param seasonRepo - Season repository for season validation and team stats
-   */
-  constructor(
-    private readonly gameRepo: IGameRepository,
-    private readonly seasonRepo: ISeasonRepository
-  ) {}
+  constructor(private readonly db: Database) {}
 
-  /**
-   * Calculate playoff seeding for a season
-   * @param seasonId - Season ID
-   * @returns Playoff seeding with division winners and wild cards for both conferences
-   * @throws NotFoundError if season doesn't exist
-   */
+  private async seeds(seasonId: string): Promise<Map<string, number>> {
+    const recorded = await this.db
+      .select({ teamId: teamStats.teamId, seed: teamStats.playoffSeed })
+      .from(teamStats)
+      .where(and(eq(teamStats.seasonId, seasonId), isNotNull(teamStats.playoffSeed)));
+    if (recorded.length > 0) return new Map(recorded.map((row) => [row.teamId, row.seed!]));
+
+    const standings = new StandingsCalculatorService(
+      new DrizzleTeamRepository(this.db),
+      new DrizzleSeasonRepository(this.db),
+      new DrizzleGameRepository(this.db)
+    );
+    const projected = [
+      ...(await standings.calculatePlayoffSeeds(seasonId, 'AFC')),
+      ...(await standings.calculatePlayoffSeeds(seasonId, 'NFC')),
+    ];
+    return new Map(projected.map((seed) => [seed.team.id, seed.seed]));
+  }
+
   async calculatePlayoffSeeding(seasonId: string): Promise<PlayoffSeeding> {
-    // Get all teams with their stats
-    const standingsData = await this.seasonRepo.findTeamsWithStats(seasonId);
-
-    // Group by conference
-    const afcTeams = standingsData.filter((t) => t.conference === 'AFC');
-    const nfcTeams = standingsData.filter((t) => t.conference === 'NFC');
-
-    // Calculate seeding for each conference
-    const afcSeeding = this.calculateConferenceSeeding(afcTeams);
-    const nfcSeeding = this.calculateConferenceSeeding(nfcTeams);
-
+    const teams = await new DrizzleSeasonRepository(this.db).findTeamsWithStats(seasonId);
+    const seedOf = await this.seeds(seasonId);
     return {
       seasonId,
-      afc: afcSeeding,
-      nfc: nfcSeeding,
+      afc: conferenceSeeding(teams, seedOf, 'AFC'),
+      nfc: conferenceSeeding(teams, seedOf, 'NFC'),
     };
   }
 
-  /**
-   * Generate playoff bracket for a season
-   * Creates Wild Card round games and updates season status to playoffs
-   * @param seasonId - Season ID
-   * @returns Playoff bracket with generated game count and seeding
-   * @throws NotFoundError if season doesn't exist
-   * @throws BadRequestError if season is not in valid state for playoffs
-   */
   async generatePlayoffBracket(seasonId: string): Promise<PlayoffBracket> {
-    // Validate season exists and is in valid state
-    const season = await this.seasonRepo.findById(seasonId);
+    const season = await new DrizzleSeasonRepository(this.db).findById(seasonId);
     if (season === null) {
       throw NotFoundError(`Season with ID '${seasonId}' not found`);
     }
-
     if (season.status !== 'regular' && season.status !== 'playoffs') {
       throw BadRequestError('Season must be in regular or playoffs status to generate bracket');
     }
 
-    // Get playoff seeding
+    const started = await this.db.transaction((tx) => startPlayoffs(tx, seasonId));
     const seeding = await this.calculatePlayoffSeeding(seasonId);
-
-    // Generate Wild Card Round games (Week 18)
-    const playoffGames = generateWildCardGames(seasonId, seeding);
-
-    // Persist playoff games
-    if (playoffGames.length > 0) {
-      await this.gameRepo.createMany(playoffGames);
-    }
-
-    // Update season to playoffs status
-    await this.seasonRepo.updateStatus(seasonId, 'playoffs', 18);
-
     return {
-      playoffGamesGenerated: playoffGames.length,
-      afcSeeding: seeding.afc.seeding.map((t) => ({
-        seed: t.seed,
-        team: t.teamName,
-        abbreviation: t.abbreviation,
-      })),
-      nfcSeeding: seeding.nfc.seeding.map((t) => ({
-        seed: t.seed,
-        team: t.teamName,
-        abbreviation: t.abbreviation,
-      })),
-    };
-  }
-
-  /**
-   * Calculate playoff seeding for a single conference
-   * @param conferenceTeams - Teams in the conference with their stats
-   * @returns Conference seeding with division winners and wild cards
-   * @private
-   */
-  private calculateConferenceSeeding(conferenceTeams: TeamWithStats[]): ConferenceSeeding {
-    // Sort teams by record
-    const sortedTeams = [...conferenceTeams].sort(sortByRecord);
-
-    // Get division winners (best team in each division)
-    const divisionWinners = getDivisionWinners(sortedTeams);
-
-    // Get wild cards (best 3 non-division winners)
-    const wildCards = getWildCards(sortedTeams, divisionWinners);
-
-    // Create seeding with division winners seeded 1-4, wild cards 5-7
-    const seeding = createSeeding(divisionWinners, wildCards);
-
-    return {
-      seeding,
-      divisionWinners,
-      wildCards,
+      playoffGamesGenerated: started ? 6 : 0,
+      afcSeeding: toSummary(seeding.afc),
+      nfcSeeding: toSummary(seeding.nfc),
     };
   }
 }

@@ -38,6 +38,7 @@ const game: HubGameRow = {
   awayTeamId: 'team-no',
   homeScore: 27,
   awayScore: 20,
+  playoffRound: null,
 };
 
 describe('toHubTeamSummary', () => {
@@ -64,9 +65,27 @@ describe('toHubGame', () => {
       week: 7,
       status: 'completed',
       scheduledDate: '2026-10-18',
-      home: { team: packers, record: { wins: 4, losses: 3, ties: 0 }, score: 27 },
-      away: { team: saints, record: { wins: 2, losses: 4, ties: 1 }, score: 20 },
+      home: { team: packers, record: { wins: 4, losses: 3, ties: 0 }, score: 27, seed: null },
+      away: { team: saints, record: { wins: 2, losses: 4, ties: 1 }, score: 20, seed: null },
+      playoffRound: null,
     });
+  });
+
+  it('shows the seeds of a playoff game only', () => {
+    const recordsById = new Map<string, TeamRecord>([
+      ['team-gb', { wins: 11, losses: 5, ties: 0, playoffSeed: 2 }],
+      ['team-no', { wins: 9, losses: 7, ties: 0, playoffSeed: 7 }],
+    ]);
+
+    const regular = toHubGame(game, teamsById, recordsById);
+    const playoff = toHubGame({ ...game, playoffRound: 'wild_card' }, teamsById, recordsById);
+
+    expect([regular.home.seed, regular.away.seed]).toEqual([null, null]);
+    expect([playoff.home.seed, playoff.away.seed, playoff.playoffRound]).toEqual([
+      2,
+      7,
+      'wild_card',
+    ]);
   });
 
   it('gives 0-0-0 to a team without a record', () => {

@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 
 import { buildHubSnapshot } from './buildHubSnapshot';
 import type { HubPlayer, HubSnapshotInput } from './types';
-import type { HubGameRow, HubTeamRow } from '../toHubGame/types';
+import type { HubGameRow, HubLeagueTeam } from '../toHubGame/types';
 
-function teamRow(abbreviation: string): HubTeamRow {
+function teamRow(abbreviation: string): HubLeagueTeam {
   return {
     id: `team-${abbreviation.toLowerCase()}`,
     city: abbreviation,
@@ -13,6 +13,8 @@ function teamRow(abbreviation: string): HubTeamRow {
     primaryColor: '#000000',
     secondaryColor: '#FFFFFF',
     logoUrl: null,
+    conference: 'NFC',
+    division: 'North',
   };
 }
 
@@ -37,6 +39,7 @@ function gameRow(
     awayTeamId: `team-${away.toLowerCase()}`,
     homeScore: status === 'completed' ? 24 : 0,
     awayScore: status === 'completed' ? 17 : 0,
+    playoffRound: null,
   };
 }
 
@@ -63,7 +66,7 @@ function input(overrides: Partial<HubSnapshotInput> = {}): HubSnapshotInput {
       division: 'North',
       stadium: { name: 'Lambeau Field', capacity: 81441 },
     },
-    season: { id: 'season-2026', year: 2026, status: 'regular', totalWeeks: 18 },
+    season: { id: 'season-2026', year: 2026, status: 'regular', totalWeeks: 18, currentWeek: 1 },
     teamsById,
     seasonGames: [],
     teamStats: [],

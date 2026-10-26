@@ -43,7 +43,8 @@ export interface Player {
     | 'injured_reserve'
     | 'practice_squad'
     | 'free_agent'
-    | 'suspended';
+    | 'suspended'
+    | 'retired';
 }
 
 export interface PlayerStats {

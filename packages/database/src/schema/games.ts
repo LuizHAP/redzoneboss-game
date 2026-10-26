@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, boolean, unique } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, boolean, unique, index } from 'drizzle-orm/pg-core';
 
 import { enumCheck } from './enumCheck';
 import { seasons } from './seasons';
@@ -7,6 +7,8 @@ import { stadiums } from './stadiums';
 import { teams } from './teams';
 
 const gameStatuses = ['scheduled', 'in_progress', 'completed', 'postponed'] as const;
+
+export const playoffRounds = ['wild_card', 'divisional', 'conference', 'super_bowl'] as const;
 
 export const games = pgTable(
   'games',
@@ -32,6 +34,8 @@ export const games = pgTable(
     quarter: integer('quarter').notNull().default(0),
     timeRemaining: text('time_remaining').default('15:00'),
     possession: text('possession').references(() => teams.id),
+    // Null in the regular season.
+    playoffRound: text('playoff_round', { enum: playoffRounds }),
     createdAt: text('created_at')
       .notNull()
       .default(sql`now()::text`),
@@ -41,6 +45,8 @@ export const games = pgTable(
   },
   (table) => ({
     statusCheck: enumCheck('games_status_check', table.status, gameStatuses),
+    playoffRoundCheck: enumCheck('games_playoff_round_check', table.playoffRound, playoffRounds),
+    seasonRoundIndex: index('games_season_round_idx').on(table.seasonId, table.playoffRound),
   })
 ).enableRLS();
 

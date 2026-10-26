@@ -349,6 +349,27 @@ describe('DrizzleGameRepository', () => {
     });
   });
 
+  describe('findHeadToHeadGames', () => {
+    it('reads the regular-season meetings only, never a playoff game', async () => {
+      const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);
+      const meeting = { homeTeamId, awayTeamId, stadiumId, seasonId, scheduledDate: '2024-09-08' };
+      await db.insert(games).values([
+        { ...meeting, id: 'regular-meeting', week: 3, status: 'completed' },
+        {
+          ...meeting,
+          id: 'playoff-meeting',
+          week: 19,
+          status: 'completed',
+          playoffRound: 'wild_card',
+        },
+      ]);
+
+      const result = await repository.findHeadToHeadGames(homeTeamId, awayTeamId, seasonId);
+
+      expect(result.map((game) => game.id)).toEqual(['regular-meeting']);
+    });
+  });
+
   describe('transaction', () => {
     it('should execute operations in transaction', async () => {
       const { stadiumId, homeTeamId, awayTeamId, seasonId } = await seedTestData(db);

@@ -1,4 +1,4 @@
-export type WeekCardBadgeTone = 'primary' | 'live' | 'muted';
+export type WeekCardBadgeTone = 'primary' | 'live' | 'muted' | 'out';
 
 export interface WeekCardHeaderProps {
   title: string;

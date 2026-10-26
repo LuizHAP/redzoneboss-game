@@ -16,7 +16,7 @@ export function createGameCompletionStore(db: Database): GameCompletionStore {
   return {
     async getStatus(gameId: string) {
       const rows = await db
-        .select({ status: games.status })
+        .select({ status: games.status, playoffRound: games.playoffRound })
         .from(games)
         .where(eq(games.id, gameId))
         .limit(1);
@@ -84,6 +84,7 @@ export function createSeasonRecordStore(db: Database): SeasonRecordStore {
           awayTeamId: games.awayTeamId,
           homeScore: games.homeScore,
           awayScore: games.awayScore,
+          playoffRound: games.playoffRound,
         })
         .from(games)
         .where(and(eq(games.seasonId, seasonId), eq(games.status, 'completed')));

@@ -13,8 +13,8 @@ import { resolveKickoff } from '@endzone/engine/kickoff/kickoff';
 import { createGameModifiersGenerator } from '@endzone/engine/matchEngine/gameModifiersGenerator';
 import {
   createOvertimeState,
-  switchPossession,
   simulateOvertimeCoinToss,
+  startOvertimeHalf,
 } from '@endzone/engine/overtime/overtime';
 import { ovrModifierService } from '@endzone/engine/ovrModifiers/ovrModifiers';
 import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specialTeamsPlayer';
@@ -44,6 +44,16 @@ import { StaleSnapError } from './liveGameStore/staleSnapError';
 import { startOverWithoutSituation } from './liveGameStore/startOver';
 import type { LiveRosters } from './liveGameStore/types';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
+import {
+  continueOvertime,
+  endsGameOrPeriod,
+  kicksOffAsPeriodEnds,
+  overtimeDecided,
+  overtimePeriod,
+  playsAnotherOvertime,
+  scoreEndsOvertime,
+  trackOvertimePossession,
+} from './overtimePeriods';
 import { fallbackExtraPoint } from './playExecution/fallbackExtraPoint';
 import {
   applySkillOutcome,
@@ -107,7 +117,8 @@ export class BackgroundGameSimulationFacade {
       game.homeTeamId,
       game.awayTeamId,
       game.seasonId,
-      game.week
+      game.week,
+      game.playoffRound !== null
     );
     await this.loadPlayersForWorker(db, worker, rosters);
     return worker;
@@ -166,6 +177,7 @@ export class BackgroundGameSimulationFacade {
 
     // Update game state based on play result
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
+    trackOvertimePossession(worker);
 
     // Handle quarter transitions
     await this.handleEndOfQuarter(db, worker);
@@ -178,9 +190,8 @@ export class BackgroundGameSimulationFacade {
     if (worker.isCompleted) return;
 
     // Check if game is over
-    if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      // Regular season: one overtime period, and a game still tied after it is a tie.
-      if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
+    if (endsGameOrPeriod(worker)) {
+      if (playsAnotherOvertime(worker)) {
         await this.startOvertime(db, worker);
         await this.updateGameInDatabase(worker.gameId, worker);
         return;
@@ -412,6 +423,7 @@ export class BackgroundGameSimulationFacade {
     // 12.5. Update game state based on play result
     worker.followUps = [];
     await this.updateGameStateAfterPlay(db, worker, playResult, scoringTeam);
+    trackOvertimePossession(worker);
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
@@ -426,9 +438,8 @@ export class BackgroundGameSimulationFacade {
     await this.updateGameInDatabase(gameId, worker);
 
     // 17. Check if game is over after this play
-    if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
-      // Regular season: one overtime period, and a game still tied after it is a tie.
-      if (worker.homeScore === worker.awayScore && !worker.isOvertime) {
+    if (endsGameOrPeriod(worker)) {
+      if (playsAnotherOvertime(worker)) {
         await this.startOvertime(db, worker);
         await this.updateGameInDatabase(gameId, worker);
       } else {
@@ -764,81 +775,30 @@ export class BackgroundGameSimulationFacade {
   /**
    * Check if a scoring play should end the game in overtime
    * Implements NFL overtime rules:
-   * - First possession TD = game over immediately
-   * - After both teams have possessed, any score = game over (sudden death)
+   * - A safety against the first possession = game over, and so is a TD on it outside the
+   *   playoffs, where the other team still gets the ball
+   * - Once both teams have finished a possession, any lead = game over
    *
    * @returns true if the game should end, false otherwise
    */
+  // The try after an overtime touchdown can decide the game: it ends there, with no kickoff.
+  private async completeDecidedOvertime(
+    worker: import('./types').BackgroundGameWorker
+  ): Promise<boolean> {
+    if (!overtimeDecided(worker)) return false;
+    worker.isCompleted = true;
+    await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
+    return true;
+  }
+
   private checkOvertimeGameOver(
     worker: import('./types').BackgroundGameWorker,
     scoringType: 'touchdown' | 'field_goal' | 'safety',
     scoringTeam: 'home' | 'away'
   ): boolean {
-    // Not in overtime, don't end game
-    if (!worker.isOvertime || !worker.overtimeState) {
-      return false;
-    }
-
-    const otState = worker.overtimeState;
-
-    // First possession TD = game over immediately
-    if (!otState.firstPossessionComplete && scoringType === 'touchdown') {
-      otState.isOver = true;
-      otState.winner = scoringTeam;
-      worker.isCompleted = true;
-      return true;
-    }
-
-    // Mark first possession as complete if it wasn't already
-    if (!otState.firstPossessionComplete) {
-      otState.firstPossessionComplete = true;
-    }
-
-    // Mark the current team's possession as complete
-    if (otState.possession === 'home') {
-      otState.homePossessionComplete = true;
-      worker.homeTeamHasPossessedInOT = true;
-    } else if (otState.possession === 'away') {
-      otState.awayPossessionComplete = true;
-      worker.awayTeamHasPossessedInOT = true;
-    }
-
-    // Both teams have had possession - sudden death applies
-    if (otState.homeHasPossessed && otState.awayHasPossessed) {
-      otState.isOver = true;
-      otState.winner = scoringTeam;
-      worker.isCompleted = true;
-      return true;
-    }
-
-    // First possession FG - other team gets one possession
-    return false;
-  }
-
-  /**
-   * Update overtime possession when a drive ends (turnover, punt, etc.)
-   */
-  private updateOvertimePossession(worker: import('./types').BackgroundGameWorker): void {
-    if (!worker.isOvertime || !worker.overtimeState) {
-      return;
-    }
-
-    const otState = worker.overtimeState;
-
-    // Mark first possession as complete if it wasn't already
-    if (!otState.firstPossessionComplete) {
-      otState.firstPossessionComplete = true;
-    }
-
-    // Switch possession using the overtime module
-    const newPossession = switchPossession(otState);
-
-    // Update legacy possession tracking
-    if (newPossession === 'home') {
-      worker.homeTeamHasPossessedInOT = true;
-    } else {
-      worker.awayTeamHasPossessedInOT = true;
-    }
+    if (!scoreEndsOvertime(worker, scoringType, scoringTeam)) return false;
+    worker.isCompleted = true;
+    return true;
   }
 
   /**
@@ -875,9 +835,6 @@ export class BackgroundGameSimulationFacade {
         worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
       recordPossession(worker, newPossessionTeamId);
 
-      // Update overtime possession tracking
-      this.updateOvertimePossession(worker);
-
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -888,7 +845,6 @@ export class BackgroundGameSimulationFacade {
       // A punt run back for a touchdown: the receiving team scores and converts.
       const returningTeam = worker.possession === 'home' ? 'away' : 'home';
       recordPossession(worker, returningTeam === 'home' ? worker.homeTeamId : worker.awayTeamId);
-      this.updateOvertimePossession(worker);
       worker.possession = returningTeam;
       await this.scoreTouchdown(db, worker, returningTeam);
     } else if (playResult.result === 'field_goal') {
@@ -911,9 +867,6 @@ export class BackgroundGameSimulationFacade {
       const newPossessionTeamId =
         worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
       recordPossession(worker, newPossessionTeamId);
-
-      // Update overtime possession tracking
-      this.updateOvertimePossession(worker);
 
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
@@ -939,7 +892,6 @@ export class BackgroundGameSimulationFacade {
       const newPossessionTeamId =
         worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
       recordPossession(worker, newPossessionTeamId);
-      this.updateOvertimePossession(worker);
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
       worker.distance = 10;
@@ -966,6 +918,10 @@ export class BackgroundGameSimulationFacade {
         worker.awayScore += SCORING.SAFETY;
       }
       worker.lastScoringTeam = scoringDefense;
+      if (this.checkOvertimeGameOver(worker, 'safety', scoringDefense)) {
+        await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
+        return;
+      }
 
       // [GR-ENGINE-0] Free kick uses the same shared kickoff resolver, so the
       // receiving team's field position is own-relative like everywhere else.
@@ -982,9 +938,6 @@ export class BackgroundGameSimulationFacade {
       const newPossessionTeamId =
         worker.possession === 'home' ? worker.awayTeamId : worker.homeTeamId;
       recordPossession(worker, newPossessionTeamId);
-
-      // Update overtime possession tracking
-      this.updateOvertimePossession(worker);
 
       worker.possession = worker.possession === 'home' ? 'away' : 'home';
       worker.down = 1;
@@ -1022,6 +975,7 @@ export class BackgroundGameSimulationFacade {
           return;
         }
         await this.executeExtraPoint(worker, scoringTeam);
+        if (await this.completeDecidedOvertime(worker)) return;
         await this.executeKickoffAfterScore(db, worker, scoringTeam);
         return;
       }
@@ -1036,6 +990,10 @@ export class BackgroundGameSimulationFacade {
           worker.awayScore += SCORING.SAFETY;
         }
         worker.lastScoringTeam = scoringDefense;
+        if (this.checkOvertimeGameOver(worker, 'safety', scoringDefense)) {
+          await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
+          return;
+        }
         if (db) {
           await this.applyKickoff(db, worker, concedingTeam, scoringDefense, {
             time: this.formatTime(worker.timeRemaining),
@@ -1049,7 +1007,6 @@ export class BackgroundGameSimulationFacade {
         const newPossessionTeamId =
           worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId;
         recordPossession(worker, newPossessionTeamId);
-        this.updateOvertimePossession(worker);
         return;
       }
       default:
@@ -1089,7 +1046,6 @@ export class BackgroundGameSimulationFacade {
     const newPossessionTeamId =
       worker.possession === 'home' ? worker.homeTeamId : worker.awayTeamId;
     recordPossession(worker, newPossessionTeamId);
-    this.updateOvertimePossession(worker);
   }
 
   /**
@@ -1115,6 +1071,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     await this.executeExtraPoint(worker, scoringTeam);
+    if (await this.completeDecidedOvertime(worker)) return;
     await this.executeKickoffAfterScore(db, worker, scoringTeam);
   }
 
@@ -1283,7 +1240,7 @@ export class BackgroundGameSimulationFacade {
 
     // A score as time runs out ends the half or the game with no kickoff; one at the end of the
     // 1st or 3rd quarter kicks off to open the next.
-    if (worker.timeRemaining <= 0) {
+    if (worker.timeRemaining <= 0 && !kicksOffAsPeriodEnds(worker)) {
       if (worker.quarter === 2 || worker.quarter >= 4) return;
       await this.handleEndOfQuarter(db, worker);
     }
@@ -1462,13 +1419,33 @@ export class BackgroundGameSimulationFacade {
 
     const dbNonNull = db!;
 
+    if (worker.isOvertime) {
+      // The 3rd (5th...) playoff period opens a new half with a kickoff.
+      const newHalf = worker.overtimeNumber % 2 === 0;
+      continueOvertime(worker);
+      if (newHalf && worker.overtimeState) {
+        const receiving = startOvertimeHalf(worker.overtimeState);
+        await this.applyKickoff(
+          dbNonNull,
+          worker,
+          receiving === 'home' ? 'away' : 'home',
+          receiving,
+          {
+            time: this.formatTime(worker.timeRemaining),
+          }
+        );
+      }
+      return;
+    }
+
     // Update worker for overtime
     worker.overtimeNumber++;
     worker.isOvertime = true;
     creditQuarterPoints(worker);
     worker.quarter = 4 + worker.overtimeNumber; // OT1 = Q5, OT2 = Q6, etc.
-    worker.timeRemaining = OVERTIME.PERIOD_LENGTH * 60;
-    resetTimeouts(worker, TIMEOUTS.OVERTIME);
+    const period = overtimePeriod(worker, worker.overtimeNumber);
+    worker.timeRemaining = period.minutes * 60;
+    resetTimeouts(worker, period.timeouts ?? TIMEOUTS.OVERTIME);
 
     // Overtime coin toss using the worker's seeded RNG (deterministic replay)
     const coinTossResult = simulateOvertimeCoinToss(worker.rng);
@@ -1490,8 +1467,8 @@ export class BackgroundGameSimulationFacade {
 
     // Initialize overtime state using the NFL overtime rules module
     worker.overtimeConfig = {
-      isPostseason: false, // TODO: Determine from game data
-      maxPeriods: 1, // Regular season: 1 OT period
+      isPostseason: worker.isPostseason,
+      maxPeriods: worker.isPostseason ? OVERTIME.POSTSEASON_MAX_PERIODS : OVERTIME.MAX_PERIODS,
     };
 
     worker.overtimeState = createOvertimeState(

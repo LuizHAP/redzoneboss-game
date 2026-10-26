@@ -1,10 +1,19 @@
-import type { HubRecord, HubSeason, HubTeam, HubWeekCard } from '@endzone/shared/types/hub';
+import type {
+  HubGame,
+  HubRecord,
+  HubSeason,
+  HubSeasonResult,
+  HubTeam,
+  HubWeekCard,
+} from '@endzone/shared/types/hub';
 
 export interface WeekGameCardProps {
   weekCard: HubWeekCard;
   team: HubTeam;
   season: HubSeason;
   record: HubRecord;
+  lastResult: HubGame | null;
+  seasonResult: HubSeasonResult | null;
   onOpenGame: (gameId: string) => void;
   onAdvance: () => void;
   isAdvancing: boolean;

@@ -18,6 +18,7 @@ export async function recalculateSeason(
 
   const completedGames = await deps.recordStore.listCompletedGames(seasonId);
   for (const game of completedGames) {
+    if (game.playoffRound != null) continue;
     const [homeDelta, awayDelta] = computeTeamRecordDeltas(
       { home: game.homeScore, away: game.awayScore },
       game.homeTeamId,

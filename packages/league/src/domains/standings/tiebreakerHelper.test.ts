@@ -135,6 +135,24 @@ describe('sortByWinPercentage', () => {
 
     expect(sorted.map((s) => s.team.id)).toEqual(['more', 'fewer']);
   });
+
+  it('breaks a full tie with the season coin toss, never the order of the rows', () => {
+    const tied = () => [
+      standing({ id: 'a', winPercentage: 0.5, pointsFor: 300 }),
+      standing({ id: 'b', winPercentage: 0.5, pointsFor: 300 }),
+      standing({ id: 'c', winPercentage: 0.5, pointsFor: 300 }),
+    ];
+    const order = (rows: DivisionStanding[], seasonId: string) =>
+      sortByWinPercentage(rows, seasonId).map((s) => s.team.id);
+
+    for (const seasonId of ['season-1', 'season-2', 'season-3']) {
+      expect(order(tied().reverse(), seasonId)).toEqual(order(tied(), seasonId));
+    }
+    const orders = new Set(
+      Array.from({ length: 20 }, (_, i) => order(tied(), `season-${i}`).join(','))
+    );
+    expect(orders.size).toBeGreaterThan(1);
+  });
 });
 
 describe('groupByWinPercentage', () => {

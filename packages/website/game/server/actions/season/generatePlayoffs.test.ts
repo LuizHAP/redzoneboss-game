@@ -28,13 +28,17 @@ describe("the schedule's Generate playoffs", () => {
       divisional: [],
       conference: [],
       superBowl: [],
+      seeds: {},
+      byes: [],
     });
 
     const result = await generatePlayoffs({ seasonId });
 
     expect(result).toEqual({ ok: true, data: { playoffGamesGenerated: 6 } });
-    const { wildCard } = await getPlayoffBracket(seasonId);
+    const { wildCard, seeds, byes } = await getPlayoffBracket(seasonId);
     expect(wildCard).toHaveLength(6);
+    expect(Object.keys(seeds)).toHaveLength(14);
+    expect(byes.map((team) => team.conference).sort()).toEqual(['AFC', 'NFC']);
     expect(wildCard.every((game) => game.week === 18 && game.homeTeam.id === game.homeTeamId)).toBe(
       true
     );

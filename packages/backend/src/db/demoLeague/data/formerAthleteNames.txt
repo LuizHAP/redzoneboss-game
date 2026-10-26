@@ -1,4 +1,5 @@
-# Well-known players and coaches from before the 1970s, which athleteNames.txt does not cover.
+# Well-known players and coaches, mostly from before the 1970s, and famous athletes of other sports,
+# which athleteNames.txt does not cover.
 # Add a name here when a famous former athlete is missing from both lists.
 Jim Brown
 Johnny Unitas
@@ -91,3 +92,18 @@ John Brodie
 Tobin Rote
 Leroy Kelly
 Dick Bass
+Bill Dudley
+Dennis Erickson
+Jerry West
+Shawn Kemp
+Alvin Robertson
+Curtis Joseph
+Kyle Farmer
+Craig Monroe
+Steven Hunter
+Dexter Pittman
+Andrew Shaw
+Matt Hardy
+Tommy Hanson
+Glenn Hubbard
+Steve Payne

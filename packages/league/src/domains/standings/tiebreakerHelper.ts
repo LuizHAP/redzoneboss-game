@@ -2,6 +2,7 @@ import type { Game } from '@endzone/database/schema/games';
 import type { TeamStats } from '@endzone/database/schema/seasons';
 import type { Team } from '@endzone/database/schema/teams';
 
+import { coinToss } from './coinToss';
 import type { DivisionStanding } from './types';
 import { winPercentage } from './winPercentage';
 
@@ -31,12 +32,16 @@ export function buildStanding(team: Team, statsMap: Map<string, TeamStats>): Div
 }
 
 /**
- * Sort standings by win percentage, then points for
+ * Sort standings by win percentage, then points for, then the season's coin toss
  */
-export function sortByWinPercentage(standings: DivisionStanding[]): DivisionStanding[] {
+export function sortByWinPercentage(
+  standings: DivisionStanding[],
+  seasonId = ''
+): DivisionStanding[] {
   return standings.sort((a, b) => {
     if (b.winPercentage !== a.winPercentage) return b.winPercentage - a.winPercentage;
-    return b.pointsFor - a.pointsFor;
+    if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
+    return coinToss(seasonId, a.team.id) - coinToss(seasonId, b.team.id);
   });
 }
 
@@ -69,7 +74,7 @@ export async function resolveHeadToHeadTiebreaker(
   const games = await findHeadToHeadGames(team1.team.id, team2.team.id, seasonId);
 
   if (games.length === 0) {
-    return sortByWinPercentage([team1, team2]);
+    return sortByWinPercentage([team1, team2], seasonId);
   }
 
   let team1Wins = 0;
@@ -91,5 +96,5 @@ export async function resolveHeadToHeadTiebreaker(
     return [team2, team1];
   }
 
-  return sortByWinPercentage([team1, team2]);
+  return sortByWinPercentage([team1, team2], seasonId);
 }

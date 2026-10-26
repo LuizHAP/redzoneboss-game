@@ -3,6 +3,8 @@ export const FEATURES = {
   'central.roster_pulse': "The Central's roster pulse link to the roster",
   'central.team_calendar': "The Central's calendar link to the full schedule",
   'central.no_games': "The Central's link to the schedule on a week without a game",
+  'central.offseason_summary': "The Central's offseason summary link to the roster",
+  'central.bracket': "The Central's links from the playoffs and the season's honors to the bracket",
   'live.player_stats_tab': "A tab of the live game's player stats panel",
   'live.pause_menu_tab': "A tab of the live game's pause menu",
   'header.theme_switch': "The game header's theme switch",

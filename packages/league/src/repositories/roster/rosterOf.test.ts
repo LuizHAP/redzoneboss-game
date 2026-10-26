@@ -59,6 +59,54 @@ describe("a career's roster", () => {
     });
   });
 
+  it("reads the career's age, experience and rating, and the league's when the row has none", async () => {
+    const career = await startCareer(
+      db,
+      await accountForTest(db, '5c1a0000-0000-4000-8000-0000000000a4'),
+      'team-cin'
+    );
+    const [aged, legacy] = await db
+      .select()
+      .from(players)
+      .where(eq(players.teamId, 'team-cin'))
+      .limit(2);
+    await db
+      .update(careerPlayers)
+      .set({ age: 40, experience: 19, overallRating: 51 })
+      .where(and(eq(careerPlayers.careerId, career.id), eq(careerPlayers.playerId, aged!.id)));
+    // A row the previous release wrote, before these columns existed.
+    await db
+      .update(careerPlayers)
+      .set({ age: null, experience: null, overallRating: null })
+      .where(and(eq(careerPlayers.careerId, career.id), eq(careerPlayers.playerId, legacy!.id)));
+
+    expect(await playerOf({ careerId: career.id }, aged!.id)).toMatchObject({
+      age: 40,
+      experience: 19,
+      overallRating: 51,
+    });
+    expect(await playerOf({ careerId: career.id }, legacy!.id)).toMatchObject({
+      age: legacy!.age,
+      experience: legacy!.experience,
+      overallRating: legacy!.overallRating,
+    });
+    expect(await playerOf(BASE_ROSTER, aged!.id)).toMatchObject({ age: aged!.age });
+  });
+
+  it('keeps a rookie one career generated out of the base roster', async () => {
+    const career = await startCareer(
+      db,
+      await accountForTest(db, '5c1a0000-0000-4000-8000-0000000000a5'),
+      'team-cin'
+    );
+    const [template] = await db.select().from(players).limit(1);
+    await db
+      .insert(players)
+      .values({ ...template!, id: 'rookie-1', careerId: career.id, teamId: null });
+
+    expect(await playerOf(BASE_ROSTER, 'rookie-1')).toBeUndefined();
+  });
+
   it("takes a season's career, and the base roster for the league's own season", async () => {
     const career = await startCareer(
       db,

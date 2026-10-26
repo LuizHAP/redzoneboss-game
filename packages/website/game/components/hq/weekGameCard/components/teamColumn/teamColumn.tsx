@@ -11,7 +11,7 @@ export function TeamColumn({ side, label }: TeamColumnProps) {
     <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
       <TeamMark team={side.team} size="lg" className="mb-2" />
       <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
+        {side.seed === null ? label : `${label} · #${side.seed} seed`}
       </span>
       {cityLine !== null && <span className="text-xs text-muted-foreground">{cityLine}</span>}
       <span className="max-w-full truncate font-display text-lg font-bold uppercase leading-tight sm:text-3xl">

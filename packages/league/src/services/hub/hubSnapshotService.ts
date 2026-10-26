@@ -3,11 +3,12 @@ import type { Database } from '@endzone/database/types';
 import type { HubSnapshot, HubTeam } from '@endzone/shared/types/hub';
 import { eq } from 'drizzle-orm';
 
+import { currentOpponentId } from './currentOpponentId';
+import { loadOffseasonRows } from './loadOffseasonRows';
 import { buildHubSnapshot } from '../../domains/hub/buildHubSnapshot/buildHubSnapshot';
 import type { HubPlayer } from '../../domains/hub/buildHubSnapshot/types';
 import { toHubTeamSummary } from '../../domains/hub/toHubGame/toHubTeamSummary';
 import type { HubGameRow } from '../../domains/hub/toHubGame/types';
-import { findCurrentWeek } from '../../domains/season/findCurrentWeek/findCurrentWeek';
 import { StandingsCalculatorService } from '../../domains/standings/standingsCalculatorService';
 import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
@@ -64,18 +65,10 @@ function loadSeasonGames(db: Database, seasonId: string): Promise<HubGameRow[]> 
       awayTeamId: games.awayTeamId,
       homeScore: games.homeScore,
       awayScore: games.awayScore,
+      playoffRound: games.playoffRound,
     })
     .from(games)
     .where(eq(games.seasonId, seasonId));
-}
-
-function currentOpponentId(seasonGames: HubGameRow[], teamId: string): string | null {
-  const week = findCurrentWeek(seasonGames);
-  const game = seasonGames.find(
-    (g) => g.week === week && (g.homeTeamId === teamId || g.awayTeamId === teamId)
-  );
-  if (!game) return null;
-  return game.homeTeamId === teamId ? game.awayTeamId : game.homeTeamId;
 }
 
 // A career passes its own season; without one, the Express's current base season.
@@ -124,7 +117,8 @@ export async function loadHubSnapshot(
     team.conference,
     team.division
   );
-  const opponentId = currentOpponentId(seasonGames, teamId);
+  const opponentId = currentOpponentId(seasonGames, season, teamId);
+  const offseasonRows = await loadOffseasonRows(db, season, seasonGames, teamId);
   const opponentPlayers = opponentId !== null ? await loadPlayers(db, scope, opponentId) : [];
 
   return buildHubSnapshot({
@@ -134,6 +128,7 @@ export async function loadHubSnapshot(
       year: season.year,
       status: season.status,
       totalWeeks: season.totalWeeks,
+      currentWeek: season.currentWeek ?? 1,
     },
     teamsById: new Map(allTeams.map((t) => [t.id, t])),
     seasonGames,
@@ -142,5 +137,6 @@ export async function loadHubSnapshot(
     players: teamPlayers,
     opponentPlayers,
     salaryCap,
+    offseasonRows,
   });
 }

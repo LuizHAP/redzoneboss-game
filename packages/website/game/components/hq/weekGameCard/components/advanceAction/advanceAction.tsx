@@ -6,7 +6,7 @@ import { Button } from '@game/components/ui/button/button';
 import { cn } from '@game/lib/utils';
 
 export function AdvanceAction({
-  nextWeek,
+  label,
   isAdvancing,
   advanceMessage,
   failure,
@@ -32,7 +32,7 @@ export function AdvanceAction({
       data-testid="hq-advance-button"
       size="lg"
       className={cn(
-        'h-14 w-full font-display text-xl font-bold uppercase tracking-widest',
+        'h-auto min-h-14 w-full whitespace-normal py-3 font-display text-lg font-bold uppercase tracking-wider sm:text-xl sm:tracking-widest',
         isAdvancing && 'text-sm normal-case tracking-normal'
       )}
       onClick={onAdvance}
@@ -42,7 +42,7 @@ export function AdvanceAction({
         advanceMessage || 'Advancing...'
       ) : (
         <>
-          Advance to week {nextWeek}
+          {label}
           <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
         </>
       )}

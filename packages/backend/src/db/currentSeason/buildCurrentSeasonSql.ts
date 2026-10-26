@@ -25,7 +25,7 @@ const CURRENT_SEASON = {
   startDate: '2026-09-07',
   endDate: '2027-02-09',
   currentWeek: 1,
-  totalWeeks: 18,
+  totalWeeks: 17,
 } satisfies NewSeason;
 
 function zeroedStandings(): NewTeamStats[] {

@@ -11,7 +11,14 @@ vi.mock('@game/server/actions/season/generatePlayoffs', () => ({
   generatePlayoffs: (input: unknown) => generatePlayoffs(input),
 }));
 
-const emptyBracket = { wildCard: [], divisional: [], conference: [], superBowl: [] };
+const emptyBracket = {
+  wildCard: [],
+  divisional: [],
+  conference: [],
+  superBowl: [],
+  seeds: {},
+  byes: [],
+};
 const noSeeding = { afc: [], nfc: [] };
 
 function renderBracket(seasonId?: string, bracket = emptyBracket) {
@@ -79,7 +86,8 @@ describe('generate playoffs button', () => {
 
     renderBracket('season-1', { ...emptyBracket, wildCard: [game] } as typeof emptyBracket);
 
-    expect(screen.getByText('Wild Card Round')).toBeInTheDocument();
+    expect(screen.getByTestId('bracket-grid')).toBeInTheDocument();
+    expect(screen.getByText('NFC Wild Card')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
     ).not.toBeInTheDocument();

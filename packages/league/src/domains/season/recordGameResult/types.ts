@@ -43,6 +43,7 @@ export interface CompletedGameRecord {
   awayTeamId: string;
   homeScore: number;
   awayScore: number;
+  playoffRound?: string | null;
 }
 
 export interface RecordGameResultInput {
@@ -70,7 +71,7 @@ export interface RecordGameResultOutcome {
  * returns false when the game was already completed, so only one of two racing callers records it.
  */
 export interface GameCompletionStore {
-  getStatus(gameId: string): Promise<{ status: string } | null>;
+  getStatus(gameId: string): Promise<{ status: string; playoffRound?: string | null } | null>;
   markCompleted(
     gameId: string,
     score: GameFinalScore,

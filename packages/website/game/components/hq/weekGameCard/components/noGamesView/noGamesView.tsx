@@ -3,26 +3,20 @@ import type { HubSeason } from '@endzone/shared/types/hub';
 import type { NoGamesViewProps } from './types';
 
 import { HqLink } from '@game/components/hq/hqLink/hqLink';
-import { recordLabel } from '@game/lib/career/recordLabel';
-import { getOrdinalSuffix } from '@game/lib/gamePlay/getOrdinalSuffix';
+import { seasonFinishLine } from '@game/lib/career/seasonFinishLine';
 import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const TITLES: Partial<Record<HubSeason['status'], string>> = {
+  upcoming: 'Season not started',
+  preseason: 'Season not started',
   regular: 'Regular season complete',
   playoffs: 'Season over',
   completed: 'Season complete',
 };
 
 export function NoGamesView({ team, season, record }: NoGamesViewProps) {
-  const position = record.divisionPosition;
   const conference = useLeagueIdentity().conferenceNames[team.conference];
-  const standing =
-    position === null
-      ? ''
-      : `, ${position}${getOrdinalSuffix(position)} in the ${conference} ${team.division}`;
-  const bracket =
-    season.status === 'regular' ? " The playoff bracket hasn't been generated yet." : '';
 
   return (
     <div className="space-y-3 py-2 text-center">
@@ -30,7 +24,7 @@ export function NoGamesView({ team, season, record }: NoGamesViewProps) {
         {TITLES[season.status] ?? 'No games left this season'}
       </p>
       <p className="mx-auto max-w-md text-sm text-muted-foreground">
-        {`${team.city} finished ${recordLabel(record)}${standing}.${bracket}`}
+        {seasonFinishLine(team, record, conference)}
       </p>
       <HqLink to={gamePaths.schedule} label="View schedule" feature="central.no_games" />
     </div>

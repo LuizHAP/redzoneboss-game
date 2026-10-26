@@ -6,12 +6,18 @@ import { describe, it, expect, vi } from 'vitest';
 import type { WeekGameCardProps } from './types';
 import { WeekGameCard } from './weekGameCard';
 
+import { makeSeasonResult } from '@game/__tests__/mocks/hubSeasonResult';
 import {
   makeHubGame,
   makeHubSnapshot,
   weekEightGame,
   weekSevenGame,
 } from '@game/__tests__/mocks/hubSnapshot';
+
+const startNextSeason = vi.fn();
+vi.mock('@game/server/actions/season/startNextSeason', () => ({
+  startNextSeason: () => startNextSeason(),
+}));
 
 function renderCard(overrides: Partial<WeekGameCardProps> = {}) {
   const snapshot = makeHubSnapshot();
@@ -20,6 +26,8 @@ function renderCard(overrides: Partial<WeekGameCardProps> = {}) {
     team: snapshot.team,
     season: snapshot.season!,
     record: snapshot.record,
+    lastResult: null,
+    seasonResult: null,
     onOpenGame: vi.fn(),
     onAdvance: vi.fn(),
     isAdvancing: false,
@@ -67,6 +75,8 @@ describe('WeekGameCard', () => {
           game: weekSevenGame,
           nextGame: null,
           strength: { home: 72, away: 72 },
+          offWeek: null,
+          advance: null,
         },
       });
 
@@ -80,6 +90,8 @@ describe('WeekGameCard', () => {
           game: weekEightGame,
           nextGame: null,
           strength: { home: 70, away: 74 },
+          offWeek: null,
+          advance: null,
         },
       });
 
@@ -104,6 +116,8 @@ describe('WeekGameCard', () => {
       game: { ...weekSevenGame, status: 'in_progress' as const },
       nextGame: weekEightGame,
       strength: { home: 74, away: 71 },
+      offWeek: null,
+      advance: null,
     };
 
     it('marks the game live and offers Resume instead of Play', () => {
@@ -127,7 +141,14 @@ describe('WeekGameCard', () => {
 
   describe('week done', () => {
     const weekDone = (game: HubGame | null, nextGame: HubGame | null = weekEightGame) => ({
-      weekCard: { state: 'weekDone' as const, game, nextGame, strength: null },
+      weekCard: {
+        state: 'weekDone' as const,
+        game,
+        nextGame,
+        strength: null,
+        offWeek: game === null ? ('bye' as const) : null,
+        advance: { week: 7, label: 'Advance to week 8' },
+      },
     });
 
     it.each([
@@ -226,7 +247,14 @@ describe('WeekGameCard', () => {
   });
 
   describe('no games', () => {
-    const noGames = { state: 'noGames' as const, game: null, nextGame: null, strength: null };
+    const noGames = {
+      state: 'noGames' as const,
+      game: null,
+      nextGame: null,
+      strength: null,
+      offWeek: null,
+      advance: null,
+    };
     const withStatus = (status: HubSeason['status']) => ({
       ...makeHubSnapshot().season!,
       status,
@@ -240,9 +268,7 @@ describe('WeekGameCard', () => {
       expect(within(card).getByText('2026 Regular Season')).toBeInTheDocument();
       expect(within(card).getByText('Regular season complete')).toBeInTheDocument();
       expect(
-        within(card).getByText(
-          "Green Bay finished 3-3-0, 2nd in the NFC North. The playoff bracket hasn't been generated yet."
-        )
+        within(card).getByText('Green Bay finished 3-3-0, 2nd in the NFC North.')
       ).toBeInTheDocument();
       expect(within(card).getByRole('link', { name: 'View schedule' })).toHaveAttribute(
         'href',
@@ -260,6 +286,215 @@ describe('WeekGameCard', () => {
       expect(
         screen.getByText('Green Bay finished 3-3-0, 2nd in the NFC North.')
       ).toBeInTheDocument();
+    });
+
+    // A season created but not started yet showed a Complete badge.
+    it.each(['upcoming', 'preseason'] as const)(
+      'says the season has not started while it is %s',
+      (status) => {
+        renderCard({ weekCard: noGames, season: withStatus(status) });
+
+        const card = screen.getByTestId('week-game-card');
+        expect(within(card).getByText('Not started')).toBeInTheDocument();
+        expect(within(card).getByText('Season not started')).toBeInTheDocument();
+        expect(within(card).queryByText('Complete')).not.toBeInTheDocument();
+      }
+    );
+  });
+
+  describe('weeks without a team game', () => {
+    const offWeek = (
+      reason: 'awaitingPlayoffs' | 'missedPlayoffs' | 'eliminated' | 'bye',
+      label: string
+    ) => ({
+      state: 'weekDone' as const,
+      game: null,
+      nextGame: null,
+      strength: null,
+      offWeek: reason,
+      advance: { week: 18, label },
+    });
+    const playoffs = { ...makeHubSnapshot().season!, status: 'playoffs' as const, totalWeeks: 17 };
+
+    it('closes the regular season from its last, empty week', async () => {
+      const user = userEvent.setup();
+      const { onAdvance } = renderCard({
+        weekCard: offWeek('awaitingPlayoffs', 'Start the playoffs'),
+        season: { ...makeHubSnapshot().season!, currentWeek: 17, totalWeeks: 17 },
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('Week 17')).toBeInTheDocument();
+      expect(within(card).getByText('No game')).toBeInTheDocument();
+      expect(within(card).getByText('Regular season over')).toBeInTheDocument();
+      expect(
+        within(card).getByText(
+          'Green Bay finished 3-3-0, 2nd in the NFC North. Start the playoffs to lock in the seeds.'
+        )
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Start the playoffs/ }));
+      expect(onAdvance).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a team out of the playoffs move the round on', () => {
+      renderCard({
+        weekCard: offWeek('missedPlayoffs', 'Advance to the Divisional round'),
+        season: { ...playoffs, currentWeek: 18 },
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('Wild Card round')).toBeInTheDocument();
+      expect(within(card).getByText('Out')).toBeInTheDocument();
+      expect(within(card).getByText('Missed the playoffs')).toBeInTheDocument();
+      expect(
+        within(card).getByText(
+          'Green Bay finished 3-3-0, 2nd in the NFC North. The playoffs go on without you.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('hq-advance-button')).toHaveTextContent(
+        'Advance to the Divisional round'
+      );
+    });
+
+    it('names the loss that ended the season of an eliminated team', () => {
+      const loss = {
+        ...makeHubGame(19, 'GB', 'NO', 'completed', [20, 24]),
+        playoffRound: 'divisional' as const,
+      };
+      renderCard({
+        weekCard: offWeek('eliminated', 'Advance to the Super Bowl'),
+        season: { ...playoffs, currentWeek: 20 },
+        lastResult: loss,
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('Conference Championships')).toBeInTheDocument();
+      expect(within(card).getByText('Eliminated')).toBeInTheDocument();
+      expect(within(card).getByText('Season over')).toBeInTheDocument();
+      expect(
+        within(card).getByText(
+          'Green Bay lost 20-24 to the Saints in the Divisional round. The playoffs go on.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('rests the 1 seed through the Wild Card round', () => {
+      renderCard({
+        weekCard: offWeek('bye', 'Advance to the Divisional round'),
+        season: { ...playoffs, currentWeek: 18 },
+      });
+
+      expect(
+        screen.getByText(
+          'Green Bay rests through the Wild Card round as the 1 seed. The rest of the playoffs go on.'
+        )
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('a playoff game', () => {
+    it('names the round, shows the seeds and what the game is worth', () => {
+      const game = makeHubGame(18, 'GB', 'NO');
+      const playoffGame = {
+        ...game,
+        playoffRound: 'wild_card' as const,
+        home: { ...game.home, seed: 2 },
+        away: { ...game.away, seed: 7 },
+      };
+      renderCard({
+        weekCard: {
+          state: 'gameDay',
+          game: playoffGame,
+          nextGame: null,
+          strength: { home: 82, away: 77 },
+          offWeek: null,
+          advance: null,
+        },
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('Wild Card round')).toBeInTheDocument();
+      expect(within(card).getByText('Home · #2 seed')).toBeInTheDocument();
+      expect(within(card).getByText('Away · #7 seed')).toBeInTheDocument();
+      expect(
+        within(card).getByText('Win or go home · the winner plays in the Divisional round')
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('season complete', () => {
+    const complete = {
+      state: 'seasonComplete' as const,
+      game: null,
+      nextGame: null,
+      strength: null,
+      offWeek: null,
+      advance: null,
+    };
+    const completed = { ...makeHubSnapshot().season!, status: 'completed' as const };
+
+    it("crowns the champion with the Super Bowl score and the team's run", () => {
+      renderCard({ weekCard: complete, season: completed, seasonResult: makeSeasonResult() });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(card).toHaveAttribute('data-state', 'seasonComplete');
+      expect(within(card).getByRole('heading', { name: 'Super Bowl' })).toBeInTheDocument();
+      expect(within(card).getByText('Season complete')).toBeInTheDocument();
+      expect(within(card).getByText('2026 champions')).toBeInTheDocument();
+      expect(within(card).getByText('Green Bay Packers')).toBeInTheDocument();
+      expect(within(card).getByText('GB 27 – 24 DET')).toBeInTheDocument();
+      expect(
+        within(card).getByText('Your run · 3-3-0, NFC #2 seed · Super Bowl champions')
+      ).toBeInTheDocument();
+      expect(within(card).getByText('W 31-17 vs SEA')).toBeInTheDocument();
+      expect(within(card).getAllByRole('listitem')).toHaveLength(4);
+    });
+
+    it('starts the next season from the champion view, and says when it did not', async () => {
+      const user = userEvent.setup();
+      startNextSeason.mockResolvedValueOnce({
+        ok: false,
+        error: 'not_allowed',
+        message: 'The season is not over yet',
+      });
+      renderCard({ weekCard: complete, season: completed, seasonResult: makeSeasonResult() });
+
+      const button = screen.getByTestId('start-season-button');
+      expect(button).toHaveTextContent('Start the 2027 season');
+      await user.click(button);
+
+      expect(startNextSeason).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('alert')).toHaveTextContent('The season is not over yet');
+      expect(screen.getByTestId('start-season-button')).toHaveTextContent('Try again');
+    });
+
+    it('lets the player try again when the request itself fails', async () => {
+      const user = userEvent.setup();
+      startNextSeason.mockRejectedValueOnce(new Error('network'));
+      renderCard({ weekCard: complete, season: completed, seasonResult: makeSeasonResult() });
+
+      await user.click(screen.getByTestId('start-season-button'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The new season did not start.');
+      expect(screen.getByTestId('start-season-button')).toBeEnabled();
+    });
+
+    // A completed season with no recorded champion showed a Super Bowl header over the summary.
+    it('heads a season with no recorded champion as the season, not the Super Bowl', () => {
+      renderCard({ weekCard: complete, season: completed, seasonResult: null });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).queryByRole('heading', { name: 'Super Bowl' })).not.toBeInTheDocument();
+      expect(within(card).getByRole('heading', { name: 'Season' })).toBeInTheDocument();
+    });
+
+    it('tells a team that went out early where its season ended', () => {
+      renderCard({ weekCard: complete, season: completed, seasonResult: makeSeasonResult(false) });
+
+      expect(
+        screen.getByText('Your season · 3-3-0, NFC #2 seed · Out in the Divisional round')
+      ).toBeInTheDocument();
+      expect(screen.getByText('L 20-24 vs NO')).toBeInTheDocument();
     });
   });
 });

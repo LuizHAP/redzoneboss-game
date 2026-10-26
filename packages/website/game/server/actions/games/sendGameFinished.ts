@@ -25,5 +25,6 @@ export function sendGameFinished(
     points_for: pointsFor,
     points_against: pointsAgainst,
     finished_by: finishedBy,
+    playoff_round: game.playoffRound,
   });
 }

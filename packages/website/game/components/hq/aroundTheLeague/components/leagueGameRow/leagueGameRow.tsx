@@ -23,6 +23,9 @@ function SideLine({
 }) {
   return (
     <span className={cn('flex items-center gap-2', dimmed && 'text-muted-foreground')}>
+      {side.seed !== null && (
+        <span className="w-6 text-xs text-muted-foreground">#{side.seed}</span>
+      )}
       <TeamMark team={side.team} size="xs" />
       <span className="flex-1 font-display text-sm font-semibold">{side.team.abbreviation}</span>
       {showScore && (

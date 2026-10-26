@@ -5,7 +5,10 @@ import type { RecordGameResultDeps, RecordGameResultInput } from './types';
 
 function createDeps(status: string | null, claimed = true) {
   const gameStore = {
-    getStatus: vi.fn(async () => (status === null ? null : { status })),
+    getStatus: vi.fn(
+      async (): Promise<{ status: string; playoffRound?: string | null } | null> =>
+        status === null ? null : { status }
+    ),
     markCompleted: vi.fn(async () => claimed),
   };
   const recordStore = {
@@ -134,6 +137,22 @@ describe('recordGameResult', () => {
 
     expect(outcome).toEqual({ recorded: true });
     expect(recordStore.applyTeamRecordDelta).toHaveBeenCalledTimes(2);
+    expect(playerStatsStore.incrementGamesPlayed).not.toHaveBeenCalled();
+    expect(playerStatsStore.addSeasonStats).not.toHaveBeenCalled();
+  });
+
+  it('completes a playoff game without adding it to the season records or player totals', async () => {
+    const { deps, gameStore, recordStore, playerStatsStore } = createDeps('in_progress');
+    gameStore.getStatus.mockResolvedValue({ status: 'in_progress', playoffRound: 'wild_card' });
+
+    const outcome = await recordGameResult(deps, {
+      ...baseInput,
+      playerSeasonUpdates: [{ playerId: 'qb', updates: { passingYards: 300 } }],
+    });
+
+    expect(outcome).toEqual({ recorded: true });
+    expect(gameStore.markCompleted).toHaveBeenCalledWith('g1', { home: 27, away: 20 }, undefined);
+    expect(recordStore.applyTeamRecordDelta).not.toHaveBeenCalled();
     expect(playerStatsStore.incrementGamesPlayed).not.toHaveBeenCalled();
     expect(playerStatsStore.addSeasonStats).not.toHaveBeenCalled();
   });

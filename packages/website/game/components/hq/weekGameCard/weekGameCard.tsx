@@ -2,6 +2,7 @@ import { AdvanceAction } from './components/advanceAction/advanceAction';
 import { ByeView } from './components/byeView/byeView';
 import { GameDayView } from './components/gameDayView/gameDayView';
 import { NoGamesView } from './components/noGamesView/noGamesView';
+import { SeasonCompleteView } from './components/seasonCompleteView/seasonCompleteView';
 import { UpNext } from './components/upNext/upNext';
 import { WeekCardHeader } from './components/weekCardHeader/weekCardHeader';
 import { weekCardHeaderFor } from './components/weekCardHeader/weekCardHeaderFor';
@@ -10,6 +11,7 @@ import type { WeekGameCardProps } from './types';
 
 import { Card } from '@game/components/ui/card/card';
 import { divisionPositionLabel } from '@game/lib/career/divisionPositionLabel';
+import { playoffStakes } from '@game/lib/career/playoffStakes';
 import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 
 export function WeekGameCard({
@@ -17,25 +19,31 @@ export function WeekGameCard({
   team,
   season,
   record,
+  lastResult,
+  seasonResult,
   onOpenGame,
   ...advance
 }: WeekGameCardProps) {
-  const { state, game, nextGame, strength } = weekCard;
+  const { state, game, nextGame, strength, offWeek } = weekCard;
   const { conferenceNames } = useLeagueIdentity();
 
   return (
     <Card data-testid="week-game-card" data-state={state} className="overflow-hidden">
-      <WeekCardHeader {...weekCardHeaderFor(weekCard, season)} />
+      <WeekCardHeader {...weekCardHeaderFor(weekCard, season, seasonResult)} />
       <div className="space-y-5 p-4 sm:p-6">
         {(state === 'gameDay' || state === 'inProgress') && game && (
           <GameDayView
             game={game}
             strength={strength}
-            divisionLabel={divisionPositionLabel(
-              record.divisionPosition,
-              conferenceNames[team.conference],
-              team.division
-            )}
+            divisionLabel={
+              game.playoffRound !== null
+                ? playoffStakes(game.playoffRound)
+                : divisionPositionLabel(
+                    record.divisionPosition,
+                    conferenceNames[team.conference],
+                    team.division
+                  )
+            }
             actionLabel={state === 'inProgress' ? 'Resume' : 'Play'}
             onOpenGame={onOpenGame}
           />
@@ -45,13 +53,24 @@ export function WeekGameCard({
             {game ? (
               <WeekPlayedView game={game} teamId={team.id} record={record} />
             ) : (
-              <ByeView team={team} week={season.currentWeek} />
+              <ByeView
+                team={team}
+                season={season}
+                record={record}
+                reason={offWeek ?? 'bye'}
+                lastResult={lastResult}
+              />
             )}
             {nextGame && <UpNext game={nextGame} teamId={team.id} />}
-            <AdvanceAction nextWeek={season.currentWeek + 1} {...advance} />
+            {weekCard.advance && <AdvanceAction label={weekCard.advance.label} {...advance} />}
           </>
         )}
-        {state === 'noGames' && <NoGamesView team={team} season={season} record={record} />}
+        {state === 'seasonComplete' && seasonResult && (
+          <SeasonCompleteView result={seasonResult} team={team} record={record} />
+        )}
+        {(state === 'noGames' || (state === 'seasonComplete' && !seasonResult)) && (
+          <NoGamesView team={team} season={season} record={record} />
+        )}
       </div>
     </Card>
   );

@@ -74,6 +74,8 @@ export class DrizzleTeamStatsRepository implements ITeamStatsRepository {
         pointsAgainst: teamStats.pointsAgainst,
         divisionRank: teamStats.divisionRank,
         conferenceRank: teamStats.conferenceRank,
+        playoffSeed: teamStats.playoffSeed,
+        playoffFinish: teamStats.playoffFinish,
         createdAt: teamStats.createdAt,
         updatedAt: teamStats.updatedAt,
       })
@@ -98,6 +100,8 @@ export class DrizzleTeamStatsRepository implements ITeamStatsRepository {
         pointsAgainst: teamStats.pointsAgainst,
         divisionRank: teamStats.divisionRank,
         conferenceRank: teamStats.conferenceRank,
+        playoffSeed: teamStats.playoffSeed,
+        playoffFinish: teamStats.playoffFinish,
         createdAt: teamStats.createdAt,
         updatedAt: teamStats.updatedAt,
       })

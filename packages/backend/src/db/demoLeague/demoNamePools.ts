@@ -1,4 +1,7 @@
-import { readNameList } from './readNameList';
+import {
+  ROOKIE_FIRST_NAMES,
+  ROOKIE_LAST_NAMES,
+} from '@endzone/league/domains/offseason/rookieNames/rookieNames';
 
-export const demoFirstNames = readNameList('demoFirstNames.txt');
-export const demoLastNames = readNameList('demoLastNames.txt');
+export const demoFirstNames = [...ROOKIE_FIRST_NAMES];
+export const demoLastNames = [...ROOKIE_LAST_NAMES];

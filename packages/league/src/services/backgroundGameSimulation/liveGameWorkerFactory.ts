@@ -73,6 +73,7 @@ export function createWorkerFromGame(game: typeof games.$inferSelect): Backgroun
     awayStats: { ...defaultTeamStats },
     // Overtime tracking
     isOvertime: (game.quarter || 1) > 4, // If quarter > 4, already in overtime
+    isPostseason: game.playoffRound !== null,
     overtimeNumber: (game.quarter || 1) > 4 ? (game.quarter || 1) - 4 : 0,
     homeTeamHasPossessedInOT: false,
     awayTeamHasPossessedInOT: false,

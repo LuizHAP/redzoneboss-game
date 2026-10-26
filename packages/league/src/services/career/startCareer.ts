@@ -43,10 +43,11 @@ export async function startCareer(
     await tx.execute(sql`
       insert into career_players
         (career_id, player_id, team_id, status, salary, contract_years, is_starter,
-         depth_chart_position)
+         depth_chart_position, age, experience, overall_rating)
       select ${careerId}, id, team_id, status, salary, contract_years, is_starter,
-        depth_chart_position
+        depth_chart_position, age, experience, overall_rating
       from players
+      where career_id is null
     `);
     return { id: careerId, teamId, seasonId };
   });

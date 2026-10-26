@@ -57,6 +57,8 @@ describe('HQ with the demo league', () => {
       game: makeHubGame(7, 'GB', 'NO', 'completed', [27, 20]),
       nextGame: makeHubGame(8, 'CHI', 'GB'),
       strength: null,
+      offWeek: null,
+      advance: { week: 7, label: 'Advance to week 8' },
     });
 
     expectNoRealMarks(text);
@@ -65,7 +67,14 @@ describe('HQ with the demo league', () => {
   });
 
   it('places the team in the demo conference when no games are left', () => {
-    const text = renderDemoHq({ state: 'noGames', game: null, nextGame: null, strength: null });
+    const text = renderDemoHq({
+      state: 'noGames',
+      game: null,
+      nextGame: null,
+      strength: null,
+      offWeek: null,
+      advance: null,
+    });
 
     expectNoRealMarks(text);
     expect(text).toContain('2nd in the Blue North');

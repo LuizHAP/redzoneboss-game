@@ -1,3 +1,5 @@
+import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
+
 import type { FeatureName } from './featureCatalog';
 
 type NoProperties = Record<never, never>;
@@ -36,8 +38,12 @@ export interface ServerEventProperties {
     points_for: number;
     points_against: number;
     finished_by: 'snap' | 'simulated_rest';
+    playoff_round: PlayoffRound | null;
   };
   week_advanced: { week: number };
+  playoffs_started: { year: number; seed: number | null };
+  season_completed: { year: number; champion_team: string; finish: PlayoffFinish | 'missed' };
+  season_started: { year: number; season_number: number };
   roster_status_changed: { status: string; position: string };
   settings_changed: { settings: string[] };
 }

@@ -148,5 +148,21 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
         display: 'ActionsBarValue',
       }
     ),
+    trendsChart(
+      {
+        key: 'seasons_completed_started',
+        name: 'Temporadas terminadas e começadas',
+        description:
+          'Temporadas que chegaram ao Super Bowl e temporadas novas abertas depois da offseason, por semana.',
+      },
+      {
+        series: [
+          { event: 'season_completed', label: 'Terminadas' },
+          { event: 'season_started', label: 'Começadas' },
+        ],
+        interval: 'week',
+        dateFrom: '-90d',
+      }
+    ),
   ],
 };

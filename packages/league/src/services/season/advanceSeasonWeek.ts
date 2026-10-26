@@ -6,6 +6,7 @@ import { recalculateSeasonStats } from './recalculateSeasonStats';
 import { removeOtherGamesPlays } from './removeOtherGamesPlays';
 import { resolveCurrentSeasonId } from './resolveCurrentSeasonId';
 import { SeasonManagementService } from './seasonManagementService';
+import { advanceSeasonStage } from './stages/advanceSeasonStage';
 import type { AdvanceSeasonWeekRequest } from './types';
 import { ConflictError, NotFoundError } from '../../errors/apiError';
 import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
@@ -42,6 +43,9 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
   if (!seasonRow) {
     throw NotFoundError('Season not found');
   }
+  if (seasonRow.status === 'completed') {
+    throw ConflictError('Season is complete: start the next one.');
+  }
   // The stored week goes stale when the background games finish a week, so a caller that names
   // the week it closes is trusted instead, and sending it twice cannot advance two weeks.
   const storedWeek = seasonRow.currentWeek;
@@ -73,6 +77,21 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
   }
 
   return db.transaction(async (tx) => {
+    // Two advances of the same week must not both start the next stage.
+    const [season] = await tx
+      .select()
+      .from(seasons)
+      .where(eq(seasons.id, targetSeasonId))
+      .for('update');
+    if (!season) throw NotFoundError('Season not found');
+    if (season.status === 'completed') {
+      throw ConflictError('Season is complete: start the next one.');
+    }
+    // A late request for a week closed before the last one would move the season back.
+    if (season.currentWeek !== null && currentWeek < season.currentWeek - 1) {
+      throw ConflictError(`Week ${currentWeek} is already closed.`);
+    }
+
     // Recalculate season stats to ensure everything is up-to-date before advancing
     // This catches any stats that weren't updated during background simulation
     await recalculateSeasonStats(targetSeasonId, tx);
@@ -104,6 +123,8 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);
     }
-    return advanced;
+    const transition = await advanceSeasonStage(tx, season, currentWeek);
+    const [after] = await tx.select().from(seasons).where(eq(seasons.id, targetSeasonId));
+    return { ...advanced, status: after?.status ?? season.status, transition };
   });
 }

@@ -30,7 +30,8 @@ export function createWorker(
   homeId: string,
   awayId: string,
   seasonId: string,
-  week: number
+  week: number,
+  isPostseason = false
 ): BackgroundGameWorker {
   const rng = new RandomGenerator(seedFromGameId(id));
   const possession = rng.rollSuccess(0.5) ? 'home' : 'away';
@@ -61,6 +62,7 @@ export function createWorker(
     awayStats: createInitialTeamStats(),
     // Overtime tracking
     isOvertime: false,
+    isPostseason,
     overtimeNumber: 0,
     homeTeamHasPossessedInOT: false,
     awayTeamHasPossessedInOT: false,

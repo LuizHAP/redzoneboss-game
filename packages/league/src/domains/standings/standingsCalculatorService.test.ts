@@ -209,6 +209,33 @@ describe('StandingsCalculatorService', () => {
       expect(standings[0]!.team.id).toBe('team-1');
       expect(standings[1]!.team.id).toBe('team-2');
     });
+
+    it('keeps the head-to-head winner ahead even with fewer points scored', async () => {
+      const record = { seasonId, wins: 3, losses: 1, ties: 0, pointsAgainst: 60 };
+      await db.insert(teamStats).values([
+        { ...record, teamId: 'team-1', pointsFor: 95 },
+        { ...record, teamId: 'team-2', pointsFor: 70 },
+        { ...record, teamId: 'team-3', wins: 1, losses: 3, pointsFor: 60 },
+        { ...record, teamId: 'team-4', wins: 0, losses: 4, pointsFor: 50 },
+      ]);
+      await db.insert(games).values({
+        id: 'game-h2h',
+        homeTeamId: 'team-1',
+        awayTeamId: 'team-2',
+        stadiumId: 'stadium-1',
+        seasonId,
+        scheduledDate: '2024-10-01',
+        week: 1,
+        status: 'completed',
+        homeScore: 17,
+        awayScore: 24,
+      });
+
+      const standings = await service.calculateDivisionStandings(seasonId, 'AFC', 'North');
+
+      expect(standings.map((s) => s.team.id)).toEqual(['team-2', 'team-1', 'team-3', 'team-4']);
+      expect(standings.map((s) => s.divisionRank)).toEqual([1, 2, 3, 4]);
+    });
   });
 
   describe('calculateConferenceStandings', () => {

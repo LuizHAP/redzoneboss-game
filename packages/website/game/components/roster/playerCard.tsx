@@ -26,7 +26,14 @@ export interface Player {
   overallRating: number;
   salary: number;
   contractYears: number;
-  status: 'active' | 'inactive' | 'injured_reserve' | 'practice_squad' | 'free_agent' | 'suspended';
+  status:
+    | 'active'
+    | 'inactive'
+    | 'injured_reserve'
+    | 'practice_squad'
+    | 'free_agent'
+    | 'suspended'
+    | 'retired';
   isStarter: boolean;
   depthChartPosition: number | null;
 }

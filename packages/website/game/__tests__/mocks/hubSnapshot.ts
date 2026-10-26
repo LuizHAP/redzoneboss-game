@@ -74,6 +74,7 @@ export function makeHubGame(
     team: hubTeams[abbreviation]!,
     record: RECORDS[abbreviation] ?? { wins: 3, losses: 3, ties: 0 },
     score: points,
+    seed: null,
   });
   return {
     id: `game-w${week}-${home.toLowerCase()}-${away.toLowerCase()}`,
@@ -82,6 +83,7 @@ export function makeHubGame(
     scheduledDate: `2026-10-${String(week + 11).padStart(2, '0')}`,
     home: side(home, score[0]),
     away: side(away, score[1]),
+    playoffRound: null,
   };
 }
 
@@ -138,6 +140,8 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
       game: weekSevenGame,
       nextGame: weekEightGame,
       strength: { home: 74, away: 71 },
+      offWeek: null,
+      advance: null,
     },
     weekGames: [weekSevenGame, ...otherGames],
     results: [
@@ -192,6 +196,9 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
       payroll: 646_600_000,
       salaryCap: 255_400_000,
     },
+    playoffs: null,
+    seasonResult: null,
+    offseason: null,
     ...overrides,
   };
 }

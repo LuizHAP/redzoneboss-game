@@ -1,11 +1,21 @@
+import { playoffWeekOf, roundOfWeek, PLAYOFF_ROUNDS } from '@endzone/shared/utils/playoffWeeks';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 
 import { Button } from '@game/components/ui/button/button';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 
+const ROUND_LABELS = {
+  wild_card: ['Wild Card', 'WC'],
+  divisional: ['Divisional', 'DIV'],
+  conference: ['Conference', 'CC'],
+  super_bowl: ['Super Bowl', 'SB'],
+} as const;
+
 interface WeekSelectorProps {
   currentWeek: number;
+  // The last week the selector reaches, and the regular season's last week.
   totalWeeks: number;
+  regularWeeks: number;
   selectedWeek: number;
   onWeekChange: (week: number) => void;
   teamPrimaryColor?: string;
@@ -14,17 +24,15 @@ interface WeekSelectorProps {
 export function WeekSelector({
   currentWeek,
   totalWeeks,
+  regularWeeks,
   selectedWeek,
   onWeekChange,
   teamPrimaryColor = '#3b82f6',
 }: WeekSelectorProps) {
   const teamText = useTeamTextColor();
   const getWeekLabel = (week: number) => {
-    if (week === 18) return 'Wild Card';
-    if (week === 19) return 'Divisional';
-    if (week === 20) return 'Conference';
-    if (week === 21) return 'Super Bowl';
-    return `Week ${week}`;
+    const round = roundOfWeek(regularWeeks, week);
+    return round === null ? `Week ${week}` : ROUND_LABELS[round][0];
   };
 
   const handlePrevious = () => {
@@ -105,26 +113,28 @@ export function WeekSelector({
       <div className="hidden lg:flex items-center gap-1 flex-wrap">
         {/* Regular season weeks */}
         <div className="flex gap-1">
-          {[1, 5, 9, 13, 17].map((week) => (
-            <Button
-              key={week}
-              variant={selectedWeek === week ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => onWeekChange(week)}
-              className="h-7 w-7 p-0 text-xs"
-              style={selectedWeek === week ? { backgroundColor: teamPrimaryColor } : undefined}
-            >
-              {week}
-            </Button>
-          ))}
+          {[1, 5, 9, 13, 17]
+            .filter((week) => week <= regularWeeks)
+            .map((week) => (
+              <Button
+                key={week}
+                variant={selectedWeek === week ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onWeekChange(week)}
+                className="h-7 w-7 p-0 text-xs"
+                style={selectedWeek === week ? { backgroundColor: teamPrimaryColor } : undefined}
+              >
+                {week}
+              </Button>
+            ))}
         </div>
 
         {/* Playoff indicator */}
-        {totalWeeks > 17 && (
+        {totalWeeks > regularWeeks && (
           <>
             <div className="h-4 w-px bg-border mx-1" />
             <div className="flex gap-1">
-              {[18, 19, 20, 21]
+              {PLAYOFF_ROUNDS.map((round) => playoffWeekOf(regularWeeks, round))
                 .filter((w) => w <= totalWeeks)
                 .map((week) => (
                   <Button
@@ -138,7 +148,7 @@ export function WeekSelector({
                     }
                     title={getWeekLabel(week)}
                   >
-                    {week === 18 ? 'WC' : week === 19 ? 'DIV' : week === 20 ? 'CC' : 'SB'}
+                    {ROUND_LABELS[roundOfWeek(regularWeeks, week) ?? 'super_bowl'][1]}
                   </Button>
                 ))}
             </div>

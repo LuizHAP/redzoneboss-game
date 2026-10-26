@@ -167,6 +167,7 @@ describe("the live game's actions", () => {
             points_for: pointsFor,
             points_against: pointsAgainst,
             finished_by: 'simulated_rest',
+            playoff_round: null,
           },
         },
       ]);

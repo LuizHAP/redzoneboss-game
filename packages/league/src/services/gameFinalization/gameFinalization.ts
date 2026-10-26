@@ -92,15 +92,18 @@ async function finalizeInTransaction(
       new DrizzleTeamStatsRepository(db)
     );
 
-    await statsService.calculatePlayerStatsFromPlays(
-      gameId,
-      gamePlays,
-      homePlayers,
-      awayPlayers,
-      game.homeTeamId,
-      game.awayTeamId,
-      game.seasonId
-    );
+    // A playoff game's player stats stay in its box score, out of the season totals.
+    if (game.playoffRound === null) {
+      await statsService.calculatePlayerStatsFromPlays(
+        gameId,
+        gamePlays,
+        homePlayers,
+        awayPlayers,
+        game.homeTeamId,
+        game.awayTeamId,
+        game.seasonId
+      );
+    }
 
     const teamTotals = computeTeamGameStatsFromPlays(gamePlays, game.homeTeamId, game.awayTeamId);
     await db.insert(teamGameStats).values([

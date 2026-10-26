@@ -95,6 +95,8 @@ export interface BackgroundGameWorker {
   playerOVRs?: Map<string, number>;
   // Overtime tracking
   isOvertime: boolean;
+  // A playoff game: overtime periods go on until someone scores.
+  isPostseason: boolean;
   overtimeNumber: number;
   homeTeamHasPossessedInOT: boolean;
   awayTeamHasPossessedInOT: boolean;

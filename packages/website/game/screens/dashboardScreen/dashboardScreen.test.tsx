@@ -88,7 +88,14 @@ describe("the week's game", () => {
 describe('advancing the week', () => {
   const byeWeek: HubSnapshot = {
     ...makeHubSnapshot({
-      weekCard: { state: 'weekDone', game: null, nextGame: weekEightGame, strength: null },
+      weekCard: {
+        state: 'weekDone',
+        game: null,
+        nextGame: weekEightGame,
+        strength: null,
+        offWeek: 'bye',
+        advance: { week: 7, label: 'Advance to week 8' },
+      },
     }),
     weekGames: [
       { ...weekSevenGame, id: 'x', status: 'scheduled' },

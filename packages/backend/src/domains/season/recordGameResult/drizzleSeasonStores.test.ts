@@ -74,7 +74,7 @@ describe('drizzleSeasonStores', () => {
     it('reads status and returns null for a missing game', async () => {
       const store = createGameCompletionStore(getDatabase()!);
       await seedGame('g1', 'in_progress');
-      expect(await store.getStatus('g1')).toEqual({ status: 'in_progress' });
+      expect(await store.getStatus('g1')).toEqual({ status: 'in_progress', playoffRound: null });
       expect(await store.getStatus('nope')).toBeNull();
     });
 
@@ -170,8 +170,20 @@ describe('drizzleSeasonStores', () => {
       expect(completed).toHaveLength(2);
       expect(completed).toEqual(
         expect.arrayContaining([
-          { homeTeamId: 'home', awayTeamId: 'away', homeScore: 21, awayScore: 14 },
-          { homeTeamId: 'home', awayTeamId: 'away', homeScore: 10, awayScore: 10 },
+          {
+            homeTeamId: 'home',
+            awayTeamId: 'away',
+            homeScore: 21,
+            awayScore: 14,
+            playoffRound: null,
+          },
+          {
+            homeTeamId: 'home',
+            awayTeamId: 'away',
+            homeScore: 10,
+            awayScore: 10,
+            playoffRound: null,
+          },
         ])
       );
     });

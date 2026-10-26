@@ -1,9 +1,13 @@
 import type { HubGame, HubSnapshot } from '@endzone/shared/types/hub';
+import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 
 import { selectResults, selectUpcoming, selectWeekGames } from './selectTeamGames';
 import type { HubSnapshotInput } from './types';
-import { findCurrentWeek } from '../../season/findCurrentWeek/findCurrentWeek';
+import { displayedWeek } from '../../season/displayedWeek/displayedWeek';
 import { buildDivisionTable } from '../buildDivisionTable/buildDivisionTable';
+import { buildOffseasonSummary } from '../buildOffseasonSummary/buildOffseasonSummary';
+import { buildPlayoffPicture } from '../buildPlayoffPicture/buildPlayoffPicture';
+import { buildSeasonResult } from '../buildSeasonResult/buildSeasonResult';
 import { buildWeekCard } from '../buildWeekCard/buildWeekCard';
 import { lineupStrength } from '../lineupStrength/lineupStrength';
 import { summarizeRoster } from '../summarizeRoster/summarizeRoster';
@@ -34,11 +38,16 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       upcoming: [],
       division: [],
       roster,
+      playoffs: null,
+      seasonResult: null,
+      offseason: null,
     };
   }
 
-  const currentWeek = findCurrentWeek(input.seasonGames);
+  const currentWeek = displayedWeek(input.seasonGames, season);
   const statsById = new Map(input.teamStats.map((s) => [s.teamId, s]));
+  const ownStats = statsById.get(team.id);
+  const playoff = { seed: ownStats?.playoffSeed ?? null, finish: ownStats?.playoffFinish ?? null };
   const games = input.seasonGames.map((g) => toHubGame(g, input.teamsById, statsById));
   const teamGames = games.filter((g) => g.home.team.id === team.id || g.away.team.id === team.id);
   const division = buildDivisionTable(input.divisionStandings);
@@ -55,11 +64,35 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       currentWeek,
       teamGames,
       strength: weekGame ? matchupStrength(weekGame, input) : null,
+      season,
+      playoff,
     }),
     weekGames: selectWeekGames(games, currentWeek),
     results: selectResults(teamGames),
     upcoming: selectUpcoming(teamGames),
     division,
     roster,
+    playoffs:
+      season.status === 'playoffs'
+        ? buildPlayoffPicture({
+            teamId: team.id,
+            round: roundOfWeek(season.totalWeeks, currentWeek) ?? 'wild_card',
+            teamsById: input.teamsById,
+            teamStats: input.teamStats,
+          })
+        : null,
+    seasonResult:
+      season.status === 'completed'
+        ? buildSeasonResult({
+            teamId: team.id,
+            year: season.year,
+            games,
+            teamsById: input.teamsById,
+            teamStats: input.teamStats,
+          })
+        : null,
+    offseason: teamGames.some((game) => game.status === 'completed')
+      ? null
+      : buildOffseasonSummary(season.year - 1, input.offseasonRows ?? []),
   };
 }

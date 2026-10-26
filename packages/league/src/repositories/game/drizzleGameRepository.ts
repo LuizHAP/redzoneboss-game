@@ -1,7 +1,7 @@
 import type { Game, NewGame } from '@endzone/database/schema/games';
 import { games } from '@endzone/database/schema/games';
 import type { Database } from '@endzone/database/types';
-import { eq, and, or } from 'drizzle-orm';
+import { eq, and, or, isNull } from 'drizzle-orm';
 
 import type { IGameRepository } from './iGameRepository';
 
@@ -76,6 +76,7 @@ export class DrizzleGameRepository implements IGameRepository {
         and(
           eq(games.seasonId, seasonId),
           eq(games.status, 'completed'),
+          isNull(games.playoffRound),
           or(
             and(eq(games.homeTeamId, teamId1), eq(games.awayTeamId, teamId2)),
             and(eq(games.homeTeamId, teamId2), eq(games.awayTeamId, teamId1))

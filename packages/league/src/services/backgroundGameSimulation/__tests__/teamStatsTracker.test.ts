@@ -30,6 +30,7 @@ function createMockWorker(): BackgroundGameWorker {
     playerNames: new Map(),
     playerOVRs: new Map(),
     isOvertime: false,
+    isPostseason: false,
     overtimeNumber: 0,
     homeTeamHasPossessedInOT: false,
     awayTeamHasPossessedInOT: false,

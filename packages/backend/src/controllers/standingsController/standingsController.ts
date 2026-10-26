@@ -18,7 +18,7 @@ import { ITeamStatsRepository } from '@endzone/league/repositories/stats/iTeamSt
 import { DrizzleTeamRepository } from '@endzone/league/repositories/team/drizzleTeamRepository';
 import { resolveCurrentSeasonId } from '@endzone/league/services/season/resolveCurrentSeasonId';
 import { TeamStatsService } from '@endzone/league/services/stats/teamStatsService';
-import { eq, desc, and, sql } from 'drizzle-orm';
+import { eq, desc, and, isNull, sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 import { getDatabase, initDatabase, requireDatabase } from '@/db/connection';
@@ -543,7 +543,7 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
   }
 
   // Build player query conditions
-  const playerConditions: ReturnType<typeof eq>[] = [];
+  const playerConditions = [isNull(players.careerId)];
   if (teamId) {
     playerConditions.push(eq(players.teamId, teamId as string));
   }
@@ -555,7 +555,7 @@ export async function getPlayerStats(req: Request, res: Response): Promise<void>
   const playersQuery = db
     .select()
     .from(players)
-    .where(playerConditions.length > 0 ? and(...playerConditions) : sql`1=1`);
+    .where(and(...playerConditions));
 
   // Get more players if sorting by stat
   const queryLimit =

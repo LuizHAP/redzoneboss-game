@@ -34,6 +34,20 @@ export const EVENT_CATALOG: EventCatalog = {
   game_started: { source: 'server', description: "A player's live game kicked off" },
   game_finished: { source: 'server', description: "A player's game ended" },
   week_advanced: { source: 'server', description: 'A player advanced their season a week' },
+  playoffs_started: {
+    source: 'server',
+    description:
+      "The regular season ended and the playoffs began, with the player's seed or none when the team missed them",
+  },
+  season_completed: {
+    source: 'server',
+    description:
+      "The Super Bowl ended a season, with the champion and how far the player's team went",
+  },
+  season_started: {
+    source: 'server',
+    description: 'The player opened a new season after the offseason',
+  },
   roster_status_changed: {
     source: 'server',
     description: 'A player moved someone on their roster (active, inactive, IR, practice squad)',

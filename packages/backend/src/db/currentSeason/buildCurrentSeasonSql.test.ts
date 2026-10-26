@@ -40,7 +40,7 @@ describe('buildCurrentSeasonSql', () => {
       }
     });
 
-    it('holds the 2026 regular season at week 1 of 18, and no other season', async () => {
+    it('holds the 2026 regular season at week 1 of 17, and no other season', async () => {
       const rows = await db
         .select({
           id: seasons.id,
@@ -61,7 +61,7 @@ describe('buildCurrentSeasonSql', () => {
           year: 2026,
           status: 'regular',
           currentWeek: 1,
-          totalWeeks: 18,
+          totalWeeks: 17,
           startDate: '2026-09-07',
           endDate: '2027-02-09',
         },

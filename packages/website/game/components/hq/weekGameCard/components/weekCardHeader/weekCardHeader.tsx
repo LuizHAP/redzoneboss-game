@@ -6,6 +6,7 @@ const TONES: Record<WeekCardBadgeTone, string> = {
   primary: 'border-foreground/40 text-foreground',
   live: 'border-primary text-primary',
   muted: 'border-border text-muted-foreground',
+  out: 'border-primary/60 text-primary',
 };
 
 export function WeekCardHeader({ title, subtitle, badge }: WeekCardHeaderProps) {

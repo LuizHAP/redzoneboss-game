@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, doublePrecision, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, doublePrecision, boolean, index } from 'drizzle-orm/pg-core';
 
+import { careers } from './careers';
 import { enumCheck } from './enumCheck';
 import { teams } from './teams';
 
@@ -36,6 +37,7 @@ export const playerStatuses = [
   'practice_squad',
   'free_agent',
   'suspended',
+  'retired',
 ] as const;
 
 export const players = pgTable(
@@ -58,6 +60,8 @@ export const players = pgTable(
     status: text('status', { enum: playerStatuses }).notNull().default('active'),
     isStarter: boolean('is_starter').notNull().default(false),
     depthChartPosition: integer('depth_chart_position').default(1),
+    // Set on a rookie one career's offseason generated; null for the league's players.
+    careerId: text('career_id').references(() => careers.id),
     createdAt: text('created_at')
       .notNull()
       .default(sql`now()::text`),
@@ -68,6 +72,7 @@ export const players = pgTable(
   (table) => ({
     positionCheck: enumCheck('players_position_check', table.position, positions),
     statusCheck: enumCheck('players_status_check', table.status, playerStatuses),
+    careerIndex: index('players_career_idx').on(table.careerId),
   })
 ).enableRLS();
 
