@@ -1,6 +1,7 @@
 import { partnerApplications } from '@endzone/database/schema/partnerApplications';
 import { partnerProspects } from '@endzone/database/schema/partnerProspects';
 import { partnerProspectStatusChanges } from '@endzone/database/schema/partnerProspectStatusChanges';
+import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -9,6 +10,7 @@ import { setProspectStatus } from '@admin/server/actions/setProspectStatus';
 import { listApplications } from '@admin/server/data/listApplications';
 import { listProspects } from '@admin/server/data/listProspects';
 import { listSignupSources } from '@admin/server/data/listSignupSources';
+import { changeProspectStatus } from '@admin/server/prospects/changeProspectStatus';
 import { adminForTest } from '@admin/server/testing/adminForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
@@ -64,7 +66,7 @@ describe('the partner pipeline', () => {
     expect(row?.status).toBe('dm_sent');
     expect(row!.statusAt.toISOString()).toBe(result.ok ? result.data.statusAt : '');
     expect(await db.select().from(partnerProspectStatusChanges)).toMatchObject([
-      { prospectId, status: 'dm_sent', changedBy: ADMIN },
+      { prospectId, status: 'dm_sent', changedBy: ADMIN, source: 'admin', note: null },
     ]);
   });
 
@@ -92,6 +94,50 @@ describe('the partner pipeline', () => {
     expect(rows.map(({ handle, signups }) => [handle, signups])).toEqual([
       ['top', 0],
       ['marcus', 2],
+    ]);
+  });
+
+  // The panel showed when a status changed but not that the bot changed it.
+  it("lists who made each prospect's latest change, and its note", async () => {
+    const authors = async () =>
+      (await listProspects(db)).map(({ handle, statusBy, statusAdmin, statusNote }) => ({
+        handle,
+        statusBy,
+        statusAdmin,
+        statusNote,
+      }));
+    expect(await authors()).toEqual([
+      { handle: 'top', statusBy: null, statusAdmin: null, statusNote: null },
+      { handle: 'marcus', statusBy: null, statusAdmin: null, statusNote: null },
+    ]);
+
+    signInForTest(ADMIN);
+    await setProspectStatus({ id: prospectId, status: 'dm_sent' });
+    await changeProspectStatus(db, {
+      prospect: { handle: 'top' },
+      status: 'replied',
+      note: 'e-mail para o invite: top@example.com',
+      author: { source: 'bot' },
+    });
+    await changeProspectStatus(db, {
+      prospect: { handle: 'marcus' },
+      status: 'follow_up',
+      note: null,
+      author: { source: 'admin', userId: ADMIN },
+    });
+
+    const [admin] = await db
+      .select({ username: users.username })
+      .from(users)
+      .where(eq(users.id, ADMIN));
+    expect(await authors()).toEqual([
+      {
+        handle: 'top',
+        statusBy: 'bot',
+        statusAdmin: null,
+        statusNote: 'e-mail para o invite: top@example.com',
+      },
+      { handle: 'marcus', statusBy: 'admin', statusAdmin: admin!.username, statusNote: null },
     ]);
   });
 

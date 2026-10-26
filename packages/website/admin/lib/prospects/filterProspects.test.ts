@@ -26,6 +26,9 @@ function row(
     followUp: null,
     status,
     statusAt: '2026-10-24T12:00:00.000Z',
+    statusBy: null,
+    statusAdmin: null,
+    statusNote: null,
     signups: 0,
   };
 }

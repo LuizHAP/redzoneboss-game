@@ -91,7 +91,7 @@ describe('a round of prospects', () => {
       { handle: 'um', source: 'paste', status: 'new', round: '2026-10-26', addedBy: ADMIN },
     ]);
     expect(await db.select().from(partnerProspectStatusChanges)).toMatchObject([
-      { status: 'new', changedBy: ADMIN },
+      { status: 'new', source: 'admin', changedBy: ADMIN },
     ]);
   });
 
@@ -153,6 +153,9 @@ describe('a round of prospects', () => {
     expect(await response.json()).toEqual({ added: ['um'], existing: [], invalid: [] });
     expect(await stored()).toEqual([
       { handle: 'um', source: 'bot', status: 'new', round: '2026-10-26', addedBy: null },
+    ]);
+    expect(await db.select().from(partnerProspectStatusChanges)).toMatchObject([
+      { status: 'new', source: 'bot', changedBy: null },
     ]);
   });
 

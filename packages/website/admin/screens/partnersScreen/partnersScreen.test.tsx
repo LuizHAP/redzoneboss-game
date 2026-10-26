@@ -29,6 +29,9 @@ function row(overrides: Partial<ProspectRow>): ProspectRow {
     followUp: 'Oi de novo, Marcus!',
     status: 'new',
     statusAt: '2026-10-24T17:02:00.000Z',
+    statusBy: null,
+    statusAdmin: null,
+    statusNote: null,
     signups: 2,
     ...overrides,
   };
@@ -72,6 +75,29 @@ describe('the partner pipeline screen', () => {
     expect(within(totals).getByText('Novos').nextSibling).toHaveTextContent('1');
     expect(within(totals).getByText('DM enviada').nextSibling).toHaveTextContent('1');
     expect(screen.getByText('2 de 2 prospectos')).toBeInTheDocument();
+  });
+
+  // The panel showed when a status changed but not that the bot changed it.
+  it("says who made each prospect's latest status change, with the bot's note", () => {
+    render(
+      <PartnersScreen
+        rows={[
+          row({
+            status: 'replied',
+            statusBy: 'bot',
+            statusNote: 'e-mail para o invite: marcus@example.com',
+          }),
+          row({ id: 'p2', handle: 'fantasy_br', statusBy: 'admin', statusAdmin: 'luiz' }),
+          row({ id: 'p3', handle: 'sem_historico' }),
+        ]}
+      />
+    );
+
+    const [bot, admin, none] = screen.getAllByText(/^desde /);
+    expect(bot).toHaveTextContent(/· pelo bot$/);
+    expect(admin).toHaveTextContent(/· por luiz$/);
+    expect(none).not.toHaveTextContent('·');
+    expect(screen.getByText('e-mail para o invite: marcus@example.com')).toBeInTheDocument();
   });
 
   it('filters by status and searches the handle', async () => {

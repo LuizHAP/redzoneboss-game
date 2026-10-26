@@ -51,6 +51,11 @@ export interface ProspectRow {
   followUp: string | null;
   status: ProspectStatus;
   statusAt: string;
+  /** Who made the latest status change; null when none is recorded */
+  statusBy: 'admin' | 'bot' | null;
+  /** The admin's username, when an admin made it */
+  statusAdmin: string | null;
+  statusNote: string | null;
   /** Newsletter sign-ups that came through the prospect's link */
   signups: number;
 }

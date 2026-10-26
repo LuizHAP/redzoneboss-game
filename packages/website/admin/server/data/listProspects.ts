@@ -29,6 +29,9 @@ interface ProspectQueryRow {
   follow_up: string | null;
   status: ProspectStatus;
   status_at: Date | string;
+  status_by: 'admin' | 'bot' | null;
+  status_admin: string | null;
+  status_note: string | null;
   signups: number;
 }
 
@@ -36,8 +39,17 @@ interface ProspectQueryRow {
 const PROSPECTS = sql`
   select p.id, p.handle, p.name, p.kind, p.followers, p.followers_verified, p.band, p.score, p.ref,
     p.review, p.why, p.notes, p.dm, p.follow_up, p.status, p.status_at,
+    latest.source as status_by, latest.username as status_admin, latest.note as status_note,
     (select count(*) from public.newsletter_signups s where s.source = p.ref)::int as signups
   from public.partner_prospects p
+  left join lateral (
+    select c.source, c.note, case when c.source = 'admin' then u.username end as username
+    from public.partner_prospect_status_changes c
+    left join public.users u on u.id = c.changed_by
+    where c.prospect_id = p.id
+    order by c.created_at desc, c.id desc
+    limit 1
+  ) latest on true
   order by p.score desc, p.created_at, p.handle
 `;
 
@@ -61,6 +73,9 @@ export async function listProspects(db: Database): Promise<ProspectRow[]> {
     followUp: row.follow_up,
     status: row.status,
     statusAt: iso(row.status_at),
+    statusBy: row.status_by,
+    statusAdmin: row.status_admin,
+    statusNote: row.status_note,
     signups: Number(row.signups),
   }));
 }

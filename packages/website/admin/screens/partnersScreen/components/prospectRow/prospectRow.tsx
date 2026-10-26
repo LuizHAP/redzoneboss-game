@@ -3,8 +3,8 @@
 import { useState, useTransition } from 'react';
 
 import { ProspectMessages } from '../prospectMessages/prospectMessages';
+import { StatusAuthor } from './components/statusAuthor/statusAuthor';
 
-import { formatAdminDate } from '@admin/lib/formatAdminDate';
 import { BAND_LABELS, KIND_LABELS, STATUS_LABELS } from '@admin/lib/prospects/prospectLabels';
 import { PROSPECT_STATUSES } from '@admin/lib/prospects/prospectValues';
 import type { ProspectRow as Row, ProspectStatus } from '@admin/lib/prospects/types';
@@ -104,7 +104,12 @@ export function ProspectRow({ row }: { row: Row }) {
                 </option>
               ))}
             </select>
-            <span className="text-xs text-admin-muted">desde {formatAdminDate(row.statusAt)}</span>
+            <StatusAuthor
+              statusAt={row.statusAt}
+              statusBy={row.statusBy}
+              statusAdmin={row.statusAdmin}
+              statusNote={row.statusNote}
+            />
             {message !== null && (
               <span role="status" className="text-xs text-[#fca5a5]">
                 {message}

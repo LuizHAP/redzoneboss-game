@@ -37,11 +37,14 @@ export async function storeProspects(
       .onConflictDoNothing()
       .returning({ id: partnerProspects.id, handle: partnerProspects.handle });
     if (stored.length > 0) {
-      await tx
-        .insert(partnerProspectStatusChanges)
-        .values(
-          stored.map(({ id }) => ({ prospectId: id, status: 'new' as const, changedBy: addedBy }))
-        );
+      await tx.insert(partnerProspectStatusChanges).values(
+        stored.map(({ id }) => ({
+          prospectId: id,
+          status: 'new' as const,
+          source: source === 'bot' ? ('bot' as const) : ('admin' as const),
+          changedBy: addedBy,
+        }))
+      );
     }
     return stored.map(({ handle }) => handle);
   });
