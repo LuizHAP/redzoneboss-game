@@ -21,6 +21,8 @@ export const gamePaths = {
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,
   game: (gameId: string): string => `${ENTRY}/game/${encodeURIComponent(gameId)}`,
+  watchRound: `${ENTRY}/watch`,
+  watch: (gameId: string): string => `${ENTRY}/watch/${encodeURIComponent(gameId)}`,
 } as const;
 
 function isUnderEntry(path: string): boolean {

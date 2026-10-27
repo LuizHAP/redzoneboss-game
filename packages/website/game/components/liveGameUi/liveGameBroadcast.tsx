@@ -19,7 +19,7 @@ import { cn } from '@game/lib/utils';
  * Inner component that uses the GamePlay context
  */
 function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
-  const { gameId, homeTeam, awayTeam, stadium, className } = props;
+  const { gameId, homeTeam, awayTeam, stadium, className, spectator } = props;
   const {
     game,
     ui,
@@ -63,9 +63,13 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         onPause={game.pauseGame}
         onResume={game.resumeGame}
         onSpeedChange={game.setSimulationSpeed}
-        onSimulateInstantly={() => {
-          void game.simulateInstantly();
-        }}
+        {...(spectator
+          ? {}
+          : {
+              onSimulateInstantly: () => {
+                void game.simulateInstantly();
+              },
+            })}
       />
 
       <BroadcastOverlays
@@ -89,10 +93,15 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         showGameStatus={ui.showGameStatus}
         isAdvancing={isAdvancing}
         advanceMessage={advanceMessage}
-        onContinueToNextWeek={() => {
-          void handleViewStatusComplete();
-        }}
-        continueLabel={game.openedFinished ? 'Back to Central' : undefined}
+        onContinueToNextWeek={
+          spectator?.onLeave ??
+          (() => {
+            void handleViewStatusComplete();
+          })
+        }
+        continueLabel={
+          spectator?.leaveLabel ?? (game.openedFinished ? 'Back to Central' : undefined)
+        }
       />
     </div>
   );

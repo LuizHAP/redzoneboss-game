@@ -34,5 +34,6 @@ export interface BroadcastControlsProps {
   onPause: () => void;
   onResume: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
-  onSimulateInstantly: () => void;
+  /** Absent on a watched game: playing out the rest is for the player's own games. */
+  onSimulateInstantly?: () => void;
 }

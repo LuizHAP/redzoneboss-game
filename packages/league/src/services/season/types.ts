@@ -1,9 +1,12 @@
 import type { TeamWithStats } from '../../repositories/season/iSeasonRepository';
+import type { WeekGamePlayer } from '../backgroundGameSimulation/decideWeekGames/types';
 
 export interface AdvanceSeasonWeekRequest {
   seasonId?: string | undefined;
   /** The week the caller closes; without it, the season's stored week. */
   week?: number | undefined;
+  /** Plays a playoff week's scheduled games before it closes; without it, the caller has. */
+  weekPlayer?: WeekGamePlayer | undefined;
 }
 
 export interface CreateSeasonRequest {

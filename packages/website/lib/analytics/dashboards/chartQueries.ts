@@ -38,6 +38,16 @@ export function trendsChart(
         eventsNode(series.event, {
           math: series.math ?? 'total',
           ...(series.label === undefined ? {} : { custom_name: series.label }),
+          ...(series.properties === undefined
+            ? {}
+            : {
+                properties: Object.entries(series.properties).map(([key, value]) => ({
+                  key,
+                  value,
+                  operator: 'exact',
+                  type: 'event',
+                })),
+              }),
         })
       ),
       interval: options.interval ?? 'day',

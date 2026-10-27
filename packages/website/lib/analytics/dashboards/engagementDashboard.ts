@@ -65,6 +65,48 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'playoff_advances_by_how',
+        name: 'Como quem está fora termina os playoffs',
+        description:
+          'Semanas avançadas pelo card, pelo atalho de simular o resto ou de uma rodada assistida.',
+      },
+      {
+        series: [{ event: 'week_advanced', properties: { playoff: true, out_of_playoffs: true } }],
+        breakdown: 'via',
+        display: 'ActionsPie',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'playoff_watches_by_round',
+        name: 'Rodadas de playoff assistidas',
+        description:
+          'Rodadas assistidas e jogos abertos delas, por quem está fora dos playoffs, por rodada.',
+      },
+      {
+        series: [
+          { event: 'playoff_watch_opened', properties: { view: 'round' }, label: 'Rodadas' },
+          { event: 'playoff_watch_opened', properties: { view: 'game' }, label: 'Jogos abertos' },
+        ],
+        breakdown: 'playoff_round',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'playoff_watches_ended_by_how',
+        name: 'Como as rodadas assistidas terminam',
+        description:
+          'Assistidas até o fim ou puladas para o fim; as que não terminam foram deixadas.',
+      },
+      {
+        series: [{ event: 'playoff_watch_ended', properties: { view: 'round' } }],
+        breakdown: 'ended_by',
+        display: 'ActionsPie',
+      }
+    ),
+    trendsChart(
+      {
         key: 'franchises_chosen',
         name: 'Franquias escolhidas',
         description: 'Os times que as pessoas escolhem.',

@@ -1,5 +1,6 @@
 import type { SimulationEvent } from '@endzone/shared/types/simulation';
 
+import { periodLabel } from './periodLabel';
 import type { SavedPlay } from './readLiveGame';
 import type { TeamInfo } from './types';
 
@@ -15,7 +16,7 @@ export function savedPlayLog(
   awayTeam: TeamInfo
 ): SimulationEvent[] {
   return plays.map((play) => {
-    const quarter = play.quarter > 4 ? 'OT' : `Q${play.quarter}`;
+    const quarter = periodLabel(play.quarter);
     const abbreviation = (play.teamId === homeTeam.id ? homeTeam : awayTeam).abbreviation;
     const isTurnover = play.result === 'interception' || play.result === 'fumble';
     const common = {

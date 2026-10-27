@@ -78,11 +78,11 @@ async function migratedTemplate(): Promise<Blob> {
 
 // One PGlite at a time: creating a database closes the previous one.
 export async function createTestDatabase(options: TestDatabaseOptions = {}): Promise<Database> {
-  const { seed = true, referenceData = seed, logger } = options;
+  const { seed = true, referenceData = seed, logger, from } = options;
 
   await client?.close();
 
-  client = new PGlite({ loadDataDir: await migratedTemplate() });
+  client = new PGlite({ loadDataDir: from ?? (await migratedTemplate()) });
 
   const db = drizzle(client, { schema, ...(logger ? { logger } : {}) });
 
@@ -99,4 +99,10 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
   }
 
   return db;
+}
+
+/** The open test database as it stands, to start others from it with `createTestDatabase({ from })`. */
+export async function snapshotTestDatabase(): Promise<Blob> {
+  if (client === null) throw new Error('No test database is open');
+  return client.dumpDataDir('none');
 }

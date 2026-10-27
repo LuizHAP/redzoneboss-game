@@ -2,10 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { executeBackendPlay, type BackendPlayResult } from './executeBackendPlay';
 import type { TeamInfo } from './types';
+import { watchGame } from './watchedGames';
 
 import { playSnap, served } from '@game/__tests__/mocks/gameActions';
 
 vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
+const watchSnap = vi.fn();
+vi.mock('@game/server/actions/watch/watchSnap', () => ({
+  watchSnap: (input: unknown) => watchSnap(input),
+}));
 
 const serve = (data: object) =>
   playSnap.mockResolvedValue(served({ followUps: [], week: [], nextSnap: 1, ...data }));
@@ -30,6 +35,28 @@ function played(result: BackendPlayResult) {
 
 // The scoreboard always showed three timeouts a side: the live game took them from a constant
 // instead of the server, which now calls them.
+describe('a watched game', () => {
+  it('reveals the next decided play through the watch action, never playing a snap', async () => {
+    const stop = watchGame('watched-1');
+    watchSnap.mockResolvedValue({ ok: false, error: 'game_over' });
+
+    const result = await executeBackendPlay(
+      'watched-1',
+      'auto',
+      undefined,
+      team('home', 'GB'),
+      team('away', 'CHI'),
+      { teamId: 'home', isHome: true },
+      17
+    );
+    stop();
+
+    expect(result).toEqual({ kind: 'game_over' });
+    expect(watchSnap).toHaveBeenCalledWith({ gameId: 'watched-1', snap: 17 });
+    expect(playSnap).not.toHaveBeenCalled();
+  });
+});
+
 describe('executeBackendPlay', () => {
   it('shows the timeouts the server says each team has left', async () => {
     serve({

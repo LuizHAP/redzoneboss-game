@@ -14,6 +14,10 @@ import {
   weekSevenGame,
 } from '@game/__tests__/mocks/hubSnapshot';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
+vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
+
 const startNextSeason = vi.fn();
 vi.mock('@game/server/actions/season/startNextSeason', () => ({
   startNextSeason: () => startNextSeason(),
@@ -37,6 +41,19 @@ function renderCard(overrides: Partial<WeekGameCardProps> = {}) {
   };
   render(<WeekGameCard {...props} />);
   return props;
+}
+
+function weekDoneCard() {
+  return {
+    weekCard: {
+      state: 'weekDone' as const,
+      game: makeHubGame(18, 'GB', 'NO', 'completed', [27, 20]),
+      nextGame: null,
+      strength: null,
+      offWeek: null,
+      advance: { week: 18, label: 'Advance to the Divisional round' },
+    },
+  };
 }
 
 function sideOf(label: 'Home' | 'Away') {
@@ -495,6 +512,115 @@ describe('WeekGameCard', () => {
         screen.getByText('Your season · 3-3-0, NFC #2 seed · Out in the Divisional round')
       ).toBeInTheDocument();
       expect(screen.getByText('L 20-24 vs NO')).toBeInTheDocument();
+    });
+  });
+
+  describe('playoff choices', () => {
+    const OUT = { simulateRest: true, watch: true };
+    const out = (playoffChoices = OUT) => ({
+      weekCard: {
+        state: 'weekDone' as const,
+        game: null,
+        nextGame: null,
+        strength: null,
+        offWeek: 'missedPlayoffs' as const,
+        advance: { week: 18, label: 'Advance to the Divisional round' },
+        playoffChoices,
+      },
+    });
+    const playoff = (overrides = {}) => ({
+      playoff: {
+        onSimulateRest: vi.fn(),
+        onWatch: vi.fn(),
+        onRetry: vi.fn(),
+        isSimulating: false,
+        progress: '',
+        failure: null,
+        ...overrides,
+      },
+    });
+    const buttonNames = () => screen.getAllByRole('button').map((button) => button.textContent);
+
+    it('offers simulating and watching the rest above the round-by-round advance', () => {
+      renderCard({ ...out(), ...playoff() });
+
+      expect(buttonNames()).toEqual([
+        'Simulate the rest',
+        'Watch the games',
+        'Advance to the Divisional round',
+      ]);
+    });
+
+    it('offers only watching to the 1 seed at rest', () => {
+      renderCard({ ...out({ simulateRest: false, watch: true }), ...playoff() });
+
+      expect(screen.queryByRole('button', { name: 'Simulate the rest' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Watch the games' })).toBeInTheDocument();
+    });
+
+    it('offers neither while the team is still playing', () => {
+      renderCard({ ...weekDoneCard(), ...playoff() });
+
+      expect(screen.queryByRole('button', { name: 'Simulate the rest' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Watch the games' })).not.toBeInTheDocument();
+    });
+
+    it('starts each choice and counts its use', async () => {
+      const user = userEvent.setup();
+      const { playoff: actions } = renderCard({ ...out(), ...playoff() });
+
+      await user.click(screen.getByRole('button', { name: 'Simulate the rest' }));
+      await user.click(screen.getByRole('button', { name: 'Watch the games' }));
+
+      expect(actions?.onSimulateRest).toHaveBeenCalledOnce();
+      expect(actions?.onWatch).toHaveBeenCalledOnce();
+      expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'central.simulate_rest' });
+      expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'central.watch_games' });
+    });
+
+    it('names the round being played and holds every button while the rest is simulated', () => {
+      renderCard({
+        ...out(),
+        ...playoff({ isSimulating: true, progress: 'Playing the Wild Card round...' }),
+      });
+
+      expect(screen.getByText('Playing the Wild Card round...')).toBeInTheDocument();
+      for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Advance to the Divisional round' })
+      ).toBeDisabled();
+    });
+
+    it("holds the advance's Try again while the rest is simulated", () => {
+      renderCard({
+        ...out(),
+        failure: 'Database down',
+        ...playoff({ isSimulating: true, progress: 'Playing the Wild Card round...' }),
+      });
+
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
+    });
+
+    it("holds the playoffs' Try again while a round-by-round advance runs", () => {
+      renderCard({ ...out(), isAdvancing: true, ...playoff({ failure: 'Database down' }) });
+
+      expect(
+        within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' })
+      ).toBeDisabled();
+    });
+
+    it('says the playoffs stopped and tries again from there', async () => {
+      const user = userEvent.setup();
+      const { playoff: actions } = renderCard({
+        ...out(),
+        ...playoff({ failure: 'Database down' }),
+      });
+
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('The playoffs did not finish advancing.');
+      expect(alert).toHaveTextContent('Database down');
+      await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+      expect(actions?.onRetry).toHaveBeenCalledOnce();
     });
   });
 });

@@ -38,7 +38,7 @@ describe('sending an event from the server', () => {
     captureServerEvent(
       { authUserId: 'auth-1', admin: false, invited: true, teamId: 'team-kc' },
       'week_advanced',
-      { week: 4 }
+      { week: 4, via: 'card', playoff: false, out_of_playoffs: false }
     );
     expect(capture).not.toHaveBeenCalled();
 
@@ -52,7 +52,13 @@ describe('sending an event from the server', () => {
     expect(capture).toHaveBeenCalledWith({
       distinctId: 'auth-1',
       event: 'week_advanced',
-      properties: { week: 4, $set: { is_admin: false, invited: true, team_id: 'team-kc' } },
+      properties: {
+        week: 4,
+        via: 'card',
+        playoff: false,
+        out_of_playoffs: false,
+        $set: { is_admin: false, invited: true, team_id: 'team-kc' },
+      },
     });
     expect(shutdown).toHaveBeenCalledOnce();
   });

@@ -33,7 +33,21 @@ export const EVENT_CATALOG: EventCatalog = {
   franchise_chosen: { source: 'server', description: 'A player chose their franchise' },
   game_started: { source: 'server', description: "A player's live game kicked off" },
   game_finished: { source: 'server', description: "A player's game ended" },
-  week_advanced: { source: 'server', description: 'A player advanced their season a week' },
+  week_advanced: {
+    source: 'server',
+    description:
+      'A player advanced their season a week: from the card, by simulating the rest of the playoffs, or from a watched round, and whether their team was out of the playoffs',
+  },
+  playoff_watch_opened: {
+    source: 'server',
+    description:
+      'A player out of the playoffs opened a round, or one of its games, to watch, and whether they joined at kickoff, mid-way or at the end',
+  },
+  playoff_watch_ended: {
+    source: 'server',
+    description:
+      'A watched playoff round, or game, reached its end, watched to the end or skipped to it',
+  },
   playoffs_started: {
     source: 'server',
     description:

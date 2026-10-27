@@ -37,6 +37,7 @@ const NO_PLAYOFF = { seed: null, finish: null };
 
 function card(input: Partial<BuildWeekCardInput> & Pick<BuildWeekCardInput, 'currentWeek'>) {
   return buildWeekCard({
+    teamId: 'team-gb',
     teamGames: [],
     strength: null,
     season: REGULAR,
@@ -156,6 +157,27 @@ describe('buildWeekCard', () => {
     expect(offWeek(null, null)).toBe('missedPlayoffs');
     expect(offWeek(5, 'wild_card')).toBe('eliminated');
     expect(offWeek(1, null)).toBe('bye');
+  });
+
+  it('offers simulating or watching the rest on the card that shows a playoff loss', () => {
+    const lost = { ...game(18, 'completed'), playoffRound: 'wild_card' as const };
+    lost.away = { ...lost.away, score: 27 };
+
+    expect(
+      card({
+        currentWeek: 18,
+        teamGames: [lost],
+        season: PLAYOFFS,
+        playoff: { seed: 4, finish: null },
+      }).playoffChoices
+    ).toEqual({ simulateRest: true, watch: true });
+  });
+
+  it('offers only watching to the 1 seed at rest, and nothing in the regular season', () => {
+    expect(
+      card({ currentWeek: 18, season: PLAYOFFS, playoff: { seed: 1, finish: null } }).playoffChoices
+    ).toEqual({ simulateRest: false, watch: true });
+    expect(card({ currentWeek: 9 })).not.toHaveProperty('playoffChoices');
   });
 
   it('is season complete once the Super Bowl is over, with nothing to advance', () => {

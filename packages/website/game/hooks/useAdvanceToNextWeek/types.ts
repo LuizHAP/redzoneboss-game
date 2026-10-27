@@ -1,6 +1,7 @@
 export interface WeekGameSummary {
   id: string;
   status: string;
+  playoffRound: string | null;
 }
 
 /** The week to close and its games; the ones not started are simulated before it closes. */

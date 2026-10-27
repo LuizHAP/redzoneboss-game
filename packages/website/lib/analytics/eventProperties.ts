@@ -8,6 +8,14 @@ export type SignInMethod = 'email' | 'google' | 'apple' | 'discord';
 
 export type GameResult = 'win' | 'loss' | 'tie';
 
+export type AdvanceVia = 'card' | 'simulate_rest' | 'watch';
+
+interface PlayoffWatch {
+  view: 'round' | 'game';
+  playoff_round: PlayoffRound;
+  game_id: string | null;
+}
+
 export interface BrowserEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
@@ -40,7 +48,15 @@ export interface ServerEventProperties {
     finished_by: 'snap' | 'simulated_rest';
     playoff_round: PlayoffRound | null;
   };
-  week_advanced: { week: number };
+  /** `playoff`: the week closed was a playoff round. */
+  week_advanced: {
+    week: number;
+    via: AdvanceVia;
+    playoff: boolean;
+    out_of_playoffs: boolean | null;
+  };
+  playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
+  playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };
   season_completed: { year: number; champion_team: string; finish: PlayoffFinish | 'missed' };
   season_started: { year: number; season_number: number };

@@ -42,7 +42,7 @@ export function BroadcastControls({
       >
         {running ? 'PAUSE' : 'PLAY'}
       </button>
-      {isPlaying && !isGameOver && !inCeremony && (
+      {onSimulateInstantly && isPlaying && !isGameOver && !inCeremony && (
         <FastSimButton
           className={`${QUIET} px-3 font-semibold`}
           disabled={isLoading}

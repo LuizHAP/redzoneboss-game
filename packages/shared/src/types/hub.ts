@@ -59,6 +59,12 @@ export interface HubAdvance {
   label: string;
 }
 
+/** What a team out of the playoffs, or resting on its bye, may do with the round. */
+export interface HubPlayoffChoices {
+  simulateRest: boolean;
+  watch: boolean;
+}
+
 export interface HubWeekCard {
   state: HubWeekCardState;
   game: HubGame | null;
@@ -66,6 +72,8 @@ export interface HubWeekCard {
   strength: { home: number; away: number } | null;
   offWeek: HubOffWeekReason | null;
   advance: HubAdvance | null;
+  /** Only while the player's team has no game left in the current playoff round. */
+  playoffChoices?: HubPlayoffChoices;
 }
 
 export interface HubPlayoffSeed {

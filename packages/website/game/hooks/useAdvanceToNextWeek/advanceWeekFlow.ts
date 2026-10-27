@@ -20,7 +20,9 @@ export async function runAdvanceWeekFlow({
   setMessage,
 }: AdvanceWeekFlowParams): Promise<AdvanceWeekResult> {
   try {
-    await simulateRemainingGames({ weekGames: start.games, setMessage });
+    // A playoff round is decided by the advance itself, the same way whoever finishes it.
+    const regularSeason = start.games.filter((game) => game.playoffRound === null);
+    await simulateRemainingGames({ weekGames: regularSeason, setMessage });
     return await advanceSeasonWeek({ week: start.week, setMessage });
   } catch (error) {
     console.error('[LiveGame] Error in post-game flow:', error);

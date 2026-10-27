@@ -12,10 +12,10 @@ vi.mock('@game/server/actions/season/advanceWeek', () => ({
 }));
 
 const WEEK_SEVEN_GAMES = [
-  { id: 'a', status: 'scheduled' },
-  { id: 'b', status: 'completed' },
-  { id: 'c', status: 'scheduled' },
-  { id: 'd', status: 'in_progress' },
+  { id: 'a', status: 'scheduled', playoffRound: null },
+  { id: 'b', status: 'completed', playoffRound: null },
+  { id: 'c', status: 'scheduled', playoffRound: null },
+  { id: 'd', status: 'in_progress', playoffRound: null },
 ];
 
 describe('runAdvanceWeekFlow', () => {
@@ -57,6 +57,24 @@ describe('runAdvanceWeekFlow', () => {
 
     expect(simulateGame).not.toHaveBeenCalled();
     expect(advanceWeek).toHaveBeenCalledWith({ week: 7 });
+    expect(result).toEqual({ ok: true, week: 8 });
+  });
+
+  // The advance decides a playoff round with the seeded week player, so every path gives the same.
+  it('leaves a playoff round to the advance, simulating none of its games', async () => {
+    const result = await runAdvanceWeekFlow({
+      start: {
+        week: 18,
+        games: [
+          { id: 'w1', status: 'scheduled', playoffRound: 'wild_card' },
+          { id: 'w2', status: 'scheduled', playoffRound: 'wild_card' },
+        ],
+      },
+      setMessage: vi.fn(),
+    });
+
+    expect(simulateGame).not.toHaveBeenCalled();
+    expect(advanceWeek).toHaveBeenCalledWith({ week: 18 });
     expect(result).toEqual({ ok: true, week: 8 });
   });
 

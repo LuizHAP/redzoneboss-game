@@ -62,6 +62,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
     record: { wins, losses, ties, pointsFor, pointsAgainst, divisionPosition },
     weekCard: buildWeekCard({
       currentWeek,
+      teamId: team.id,
       teamGames,
       strength: weekGame ? matchupStrength(weekGame, input) : null,
       season,

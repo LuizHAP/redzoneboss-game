@@ -10,7 +10,7 @@ vi.mock('./advanceWeekFlow', () => ({
   runAdvanceWeekFlow: (params: AdvanceWeekFlowParams) => runAdvanceWeekFlow(params),
 }));
 
-const HQ_WEEK = { week: 7, games: [{ id: 'a', status: 'scheduled' }] };
+const HQ_WEEK = { week: 7, games: [{ id: 'a', status: 'scheduled', playoffRound: null }] };
 
 describe('useAdvanceToNextWeek', () => {
   beforeEach(() => {

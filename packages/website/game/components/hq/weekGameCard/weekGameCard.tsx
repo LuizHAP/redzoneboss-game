@@ -2,6 +2,7 @@ import { AdvanceAction } from './components/advanceAction/advanceAction';
 import { ByeView } from './components/byeView/byeView';
 import { GameDayView } from './components/gameDayView/gameDayView';
 import { NoGamesView } from './components/noGamesView/noGamesView';
+import { PlayoffChoicesAction } from './components/playoffChoicesAction/playoffChoicesAction';
 import { SeasonCompleteView } from './components/seasonCompleteView/seasonCompleteView';
 import { UpNext } from './components/upNext/upNext';
 import { WeekCardHeader } from './components/weekCardHeader/weekCardHeader';
@@ -22,6 +23,7 @@ export function WeekGameCard({
   lastResult,
   seasonResult,
   onOpenGame,
+  playoff,
   ...advance
 }: WeekGameCardProps) {
   const { state, game, nextGame, strength, offWeek } = weekCard;
@@ -62,7 +64,20 @@ export function WeekGameCard({
               />
             )}
             {nextGame && <UpNext game={nextGame} teamId={team.id} />}
-            {weekCard.advance && <AdvanceAction label={weekCard.advance.label} {...advance} />}
+            {weekCard.playoffChoices && playoff && (
+              <PlayoffChoicesAction
+                choices={weekCard.playoffChoices}
+                isAdvancing={advance.isAdvancing}
+                {...playoff}
+              />
+            )}
+            {weekCard.advance && (
+              <AdvanceAction
+                label={weekCard.advance.label}
+                {...advance}
+                disabled={playoff?.isSimulating ?? false}
+              />
+            )}
           </>
         )}
         {state === 'seasonComplete' && seasonResult && (

@@ -7,6 +7,8 @@ import type {
   HubWeekCard,
 } from '@endzone/shared/types/hub';
 
+import type { PlayoffCardActions } from './components/playoffChoicesAction/types';
+
 export interface WeekGameCardProps {
   weekCard: HubWeekCard;
   team: HubTeam;
@@ -19,4 +21,5 @@ export interface WeekGameCardProps {
   isAdvancing: boolean;
   advanceMessage: string;
   failure: string | null;
+  playoff?: PlayoffCardActions;
 }

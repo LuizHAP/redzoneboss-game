@@ -33,6 +33,8 @@ export interface TrendSeries {
   event: EventName | null;
   math?: 'total' | 'dau';
   label?: string;
+  /** Only the events whose properties have these values. */
+  properties?: Record<string, string | boolean>;
 }
 
 export type TrendsDisplay =

@@ -1,4 +1,4 @@
-import { games, liveGames } from '@endzone/database/schema/schema';
+import { games, liveGames, seasons } from '@endzone/database/schema/schema';
 import { and, eq } from 'drizzle-orm';
 
 import { revealWeekGames } from './revealWeekGames';
@@ -23,5 +23,11 @@ export async function revealWeekToEnd(tx: Transaction, week: WeekOf): Promise<vo
     )
     .limit(1);
   if (live !== undefined) return;
+  // A watch revealing the same week waits for this, and then finds its plays already copied.
+  await tx
+    .select({ id: seasons.id })
+    .from(seasons)
+    .where(eq(seasons.id, week.seasonId))
+    .for('update');
   await revealWeekGames(tx, week, Infinity);
 }

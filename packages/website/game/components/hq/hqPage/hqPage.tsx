@@ -6,15 +6,21 @@ import { HqDevTools } from './components/hqDevTools/hqDevTools';
 import { HqError } from './components/hqError/hqError';
 import { HqNoSeason } from './components/hqNoSeason/hqNoSeason';
 import { HqSkeleton } from './components/hqSkeleton/hqSkeleton';
+import type { HqPageProps } from './types';
 
 import { useAdvanceToNextWeek } from '@game/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek';
+import { useSimulateRest } from '@game/hooks/useSimulateRest/useSimulateRest';
 import { useCareer } from '@game/lib/career/careerProvider';
 import { gamePaths } from '@game/navigation/gamePaths';
 
-export function HqPage() {
+export function HqPage({ bracket }: HqPageProps) {
   const router = useRouter();
   const { snapshot, status, reload } = useCareer();
   const { advance, isAdvancing, advanceMessage, failure } = useAdvanceToNextWeek();
+  const rest = useSimulateRest({
+    totalWeeks: snapshot?.season?.totalWeeks ?? 0,
+    onFinished: () => void reload(),
+  });
 
   const openGame = useCallback(
     (gameId: string) => {
@@ -26,7 +32,11 @@ export function HqPage() {
   const advanceWeek = useCallback(async () => {
     const week = snapshot?.season?.currentWeek;
     if (week === undefined) return;
-    const games = (snapshot?.weekGames ?? []).map(({ id, status }) => ({ id, status }));
+    const games = (snapshot?.weekGames ?? []).map(({ id, status, playoffRound }) => ({
+      id,
+      status,
+      playoffRound,
+    }));
     await advance({ week, games });
   }, [advance, snapshot]);
 
@@ -41,12 +51,21 @@ export function HqPage() {
     return (
       <HqContent
         snapshot={{ ...snapshot, season, weekCard }}
+        bracket={bracket}
         cardActions={{
           onOpenGame: openGame,
           onAdvance: () => void advanceWeek(),
           isAdvancing,
           advanceMessage,
           failure,
+          playoff: {
+            onSimulateRest: () => void rest.simulateRest(season.currentWeek),
+            onWatch: () => router.push(gamePaths.watchRound),
+            onRetry: () => void rest.retry(),
+            isSimulating: rest.isSimulating,
+            progress: rest.progress,
+            failure: rest.failure,
+          },
         }}
       />
     );

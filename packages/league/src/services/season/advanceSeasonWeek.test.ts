@@ -1,12 +1,20 @@
+import { careers } from '@endzone/database/schema/careers';
 import { games } from '@endzone/database/schema/games';
+import { decidedPlays } from '@endzone/database/schema/liveGames';
 import { seasons } from '@endzone/database/schema/seasons';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
 import { and, eq, isNotNull, lte } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { advanceSeasonWeek } from './advanceSeasonWeek';
-import { careerSeasonForTest, seasonRow } from '../../testing/careerSeasonForTest';
+import {
+  careerSeasonForTest,
+  missPlayoffsForTest,
+  seasonRow,
+} from '../../testing/careerSeasonForTest';
+import { weekPlayerForTest } from '../../testing/weekPlayerForTest';
+import { decideWeekGames } from '../backgroundGameSimulation/decideWeekGames/decideWeekGames';
 
 let db: Database;
 let seasonId: string;
@@ -70,5 +78,71 @@ describe('advancing a career season through the end of the regular season', () =
       statusCode: 409,
     });
     expect(await seasonRow(db, seasonId)).toMatchObject({ currentWeek: 18, status: 'playoffs' });
+  });
+});
+
+describe('advancing a playoff round without the player in it', () => {
+  const WILD_CARD = 18;
+  const roundGames = () =>
+    db
+      .select()
+      .from(games)
+      .where(and(eq(games.seasonId, seasonId), eq(games.week, WILD_CARD)));
+
+  beforeEach(async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await missPlayoffsForTest(db, seasonId, 'team-gb');
+    await advanceSeasonWeek(db, { seasonId, week: 17 });
+  });
+
+  it('decides the round with the week player and closes it with those results', async () => {
+    const decided = await decideWeekGames(db, { seasonId, week: WILD_CARD }, weekPlayerForTest(db));
+    const finals = new Map(
+      decided.filter((play) => play.isFinal === true).map((play) => [play.gameId, play])
+    );
+
+    const advanced = await advanceSeasonWeek(db, {
+      seasonId,
+      week: WILD_CARD,
+      weekPlayer: weekPlayerForTest(db),
+    });
+
+    expect(advanced).toMatchObject({ currentWeek: 19, transition: 'round_scheduled' });
+    const round = await roundGames();
+    expect(round.map((game) => game.status)).toEqual(Array(6).fill('completed'));
+    for (const game of round) {
+      expect([game.homeScore, game.awayScore]).toEqual([
+        finals.get(game.id)?.homeScore,
+        finals.get(game.id)?.awayScore,
+      ]);
+    }
+  }, 180_000);
+
+  it("refuses to decide the career team's own playoff game", async () => {
+    const [own] = await roundGames();
+    await db
+      .update(careers)
+      .set({ teamId: own!.homeTeamId })
+      .where(eq(careers.id, (await seasonRow(db, seasonId)).careerId!));
+
+    await expect(
+      advanceSeasonWeek(db, { seasonId, week: WILD_CARD, weekPlayer: weekPlayerForTest(db) })
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect((await roundGames()).map((game) => game.status)).toEqual(Array(6).fill('scheduled'));
+    expect(await db.select().from(decidedPlays)).toHaveLength(0);
+    expect(await seasonRow(db, seasonId)).toMatchObject({ currentWeek: WILD_CARD });
+  });
+
+  it('leaves a regular-season week to the caller, as before', async () => {
+    const career = await careerSeasonForTest(db, 'team-chi');
+
+    await expect(
+      advanceSeasonWeek(db, {
+        seasonId: career.seasonId,
+        week: 1,
+        weekPlayer: weekPlayerForTest(db),
+      })
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(await db.select().from(decidedPlays)).toHaveLength(0);
   });
 });

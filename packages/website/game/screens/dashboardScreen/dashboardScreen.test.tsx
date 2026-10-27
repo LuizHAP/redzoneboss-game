@@ -5,10 +5,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { DashboardScreen } from './dashboardScreen';
 
+import { makeSeasonResult } from '@game/__tests__/mocks/hubSeasonResult';
 import { makeHubSnapshot, weekEightGame, weekSevenGame } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, router, setPathname } from '@game/__tests__/mocks/nextNavigation';
+import { scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames';
 import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
+import type { PlayoffBracketRead } from '@game/server/data/season/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
@@ -28,11 +31,11 @@ vi.mock('@game/server/actions/season/advanceWeek', () => ({
   advanceWeek: (input: unknown) => advanceWeek(input),
 }));
 
-function renderHq(snapshot: HubSnapshot) {
+function renderHq(snapshot: HubSnapshot, bracket: PlayoffBracketRead | null = null) {
   return render(
     <CareerProvider>
       <CareerHub snapshot={snapshot} />
-      <DashboardScreen />
+      <DashboardScreen bracket={bracket} />
     </CareerProvider>
   );
 }
@@ -136,5 +139,56 @@ describe('advancing the week', () => {
     expect(await screen.findByText('The week did not advance.')).toBeInTheDocument();
     expect(screen.getByText('Database down')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+  });
+});
+
+describe('the season over', () => {
+  const lions = { ...scheduleTeam('team-det', 'Lions'), conference: 'NFC' as const };
+  const niners = { ...scheduleTeam('team-sf', 'Niners'), conference: 'NFC' as const };
+  const bracket: PlayoffBracketRead = {
+    wildCard: [],
+    divisional: [],
+    conference: [],
+    superBowl: [
+      {
+        ...scheduleGame('sb', lions, niners, 21),
+        status: 'completed',
+        homeScore: 30,
+        awayScore: 21,
+      },
+    ],
+    seeds: { 'team-det': 1, 'team-sf': 2 },
+    byes: [],
+  };
+  const completed = (): HubSnapshot => {
+    const snapshot = makeHubSnapshot();
+    return {
+      ...snapshot,
+      season: { ...snapshot.season!, status: 'completed', currentWeek: 22 },
+      weekCard: {
+        state: 'seasonComplete',
+        game: null,
+        nextGame: null,
+        strength: null,
+        offWeek: null,
+        advance: null,
+      },
+      seasonResult: makeSeasonResult(false),
+    };
+  };
+
+  it("shows the whole playoff bracket with every round's scores", async () => {
+    renderHq(completed(), bracket);
+
+    const grid = await screen.findByTestId('bracket-grid');
+    expect(within(grid).getByText('30')).toBeInTheDocument();
+    expect(within(grid).getByText('21')).toBeInTheDocument();
+  });
+
+  it('shows no bracket when the page read none', async () => {
+    renderHq(completed());
+
+    await screen.findByTestId('week-game-card');
+    expect(screen.queryByTestId('bracket-grid')).not.toBeInTheDocument();
   });
 });

@@ -183,6 +183,14 @@ describe('BroadcastFieldCard, the controls', () => {
     ]);
   });
 
+  it('offers no FAST SIM on a watched game, which only shows what was decided', () => {
+    const { onSimulateInstantly: _fastSim, ...watched } = controls();
+    card({ controls: watched });
+
+    expect(screen.queryByRole('button', { name: 'FAST SIM' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PAUSE' })).toBeInTheDocument();
+  });
+
   // The browser's own confirm box froze the whole page, and any tool driving it, until answered.
   it('asks in the page, with the game paused, before simulating the rest of it', () => {
     const playing = controls();

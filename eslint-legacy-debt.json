@@ -97,7 +97,6 @@
       "packages/website/game/lib/env.ts",
       "packages/website/game/lib/franchise.tsx",
       "packages/website/game/lib/gamePlay/engineActions.ts",
-      "packages/website/game/lib/gamePlay/executeBackendPlay.ts",
       "packages/website/game/lib/gamePlay/executePlayAsync.ts",
       "packages/website/game/lib/gamePlay/useGameEngine.ts",
       "packages/website/game/lib/onboarding.tsx",

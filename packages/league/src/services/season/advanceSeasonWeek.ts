@@ -1,7 +1,10 @@
 import { games, seasons } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
+import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 import { and, eq, ne } from 'drizzle-orm';
 
+import { careerGameScheduled } from './careerGameScheduled';
+import { decideRoundGames } from './decideRoundGames/decideRoundGames';
 import { recalculateSeasonStats } from './recalculateSeasonStats';
 import { removeOtherGamesPlays } from './removeOtherGamesPlays';
 import { resolveCurrentSeasonId } from './resolveCurrentSeasonId';
@@ -51,6 +54,17 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
   const storedWeek = seasonRow.currentWeek;
   const currentWeek = request.week ?? (storedWeek !== null && storedWeek > 0 ? storedWeek : 1);
 
+  // A playoff game is played once, by the same seeded player whichever way the round is finished.
+  if (request.weekPlayer && roundOfWeek(seasonRow.totalWeeks, currentWeek) !== null) {
+    // The player's own playoff game is theirs to play, never decided in the background.
+    if (
+      seasonRow.careerId !== null &&
+      (await careerGameScheduled(db, seasonRow.careerId, targetSeasonId, currentWeek))
+    ) {
+      throw ConflictError(`Your team has not played its game of week ${currentWeek} yet.`);
+    }
+    await decideRoundGames(db, { seasonId: targetSeasonId, week: currentWeek }, request.weekPlayer);
+  }
   await db.transaction((tx) =>
     revealWeekToEnd(tx, { seasonId: targetSeasonId, week: currentWeek })
   );

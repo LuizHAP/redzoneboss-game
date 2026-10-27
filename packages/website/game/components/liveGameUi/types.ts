@@ -15,6 +15,8 @@ export interface LiveGameBroadcastProps {
   initialization: GameInitialization;
   /** Optional back URL */
   backUrl?: string;
+  /** A watched game: its final leads back to the round instead of closing the week. */
+  spectator?: { onLeave: () => void; leaveLabel: string };
   /** Optional className */
   className?: string;
 }

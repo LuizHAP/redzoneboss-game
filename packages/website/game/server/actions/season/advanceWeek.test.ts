@@ -1,7 +1,8 @@
+import { careers } from '@endzone/database/schema/careers';
 import { games } from '@endzone/database/schema/games';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { advanceWeek } from './advanceWeek';
@@ -53,9 +54,84 @@ describe('advancing the week', () => {
     expect(await weekOf(other.seasonId)).toBe(1);
     expect(await weekOf('season-2026')).toBe(1);
     expect(serverEventsForTest('week_advanced')).toEqual([
-      { person: player, event: 'week_advanced', properties: { week: 2 } },
+      {
+        person: player,
+        event: 'week_advanced',
+        properties: { week: 2, via: 'card', playoff: false, out_of_playoffs: false },
+      },
     ]);
   });
+
+  it('says how the week was advanced', async () => {
+    await db
+      .update(games)
+      .set({ status: 'completed' })
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+
+    await advanceWeek({ week: 1, via: 'simulate_rest' });
+
+    expect(serverEventsForTest('week_advanced')).toEqual([
+      {
+        person: player,
+        event: 'week_advanced',
+        properties: { week: 2, via: 'simulate_rest', playoff: false, out_of_playoffs: false },
+      },
+    ]);
+  });
+
+  it("plays a playoff round's games itself, with the seeded week player", async () => {
+    const seasonId = player.career.seasonId;
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(eq(games.seasonId, seasonId));
+    await advanceWeek({ week: 17 });
+    const own = or(eq(games.homeTeamId, player.teamId), eq(games.awayTeamId, player.teamId));
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(and(eq(games.seasonId, seasonId), eq(games.week, 18), own));
+
+    expect(await advanceWeek({ week: 18 })).toMatchObject({ ok: true, data: { currentWeek: 19 } });
+    expect(serverEventsForTest('week_advanced').at(-1)).toMatchObject({
+      properties: { week: 19, via: 'card', playoff: true },
+    });
+    const round = await db
+      .select()
+      .from(games)
+      .where(and(eq(games.seasonId, seasonId), eq(games.week, 18)));
+    expect(round.every((game) => game.status === 'completed')).toBe(true);
+    expect(round.every((game) => game.homeScore !== game.awayScore)).toBe(true);
+  }, 120_000);
+
+  it.each([
+    ['still alive', 'homeTeamId', false],
+    ['knocked out', 'awayTeamId', true],
+  ] as const)(
+    'tells a playoff advance by a team %s apart',
+    async (_, side, out) => {
+      const seasonId = player.career.seasonId;
+      await db
+        .update(games)
+        .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+        .where(eq(games.seasonId, seasonId));
+      await advanceWeek({ week: 17 });
+      const wildCard = and(eq(games.seasonId, seasonId), eq(games.week, 18));
+      const [game] = await db.select().from(games).where(wildCard).limit(1);
+      await db.update(careers).set({ teamId: game![side] }).where(eq(careers.id, player.career.id));
+      await db
+        .update(games)
+        .set({ status: 'completed', homeScore: 27, awayScore: 20 })
+        .where(wildCard);
+
+      await advanceWeek({ week: 18 });
+
+      expect(serverEventsForTest('week_advanced').at(-1)).toMatchObject({
+        properties: { week: 19, via: 'card', playoff: true, out_of_playoffs: out },
+      });
+    },
+    120_000
+  );
 
   it('refuses a week that is not a week', async () => {
     expect(await advanceWeek({ week: 0 })).toMatchObject({ ok: false, error: 'invalid_input' });

@@ -7,6 +7,7 @@ import type {
 
 import { advanceLabel } from './advanceLabel';
 import type { BuildWeekCardInput } from './types';
+import { playoffChoicesOf } from '../playoffChoices/playoffChoices';
 
 function stateOf(input: BuildWeekCardInput, game: HubGame | null): HubWeekCardState {
   const { status } = input.season;
@@ -34,6 +35,7 @@ export function buildWeekCard(input: BuildWeekCardInput): HubWeekCard {
       .sort((a, b) => a.week - b.week)[0] ?? null;
   const state = stateOf(input, game);
   const showsStrength = state === 'gameDay' || state === 'inProgress';
+  const playoffChoices = playoffChoicesOf({ ...input, game });
 
   return {
     state,
@@ -43,5 +45,6 @@ export function buildWeekCard(input: BuildWeekCardInput): HubWeekCard {
     offWeek: state === 'weekDone' && !game ? offWeekOf(input) : null,
     advance:
       state === 'weekDone' ? { week: currentWeek, label: advanceLabel(season, currentWeek) } : null,
+    ...(playoffChoices === null ? {} : { playoffChoices }),
   };
 }

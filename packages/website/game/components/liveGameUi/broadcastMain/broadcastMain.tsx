@@ -50,7 +50,7 @@ export interface BroadcastMainProps {
   onPause: () => void;
   onResume: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
-  onSimulateInstantly: () => void;
+  onSimulateInstantly?: () => void;
 }
 
 const NO_PLAYS: SimulationEvent[] = [];
@@ -121,7 +121,7 @@ export function BroadcastMain({
           onPause,
           onResume,
           onSpeedChange,
-          onSimulateInstantly,
+          ...(onSimulateInstantly === undefined ? {} : { onSimulateInstantly }),
         }}
       />
 

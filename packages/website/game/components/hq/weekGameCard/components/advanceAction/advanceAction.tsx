@@ -11,6 +11,7 @@ export function AdvanceAction({
   advanceMessage,
   failure,
   onAdvance,
+  disabled = false,
 }: AdvanceActionProps) {
   if (failure !== null) {
     return (
@@ -20,7 +21,7 @@ export function AdvanceAction({
       >
         <p className="font-medium">The week did not advance.</p>
         <p className="text-muted-foreground">{failure}</p>
-        <Button variant="outline" size="sm" onClick={onAdvance} disabled={isAdvancing}>
+        <Button variant="outline" size="sm" onClick={onAdvance} disabled={isAdvancing || disabled}>
           Try again
         </Button>
       </div>
@@ -36,7 +37,7 @@ export function AdvanceAction({
         isAdvancing && 'text-sm normal-case tracking-normal'
       )}
       onClick={onAdvance}
-      disabled={isAdvancing}
+      disabled={isAdvancing || disabled}
     >
       {isAdvancing ? (
         advanceMessage || 'Advancing...'

@@ -1,7 +1,8 @@
+import { games } from '@endzone/database/schema/games';
 import { seasons, teamStats } from '@endzone/database/schema/seasons';
 import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, lte, sql } from 'drizzle-orm';
 
 import { accountForTest } from './accountForTest';
 import { startCareer } from '../services/career/startCareer';
@@ -31,4 +32,18 @@ export async function recordsForTest(db: Database, seasonId: string): Promise<vo
 export async function seasonRow(db: Database, seasonId: string) {
   const [row] = await db.select().from(seasons).where(eq(seasons.id, seasonId));
   return row!;
+}
+
+// Ties are broken by a draw seeded from the career, so a team that should miss the playoffs loses
+// every game of weeks 1 to 16, the 2026 schedule's last week 17 being empty.
+export async function missPlayoffsForTest(db: Database, seasonId: string, teamId: string) {
+  const regular = and(eq(games.seasonId, seasonId), lte(games.week, 16));
+  await db
+    .update(games)
+    .set({ status: 'completed', homeScore: 0, awayScore: 30 })
+    .where(and(regular, eq(games.homeTeamId, teamId)));
+  await db
+    .update(games)
+    .set({ status: 'completed', homeScore: 30, awayScore: 0 })
+    .where(and(regular, eq(games.awayTeamId, teamId)));
 }

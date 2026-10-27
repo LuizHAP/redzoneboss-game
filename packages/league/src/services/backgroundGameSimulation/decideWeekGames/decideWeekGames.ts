@@ -11,10 +11,13 @@ import { loadWeekRosters } from '../weekRosters/weekRosters';
 // A game with overtime runs a few hundred snaps; this only stops one that never ends.
 const MAX_SNAPS = 2000;
 
-/** Plays each of the week's other scheduled games to its end in memory, for the reveal to show. */
+/**
+ * Plays each of the week's scheduled games but the live one to its end in memory, for the reveal
+ * to show. Without a live game, every scheduled game of the week.
+ */
 export async function decideWeekGames(
   db: Database,
-  live: Pick<BackgroundGameWorker, 'gameId' | 'seasonId' | 'week'>,
+  live: Pick<BackgroundGameWorker, 'seasonId' | 'week'> & { gameId?: string },
   player: WeekGamePlayer
 ): Promise<NewDecidedPlay[]> {
   const others = await db
@@ -25,7 +28,7 @@ export async function decideWeekGames(
         eq(games.seasonId, live.seasonId),
         eq(games.week, live.week),
         eq(games.status, 'scheduled'),
-        ne(games.id, live.gameId)
+        live.gameId === undefined ? undefined : ne(games.id, live.gameId)
       )
     );
   if (others.length === 0) return [];

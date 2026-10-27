@@ -2,6 +2,8 @@ import type { Logger } from 'drizzle-orm/logger';
 
 export interface TestDatabaseOptions {
   logger?: Logger;
+  /** A snapshot of another test database to start from, instead of the migrated template. */
+  from?: Blob;
   /** When true (default), keeps the season, standings and schedule the migrations bring. */
   seed?: boolean;
   /**
