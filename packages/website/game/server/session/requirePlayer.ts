@@ -16,6 +16,9 @@ export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> 
   if (!(await mayPlay(player))) {
     redirect(gamePaths.maintenance);
   }
+  if (player.career?.fastForwarding === true) {
+    redirect(gamePaths.updating);
+  }
   return player;
 }
 

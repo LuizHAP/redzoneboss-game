@@ -5,6 +5,8 @@ import { careers } from '@endzone/database/schema/careers';
 import { gameInvites } from '@endzone/database/schema/gameInvites';
 import { seasons } from '@endzone/database/schema/seasons';
 import { users } from '@endzone/database/schema/users';
+import { isMarkHeld } from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
+import type { FastForwardMark } from '@endzone/league/services/fastForward/types';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { cache } from 'react';
 
@@ -30,6 +32,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
       signupCountedAt: users.signupCountedAt,
       careerId: careers.id,
       teamId: careers.teamId,
+      fastForward: careers.fastForward,
       seasonId: seasons.id,
       invite: gameInvites.email,
       admin: admins.userId,
@@ -50,7 +53,14 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   }
   const career =
     row.careerId !== null && row.teamId !== null && row.seasonId !== null
-      ? { id: row.careerId, teamId: row.teamId, seasonId: row.seasonId }
+      ? {
+          id: row.careerId,
+          teamId: row.teamId,
+          seasonId: row.seasonId,
+          ...(isMarkHeld(row.fastForward as FastForwardMark | null, new Date())
+            ? { fastForwarding: true }
+            : {}),
+        }
       : null;
   const player: VerifiedPlayer = {
     authUserId,

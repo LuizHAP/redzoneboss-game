@@ -13,6 +13,8 @@ import { countQueries, type QueryCount } from '@game/server/telemetry/queryCount
 
 import { isGameOpen } from '@/lib/gameAvailability';
 
+const CAREER_BUSY = 'Your career is being updated, try again in a few minutes';
+
 // A Server Action's thrown error reaches the browser without its message in production, so every
 // expected failure is a result the screen can act on.
 export function playerAction<Schema extends z.ZodType, Data>(
@@ -50,6 +52,9 @@ function answerOf<Schema extends z.ZodType, Data>(
     }
     if (player === null) {
       return { ok: false, error: 'not_signed_in' };
+    }
+    if (player.career?.fastForwarding === true) {
+      return { ok: false, error: 'career_busy', message: CAREER_BUSY };
     }
     const parsed = schema.safeParse(input);
     if (!parsed.success) {

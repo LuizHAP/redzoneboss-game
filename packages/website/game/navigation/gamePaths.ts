@@ -12,6 +12,7 @@ export const gamePaths = {
   authCallback: `${ENTRY}/auth/callback`,
   username: `${ENTRY}/username`,
   dashboard: `${ENTRY}/dashboard`,
+  updating: `${ENTRY}/updating`,
   franchise: `${ENTRY}/franchise`,
   franchiseChange: `${ENTRY}/franchise?change=true`,
   roster: `${ENTRY}/roster`,

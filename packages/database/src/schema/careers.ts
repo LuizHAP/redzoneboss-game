@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { enumCheck } from './enumCheck';
 import { teams } from './teams';
@@ -22,6 +22,8 @@ export const careers = pgTable(
       .notNull()
       .defaultNow(),
     endedAt: timestamp('ended_at', { withTimezone: true, mode: 'string' }),
+    // Set while an admin fast-forwards the career; its shape is the league's FastForwardMark.
+    fastForward: jsonb('fast_forward'),
   },
   (table) => ({
     statusCheck: enumCheck('careers_status_check', table.status, careerStatuses),

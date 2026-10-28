@@ -5,4 +5,9 @@ export const ADMIN_PATHS = {
   partnerApplications: '/admin/partners/applications',
   partnerLinks: '/admin/partners/links',
   flags: '/admin/flags',
+  careers: '/admin/careers',
 } as const;
+
+export function adminCareerPath(careerId: string): string {
+  return `${ADMIN_PATHS.careers}/${encodeURIComponent(careerId)}`;
+}

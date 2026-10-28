@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, Flag, Handshake, LogOut, Mail } from 'lucide-react';
+import { ExternalLink, FastForward, Flag, Handshake, LogOut, Mail } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 import { SidebarLink } from './components/sidebarLink/sidebarLink';
@@ -59,6 +59,14 @@ export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
               label="Feature flags"
               icon={Flag}
               current={pathname.startsWith(ADMIN_PATHS.flags)}
+            />
+          </li>
+          <li>
+            <SidebarLink
+              href={ADMIN_PATHS.careers}
+              label="Carreiras"
+              icon={FastForward}
+              current={pathname.startsWith(ADMIN_PATHS.careers)}
             />
           </li>
         </ul>

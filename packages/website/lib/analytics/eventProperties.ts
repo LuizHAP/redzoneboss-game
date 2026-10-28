@@ -62,4 +62,16 @@ export interface ServerEventProperties {
   season_started: { year: number; season_number: number };
   roster_status_changed: { status: string; position: string };
   settings_changed: { settings: string[] };
+  admin_career_fast_forwarded: {
+    career_id: string;
+    team_id: string;
+    owner_is_admin: boolean;
+    target: 'week' | 'regular_season_end' | 'super_bowl' | 'next_season';
+    target_week: number | null;
+    outcome: 'reached' | 'failed' | 'cancelled' | 'abandoned';
+    from_year: number;
+    from_week: number;
+    to_year: number;
+    to_week: number;
+  };
 }

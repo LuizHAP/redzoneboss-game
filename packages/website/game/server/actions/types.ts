@@ -5,6 +5,7 @@ export type ActionError =
   | 'not_allowed'
   | 'stale_snap'
   | 'game_over'
+  | 'career_busy'
   | 'failed';
 
 export interface ActionFailure {

@@ -148,6 +148,13 @@
       "when": 1793037658342,
       "tag": "20261026180058_prospect_status_source",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793149816645,
+      "tag": "20261028011016_career_fast_forward",
+      "breakpoints": true
     }
   ]
 }

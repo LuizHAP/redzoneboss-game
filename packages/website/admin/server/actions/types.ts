@@ -1,4 +1,9 @@
-export type AdminActionError = 'not_found' | 'invalid_input' | 'not_allowed' | 'failed';
+export type AdminActionError =
+  | 'not_found'
+  | 'invalid_input'
+  | 'not_allowed'
+  | 'confirm_owner'
+  | 'failed';
 
 export type AdminActionResult<Data> =
   | { ok: true; data: Data }

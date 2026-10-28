@@ -3,6 +3,10 @@ import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { endCareer } from '@endzone/league/services/career/endCareer';
 import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
+import {
+  clearMark,
+  takeMark,
+} from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -220,6 +224,32 @@ describe('the verified player', () => {
       admin: false,
       usernameChosen: true,
     });
+  });
+
+  it('sends the owner of a career an admin is fast-forwarding to the waiting screen, until it ends', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    const career = (await readActiveCareer(db, PLAYER))!;
+    const now = new Date();
+    await takeMark(
+      db,
+      career.id,
+      {
+        adminUserId: PLAYER,
+        target: { kind: 'superBowl' },
+        fromYear: 2026,
+        fromWeek: 1,
+        startedAt: now.toISOString(),
+        touchedAt: now.toISOString(),
+      },
+      now
+    );
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())?.career).toMatchObject({ id: career.id, fastForwarding: true });
+    await expect(requirePlayer('/play/dashboard')).rejects.toEqual(redirectTo('/play/updating'));
+
+    await clearMark(db, career.id, PLAYER);
+    expect((await requirePlayer('/play/dashboard')).career).toEqual(career);
   });
 
   it('never takes the E2E user in production', async () => {

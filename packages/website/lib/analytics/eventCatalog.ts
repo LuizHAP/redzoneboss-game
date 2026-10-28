@@ -67,4 +67,11 @@ export const EVENT_CATALOG: EventCatalog = {
     description: 'A player moved someone on their roster (active, inactive, IR, practice squad)',
   },
   settings_changed: { source: 'server', description: 'A player changed their game settings' },
+  admin_career_fast_forwarded: {
+    source: 'server',
+    description:
+      'An admin fast-forwarded a career through real weeks in /admin, and how the run ended',
+    offDashboard:
+      'An admin tool: the dashboards filter admin accounts out, so it is read in the event list',
+  },
 };
