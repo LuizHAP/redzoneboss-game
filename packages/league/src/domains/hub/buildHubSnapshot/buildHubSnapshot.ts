@@ -9,6 +9,7 @@ import { buildOffseasonSummary } from '../buildOffseasonSummary/buildOffseasonSu
 import { buildPlayoffPicture } from '../buildPlayoffPicture/buildPlayoffPicture';
 import { buildSeasonResult } from '../buildSeasonResult/buildSeasonResult';
 import { buildWeekCard } from '../buildWeekCard/buildWeekCard';
+import { buildWeekRecap } from '../buildWeekRecap/buildWeekRecap';
 import { lineupStrength } from '../lineupStrength/lineupStrength';
 import { summarizeRoster } from '../summarizeRoster/summarizeRoster';
 import { toHubGame } from '../toHubGame/toHubGame';
@@ -41,6 +42,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       playoffs: null,
       seasonResult: null,
       offseason: null,
+      recap: null,
     };
   }
 
@@ -95,5 +97,15 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
     offseason: teamGames.some((game) => game.status === 'completed')
       ? null
       : buildOffseasonSummary(season.year - 1, input.offseasonRows ?? []),
+    recap:
+      input.recapWeek === undefined
+        ? null
+        : buildWeekRecap({
+            week: input.recapWeek,
+            teamId: team.id,
+            games,
+            season: { ...season, displayedWeek: currentWeek },
+            playoff,
+          }),
   };
 }

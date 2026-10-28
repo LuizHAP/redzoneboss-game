@@ -55,4 +55,47 @@ describe("the player's Central", () => {
     expect(hub).toEqual(before);
     expect(hub?.weekGames.every((game) => game.status === 'scheduled')).toBe(true);
   });
+
+  it('recaps the week just closed with the saved score of every game, and only when asked', async () => {
+    const player = await teamPlayerForTest(db);
+    const weekOne = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+    for (const [index, { id }] of weekOne.entries()) {
+      await db
+        .update(games)
+        .set({ status: 'completed', homeScore: index + 10, awayScore: index })
+        .where(eq(games.id, id));
+    }
+    const saved = await db
+      .select()
+      .from(games)
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+
+    const recap = (await getHub(player, 1))?.recap;
+
+    const shown = [recap!.teamGame!, ...recap!.games].map((game) => ({
+      id: game.id,
+      homeTeamId: game.home.team.id,
+      awayTeamId: game.away.team.id,
+      homeScore: game.home.score,
+      awayScore: game.away.score,
+    }));
+    const stored = saved.map(({ id, homeTeamId, awayTeamId, homeScore, awayScore }) => ({
+      id,
+      homeTeamId,
+      awayTeamId,
+      homeScore,
+      awayScore,
+    }));
+    expect(shown).toHaveLength(16);
+    expect(shown).toEqual(expect.arrayContaining(stored));
+    expect(
+      recap?.teamGame?.home.team.id === player.teamId ||
+        recap?.teamGame?.away.team.id === player.teamId
+    ).toBe(true);
+    expect((await getHub(player))?.recap).toBeNull();
+    expect((await getHub(player, 2))?.recap).toBeNull();
+  });
 });

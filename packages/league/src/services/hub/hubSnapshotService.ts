@@ -75,7 +75,8 @@ function loadSeasonGames(db: Database, seasonId: string): Promise<HubGameRow[]> 
 export async function loadHubSnapshot(
   db: Database,
   teamId: string,
-  careerSeasonId?: string
+  careerSeasonId?: string,
+  recapWeek?: number
 ): Promise<HubSnapshot | null> {
   const team = await loadTeam(db, teamId);
   if (!team) return null;
@@ -138,5 +139,6 @@ export async function loadHubSnapshot(
     opponentPlayers,
     salaryCap,
     offseasonRows,
+    recapWeek,
   });
 }

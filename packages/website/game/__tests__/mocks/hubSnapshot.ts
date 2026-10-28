@@ -199,6 +199,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
     playoffs: null,
     seasonResult: null,
     offseason: null,
+    recap: null,
     ...overrides,
   };
 }

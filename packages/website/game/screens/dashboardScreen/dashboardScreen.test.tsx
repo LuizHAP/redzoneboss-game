@@ -114,6 +114,7 @@ describe('advancing the week', () => {
 
     await waitFor(() => expect(advanceWeek).toHaveBeenCalledWith({ week: 7 }));
     expect(simulateGame.mock.calls).toEqual([[{ gameId: 'x' }]]);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/play/dashboard?recap=7'));
   });
 
   it('advances once on a double press', async () => {
@@ -139,6 +140,35 @@ describe('advancing the week', () => {
     expect(await screen.findByText('The week did not advance.')).toBeInTheDocument();
     expect(screen.getByText('Database down')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('the recap of the week just closed', () => {
+  const recap = {
+    week: 6,
+    playoffRound: null,
+    teamGame: { ...weekSevenGame, week: 6, status: 'completed' as const },
+    offReason: null,
+    games: [],
+  };
+
+  it('opens over the Central and closes for good on Continue', async () => {
+    const user = userEvent.setup();
+    renderHq(makeHubSnapshot({ recap }));
+
+    expect(await screen.findByRole('dialog', { name: 'Week 6 final' })).toBeInTheDocument();
+    expect(screen.getByTestId('week-game-card')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not open without a recap', async () => {
+    renderHq(makeHubSnapshot());
+
+    await screen.findByTestId('week-game-card');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

@@ -80,10 +80,15 @@ export function useLiveGameBroadcast({
   const goToDashboard = React.useCallback(() => {
     router.push(gamePaths.dashboard);
   }, [router]);
+  const goToRecap = React.useCallback(
+    (week: number) => router.push(gamePaths.dashboardRecap(week, 'game')),
+    [router]
+  );
 
   const { isAdvancing, advanceMessage, handleViewStatusComplete } = usePostGameAdvance({
     week: initialization.currentWeek,
     goToDashboard,
+    goToRecap,
     setHasViewedStatus: ui.setHasViewedStatus,
     openedFinished: game.openedFinished,
   });

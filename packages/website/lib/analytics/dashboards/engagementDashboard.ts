@@ -65,6 +65,22 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'week_recaps_viewed',
+        name: 'Resumos da semana vistos',
+        description:
+          'Resumos abertos na Central contra semanas avançadas pelo card ou pelo jogo ao vivo, por semana.',
+      },
+      {
+        series: [
+          { event: 'week_recap_viewed', label: 'Resumos vistos' },
+          { event: 'week_advanced', properties: { via: 'card' }, label: 'Semanas avançadas' },
+        ],
+        interval: 'week',
+        dateFrom: '-90d',
+      }
+    ),
+    trendsChart(
+      {
         key: 'playoff_advances_by_how',
         name: 'Como quem está fora termina os playoffs',
         description:

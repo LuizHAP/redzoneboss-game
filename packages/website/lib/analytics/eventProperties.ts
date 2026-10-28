@@ -10,6 +10,13 @@ export type GameResult = 'win' | 'loss' | 'tie';
 
 export type AdvanceVia = 'card' | 'simulate_rest' | 'watch';
 
+export type RecapOutcome =
+  | GameResult
+  | 'bye'
+  | 'first_round_bye'
+  | 'eliminated'
+  | 'out_of_playoffs';
+
 interface PlayoffWatch {
   view: 'round' | 'game';
   playoff_round: PlayoffRound;
@@ -31,6 +38,12 @@ export interface BrowserEventProperties {
   live_coach_decides_toggled: { enabled: boolean };
   fourth_down_decision: { decision: 'punt' | 'field_goal' | 'go_for_it' | 'auto' };
   feature_used: { feature: FeatureName };
+  week_recap_viewed: {
+    week: number;
+    playoff_round: PlayoffRound | null;
+    via: 'card' | 'live_game';
+    outcome: RecapOutcome;
+  };
 }
 
 export interface ServerEventProperties {

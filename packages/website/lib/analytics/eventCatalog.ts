@@ -24,6 +24,11 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player used a part of the game named in the feature catalog',
   },
+  week_recap_viewed: {
+    source: 'browser',
+    description:
+      "The Central opened the recap of the week a player just closed, from the card or the live game, with their team's outcome",
+  },
   account_created: { source: 'server', description: 'A game account was created' },
   game_login: { source: 'server', description: 'A player signed in to the game' },
   username_chosen: {

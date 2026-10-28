@@ -163,6 +163,17 @@ export interface HubOffseasonSummary {
   fallers: HubRatingChange[];
 }
 
+export type HubRecapOffReason = 'bye' | 'firstRoundBye' | 'eliminated' | 'outOfPlayoffs';
+
+/** The week (or playoff round) just closed, opened once in the Central after advancing. */
+export interface HubWeekRecap {
+  week: number;
+  playoffRound: PlayoffRound | null;
+  teamGame: HubGame | null;
+  offReason: HubRecapOffReason | null;
+  games: HubGame[];
+}
+
 export interface HubSnapshot {
   team: HubTeam;
   season: HubSeason | null;
@@ -176,4 +187,5 @@ export interface HubSnapshot {
   playoffs: HubPlayoffs | null;
   seasonResult: HubSeasonResult | null;
   offseason: HubOffseasonSummary | null;
+  recap: HubWeekRecap | null;
 }

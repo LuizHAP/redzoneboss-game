@@ -8,8 +8,10 @@ import { HqNoSeason } from './components/hqNoSeason/hqNoSeason';
 import { HqSkeleton } from './components/hqSkeleton/hqSkeleton';
 import type { HqPageProps } from './types';
 
+import { WeekRecap } from '@game/components/hq/weekRecap/weekRecap';
 import { useAdvanceToNextWeek } from '@game/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek';
 import { useSimulateRest } from '@game/hooks/useSimulateRest/useSimulateRest';
+import { useWeekRecap } from '@game/hooks/useWeekRecap/useWeekRecap';
 import { useCareer } from '@game/lib/career/careerProvider';
 import { gamePaths } from '@game/navigation/gamePaths';
 
@@ -17,6 +19,7 @@ export function HqPage({ bracket }: HqPageProps) {
   const router = useRouter();
   const { snapshot, status, reload } = useCareer();
   const { advance, isAdvancing, advanceMessage, failure } = useAdvanceToNextWeek();
+  const recap = useWeekRecap(snapshot?.recap ?? null, snapshot?.team.id ?? '');
   const rest = useSimulateRest({
     totalWeeks: snapshot?.season?.totalWeeks ?? 0,
     onFinished: () => void reload(),
@@ -37,8 +40,9 @@ export function HqPage({ bracket }: HqPageProps) {
       status,
       playoffRound,
     }));
-    await advance({ week, games });
-  }, [advance, snapshot]);
+    const result = await advance({ week, games });
+    if (result?.ok === true) router.replace(gamePaths.dashboardRecap(week));
+  }, [advance, snapshot, router]);
 
   const season = snapshot?.season ?? null;
   const weekCard = snapshot?.weekCard ?? null;
@@ -76,6 +80,14 @@ export function HqPage({ bracket }: HqPageProps) {
       <main className="page-content">
         {renderState()}
         {!isLoading && <HqDevTools />}
+        {recap.recap && snapshot && (
+          <WeekRecap
+            recap={recap.recap}
+            teamId={snapshot.team.id}
+            open={recap.open}
+            onContinue={recap.close}
+          />
+        )}
       </main>
     </div>
   );

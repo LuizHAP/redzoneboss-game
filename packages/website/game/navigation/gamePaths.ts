@@ -12,6 +12,8 @@ export const gamePaths = {
   authCallback: `${ENTRY}/auth/callback`,
   username: `${ENTRY}/username`,
   dashboard: `${ENTRY}/dashboard`,
+  dashboardRecap: (week: number, from?: 'game'): string =>
+    `${ENTRY}/dashboard?${new URLSearchParams({ recap: String(week), ...(from && { from }) }).toString()}`,
   updating: `${ENTRY}/updating`,
   franchise: `${ENTRY}/franchise`,
   franchiseChange: `${ENTRY}/franchise?change=true`,

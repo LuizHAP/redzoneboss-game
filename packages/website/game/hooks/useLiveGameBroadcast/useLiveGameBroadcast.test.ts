@@ -26,7 +26,7 @@ vi.mock('./useGameLifecycle', () => ({
 }));
 
 vi.mock('./usePostGameAdvance', () => ({
-  usePostGameAdvance: (params: { goToDashboard: () => void }) => {
+  usePostGameAdvance: (params: typeof postGameParams) => {
     postGameParams = params;
     return {
       isAdvancing: false,
@@ -48,7 +48,7 @@ vi.mock('./useGameSlices', () => ({
   useGameSlices: () => slices,
 }));
 
-let postGameParams: { goToDashboard: () => void };
+let postGameParams: { goToDashboard: () => void; goToRecap: (week: number) => void };
 let slices: ReturnType<typeof buildSlices>;
 
 const homeTeam: TeamInfo = {
@@ -202,6 +202,14 @@ describe('goToDashboard', () => {
 
     expect(router.push).toHaveBeenCalledWith('/play/dashboard');
     expect(postGameParams.goToDashboard).toBe(result.current.goToDashboard);
+  });
+
+  it("hands usePostGameAdvance the way to the week's recap, marked as coming from the game", () => {
+    render();
+
+    postGameParams.goToRecap(7);
+
+    expect(router.push).toHaveBeenCalledWith('/play/dashboard?recap=7&from=game');
   });
 });
 

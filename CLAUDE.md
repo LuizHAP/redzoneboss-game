@@ -10,6 +10,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Backend: http://localhost:3001
 - Website: http://localhost:3000
 
+When another app already holds 3000 or 3001, `yarn dev` starts each server on the next free port
+(the site never takes 3001) and prints both addresses. Find the ports in use with
+`lsof -iTCP -sTCP:LISTEN` and the process's folder (`lsof -a -p <pid> -d cwd`).
+
 Do not run `yarn dev`, `yarn dev:website`, or `yarn dev:backend`. Only test endpoints and UI directly.
 
 ### ⚠️ Hot Reload for Shared Package
@@ -168,7 +172,7 @@ Supabase; the real project is never reached from a developer machine.
 - **One stack at a time**: the main checkout and a worktree share the local database, and the
   background games of one stack are invisible to the other. Restart the backend after
   `yarn db:reset`.
-- **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:3000/play/**`. After a
+- **Sign-in redirects**: `supabase/config.toml` allows `http://localhost:<any port>/play/**`. After a
   change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 - **The game's release flag**: the `game` row of `feature_flags` starts off, as in the real
   project, so every `/play` address but the account screens sends anyone neither invited nor admin

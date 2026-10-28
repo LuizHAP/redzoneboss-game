@@ -4,11 +4,16 @@ import { CareerHub } from '@game/lib/career/careerHub';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { DashboardScreen } from '@game/screens/dashboardScreen/dashboardScreen';
 import { getHub } from '@game/server/data/hub/getHub';
+import { readRecapWeek } from '@game/server/data/hub/readRecapWeek';
 import { getPlayoffBracket } from '@game/server/data/season/getPlayoffBracket';
 import { requireTeamPlayer } from '@game/server/session/requirePlayer';
 
-export default async function DashboardPage() {
-  const hub = await getHub(await requireTeamPlayer(gamePaths.dashboard));
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
+  const player = await requireTeamPlayer(gamePaths.dashboard);
+  const { recap } = await searchParams;
+  const hub = await getHub(player, readRecapWeek(recap));
   const bracket =
     hub?.season?.status === 'completed' ? await getPlayoffBracket(hub.season.id) : null;
   return (

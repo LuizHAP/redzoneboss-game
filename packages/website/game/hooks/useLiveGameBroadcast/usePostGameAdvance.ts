@@ -11,6 +11,8 @@ export interface UsePostGameAdvanceParams {
   /** The week of the game just played */
   week: number;
   goToDashboard: () => void;
+  /** Lands on the Central with the recap of the week the advance closed */
+  goToRecap: (week: number) => void;
   setHasViewedStatus: (viewed: boolean) => void;
   /** The game was already over when its page opened: its week is not closed from here */
   openedFinished: boolean;
@@ -19,6 +21,7 @@ export interface UsePostGameAdvanceParams {
 export function usePostGameAdvance({
   week,
   goToDashboard,
+  goToRecap,
   setHasViewedStatus,
   openedFinished,
 }: UsePostGameAdvanceParams) {
@@ -37,8 +40,8 @@ export function usePostGameAdvance({
     // The game's kickoff decided the week's other games; closing the week reveals them.
     const result = await advance({ week, games: [] });
     if (result === null) return;
-    setTimeout(goToDashboard, 1000);
-  }, [setHasViewedStatus, openedFinished, advance, week, goToDashboard]);
+    setTimeout(() => (result.ok ? goToRecap(week) : goToDashboard()), 1000);
+  }, [setHasViewedStatus, openedFinished, advance, week, goToDashboard, goToRecap]);
 
   return { isAdvancing: isAdvancing || isLeaving, advanceMessage, handleViewStatusComplete };
 }

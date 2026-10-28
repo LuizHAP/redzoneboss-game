@@ -10,6 +10,7 @@ vi.mock('@game/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek', () => ({
 
 describe('usePostGameAdvance', () => {
   const goToDashboard = vi.fn();
+  const goToRecap = vi.fn();
   const setHasViewedStatus = vi.fn();
 
   beforeEach(() => {
@@ -21,23 +22,25 @@ describe('usePostGameAdvance', () => {
     vi.useRealTimers();
   });
 
-  it.each([
-    ['a success', { ok: true, week: 8 }],
-    ['a failure', { ok: false, message: 'Error advancing week' }],
-  ])('goes to HQ 1 s after %s', async (_, outcome) => {
+  async function finish(outcome: unknown) {
     advance.mockResolvedValue(outcome);
     const { result } = renderHook(() =>
       usePostGameAdvance({
         week: 7,
         goToDashboard,
+        goToRecap,
         setHasViewedStatus,
         openedFinished: false,
       })
     );
-
     await act(async () => {
       await result.current.handleViewStatusComplete();
     });
+    return result;
+  }
+
+  it("goes to the recap of the game's week 1 s after the week closed", async () => {
+    const result = await finish({ ok: true, week: 8 });
 
     expect(advance).toHaveBeenCalledWith({ week: 7, games: [] });
     expect(setHasViewedStatus).toHaveBeenCalledWith(true);
@@ -45,11 +48,22 @@ describe('usePostGameAdvance', () => {
     act(() => {
       vi.advanceTimersByTime(999);
     });
-    expect(goToDashboard).not.toHaveBeenCalled();
+    expect(goToRecap).not.toHaveBeenCalled();
     act(() => {
       vi.advanceTimersByTime(1);
     });
+    expect(goToRecap).toHaveBeenCalledWith(7);
+    expect(goToDashboard).not.toHaveBeenCalled();
+  });
+
+  it('goes to HQ without a recap 1 s after a failed advance', async () => {
+    await finish({ ok: false, message: 'Error advancing week' });
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
     expect(goToDashboard).toHaveBeenCalledTimes(1);
+    expect(goToRecap).not.toHaveBeenCalled();
   });
 
   // Reopening a finished game and pressing its summary's button closed the week from a reload,
@@ -59,6 +73,7 @@ describe('usePostGameAdvance', () => {
       usePostGameAdvance({
         week: 7,
         goToDashboard,
+        goToRecap,
         setHasViewedStatus,
         openedFinished: true,
       })
@@ -71,5 +86,6 @@ describe('usePostGameAdvance', () => {
     expect(advance).not.toHaveBeenCalled();
     expect(setHasViewedStatus).toHaveBeenCalledWith(true);
     expect(goToDashboard).toHaveBeenCalledTimes(1);
+    expect(goToRecap).not.toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@
     ]
   },
   "scripts": {
-    "dev": "concurrently --prefix-colors \"\" --prefix \"[{name}]\" --names \"SHARED,BACKEND,WEBSITE\" \"yarn dev:shared\" \"yarn dev:backend\" \"yarn dev:website\"",
+    "dev": "tsx scripts/devServers/devServers.ts",
     "dev:web": "concurrently \"yarn dev:shared\" \"yarn dev:backend\" \"yarn dev:website\"",
     "dev:shared": "yarn workspace @endzone/shared run dev",
     "dev:backend": "yarn workspace @endzone/backend run dev",

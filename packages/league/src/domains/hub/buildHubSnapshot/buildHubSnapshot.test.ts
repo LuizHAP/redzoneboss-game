@@ -197,4 +197,59 @@ describe('buildHubSnapshot', () => {
     });
     expect(snapshot.team.abbreviation).toBe('GB');
   });
+
+  it('recaps the week asked for and no week when none is asked', () => {
+    const seasonGames = [
+      gameRow(7, 'GB', 'CHI', 'completed'),
+      gameRow(7, 'DET', 'MIN', 'completed'),
+      gameRow(8, 'GB', 'DET'),
+    ];
+
+    expect(buildHubSnapshot(input({ seasonGames })).recap).toBeNull();
+    expect(buildHubSnapshot(input({ seasonGames, recapWeek: 7 })).recap).toMatchObject({
+      week: 7,
+      teamGame: { home: { team: { abbreviation: 'GB' }, score: 24 }, away: { score: 17 } },
+      games: [{ home: { team: { abbreviation: 'DET' } } }],
+    });
+    expect(buildHubSnapshot(input({ seasonGames, recapWeek: 8 })).recap).toBeNull();
+  });
+
+  it('reads why the team sat out a playoff round from its seed and finish', () => {
+    const wildCard = {
+      ...gameRow(19, 'DET', 'MIN', 'completed'),
+      playoffRound: 'wild_card' as const,
+    };
+    const divisional = { ...gameRow(20, 'GB', 'DET'), playoffRound: 'divisional' as const };
+    const playoffs: Partial<HubSnapshotInput> = {
+      season: {
+        id: 'season-2026',
+        year: 2026,
+        status: 'playoffs',
+        totalWeeks: 18,
+        currentWeek: 20,
+      },
+      seasonGames: [wildCard, divisional],
+      recapWeek: 19,
+    };
+    const seeded = (playoffSeed: number | null) => [
+      {
+        teamId: 'team-gb',
+        wins: 13,
+        losses: 4,
+        ties: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        playoffSeed,
+      },
+    ];
+
+    expect(buildHubSnapshot(input({ ...playoffs, teamStats: seeded(1) })).recap).toMatchObject({
+      playoffRound: 'wild_card',
+      teamGame: null,
+      offReason: 'firstRoundBye',
+    });
+    expect(buildHubSnapshot(input({ ...playoffs, teamStats: seeded(null) })).recap).toMatchObject({
+      offReason: 'outOfPlayoffs',
+    });
+  });
 });

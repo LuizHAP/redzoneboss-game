@@ -1,7 +1,6 @@
 import './config/loadEnvironmentOnImport';
 
 import fs from 'node:fs';
-import net from 'node:net';
 
 import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
 import cors from 'cors';
@@ -10,6 +9,7 @@ import helmet from 'helmet';
 
 import { assertLocalServices } from './config/assertLocalServices';
 import { corsOrigin } from './config/corsOrigin';
+import { pickServerPort } from './config/pickServerPort';
 import { assertDatabaseReachable } from './db/assertDatabaseReachable';
 import { initDatabase } from './db/connection';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -17,42 +17,9 @@ import { requestLogger } from './middleware/logger';
 import routes from './routes/routes';
 
 const app = express();
-const DEFAULT_PORT = 3001;
-const MAX_PORT_ATTEMPTS = 100;
 const PORT_FILE = '.endzone-port';
 
-let SERVER_PORT = DEFAULT_PORT;
-
-async function isPortInUse(port: number): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    const server = net.createServer();
-    server.once('error', (err: NodeJS.ErrnoException) => {
-      if (err.code === 'EADDRINUSE') {
-        resolve(true);
-      } else {
-        resolve(false);
-      }
-    });
-    server.once('listening', () => {
-      server.close();
-      resolve(false);
-    });
-    server.listen(port, '127.0.0.1');
-  });
-}
-
-async function findAvailablePort(startPort: number): Promise<number> {
-  for (let i = 0; i < MAX_PORT_ATTEMPTS; i++) {
-    const port = startPort + i;
-    const inUse = await isPortInUse(port);
-    if (!inUse) {
-      return port;
-    }
-  }
-  throw new Error(
-    `No available port found in range ${startPort}-${startPort + MAX_PORT_ATTEMPTS - 1}`
-  );
-}
+let SERVER_PORT = 3001;
 
 function savePortToFile(port: number): void {
   try {
@@ -83,24 +50,6 @@ function cleanupPortFile(): void {
   } catch {
     // Ignore errors
   }
-}
-
-async function initializePort(): Promise<number> {
-  const envPort = Number.parseInt(process.env.PORT || '0', 10);
-  if (envPort > 0) {
-    return envPort;
-  }
-
-  const savedPort = readPortFromFile();
-  if (savedPort !== null) {
-    const inUse = await isPortInUse(savedPort);
-    if (!inUse) {
-      return savedPort;
-    }
-  }
-
-  const port = await findAvailablePort(DEFAULT_PORT);
-  return port;
 }
 
 // Security middleware
@@ -168,7 +117,7 @@ async function startServer(): Promise<void> {
   await assertDatabaseReachable(db, process.env.DATABASE_URL ?? '');
   console.log('[Database] Initialized successfully');
 
-  SERVER_PORT = await initializePort();
+  SERVER_PORT = await pickServerPort(process.env.PORT, readPortFromFile());
   savePortToFile(SERVER_PORT);
 
   process.on('exit', cleanupPortFile);
