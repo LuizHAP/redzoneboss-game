@@ -1,19 +1,19 @@
 'use client';
 
-import { Loader2, Trophy, BarChart3, Users, Calendar, GitCompare } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 import { useQueryState, useQueryStates, parseAsString } from 'nuqs';
 import { useTransition } from 'react';
 
-import { DivisionStandings } from '@game/components/standings/divisionStandings';
-import { GameRecords } from '@game/components/standings/gameRecords';
-import { LeagueRankings } from '@game/components/standings/leagueRankings';
-import { PlayerPerformance } from '@game/components/standings/playerPerformance';
-import { TeamComparison } from '@game/components/standings/teamComparison';
-import { TeamStatistics } from '@game/components/standings/teamStatistics';
-import { Button } from '@game/components/ui/button/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@game/components/ui/tabs/tabs';
-import { gamePaths } from '@game/navigation/gamePaths';
+import { DivisionStandings } from '@game/components/standings/divisionStandings/divisionStandings';
+import { GameRecords } from '@game/components/standings/gameRecords/gameRecords';
+import { LeagueRankings } from '@game/components/standings/leagueRankings/leagueRankings';
+import { PlayerPerformance } from '@game/components/standings/playerPerformance/playerPerformance';
+import { StandingsTabsList } from '@game/components/standings/standingsTabsList/standingsTabsList';
+import { TeamPicker } from '@game/components/standings/teamComparison/components/teamPicker/teamPicker';
+import { TeamComparison } from '@game/components/standings/teamComparison/teamComparison';
+import { TeamView } from '@game/components/standings/teamView/teamView';
+import { Tabs, TabsContent } from '@game/components/ui/tabs/tabs';
+import { useFranchise } from '@game/lib/franchise';
 import {
   ALL_WEEKS,
   GAME_STATUS_FILTERS,
@@ -43,7 +43,7 @@ export function StandingsScreen({
   comparison,
   team,
 }: StandingsTabData) {
-  const router = useRouter();
+  const teamId = useFranchise().selectedFranchise?.id;
   const [isReading, startReading] = useTransition();
   const [search, setSearch] = useQueryStates(standingsSearchParams, {
     shallow: false,
@@ -76,31 +76,7 @@ export function StandingsScreen({
 
   return (
     <div className="page" data-testid="standings-page">
-      {/* Header */}
-      <header className="page-header">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="page-title flex items-center gap-2">
-              <Trophy className="h-6 w-6" />
-              Standings & Analytics
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              View league standings, player stats, and game records
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              router.push(gamePaths.dashboard);
-            }}
-          >
-            Dashboard
-          </Button>
-        </div>
-      </header>
-
-      <main className="page-content">
+      <main className="page-content mx-auto flex w-full max-w-7xl flex-col gap-4">
         <Tabs
           value={activeTab}
           onValueChange={(value) => {
@@ -109,40 +85,21 @@ export function StandingsScreen({
             }
           }}
         >
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 mb-6">
-            <TabsTrigger value="standings" className="flex items-center gap-1">
-              <Trophy className="h-4 w-4" />
-              <span className="hidden sm:inline">Standings</span>
-            </TabsTrigger>
-            <TabsTrigger value="rankings" className="flex items-center gap-1">
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Rankings</span>
-            </TabsTrigger>
-            <TabsTrigger value="players" className="flex items-center gap-1">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Players</span>
-            </TabsTrigger>
-            <TabsTrigger value="games" className="flex items-center gap-1">
-              <Calendar className="h-4 w-4" />
-              <span className="hidden sm:inline">Games</span>
-            </TabsTrigger>
-            <TabsTrigger value="compare" className="flex items-center gap-1">
-              <GitCompare className="h-4 w-4" />
-              <span className="hidden sm:inline">Compare</span>
-            </TabsTrigger>
-          </TabsList>
+          <StandingsTabsList />
 
-          {/* Division Standings Tab */}
-          <TabsContent value="standings">
+          <TabsContent value="standings" className="mt-4">
             {standings === undefined ? (
               <TabLoading />
             ) : (
-              <DivisionStandings standings={standings ?? {}} onTeamClick={handleTeamClick} />
+              <DivisionStandings
+                standings={standings ?? {}}
+                onTeamClick={handleTeamClick}
+                teamId={teamId}
+              />
             )}
           </TabsContent>
 
-          {/* League Rankings Tab */}
-          <TabsContent value="rankings">
+          <TabsContent value="rankings" className="mt-4">
             {rankings === undefined ? (
               <TabLoading />
             ) : (
@@ -153,17 +110,16 @@ export function StandingsScreen({
                   void setConferenceFilter(conference);
                 }}
                 onTeamClick={handleTeamClick}
+                teamId={teamId}
               />
             )}
           </TabsContent>
 
-          {/* Player Performance Tab */}
-          <TabsContent value="players">
+          <TabsContent value="players" className="mt-4">
             {leaders === undefined ? <TabLoading /> : <PlayerPerformance leaders={leaders} />}
           </TabsContent>
 
-          {/* Game Records Tab */}
-          <TabsContent value="games">
+          <TabsContent value="games" className="mt-4">
             {gameRecords === undefined ? (
               <TabLoading />
             ) : (
@@ -172,6 +128,7 @@ export function StandingsScreen({
                 isLoading={isReading}
                 statusFilter={search.status}
                 weekFilter={gameWeekFilter}
+                totalWeeks={gameRecords.totalWeeks}
                 onStatusFilter={(status) => {
                   if (isOneOf(GAME_STATUS_FILTERS, status)) {
                     void setSearch({ status });
@@ -188,79 +145,41 @@ export function StandingsScreen({
             )}
           </TabsContent>
 
-          {/* Team Comparison Tab */}
-          <TabsContent value="compare">
-            <div className="space-y-4">
-              {/* Team Selection */}
-              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
-                <select
-                  className="w-full sm:w-64 p-2 rounded-md border bg-background"
-                  value={search.team1}
-                  onChange={(e) => {
-                    void setSearch({ team1: e.target.value });
+          <TabsContent value="compare" className="mt-4">
+            <TeamComparison
+              team1={comparison?.result?.team1 ?? null}
+              team2={comparison?.result?.team2 ?? null}
+              headToHead={comparison?.result?.headToHead ?? null}
+              isLoading={isReading}
+              picker={
+                <TeamPicker
+                  teams={comparison?.teams ?? []}
+                  team1Id={search.team1}
+                  team2Id={search.team2}
+                  headToHead={comparison?.result?.headToHead ?? null}
+                  onTeam1Change={(team1) => {
+                    void setSearch({ team1 });
                   }}
-                >
-                  <option value="">Select Team 1</option>
-                  {(comparison?.teams ?? []).map((team) => (
-                    <option key={team.id} value={team.id}>
-                      {team.city} {team.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-muted-foreground font-medium">VS</span>
-                <select
-                  className="w-full sm:w-64 p-2 rounded-md border bg-background"
-                  value={search.team2}
-                  onChange={(e) => {
-                    void setSearch({ team2: e.target.value });
+                  onTeam2Change={(team2) => {
+                    void setSearch({ team2 });
                   }}
-                >
-                  <option value="">Select Team 2</option>
-                  {(comparison?.teams ?? [])
-                    .filter((t) => t.id !== search.team1)
-                    .map((team) => (
-                      <option key={team.id} value={team.id}>
-                        {team.city} {team.name}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <TeamComparison
-                team1={comparison?.result?.team1 ?? null}
-                team2={comparison?.result?.team2 ?? null}
-                headToHead={comparison?.result?.headToHead ?? null}
-                isLoading={isReading}
-              />
-            </div>
+                />
+              }
+            />
           </TabsContent>
 
-          {/* Team Statistics Detail View */}
-          <TabsContent value="team-stats">
-            <div className="space-y-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  void setSearch({ tab: 'standings', teamId: '', game: '' });
-                }}
-              >
-                ← Back to Standings
-              </Button>
-              <TeamStatistics
-                team={team?.details?.team ?? null}
-                seasonStats={team?.details?.seasonStats ?? null}
-                aggregateStats={team?.details?.aggregateStats ?? null}
-                games={team?.games ?? []}
-                isLoading={team === undefined}
-                plays={team?.plays ?? null}
-                selectedGameId={search.game === '' ? null : search.game}
-                isLoadingPlays={isReading}
-                onGameSelect={(game) => {
-                  void setSearch({ game: game ?? '' });
-                }}
-              />
-            </div>
+          <TabsContent value="team-stats" className="mt-4">
+            <TeamView
+              team={team}
+              selectedGameId={search.game === '' ? null : search.game}
+              isReading={isReading}
+              onBack={() => {
+                void setSearch({ tab: 'standings', teamId: '', game: '' });
+              }}
+              onGameSelect={(game) => {
+                void setSearch({ game: game ?? '' });
+              }}
+            />
           </TabsContent>
         </Tabs>
       </main>

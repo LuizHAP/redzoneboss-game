@@ -1,41 +1,25 @@
 'use client';
 
-import { Loader2, Home, Calendar, Trophy } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import * as React from 'react';
+import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
 
-import { PlayoffBracket } from '@game/components/schedule/playoffBracket';
-import { ScheduleView } from '@game/components/schedule/scheduleView';
-import { TeamMark } from '@game/components/team/teamMark/teamMark';
-import { Button } from '@game/components/ui/button/button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
+import type { ScheduleScreenProps, ScheduleTab } from './types';
+
+import { PlayoffBracket } from '@game/components/schedule/playoffBracket/playoffBracket';
+import { ScheduleView } from '@game/components/schedule/scheduleView/scheduleView';
+import { Tabs, TabsContent } from '@game/components/ui/tabs/tabs';
+import {
+  UnderlineTabsList,
+  UnderlineTabsTrigger,
+} from '@game/components/ui/underlineTabs/underlineTabs';
 import { useFranchise } from '@game/lib/franchise';
-import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
-import { gamePaths } from '@game/navigation/gamePaths';
-import type { ScheduleGame } from '@game/server/data/schedule/types';
-import type {
-  CurrentSeason,
-  PlayoffBracketRead,
-  PlayoffSeedingRead,
-} from '@game/server/data/season/types';
-
-interface ScheduleScreenProps {
-  season: CurrentSeason | null;
-  week: number;
-  games: ScheduleGame[];
-  seeding: PlayoffSeedingRead | null;
-  bracket: PlayoffBracketRead | null;
-}
 
 export function ScheduleScreen({ season, week, games, seeding, bracket }: ScheduleScreenProps) {
-  const teamText = useTeamTextColor();
-  const router = useRouter();
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
-  const [activeTab, setActiveTab] = React.useState<'schedule' | 'playoffs'>(
+  const [activeTab, setActiveTab] = useState<ScheduleTab>(
     season?.status === 'playoffs' || season?.status === 'completed' ? 'playoffs' : 'schedule'
   );
 
-  // Loading state
   if (isFranchiseLoading || !selectedFranchise) {
     return (
       <div className="page">
@@ -50,96 +34,28 @@ export function ScheduleScreen({ season, week, games, seeding, bracket }: Schedu
 
   return (
     <div className="page" data-testid="schedule-page">
-      {/* Header with team colors */}
-      <header
-        className="page-header relative overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${selectedFranchise.primaryColor}30 0%, ${selectedFranchise.secondaryColor}15 100%)`,
-          borderBottom: `3px solid ${selectedFranchise.primaryColor}`,
-        }}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <TeamMark
-              team={selectedFranchise}
-              className="h-16 w-16 rounded-xl text-2xl sm:h-20 sm:w-20 sm:text-3xl"
-            />
+      <main className="page-content mx-auto w-full max-w-7xl">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as ScheduleTab)}
+          className="flex flex-col gap-4"
+        >
+          <UnderlineTabsList aria-label="Season part">
+            <UnderlineTabsTrigger value="schedule">Regular Season</UnderlineTabsTrigger>
+            <UnderlineTabsTrigger value="playoffs">Playoffs</UnderlineTabsTrigger>
+          </UnderlineTabsList>
 
-            {/* Team Info */}
-            <div>
-              <h1
-                className="page-title"
-                style={{ color: teamText(selectedFranchise.primaryColor, undefined, 0.19) }}
-              >
-                Season Schedule
-              </h1>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-sm text-muted-foreground">
-                  {selectedFranchise.city} {selectedFranchise.name}
-                </span>
-                <span
-                  className="rounded-full px-2 py-0.5 text-xs font-medium"
-                  style={{
-                    backgroundColor:
-                      selectedFranchise.conference === 'AFC'
-                        ? 'rgba(220, 53, 69, 0.2)'
-                        : 'rgba(0, 123, 255, 0.2)',
-                    color: selectedFranchise.conference === 'AFC' ? '#dc3545' : '#007bff',
-                  }}
-                >
-                  {selectedFranchise.conference} {selectedFranchise.division}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                router.push(gamePaths.dashboard);
-              }}
-            >
-              <Home className="h-4 w-4 mr-1" />
-              Dashboard
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="page-content">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'schedule' | 'playoffs')}>
-          <TabsList className="mb-4">
-            <TabsTrigger value="schedule" className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Regular Season
-            </TabsTrigger>
-            <TabsTrigger value="playoffs" className="flex items-center gap-2">
-              <Trophy className="h-4 w-4" />
-              Playoffs
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="schedule">
+          <TabsContent value="schedule" className="mt-0">
             <ScheduleView
               season={season}
               selectedWeek={week}
               games={games}
               teamId={selectedFranchise.id}
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              teamSecondaryColor={selectedFranchise.secondaryColor}
             />
           </TabsContent>
 
-          <TabsContent value="playoffs">
-            <PlayoffBracket
-              seeding={seeding}
-              bracket={bracket}
-              teamPrimaryColor={selectedFranchise.primaryColor}
-              userTeamId={selectedFranchise.id}
-            />
+          <TabsContent value="playoffs" className="mt-0">
+            <PlayoffBracket seeding={seeding} bracket={bracket} userTeamId={selectedFranchise.id} />
           </TabsContent>
         </Tabs>
       </main>

@@ -1,4 +1,5 @@
 import { games } from '@endzone/database/schema/games';
+import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -36,6 +37,19 @@ describe("the standings page's open tab", () => {
     expect(gameRecords?.week).toBe(2);
     expect(gameRecords?.games).toHaveLength(10);
     expect(gameRecords?.games.every((game) => game.week === 2)).toBe(true);
+  });
+
+  it('reads the Super Bowl week once the season is over', async () => {
+    const [season] = await db
+      .update(seasons)
+      .set({ status: 'completed', currentWeek: 23 })
+      .where(eq(seasons.id, player.career.seasonId))
+      .returning();
+
+    const { gameRecords } = await read('tab=games&status=all');
+
+    expect(gameRecords?.totalWeeks).toBe(season?.totalWeeks);
+    expect(gameRecords?.week).toBe((season?.totalWeeks ?? 0) + 4);
   });
 
   it('reads the week the link names, or every week for all', async () => {

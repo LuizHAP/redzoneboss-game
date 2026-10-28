@@ -5,6 +5,7 @@ import type { PlayoffBracketRead } from '@game/server/data/season/types';
 export interface BracketGridProps {
   bracket: PlayoffBracketRead;
   userTeamId?: string;
+  className?: string;
 }
 
 export type BracketSlot =

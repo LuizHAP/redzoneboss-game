@@ -4,9 +4,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { RosterScreen } from './rosterScreen';
 
-import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import type { Player } from '@game/components/roster/playerCard';
-import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
+import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
+import type { Player } from '@game/lib/roster/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
@@ -102,19 +101,25 @@ describe('roster', () => {
     expect(screen.getAllByText(/Aaron/).length).toBeGreaterThan(0);
   });
 
-  // "Roster Management" in Green Bay's green nearly vanished on the dark theme, the game's default.
-  it("shows the title in the team's color at 4.5:1 or more on the dark theme", async () => {
+  it('shows the counters, the status tabs and the players grouped by position, without a page header', async () => {
     renderRoster();
 
-    const title = await screen.findByRole('heading', { name: /Roster Management/i });
-    const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
-      number,
-      number,
-      number,
-    ];
-    const color = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-    const background = mixColors('#203731', THEME_SURFACES.dark, 0.19);
-    expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
+    expect(await screen.findByRole('region', { name: 'Roster summary' })).toHaveTextContent(
+      'of 53 allowed'
+    );
+    expect(screen.getByRole('tab', { name: /All/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('QB · 1')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Roster Management/i })).not.toBeInTheDocument();
+  });
+
+  it('switches between the list and the grid', async () => {
+    const user = userEvent.setup();
+    renderRoster();
+
+    await user.click(await screen.findByRole('button', { name: 'Grid' }));
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Aaron Player/ })).toBeInTheDocument();
   });
 });
 
@@ -147,17 +152,6 @@ describe('player status', () => {
     await user.click(await screen.findByRole('button', { name: /Bench Player/i }));
 
     expect(await screen.findByText('Active roster is full')).toBeInTheDocument();
-  });
-});
-
-describe('refresh button', () => {
-  it('reads the page again on the server', async () => {
-    const user = userEvent.setup();
-    renderRoster();
-
-    await user.click(await screen.findByRole('button', { name: /Refresh/i }));
-
-    expect(router.refresh).toHaveBeenCalledOnce();
   });
 });
 

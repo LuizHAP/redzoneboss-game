@@ -114,7 +114,7 @@ export interface StandingsTabData {
   standings?: StandingsByConference | null;
   rankings?: RankedTeam[];
   leaders?: StatLeadersRead | null;
-  gameRecords?: { games: GameRecord[]; week: number | null };
+  gameRecords?: { games: GameRecord[]; week: number | null; totalWeeks: number | null };
   comparison?: { teams: TeamSummary[]; result: TeamComparisonRead | null };
   team?: { details: TeamDetails | null; games: TeamGame[]; plays: GamePlay[] | null };
 }

@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { StandingsScreen } from './standingsScreen';
 
-import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
+import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
 import type { StandingsByConference, StandingsTabData } from '@game/server/data/standings/types';
 
 /**
@@ -112,15 +112,26 @@ describe('page load', () => {
   });
 });
 
-describe('header', () => {
-  it('navigates to the dashboard', async () => {
-    const user = userEvent.setup();
+describe('the career bar names the screen', () => {
+  it('draws no page header of its own', async () => {
     renderStandings();
     await screen.findByTestId('standings-page');
 
-    await user.click(screen.getByRole('button', { name: /Dashboard/i }));
+    expect(screen.queryByRole('heading', { name: /Standings & Analytics/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Dashboard/i })).toBeNull();
+  });
+});
 
-    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
+describe('division tables', () => {
+  it("marks the player's team as You", async () => {
+    renderStandings('', {
+      standings: standingsOf([standing('team-1', 'Packers'), standing('team-2', 'Bears')]),
+    });
+
+    const own = (await screen.findByText('Packers')).closest('tr')!;
+    expect(own).toHaveAttribute('aria-current', 'true');
+    expect(own).toHaveTextContent('You');
+    expect(screen.getByText('Bears').closest('tr')).not.toHaveTextContent('You');
   });
 });
 
@@ -169,7 +180,7 @@ describe('opening a team', () => {
 });
 
 describe('week filter', () => {
-  const noGames = { gameRecords: { games: [], week: 5 } };
+  const noGames = { gameRecords: { games: [], week: 5, totalWeeks: 18 } };
 
   it('shows the week the page read when the link names none, leaving the link alone', async () => {
     const urlUpdates = renderStandings('?tab=games', noGames);
@@ -187,6 +198,13 @@ describe('week filter', () => {
 
     expect(screen.getByText('Week 3')).toBeInTheDocument();
     expect(urlUpdates).toEqual([]);
+  });
+
+  it('names the playoff rounds after the regular season', async () => {
+    renderStandings('?tab=games', { gameRecords: { games: [], week: 21, totalWeeks: 17 } });
+    await screen.findByTestId('game-records');
+
+    expect(screen.getByText('Super Bowl')).toBeInTheDocument();
   });
 
   // Choosing "All Weeks" cleared the week from the link, so reloading went back to the current week.
@@ -279,7 +297,7 @@ describe("a team's game plays", () => {
     const user = userEvent.setup();
     const urlUpdates = renderStandings('?teamId=team-1', { team });
 
-    await user.click(await screen.findByText(/@ CHI|vs CHI/));
+    await user.click(await screen.findByRole('button', { name: /Week 1.*vs.*CHI/ }));
 
     await waitFor(() => {
       expect(urlUpdates.find((e) => e.queryString.includes('game=game-1'))?.options.shallow).toBe(

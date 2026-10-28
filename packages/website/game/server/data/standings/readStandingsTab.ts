@@ -12,6 +12,7 @@ import { listFranchises } from '../league/listFranchises';
 import { getCurrentSeason } from '../season/getCurrentSeason';
 import { getLeaders } from '../stats/getLeaders';
 
+import { defaultScheduleWeek } from '@game/lib/schedule/defaultScheduleWeek';
 import {
   ALL_WEEKS,
   GAMES_PER_PAGE,
@@ -19,14 +20,17 @@ import {
 } from '@game/navigation/standingsSearchParams';
 import type { TeamPlayer } from '@game/server/session/types';
 
-async function gameRecordsWeek(seasonId: string, week: string): Promise<number | null> {
+async function gameRecordsWeek(seasonId: string, week: string) {
+  const season = await getCurrentSeason(seasonId);
+  const totalWeeks = season?.totalWeeks ?? null;
   if (week === ALL_WEEKS) {
-    return null;
+    return { week: null, totalWeeks };
   }
   const requested = Number.parseInt(week, 10);
-  return Number.isNaN(requested)
-    ? ((await getCurrentSeason(seasonId))?.currentWeek ?? null)
-    : requested;
+  if (!Number.isNaN(requested)) {
+    return { week: requested, totalWeeks };
+  }
+  return { week: season === null ? null : defaultScheduleWeek(season), totalWeeks };
 }
 
 // Only the open tab is read, as the screen fetched each tab when it was opened.
@@ -49,12 +53,12 @@ export async function readStandingsTab(
     case 'players':
       return { leaders: await getLeaders(player) };
     case 'games': {
-      const week = await gameRecordsWeek(seasonId, search.week);
+      const { week, totalWeeks } = await gameRecordsWeek(seasonId, search.week);
       const status = search.status === 'all' ? null : search.status;
       // Postgres refuses a negative OFFSET, and the link can carry one.
       const offset = Math.max(0, search.offset);
       const games = await getGames({ seasonId, status, week, limit: GAMES_PER_PAGE, offset });
-      return { gameRecords: { games, week } };
+      return { gameRecords: { games, week, totalWeeks } };
     }
     case 'compare': {
       const [teams, result] = await Promise.all([

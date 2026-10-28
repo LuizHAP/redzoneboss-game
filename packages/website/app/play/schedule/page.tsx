@@ -2,6 +2,7 @@ import { createGameSchema } from '@endzone/shared/schemas';
 import { Suspense } from 'react';
 
 import { CareerHub } from '@game/lib/career/careerHub';
+import { defaultScheduleWeek } from '@game/lib/schedule/defaultScheduleWeek';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { ScheduleScreen } from '@game/screens/scheduleScreen/scheduleScreen';
 import { getHub } from '@game/server/data/hub/getHub';
@@ -19,7 +20,7 @@ async function readSchedule(season: CurrentSeason | null, requestedWeek: unknown
     return { week: 1, games: [], seeding: null, bracket: null };
   }
   const parsedWeek = createGameSchema.shape.week.safeParse(Number(requestedWeek));
-  const week = parsedWeek.success ? parsedWeek.data : season.currentWeek;
+  const week = parsedWeek.success ? parsedWeek.data : defaultScheduleWeek(season);
   const [games, seeding, bracket] = await Promise.all([
     getWeek(season.id, week),
     getPlayoffSeeding(season.id),

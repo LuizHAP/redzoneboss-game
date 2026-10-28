@@ -4,12 +4,12 @@ import type { BracketGridProps } from './types';
 
 import { cn } from '@game/lib/utils';
 
-export function BracketGrid({ bracket, userTeamId }: BracketGridProps) {
+export function BracketGrid({ bracket, userTeamId, className }: BracketGridProps) {
   return (
     <section
       aria-label="Playoff bracket"
       data-testid="bracket-grid"
-      className="overflow-x-auto rounded-lg border bg-card"
+      className={cn('overflow-x-auto rounded-lg border bg-card', className)}
     >
       <div className="grid min-w-[1300px] grid-cols-7 gap-3.5 p-4">
         {bracketColumns(bracket).map((column) => (

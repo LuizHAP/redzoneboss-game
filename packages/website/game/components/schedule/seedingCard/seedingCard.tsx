@@ -1,97 +1,72 @@
-import { Medal, Star } from 'lucide-react';
+import { ROUND_NAMES } from '@endzone/shared/constants/roundNames';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
-import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
-import type { PlayoffSeedingRead } from '@game/server/data/season/types';
+import { seedNote } from './seedNote';
+import type { SeedingCardProps } from './types';
 
-type Team = PlayoffSeedingRead['afc'][number];
+import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
+import { recordLabel } from '@game/lib/career/recordLabel';
+import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
+import { cn } from '@game/lib/utils';
 
-export interface SeedingCardProps {
-  conference: 'AFC' | 'NFC';
-  seeding: Team[];
-  teamPrimaryColor: string;
-  userTeamId?: string;
-}
+export function SeedingCard({ conference, seeding, userTeamId }: SeedingCardProps) {
+  const { conferenceNames } = useLeagueIdentity();
 
-export function SeedingCard({
-  conference,
-  seeding,
-  teamPrimaryColor,
-  userTeamId,
-}: SeedingCardProps) {
-  const teamText = useTeamTextColor();
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <span
-            className="px-2 py-0.5 rounded text-xs font-bold text-white"
-            style={{ backgroundColor: teamPrimaryColor }}
-          >
-            {conference}
-          </span>
-          Playoff Seeding
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-2">
-          {seeding.map((team, index) => {
-            const seed = team.seed ?? index + 1;
-            const isUserTeam = team.teamId === userTeamId;
-            const record = `${team.wins ?? 0}-${team.losses ?? 0}${(team.ties ?? 0) > 0 ? `-${team.ties}` : ''}`;
-
-            return (
-              <div
-                key={team.teamId}
-                className="flex items-center gap-3 p-2 rounded-lg"
-                style={{
-                  backgroundColor: isUserTeam ? `${team.primaryColor}15` : undefined,
-                  boxShadow: isUserTeam ? `0 0 0 2px ${team.primaryColor}` : undefined,
+    <HqBlock
+      title={`${conferenceNames[conference]} seeds`}
+      meta={ROUND_NAMES.wild_card}
+      bodyClassName="p-0"
+    >
+      <ol>
+        {seeding.map((team, index) => {
+          const seed = team.seed ?? index + 1;
+          const isOwn = team.teamId === userTeamId;
+          return (
+            <li
+              key={team.teamId}
+              aria-current={isOwn ? 'true' : undefined}
+              className={cn(
+                'flex min-h-11 items-center gap-2.5 border-t px-4 first:border-t-0',
+                isOwn && 'bg-primary/10'
+              )}
+            >
+              <span className="w-5 font-display font-bold text-muted-foreground">{seed}</span>
+              <TeamMark
+                team={{
+                  city: team.teamCity,
+                  name: team.teamName,
+                  abbreviation: team.abbreviation,
+                  primaryColor: team.primaryColor,
+                  secondaryColor: team.secondaryColor,
+                  logoUrl: team.logoUrl,
                 }}
-              >
-                {/* Seed Number */}
-                <div
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold"
-                  style={{
-                    backgroundColor: seed === 1 ? '#ffc107' : `${teamPrimaryColor}20`,
-                    color: seed === 1 ? '#000' : teamText(teamPrimaryColor, undefined, 0.125),
-                  }}
-                >
-                  {seed}
-                </div>
-
-                {/* Team Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="font-semibold text-sm truncate"
-                      style={{ color: teamText(team.primaryColor, undefined, 0.08) }}
-                    >
-                      {team.abbreviation}
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      {team.teamCity} {team.teamName}
-                    </span>
-                    {team.type === 'division_winner' && seed <= 4 && (
-                      <span title="Division Winner">
-                        <Medal className="h-3 w-3 text-yellow-500 shrink-0" />
-                      </span>
-                    )}
-                    {seed === 1 && (
-                      <span title="#1 Seed - Bye Week">
-                        <Star className="h-3 w-3 text-yellow-500 shrink-0" />
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Record */}
-                <span className="text-xs text-muted-foreground">{record}</span>
-              </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+                size="xs"
+                className="h-6 w-6"
+              />
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {team.teamCity} {team.teamName}
+              </span>
+              {isOwn && (
+                <span className="rounded bg-primary px-1 text-[10px] font-bold uppercase text-primary-foreground">
+                  You
+                </span>
+              )}
+              <span className="text-[13px] text-muted-foreground">{seedNote(seed, seeding)}</span>
+              <span className="w-16 text-right tabular-nums">
+                {recordLabel({
+                  wins: team.wins ?? 0,
+                  losses: team.losses ?? 0,
+                  ties: team.ties ?? 0,
+                })}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+        Seeds 1–4 won their division. The 1 seed rests this round.
+      </p>
+    </HqBlock>
   );
 }

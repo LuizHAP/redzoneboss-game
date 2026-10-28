@@ -4,16 +4,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { ScheduleScreen } from './scheduleScreen';
 
-import { resetNavigation, router } from '@game/__tests__/mocks/nextNavigation';
-import { contrastRatio, mixColors, THEME_SURFACES } from '@game/lib/teamColor/readableTeamColor';
+import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
 // The two tab panels are covered by their own suites.
-vi.mock('@game/components/schedule/scheduleView', () => ({
+vi.mock('@game/components/schedule/scheduleView/scheduleView', () => ({
   ScheduleView: () => <div data-testid="schedule-view" />,
 }));
-vi.mock('@game/components/schedule/playoffBracket', () => ({
+vi.mock('@game/components/schedule/playoffBracket/playoffBracket', () => ({
   PlayoffBracket: () => <div data-testid="playoff-bracket" />,
 }));
 
@@ -58,41 +57,17 @@ describe('page', () => {
 });
 
 describe('header', () => {
-  it('shows the season title and the selected team', () => {
+  it('leaves the team and the screen to the career bar', () => {
     selectFranchise();
 
     renderScreen();
 
-    expect(screen.getByRole('heading', { name: /Season Schedule/i })).toBeInTheDocument();
-    expect(screen.getByText(/Green Bay Packers/)).toBeInTheDocument();
-    expect(screen.getByText(/NFC North/)).toBeInTheDocument();
-  });
-
-  // "Season Schedule" in Green Bay's green nearly vanished on the dark theme, the game's default.
-  it("shows the title in the team's color at 4.5:1 or more on the dark theme", () => {
-    selectFranchise();
-
-    renderScreen();
-
-    const title = screen.getByRole('heading', { name: /Season Schedule/i });
-    const [r, g, b] = (title.style.color.match(/\d+/g) ?? []).map(Number) as [
-      number,
-      number,
-      number,
-    ];
-    const color = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-    const background = mixColors('#203731', THEME_SURFACES.dark, 0.19);
-    expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('navigates to the dashboard when the Dashboard button is clicked', async () => {
-    selectFranchise();
-    const user = userEvent.setup();
-    renderScreen();
-
-    await user.click(screen.getByRole('button', { name: /Dashboard/i }));
-
-    expect(router.push).toHaveBeenCalledWith('/play/dashboard');
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Dashboard/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Regular Season' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
   });
 });
 

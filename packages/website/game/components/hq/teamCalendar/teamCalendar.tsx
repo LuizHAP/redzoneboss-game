@@ -4,28 +4,25 @@ import { HqLink } from '@game/components/hq/hqLink/hqLink';
 import { ResultRow } from '@game/components/hq/recentResults/components/resultRow/resultRow';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card } from '@game/components/ui/card/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@game/components/ui/tabs/tabs';
+import { Tabs, TabsContent } from '@game/components/ui/tabs/tabs';
+import {
+  UnderlineTabsList,
+  UnderlineTabsTrigger,
+} from '@game/components/ui/underlineTabs/underlineTabs';
 import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { matchupSides } from '@game/lib/career/matchupSides';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const EMPTY = 'p-6 text-center text-sm text-muted-foreground';
 
-const TRIGGER =
-  'rounded-none border-b-2 border-transparent py-3 font-display text-sm font-semibold uppercase tracking-wider data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none';
-
 export function TeamCalendar({ upcoming, results, teamId }: TeamCalendarProps) {
   return (
     <Card className="overflow-hidden">
       <Tabs defaultValue="upcoming">
-        <TabsList className="grid h-auto w-full grid-cols-2 rounded-none border-b bg-transparent p-0">
-          <TabsTrigger value="upcoming" className={TRIGGER}>
-            Upcoming
-          </TabsTrigger>
-          <TabsTrigger value="results" className={TRIGGER}>
-            Results
-          </TabsTrigger>
-        </TabsList>
+        <UnderlineTabsList className="grid grid-cols-2 gap-0">
+          <UnderlineTabsTrigger value="upcoming">Upcoming</UnderlineTabsTrigger>
+          <UnderlineTabsTrigger value="results">Results</UnderlineTabsTrigger>
+        </UnderlineTabsList>
         <TabsContent value="upcoming" className="mt-0">
           {upcoming.length === 0 && <p className={EMPTY}>No games left on your schedule.</p>}
           <ul>
