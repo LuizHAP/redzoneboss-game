@@ -54,6 +54,18 @@ describe('lineupStrength', () => {
     expect(lineupStrength(roster)).toBe(Math.round(sum / 24));
   });
 
+  it('counts all three receivers when the team has three', () => {
+    const roster = [
+      ...STARTING_LINEUP.map(([position, rating]) => player(position, rating)),
+      player('WR', 90),
+      player('WR', 80),
+      player('WR', 30),
+    ];
+
+    const sum = 80 + 21 * 70 + 90 + 80 + 30;
+    expect(lineupStrength(roster)).toBe(Math.round(sum / 25));
+  });
+
   it('rounds the mean to an integer', () => {
     const roster = [player('QB', 70, true), player('RB', 71, true)];
 

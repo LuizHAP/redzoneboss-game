@@ -76,6 +76,9 @@ describe('the snap number on the live game routes', () => {
   });
 
   it('answers Sim to End with the number the game ended on', async () => {
+    // A week has one live game. The tests above already started one, which decided this game as a
+    // background game, so playing it live too would finalize it twice.
+    await initTestDatabase();
     const gameId = weekOne[3]!;
 
     const response = await request(app).post(`/api/simulation/game/${gameId}/finish`).send({});

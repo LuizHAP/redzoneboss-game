@@ -22,30 +22,30 @@ export function determineStarters(playerList: SimulationPlayer[]): {
   };
 
   // Helper to find second best at position(s)
-  const findSecondBest = (positions: string[], excludeId: string): string | undefined => {
+  const findSecondBest = (positions: string[], excludeIds: string[]): string | undefined => {
     const candidates = playerList
-      .filter((p) => positions.includes(p.position) && p.id !== excludeId)
+      .filter((p) => positions.includes(p.position) && !excludeIds.includes(p.id))
       .sort((a, b) => b.overallRating - a.overallRating);
     return candidates[0]?.id;
   };
 
   const wr1 = findBest(['WR']);
-  const wr2 = findSecondBest(['WR'], wr1);
-  const wr3 = findSecondBest(['WR'], wr2 ?? '');
+  const wr2 = findSecondBest(['WR'], [wr1]);
+  const wr3 = findSecondBest(['WR'], [wr1, wr2 ?? '']) ?? (wr1 === '' ? undefined : wr1);
 
   const de1 = findBest(['DE']);
-  const de2 = findSecondBest(['DE'], de1);
+  const de2 = findSecondBest(['DE'], [de1]);
 
   const dt1 = findBest(['DT', 'NT']);
-  const dt2 = findSecondBest(['DT', 'NT'], dt1);
+  const dt2 = findSecondBest(['DT', 'NT'], [dt1]);
 
   const olb1 = findBest(['OLB']);
-  const olb2 = findSecondBest(['OLB'], olb1);
+  const olb2 = findSecondBest(['OLB'], [olb1]);
 
   const cb1 = findBest(['CB']);
-  const cb2 = findSecondBest(['CB'], cb1);
+  const cb2 = findSecondBest(['CB'], [cb1]);
 
-  const rb2 = findSecondBest(['RB', 'FB'], findBest(['RB', 'FB']));
+  const rb2 = findSecondBest(['RB', 'FB'], [findBest(['RB', 'FB'])]);
   return {
     offense: {
       qb: findBest(['QB']),
