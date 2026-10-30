@@ -73,10 +73,22 @@ migrations_apply_from_zero() {
     --db-url "postgresql://postgres:postgres@127.0.0.1:$FRESH_DB_PORT/postgres?sslmode=disable"
 }
 
+migrations_touched() {
+  ! git -C "$ROOT" diff --quiet "$BASE" "$SHA" -- supabase/migrations supabase/config.toml supabase/templates
+}
+
 git -C "$ROOT" fetch origin main --quiet
+BASE="$(git -C "$ROOT" merge-base origin/main "$SHA")"
 git -C "$ROOT" worktree add --detach "$WORK" "$SHA" >/dev/null
 post_status pending "Running lint, tests, build and migrations"
 
+# First, so a broken migration fails in seconds instead of after the whole suite.
+if migrations_touched; then
+  step "Migrations: apply from zero" migrations_apply_from_zero
+else
+  echo
+  echo "== Migrations: apply from zero (skipped: no change to supabase/ since ${BASE:0:8})"
+fi
 step "Install" yarn install --immutable
 step "Lint & Format: lint" yarn lint
 step "Lint & Format: prettier" yarn prettier --check .
@@ -85,8 +97,6 @@ for workspace in shared engine database league backend website; do
 done
 step "Build Workspaces" yarn build
 step "Migrations: schema matches its migrations" migrations_unchanged
-step "Migrations: rules" yarn workspace @endzone/backend run db:check-migrations \
-  "$(git -C "$ROOT" merge-base origin/main "$SHA")"
-step "Migrations: apply from zero" migrations_apply_from_zero
+step "Migrations: rules" yarn workspace @endzone/backend run db:check-migrations "$BASE"
 
 post_status success "Lint, tests, build and migrations passed"
