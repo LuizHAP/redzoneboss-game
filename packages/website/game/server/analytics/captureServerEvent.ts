@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { after } from 'next/server';
-import { PostHog } from 'posthog-node';
 
+import { postHogServerClient } from './postHogServerClient';
 import type { AnalyticsPerson } from './types';
 
 import type { ServerEventProperties } from '@/lib/analytics/eventProperties';
@@ -30,14 +30,9 @@ export function captureServerEvent<E extends ServerEventName>(
 ): void {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!isPresent(key)) return;
-  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
   after(async () => {
     try {
-      const client = new PostHog(key, {
-        host: isPresent(host) ? host : 'https://us.i.posthog.com',
-        flushAt: 1,
-        flushInterval: 0,
-      });
+      const client = postHogServerClient(key);
       client.capture({
         distinctId: person.authUserId,
         event,

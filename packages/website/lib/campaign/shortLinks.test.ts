@@ -1,3 +1,4 @@
+import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { describe, expect, it } from 'vitest';
 
@@ -38,7 +39,12 @@ describe('shortLinkRedirects', () => {
   });
 
   it('is what the site answers', async () => {
-    const config = nextConfig(PHASE_PRODUCTION_BUILD);
+    // withPostHogConfig is typed as a plain config, but hands Next an async config function.
+    const configFor = nextConfig as unknown as (
+      phase: string,
+      context: { defaultConfig: NextConfig }
+    ) => Promise<NextConfig>;
+    const config = await configFor(PHASE_PRODUCTION_BUILD, { defaultConfig: {} });
 
     expect(await config.redirects?.()).toEqual(shortLinkRedirects());
   });

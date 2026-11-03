@@ -842,6 +842,7 @@ __metadata:
     "@hookform/resolvers": "npm:5.2.2"
     "@next/env": "npm:16.1.1"
     "@next/third-parties": "npm:16.1.1"
+    "@posthog/nextjs-config": "npm:1.11.1"
     "@radix-ui/react-checkbox": "npm:1.3.3"
     "@radix-ui/react-dialog": "npm:1.1.15"
     "@radix-ui/react-dropdown-menu": "npm:2.1.16"
@@ -2487,6 +2488,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@posthog/cli@npm:~0.16.2":
+  version: 0.16.2
+  resolution: "@posthog/cli@npm:0.16.2"
+  dependencies:
+    detect-libc: "npm:^2.1.2"
+  bin:
+    posthog-cli: run-posthog-cli.js
+  checksum: 10c0/509bf3d2f867c6cc15d78b1b242f0d5b961d203b855bb93ea9ac479ef29e939c1336203afdc2b81630aa6b2e4ac0b5d80fcfd369384c6458ce63454a4d138ada
+  languageName: node
+  linkType: hard
+
+"@posthog/cli@npm:~0.18.11":
+  version: 0.18.12
+  resolution: "@posthog/cli@npm:0.18.12"
+  dependencies:
+    detect-libc: "npm:^2.1.2"
+  bin:
+    posthog-cli: run-posthog-cli.js
+  checksum: 10c0/fe8b63a4c9a5a7caa2e2684ac6da4c4274d35d72be4a4abac42a0df463f2eb0abe3877160801c9147c111f049a2d42c98d7bb0559793482225c9c713c432eb31
+  languageName: node
+  linkType: hard
+
 "@posthog/core@npm:1.9.1":
   version: 1.9.1
   resolution: "@posthog/core@npm:1.9.1"
@@ -2505,6 +2528,38 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@posthog/core@npm:^1.60.1":
+  version: 1.62.0
+  resolution: "@posthog/core@npm:1.62.0"
+  dependencies:
+    "@posthog/types": "npm:^1.418.0"
+  checksum: 10c0/b6f46ee816ec4d5dc503e76a9a08e22890710260da838cb9fbede730653757c3c53ac69dd3c0b39ca8be2be683f689934ce909d9cdf178f63a0c1aef1864e9a1
+  languageName: node
+  linkType: hard
+
+"@posthog/nextjs-config@npm:1.11.1":
+  version: 1.11.1
+  resolution: "@posthog/nextjs-config@npm:1.11.1"
+  dependencies:
+    "@posthog/cli": "npm:~0.16.2"
+    "@posthog/plugin-utils": "npm:^2.0.0"
+    "@posthog/webpack-plugin": "npm:^1.7.0"
+    semver: "npm:^7.8.5"
+  peerDependencies:
+    next: ">12.1.0"
+  checksum: 10c0/24fd2fe8d4c90ed2b067bced1003d9daeb05e991a6d5dcfb7984fe324534a03c4460bba79678fa25e2258b9e644555ef83dfd5d46d7f6076453abeb4f67c7d5c
+  languageName: node
+  linkType: hard
+
+"@posthog/plugin-utils@npm:^2.0.0, @posthog/plugin-utils@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "@posthog/plugin-utils@npm:2.0.1"
+  dependencies:
+    cross-spawn: "npm:^7.0.6"
+  checksum: 10c0/fbfae9df812ddbff84a528f63b22770595b470ec51dfc2d8a548b0f5a78d735703fb774228e90e27f1a9c27937c2a4b5de51d6d1d4468da02c2949e9777e2559
+  languageName: node
+  linkType: hard
+
 "@posthog/types@npm:1.320.0":
   version: 1.320.0
   resolution: "@posthog/types@npm:1.320.0"
@@ -2516,6 +2571,26 @@ __metadata:
   version: 1.416.0
   resolution: "@posthog/types@npm:1.416.0"
   checksum: 10c0/d3227a4b6423a1ce69db9c8e74ada17a5c3fd8ba824b0e6ed496744d907859717a0d3ad162bde08d5908679916896e7a1c4f1793ea74c6e641cf08928fe80c4e
+  languageName: node
+  linkType: hard
+
+"@posthog/types@npm:^1.418.0":
+  version: 1.419.0
+  resolution: "@posthog/types@npm:1.419.0"
+  checksum: 10c0/335d7da35e46f2cbe1bebb8bfaadfe5a34d561cf816b97bb3b33b7216158c44a2242069ac09d49c24e431348168a5c7e34f07245d79c503d8161a414bfa98672
+  languageName: node
+  linkType: hard
+
+"@posthog/webpack-plugin@npm:^1.7.0":
+  version: 1.8.0
+  resolution: "@posthog/webpack-plugin@npm:1.8.0"
+  dependencies:
+    "@posthog/cli": "npm:~0.18.11"
+    "@posthog/core": "npm:^1.60.1"
+    "@posthog/plugin-utils": "npm:^2.0.1"
+  peerDependencies:
+    webpack: ^5
+  checksum: 10c0/0e123c92890bee41642e56574bff25b050c99c909cb509fb0a7467fcc57a38a3e19784e8f2398a4efee315e5daeb9dfa3e44a3f6fbcf4ea849e7b1804175086d
   languageName: node
   linkType: hard
 
@@ -11159,6 +11234,15 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10c0/e3d79b609071caa78bcb6ce2ad81c7966a46a7431d9d58b8800cfa9cb6a63699b3899a0e4bcce36167a284578212d9ae6942b6929ba4aa5015c079a67751d42d
+  languageName: node
+  linkType: hard
+
+"semver@npm:^7.8.5":
+  version: 7.8.5
+  resolution: "semver@npm:7.8.5"
+  bin:
+    semver: bin/semver.js
+  checksum: 10c0/b1f3127a5be8125a94f37188b361c212466c292c6910adce3ec106cff5dc211ccaedc4739c11bb70fda59d6fc1f040a9bca289f4e093451521a2372e5231fe0c
   languageName: node
   linkType: hard
 

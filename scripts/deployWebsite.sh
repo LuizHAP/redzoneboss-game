@@ -123,8 +123,10 @@ else
   cp "$LINK" "$WORK/.vercel/project.json"
 fi
 
-DEPLOY=(deploy --prod --yes --cwd "$WORK")
-SHOWN="deploy --prod --yes --cwd <clean copy>"
+# The clean copy has no git history, so the build learns its commit from here (the release of the
+# source maps uploaded to PostHog).
+DEPLOY=(deploy --prod --yes --cwd "$WORK" --build-env "POSTHOG_RELEASE_VERSION=$SHA")
+SHOWN="deploy --prod --yes --cwd <clean copy> --build-env POSTHOG_RELEASE_VERSION=$SHA"
 if $IN_CI; then
   skip_unless_newest
   DEPLOY+=(--token "$VERCEL_TOKEN")

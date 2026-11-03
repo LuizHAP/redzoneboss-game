@@ -20,6 +20,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         if (!posthog.__loaded) {
           posthog.init(posthogKey, {
             api_host: posthogHost,
+            capture_exceptions: true,
             loaded: (posthog) => {
               if (process.env.NODE_ENV === 'development') {
                 posthog.debug();
