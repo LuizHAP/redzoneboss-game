@@ -61,7 +61,9 @@ export function useGameKeyboardShortcuts(params: UseGameKeyboardShortcutsParams)
   // subscribes once instead of re-binding on every play (the original inline
   // effect re-bound constantly); each keypress still sees current state.
   const paramsRef = React.useRef(params);
-  paramsRef.current = params;
+  React.useEffect(() => {
+    paramsRef.current = params;
+  });
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => createGameKeyDownHandler(paramsRef.current)(e);

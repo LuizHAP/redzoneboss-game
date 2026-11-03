@@ -95,10 +95,12 @@ export function PauseModal({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
       onClick={handleClose}
     >
       <div
+        role="presentation"
         className="bg-background rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col border border-primary/20"
         onClick={(e) => e.stopPropagation()}
       >

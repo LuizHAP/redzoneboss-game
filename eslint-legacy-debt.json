@@ -111,46 +111,6 @@
       "packages/website/game/screens/standingsScreen/standingsScreen.tsx",
       "playwright.config.ts",
       "tests/helpers.ts"
-    ],
-    "jsx-a11y/click-events-have-key-events": [
-      "packages/website/game/components/liveGameUi/pauseModal/pauseModal.tsx",
-      "packages/website/game/components/roster/playerCard.tsx",
-      "packages/website/game/components/standings/divisionStandings.tsx",
-      "packages/website/game/components/standings/gameRecords.tsx"
-    ],
-    "jsx-a11y/heading-has-content": [
-      "packages/website/game/components/ui/alert/alert.tsx",
-      "packages/website/game/components/ui/card/card.tsx"
-    ],
-    "jsx-a11y/no-static-element-interactions": [
-      "packages/website/game/components/liveGameUi/pauseModal/pauseModal.tsx",
-      "packages/website/game/components/roster/playerCard.tsx",
-      "packages/website/game/components/standings/divisionStandings.tsx",
-      "packages/website/game/components/standings/gameRecords.tsx"
-    ],
-    "react-hooks/exhaustive-deps": [
-      "packages/website/game/components/liveGameUi/coinTossModal/coinTossModal.tsx",
-      "packages/website/game/lib/gamePlay/useGameEngine.ts",
-      "packages/website/game/lib/onboarding.tsx",
-      "packages/website/game/screens/liveGameScreen/liveGameScreen.tsx",
-      "packages/website/game/screens/profileScreen/profileScreen.tsx",
-      "packages/website/game/screens/standingsScreen/standingsScreen.tsx"
-    ],
-    "react-hooks/refs": [
-      "packages/website/game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts.ts"
-    ],
-    "react-hooks/rules-of-hooks": [
-      "packages/website/game/screens/liveGameScreen/liveGameScreen.tsx"
-    ],
-    "react-hooks/set-state-in-effect": [
-      "packages/website/game/components/liveGameUi/weekScoreboard/weekScoreboard.tsx",
-      "packages/website/game/lib/auth.tsx",
-      "packages/website/game/lib/franchise.tsx",
-      "packages/website/game/lib/onboarding.tsx"
-    ],
-    "react-hooks/static-components": [
-      "packages/website/game/components/liveGameUi/tacticalPrompts.tsx",
-      "packages/website/game/components/standings/leagueRankings.tsx"
     ]
   }
 }

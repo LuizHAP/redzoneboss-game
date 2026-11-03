@@ -128,35 +128,28 @@ interface AuthProviderProps {
  * Manages authentication state, session persistence, and token refresh.
  */
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    session: null,
-    isLoading: true,
-    // In E2E test-auth mode we report "configured" so `isAuthenticated`
-    // (isConfigured && user) can become true without real Supabase creds.
-    isConfigured: env.e2eAuth || isSupabaseConfigured(),
-    error: null,
-    sessionExpired: false,
+  const [state, setState] = useState<AuthState>(() => {
+    const isConfigured = env.e2eAuth || isSupabaseConfigured();
+    const e2e = env.e2eAuth ? (e2eSessionActive() ? makeE2ESession() : null) : undefined;
+    return {
+      user: e2e?.user ?? null,
+      session: e2e?.session ?? null,
+      isLoading: env.e2eAuth ? false : isConfigured,
+      // In E2E test-auth mode we report "configured" so `isAuthenticated`
+      // (isConfigured && user) can become true without real Supabase creds.
+      isConfigured,
+      error: null,
+      sessionExpired: false,
+    };
   });
 
   /**
    * Initialize authentication state from stored session
    */
   useEffect(() => {
-    // [E2E test-auth] Restore the persisted mock session (survives reloads) or
-    // start logged out. Skip Supabase entirely so the test run is hermetic.
-    if (env.e2eAuth) {
-      if (e2eSessionActive()) {
-        const { user, session } = makeE2ESession();
-        setState((prev) => ({ ...prev, user, session, isLoading: false }));
-      } else {
-        setState((prev) => ({ ...prev, user: null, session: null, isLoading: false }));
-      }
-      return;
-    }
-
-    if (!state.isConfigured) {
-      setState((prev) => ({ ...prev, isLoading: false }));
+    // [E2E test-auth] The persisted mock session (survives reloads) is the initial state; skip
+    // Supabase entirely so the test run is hermetic.
+    if (env.e2eAuth || !state.isConfigured) {
       return;
     }
 

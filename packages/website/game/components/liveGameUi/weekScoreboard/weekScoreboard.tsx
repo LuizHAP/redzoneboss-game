@@ -36,19 +36,19 @@ function GameRow({ game }: { game: WeekGame }) {
   const [prevScore, setPrevScore] = useState({ home: game.homeScore, away: game.awayScore });
   const [scoreAnimating, setScoreAnimating] = useState({ home: false, away: false });
 
-  // Detect score changes and trigger animation
+  if (game.homeScore !== prevScore.home || game.awayScore !== prevScore.away) {
+    setScoreAnimating((prev) => ({
+      home: prev.home || game.homeScore !== prevScore.home,
+      away: prev.away || game.awayScore !== prevScore.away,
+    }));
+    setPrevScore({ home: game.homeScore, away: game.awayScore });
+  }
+
   useEffect(() => {
-    if (game.homeScore !== prevScore.home) {
-      setScoreAnimating((prev) => ({ ...prev, home: true }));
-      setTimeout(() => setScoreAnimating((prev) => ({ ...prev, home: false })), 1000);
-      setPrevScore((prev) => ({ ...prev, home: game.homeScore }));
-    }
-    if (game.awayScore !== prevScore.away) {
-      setScoreAnimating((prev) => ({ ...prev, away: true }));
-      setTimeout(() => setScoreAnimating((prev) => ({ ...prev, away: false })), 1000);
-      setPrevScore((prev) => ({ ...prev, away: game.awayScore }));
-    }
-  }, [game.homeScore, game.awayScore, prevScore]);
+    if (!scoreAnimating.home && !scoreAnimating.away) return;
+    const timer = setTimeout(() => setScoreAnimating({ home: false, away: false }), 1000);
+    return () => clearTimeout(timer);
+  }, [scoreAnimating]);
 
   // Calculate game progress (0-100%)
   const calculateProgress = (): number => {

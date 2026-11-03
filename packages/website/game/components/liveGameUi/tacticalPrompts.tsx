@@ -39,6 +39,40 @@ interface TacticalPromptsProps {
   className?: string;
 }
 
+function PromptIcon({ type }: { type: TacticalPrompt['type'] }) {
+  const className = 'h-5 w-5 text-primary';
+  switch (type) {
+    case 'play_call':
+      return <Crosshair className={className} />;
+    case 'timeout':
+      return <Clock className={className} />;
+    case 'challenge':
+      return <Flag className={className} />;
+    case 'two_point_decision':
+    case 'fourth_down':
+      return <AlertCircle className={className} />;
+    default:
+      return <HelpCircle className={className} />;
+  }
+}
+
+function getPromptColor(type: TacticalPrompt['type']) {
+  switch (type) {
+    case 'play_call':
+      return 'from-blue-500/20 to-blue-600/20 border-blue-500/50';
+    case 'timeout':
+      return 'from-yellow-500/20 to-yellow-600/20 border-yellow-500/50';
+    case 'challenge':
+      return 'from-red-500/20 to-red-600/20 border-red-500/50';
+    case 'two_point_decision':
+      return 'from-green-500/20 to-green-600/20 border-green-500/50';
+    case 'fourth_down':
+      return 'from-orange-500/20 to-orange-600/20 border-orange-500/50';
+    default:
+      return 'from-primary/20 to-accent/20 border-primary/50';
+  }
+}
+
 export function TacticalPrompts({
   prompt,
   isAwaitingDecision,
@@ -73,41 +107,6 @@ export function TacticalPrompts({
     );
   }
 
-  const getPromptIcon = (type: TacticalPrompt['type']) => {
-    switch (type) {
-      case 'play_call':
-        return Crosshair;
-      case 'timeout':
-        return Clock;
-      case 'challenge':
-        return Flag;
-      case 'two_point_decision':
-        return AlertCircle;
-      case 'fourth_down':
-        return AlertCircle;
-      default:
-        return HelpCircle;
-    }
-  };
-
-  const getPromptColor = (type: TacticalPrompt['type']) => {
-    switch (type) {
-      case 'play_call':
-        return 'from-blue-500/20 to-blue-600/20 border-blue-500/50';
-      case 'timeout':
-        return 'from-yellow-500/20 to-yellow-600/20 border-yellow-500/50';
-      case 'challenge':
-        return 'from-red-500/20 to-red-600/20 border-red-500/50';
-      case 'two_point_decision':
-        return 'from-green-500/20 to-green-600/20 border-green-500/50';
-      case 'fourth_down':
-        return 'from-orange-500/20 to-orange-600/20 border-orange-500/50';
-      default:
-        return 'from-primary/20 to-accent/20 border-primary/50';
-    }
-  };
-
-  const Icon = getPromptIcon(prompt.type);
   const colorClass = getPromptColor(prompt.type);
   const teamColor = currentTeam?.primaryColor ?? '#00d9ff';
 
@@ -118,7 +117,7 @@ export function TacticalPrompts({
     >
       <CardHeader className={cn('pb-2 border-b border-white/10 bg-gradient-to-r', colorClass)}>
         <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-          <Icon className="h-5 w-5 text-primary" />
+          <PromptIcon type={prompt.type} />
           {prompt.message}
         </CardTitle>
       </CardHeader>

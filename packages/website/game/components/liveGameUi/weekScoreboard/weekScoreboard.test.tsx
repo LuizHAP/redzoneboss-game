@@ -2,8 +2,8 @@
  * WeekScoreboard Component Tests
  */
 
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
 
 import type { WeekGame } from './types';
 import { WeekScoreboard } from './weekScoreboard';
@@ -305,5 +305,27 @@ describe('the week ticker in the broadcast colors', () => {
     expect(screen.getByText('LIVE').parentElement).toHaveClass('text-broadcast-live');
     expect(screen.getByText('Q2')).toHaveClass('text-broadcast-muted');
     expect(screen.getByText('FINAL')).toHaveClass('text-broadcast-amber');
+  });
+
+  it('enlarges a score for a second when it changes, then settles', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<WeekScoreboard games={mockGames} currentWeek={1} />);
+      expect(screen.getByText('14')).not.toHaveClass('scale-125');
+
+      const scored = mockGames.map((g) => (g.id === '2' ? { ...g, homeScore: 21 } : g));
+      rerender(<WeekScoreboard games={scored} currentWeek={1} />);
+      expect(
+        screen.getByText('21', { selector: 'span.tabular-nums.scale-125' })
+      ).toBeInTheDocument();
+      expect(screen.getByText('10')).not.toHaveClass('scale-125');
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getAllByText('21').some((e) => e.classList.contains('scale-125'))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
