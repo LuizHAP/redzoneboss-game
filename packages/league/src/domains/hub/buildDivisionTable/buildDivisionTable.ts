@@ -1,13 +1,12 @@
 import type { HubStandingRow } from '@endzone/shared/types/hub';
-import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder';
 
 import type { DivisionTableInput } from './types';
 import { winPercentage } from '../../standings/winPercentage';
 import { toHubTeamSummary } from '../toHubGame/toHubTeamSummary';
 
-/** Re-sorts the server's division standings into the Standings screen's order. */
+/** Numbers the server's division standings, already in the playoff seeds' order. */
 export function buildDivisionTable(standings: DivisionTableInput[]): HubStandingRow[] {
-  return [...standings].sort(divisionOrder).map((s, index) => ({
+  return standings.map((s, index) => ({
     team: toHubTeamSummary(s.team),
     wins: s.wins,
     losses: s.losses,

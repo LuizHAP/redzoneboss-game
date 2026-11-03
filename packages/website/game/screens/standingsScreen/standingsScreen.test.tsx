@@ -218,18 +218,18 @@ describe('week filter', () => {
 });
 
 describe('division order', () => {
-  it('breaks equal wins by point differential, whatever order the server sends', async () => {
+  it('keeps the order the server sends, which follows the playoff seeds', async () => {
     renderStandings('', {
       standings: standingsOf([
-        { ...standing('team-1', 'Packers'), pointsFor: 300, pointsAgainst: 320 },
-        { ...standing('team-2', 'Bears'), pointsFor: 410, pointsAgainst: 300 },
+        { ...standing('team-1', 'Jets'), wins: 7, losses: 8, ties: 1, pointsFor: 300 },
+        { ...standing('team-2', 'Bills'), wins: 7, losses: 9, pointsFor: 410 },
       ]),
     });
 
-    const bears = await screen.findByText('Bears');
-    const packers = screen.getByText('Packers');
+    const jets = await screen.findByText('Jets');
+    const bills = screen.getByText('Bills');
 
-    expect(bears.compareDocumentPosition(packers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(jets.compareDocumentPosition(bills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

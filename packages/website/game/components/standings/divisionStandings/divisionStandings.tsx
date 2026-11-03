@@ -1,5 +1,3 @@
-import { divisionOrder } from '@endzone/shared/utils/divisionOrder/divisionOrder';
-
 import { DivisionBlock } from './components/divisionBlock/divisionBlock';
 import type { DivisionStandingsProps } from './types';
 
@@ -47,7 +45,7 @@ export function DivisionStandings({
             <DivisionBlock
               key={division}
               title={`${conferenceNames[conference]} ${division}`}
-              teams={[...(standings[conference]?.[division] ?? [])].sort(divisionOrder)}
+              teams={standings[conference]?.[division] ?? []}
               teamId={teamId}
               {...(onTeamClick !== undefined && { onTeamClick })}
             />

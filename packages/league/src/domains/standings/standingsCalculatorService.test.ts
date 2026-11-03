@@ -148,6 +148,35 @@ describe('StandingsCalculatorService', () => {
       expect(standings[3]!.divisionRank).toBe(4);
     });
 
+    it('counts a tie as half a win when ranking a division', async () => {
+      const record = (teamId: string, wins: number, losses: number, ties: number) => ({
+        teamId,
+        seasonId,
+        wins,
+        losses,
+        ties,
+        pointsFor: 300,
+        pointsAgainst: 300,
+      });
+      await db
+        .insert(teamStats)
+        .values([
+          record('team-1', 7, 9, 0),
+          record('team-2', 7, 8, 1),
+          record('team-3', 9, 6, 1),
+          record('team-4', 9, 5, 2),
+        ]);
+
+      const standings = await service.calculateDivisionStandings(seasonId, 'AFC', 'North');
+
+      expect(standings.map((s) => [s.team.id, s.divisionRank])).toEqual([
+        ['team-4', 1],
+        ['team-3', 2],
+        ['team-2', 3],
+        ['team-1', 4],
+      ]);
+    });
+
     it('should apply head-to-head tiebreaker', async () => {
       // Two teams with same record
       await db.insert(teamStats).values([

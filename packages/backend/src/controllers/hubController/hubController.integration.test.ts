@@ -1,9 +1,5 @@
 import { gameSettings } from '@endzone/database/schema/schema';
 import type { HubGame, HubSnapshot } from '@endzone/shared/types/hub';
-import {
-  divisionOrder,
-  type DivisionOrderRow,
-} from '@endzone/shared/utils/divisionOrder/divisionOrder';
 import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
@@ -73,15 +69,11 @@ describe('GET /api/hub/:teamId', () => {
     expect(hub.weekCard?.strength?.away).toBeGreaterThan(0);
     expect(hub.weekGames.map((g) => g.id).sort()).toEqual([ids[6], ids[7], ids[8]].sort());
 
-    const serverRows = standings.body.data.standings.NFC.North as Array<
-      { abbreviation: string } & DivisionOrderRow
-    >;
-    const screenOrder = [...serverRows].sort(divisionOrder).map((row) => row.abbreviation);
-    // GB and MIN tie on wins: the server puts GB first on points for, the screen MIN on differential.
-    expect(serverRows.map((row) => row.abbreviation)).toEqual(['DET', 'GB', 'MIN', 'CHI']);
-    expect(screenOrder).toEqual(['DET', 'MIN', 'GB', 'CHI']);
-    expect(hub.division.map((r) => r.team.abbreviation)).toEqual(screenOrder);
-    expect(hub.record.divisionPosition).toBe(3);
+    const serverRows = standings.body.data.standings.NFC.North as Array<{ abbreviation: string }>;
+    const serverOrder = serverRows.map((row) => row.abbreviation);
+    expect(serverOrder).toEqual(['DET', 'GB', 'MIN', 'CHI']);
+    expect(hub.division.map((r) => r.team.abbreviation)).toEqual(serverOrder);
+    expect(hub.record.divisionPosition).toBe(2);
   });
 
   it("shows in progress while the team's game is being played", async () => {

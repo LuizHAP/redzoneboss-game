@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { DivisionStandings } from './divisionStandings';
 
-function team(abbreviation: string, wins: number, losses: number, ties: number) {
+function team(
+  abbreviation: string,
+  wins: number,
+  losses: number,
+  ties: number,
+  pointDifferential = 0
+) {
   return {
     teamId: `team-${abbreviation.toLowerCase()}`,
     teamName: `${abbreviation} Team`,
@@ -17,8 +23,8 @@ function team(abbreviation: string, wins: number, losses: number, ties: number) 
     wins,
     losses,
     ties,
-    pointsFor: 0,
-    pointsAgainst: 0,
+    pointsFor: Math.max(pointDifferential, 0),
+    pointsAgainst: Math.max(-pointDifferential, 0),
     divisionRank: null,
     conferenceRank: null,
   };
@@ -59,5 +65,21 @@ describe('DivisionStandings', () => {
     expect(pctOf('GB')).toBe('1.000');
     expect(pctOf('MIN')).toBe('.750');
     expect(pctOf('CHI')).toBe('.000');
+  });
+
+  it('keeps the server order, so a tied 7-8-1 stays above a 7-9-0', () => {
+    render(
+      <DivisionStandings
+        standings={{
+          NFC: { North: [team('NYJ', 7, 8, 1, -20), team('BUF', 7, 9, 0, 40)] },
+        }}
+        selectedConference="NFC"
+      />
+    );
+
+    const rows = screen.getAllByRole('row').map((r) => r.textContent ?? '');
+    const names = ['NYJ Team', 'BUF Team'].map((n) => rows.findIndex((r) => r.includes(n)));
+
+    expect(names[0]).toBeLessThan(names[1]!);
   });
 });

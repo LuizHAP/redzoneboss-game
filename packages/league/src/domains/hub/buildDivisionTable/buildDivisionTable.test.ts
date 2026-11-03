@@ -27,21 +27,21 @@ function row(
 }
 
 describe('buildDivisionTable', () => {
-  it('breaks equal wins by point differential, over the server order', () => {
+  it('keeps the server order, which already follows the playoff seeds', () => {
     const serverOrder = [
-      row('gb', { wins: 3, losses: 3, pointsFor: 131, pointsAgainst: 127 }),
-      row('det', { wins: 4, losses: 2, pointsFor: 150, pointsAgainst: 120 }),
-      row('min', { wins: 3, losses: 3, pointsFor: 140, pointsAgainst: 110 }),
-      row('chi', { wins: 1, losses: 5, pointsFor: 90, pointsAgainst: 160 }),
+      row('nyj', { wins: 7, losses: 8, ties: 1, pointsFor: 300, pointsAgainst: 320 }),
+      row('buf', { wins: 7, losses: 9, pointsFor: 340, pointsAgainst: 300 }),
+      row('sf', { wins: 9, losses: 5, ties: 2, pointsFor: 400, pointsAgainst: 350 }),
+      row('lar', { wins: 9, losses: 6, ties: 1, pointsFor: 420, pointsAgainst: 300 }),
     ];
 
     const table = buildDivisionTable(serverOrder);
 
     expect(table.map((r) => [r.team.id, r.position])).toEqual([
-      ['det', 1],
-      ['min', 2],
-      ['gb', 3],
-      ['chi', 4],
+      ['nyj', 1],
+      ['buf', 2],
+      ['sf', 3],
+      ['lar', 4],
     ]);
   });
 
