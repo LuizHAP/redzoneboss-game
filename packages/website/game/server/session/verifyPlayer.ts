@@ -28,6 +28,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   const [row] = await db
     .select({
       id: users.id,
+      username: users.username,
       usernameChosen: users.usernameChosen,
       signupCountedAt: users.signupCountedAt,
       careerId: careers.id,
@@ -70,6 +71,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     invited: row.invite !== null,
     admin: row.admin !== null,
     usernameChosen: row.usernameChosen,
+    username: row.username,
   };
   // Every way into the game, email or a provider, passes here once the account exists.
   if (row.signupCountedAt === null) {

@@ -70,11 +70,20 @@ describe('the verified player', () => {
       career,
       invited: false,
       admin: false,
+      username: expect.any(String),
       usernameChosen: true,
     };
     expect(career).toMatchObject({ teamId });
     expect(await verifyPlayer()).toEqual(expected);
     expect(await requireTeamPlayer('/play/roster')).toEqual(expected);
+  });
+
+  it("carries the account's username for the header", async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    await db.update(users).set({ username: 'coach_green' }).where(eq(users.id, PLAYER));
+    signInForTest(PLAYER);
+
+    expect(await verifyPlayer()).toMatchObject({ username: 'coach_green' });
   });
 
   it('has no team without an active career, whatever team the profile still names', async () => {
@@ -90,6 +99,7 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      username: expect.any(String),
       usernameChosen: true,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
@@ -156,6 +166,7 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      username: expect.any(String),
       usernameChosen: true,
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
@@ -222,6 +233,7 @@ describe('the verified player', () => {
       career: null,
       invited: false,
       admin: false,
+      username: expect.any(String),
       usernameChosen: true,
     });
   });

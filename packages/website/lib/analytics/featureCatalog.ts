@@ -10,6 +10,9 @@ export const FEATURES = {
   'live.player_stats_tab': "A tab of the live game's player stats panel",
   'live.pause_menu_tab': "A tab of the live game's pause menu",
   'header.theme_switch': "The game header's theme switch",
+  'header.account_menu': "The game header's account menu opening",
+  'header.profile_link': "The account menu's link to the profile",
+  'header.sign_out': "The account menu's sign out",
 } as const satisfies Record<string, string>;
 
 export type FeatureName = keyof typeof FEATURES;

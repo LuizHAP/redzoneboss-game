@@ -12,6 +12,7 @@ export interface VerifiedPlayer {
   admin: boolean;
   /** False for an account a sign-in provider made until its owner picks a username */
   usernameChosen: boolean;
+  username: string;
 }
 
 export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

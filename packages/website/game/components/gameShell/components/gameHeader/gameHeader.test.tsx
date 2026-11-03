@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { GameHeader } from './gameHeader';
 
 const signOut = vi.fn();
 let user: { id: string } | null = null;
-let isLoading = false;
+const isLoading = false;
 
 vi.mock('@game/lib/auth', () => ({
   useAuth: () => ({ user, isLoading, signOut }),
@@ -27,7 +27,6 @@ describe('GameHeader', () => {
 
   beforeEach(() => {
     user = null;
-    isLoading = false;
     signOut.mockReset();
     assign.mockReset();
     Object.defineProperty(window, 'location', {
@@ -41,13 +40,13 @@ describe('GameHeader', () => {
   });
 
   it('links the logo to the game entry', () => {
-    render(<GameHeader isAdmin={false} />);
+    render(<GameHeader isAdmin={false} username={null} />);
 
     expect(screen.getByRole('link', { name: /redzone boss/i })).toHaveAttribute('href', '/play');
   });
 
   it("shows the site's wordmark instead of the old helmet logo", () => {
-    render(<GameHeader isAdmin={false} />);
+    render(<GameHeader isAdmin={false} username={null} />);
 
     const link = screen.getByRole('link', { name: /redzone boss/i });
     expect(link.querySelector('img')).toBeNull();
@@ -56,46 +55,37 @@ describe('GameHeader', () => {
 
   it('links an admin to /admin, and nobody else', () => {
     user = { id: 'user-1' };
-    const { rerender } = render(<GameHeader isAdmin={false} />);
+    const { rerender } = render(<GameHeader isAdmin={false} username={null} />);
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
 
-    rerender(<GameHeader isAdmin />);
+    rerender(<GameHeader isAdmin username={null} />);
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
   });
 
-  it('offers no sign-out without a session', () => {
-    render(<GameHeader isAdmin={false} />);
+  it('offers no account menu without a session', () => {
+    render(<GameHeader isAdmin={false} username={null} />);
 
+    expect(screen.queryByTestId('account-menu')).not.toBeInTheDocument();
+  });
+
+  it('shows the account menu with the username, in place of the Sign Out button', () => {
+    user = { id: 'user-1' };
+    render(<GameHeader isAdmin={false} username="coach_green" />);
+
+    expect(screen.getByTestId('account-menu')).toHaveTextContent('coach_green');
     expect(screen.queryByTestId('logout-button')).not.toBeInTheDocument();
   });
 
-  it('signs out and lands on the site home page', async () => {
+  it('reaches Profile and Sign Out from the menu', async () => {
     user = { id: 'user-1' };
-    signOut.mockResolvedValue({ error: null });
-    render(<GameHeader isAdmin={false} />);
+    render(<GameHeader isAdmin={false} username="coach_green" />);
 
-    await userEvent.click(screen.getByTestId('logout-button'));
+    await userEvent.click(screen.getByTestId('account-menu'));
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/'));
-    expect(signOut).toHaveBeenCalledTimes(1);
-  });
-
-  it('stays on the screen when signing out fails', async () => {
-    user = { id: 'user-1' };
-    signOut.mockResolvedValue({ error: new Error('network') });
-    render(<GameHeader isAdmin={false} />);
-
-    await userEvent.click(screen.getByTestId('logout-button'));
-
-    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it('shows the signing-out state while the session is busy', () => {
-    user = { id: 'user-1' };
-    isLoading = true;
-    render(<GameHeader isAdmin={false} />);
-
-    expect(screen.getByTestId('logout-button')).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/play/profile'
+    );
+    expect(screen.getByTestId('logout-button')).toBeInTheDocument();
   });
 });

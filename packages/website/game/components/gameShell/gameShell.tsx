@@ -28,10 +28,12 @@ function useIsMounted(): boolean {
 export function GameShell({
   team,
   isAdmin,
+  username,
   children,
 }: {
   team: SelectedFranchise | null;
   isAdmin: boolean;
+  username: string | null;
   children: ReactNode;
 }) {
   const isMounted = useIsMounted();
@@ -46,7 +48,7 @@ export function GameShell({
       <FranchiseProvider team={team}>
         <OnboardingProvider>
           <NuqsAdapter>
-            <GameHeader isAdmin={isAdmin} />
+            <GameHeader isAdmin={isAdmin} username={username} />
             <CareerProvider>
               <CareerBar />
               <GameSessionGuard>{children}</GameSessionGuard>
