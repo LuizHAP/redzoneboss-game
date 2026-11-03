@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { RosterScreenProps } from './types';
 
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
+import { PayrollBar } from '@game/components/hq/rosterPulse/components/payrollBar/payrollBar';
 import { PlayerDetailsModal } from '@game/components/roster/playerDetailsModal/playerDetailsModal';
 import { PlayerGrid } from '@game/components/roster/playerGrid/playerGrid';
 import { PlayerTable } from '@game/components/roster/playerTable/playerTable';
@@ -43,7 +44,7 @@ async function updatePlayerStatus(playerId: string, newStatus: Player['status'])
 const VIEW_BUTTON =
   'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold';
 
-export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
+export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProps) {
   const { selectedFranchise, isLoading } = useFranchise();
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [tab, setTab] = useState<RosterTab>('all');
@@ -97,6 +98,11 @@ export function RosterScreen({ roster, rosterCounts }: RosterScreenProps) {
     <div className="page" data-testid="roster-page">
       <main className="page-content mx-auto flex w-full max-w-7xl flex-col gap-4">
         {rosterCounts && <RosterSummary counts={rosterCounts} />}
+        {payroll && (
+          <HqBlock title="Payroll">
+            <PayrollBar {...payroll} />
+          </HqBlock>
+        )}
         <HqBlock title="Players" bodyClassName="p-0" headerAction={viewSwitch}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as RosterTab)}>
             <UnderlineTabsList

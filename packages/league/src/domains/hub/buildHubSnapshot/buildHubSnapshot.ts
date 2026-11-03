@@ -26,7 +26,7 @@ function matchupStrength(game: HubGame, input: HubSnapshotInput): { home: number
 
 export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
   const { team, season } = input;
-  const roster = summarizeRoster(input.players, input.salaryCap);
+  const roster = summarizeRoster(input.players, input.salaryCap, input.salaryFloor);
 
   if (!season) {
     return {

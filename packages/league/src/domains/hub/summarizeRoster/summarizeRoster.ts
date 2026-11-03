@@ -18,7 +18,11 @@ function toTopPlayer(player: RosterPlayer): HubTopPlayer {
   };
 }
 
-export function summarizeRoster(players: RosterPlayer[], salaryCap: number): HubRoster {
+export function summarizeRoster(
+  players: RosterPlayer[],
+  salaryCap: number,
+  salaryFloor: number
+): HubRoster {
   const totalOverall = players.reduce((sum, p) => sum + p.overallRating, 0);
   return {
     count: players.length,
@@ -26,5 +30,6 @@ export function summarizeRoster(players: RosterPlayer[], salaryCap: number): Hub
     topPlayers: [...players].sort(byOverallThenLastName).slice(0, 3).map(toTopPlayer),
     payroll: players.reduce((sum, p) => sum + p.salary, 0),
     salaryCap,
+    salaryFloor,
   };
 }

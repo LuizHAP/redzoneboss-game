@@ -45,4 +45,31 @@ describe('RosterPulse', () => {
 
     expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/play/roster');
   });
+
+  it('says the payroll counts the whole roster', () => {
+    render(<RosterPulse roster={roster} />);
+
+    expect(screen.getByText('Counts the whole roster')).toBeInTheDocument();
+  });
+
+  it('warns how far the payroll is below the floor', () => {
+    render(<RosterPulse roster={{ ...roster, payroll: 125_900_000, salaryFloor: 253_050_000 }} />);
+
+    expect(screen.getByText('$127.2M below the $253.1M floor')).toBeInTheDocument();
+    expect(screen.getByText('$129.5M cap space')).toBeInTheDocument();
+  });
+
+  it('shows no floor warning between the floor and the cap', () => {
+    render(<RosterPulse roster={{ ...roster, payroll: 240_000_000 }} />);
+
+    expect(screen.queryByText(/below the .* floor/)).not.toBeInTheDocument();
+  });
+
+  it('shows no floor warning at the floor, or when no floor is set', () => {
+    const { rerender } = render(<RosterPulse roster={{ ...roster, payroll: 229_900_000 }} />);
+    expect(screen.queryByText(/below the .* floor/)).not.toBeInTheDocument();
+
+    rerender(<RosterPulse roster={{ ...roster, payroll: 1, salaryFloor: 0 }} />);
+    expect(screen.queryByText(/below the .* floor/)).not.toBeInTheDocument();
+  });
 });

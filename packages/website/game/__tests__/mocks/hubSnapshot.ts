@@ -195,6 +195,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
       ],
       payroll: 646_600_000,
       salaryCap: 255_400_000,
+      salaryFloor: 229_900_000,
     },
     playoffs: null,
     seasonResult: null,

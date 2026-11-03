@@ -137,6 +137,7 @@ export interface HubRoster {
   topPlayers: HubTopPlayer[];
   payroll: number;
   salaryCap: number;
+  salaryFloor: number;
 }
 
 export interface HubOffseasonPlayer extends HubTopPlayer {

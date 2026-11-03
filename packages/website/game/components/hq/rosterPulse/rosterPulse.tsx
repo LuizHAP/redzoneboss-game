@@ -36,7 +36,11 @@ export function RosterPulse({ roster }: RosterPulseProps) {
         ))}
       </ul>
       <div className="mt-4 border-t pt-4">
-        <PayrollBar payroll={roster.payroll} salaryCap={roster.salaryCap} />
+        <PayrollBar
+          payroll={roster.payroll}
+          salaryCap={roster.salaryCap}
+          salaryFloor={roster.salaryFloor}
+        />
       </div>
     </HqBlock>
   );

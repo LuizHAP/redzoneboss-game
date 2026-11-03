@@ -7,8 +7,9 @@ function millions(dollars: number): string {
   return `$${(dollars / 1_000_000).toFixed(1)}M`;
 }
 
-export function PayrollBar({ payroll, salaryCap }: PayrollBarProps) {
+export function PayrollBar({ payroll, salaryCap, salaryFloor }: PayrollBarProps) {
   const isOver = payroll > salaryCap;
+  const isUnderFloor = salaryFloor > 0 && payroll < salaryFloor;
   const share = salaryCap > 0 ? Math.min(payroll / salaryCap, 1) * 100 : 100;
 
   return (
@@ -38,6 +39,12 @@ export function PayrollBar({ payroll, salaryCap }: PayrollBarProps) {
           ? `${millions(payroll - salaryCap)} over the cap`
           : `${millions(salaryCap - payroll)} cap space`}
       </p>
+      {isUnderFloor && (
+        <p className="text-xs text-amber-600 dark:text-amber-400">
+          {`${millions(salaryFloor - payroll)} below the ${millions(salaryFloor)} floor`}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">Counts the whole roster</p>
     </div>
   );
 }

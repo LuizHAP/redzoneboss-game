@@ -84,7 +84,7 @@ export async function loadHubSnapshot(
   const scope =
     careerSeasonId === undefined ? BASE_ROSTER : await rosterScopeOfSeason(db, careerSeasonId);
   const teamPlayers = await loadPlayers(db, scope, teamId);
-  const { salaryCap } = await new DrizzleLeagueRulesRepository(db).getRules();
+  const { salaryCap, salaryFloor } = await new DrizzleLeagueRulesRepository(db).getRules();
   const seasonId = await resolveCurrentSeasonId(db, careerSeasonId);
   const season =
     seasonId !== null
@@ -102,6 +102,7 @@ export async function loadHubSnapshot(
       players: teamPlayers,
       opponentPlayers: [],
       salaryCap,
+      salaryFloor,
     });
   }
 
@@ -138,6 +139,7 @@ export async function loadHubSnapshot(
     players: teamPlayers,
     opponentPlayers,
     salaryCap,
+    salaryFloor,
     offseasonRows,
     recapWeek,
   });

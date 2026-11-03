@@ -76,6 +76,7 @@ function rosterOf(players = [player('p1', 'Aaron')]) {
       maxActive: 53,
       maxPracticeSquad: 16,
     },
+    payroll: { payroll: 125_900_000, salaryCap: 301_100_000, salaryFloor: 253_050_000 },
   };
 }
 
@@ -94,6 +95,15 @@ beforeEach(() => {
 });
 
 describe('roster', () => {
+  it('shows the same payroll block as the Central, with the floor warning', async () => {
+    renderRoster();
+
+    expect(await screen.findByText('$125.9M')).toBeInTheDocument();
+    expect(screen.getByText('$175.2M cap space')).toBeInTheDocument();
+    expect(screen.getByText('$127.2M below the $253.1M floor')).toBeInTheDocument();
+    expect(screen.getByText('Counts the whole roster')).toBeInTheDocument();
+  });
+
   it('renders the roster the page read', async () => {
     renderRoster();
 

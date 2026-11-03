@@ -32,6 +32,7 @@ export interface HubSnapshotInput {
   players: HubPlayer[];
   opponentPlayers: LineupPlayer[];
   salaryCap: number;
+  salaryFloor: number;
   // The team's changes from the offseason that opened this season; none for a first season.
   offseasonRows?: OffseasonRow[];
   // Only the Central asks for the week it just closed.

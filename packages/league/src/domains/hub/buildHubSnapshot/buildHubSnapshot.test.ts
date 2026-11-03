@@ -74,6 +74,7 @@ function input(overrides: Partial<HubSnapshotInput> = {}): HubSnapshotInput {
     players: players(80),
     opponentPlayers: players(60),
     salaryCap: 255_400_000,
+    salaryFloor: 229_900_000,
     ...overrides,
   };
 }

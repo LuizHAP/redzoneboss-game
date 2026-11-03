@@ -1,5 +1,7 @@
-import { gameSettings } from '@endzone/database/schema/schema';
+import { gameSettings, players } from '@endzone/database/schema/schema';
+import { DrizzleLeagueRulesRepository } from '@endzone/league/repositories/leagueRules/drizzleLeagueRulesRepository';
 import type { HubGame, HubSnapshot } from '@endzone/shared/types/hub';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
@@ -74,6 +76,20 @@ describe('GET /api/hub/:teamId', () => {
     expect(serverOrder).toEqual(['DET', 'GB', 'MIN', 'CHI']);
     expect(hub.division.map((r) => r.team.abbreviation)).toEqual(serverOrder);
     expect(hub.record.divisionPosition).toBe(2);
+  });
+
+  it('sums every player on the roster into the payroll, whatever the status', async () => {
+    await setGames(db, SIX_WEEKS_PLAYED);
+    const roster = await db.select().from(players).where(eq(players.teamId, 'team-gb'));
+    const [target] = roster.filter((p) => p.status === 'active');
+    await db.update(players).set({ status: 'injured_reserve' }).where(eq(players.id, target!.id));
+    const rules = await new DrizzleLeagueRulesRepository(db).getRules();
+
+    const hub = await getHub('team-gb');
+
+    expect(hub.roster.payroll).toBe(roster.reduce((sum, p) => sum + (p.salary ?? 0), 0));
+    expect(hub.roster.salaryCap).toBe(rules.salaryCap);
+    expect(hub.roster.salaryFloor).toBe(rules.salaryFloor);
   });
 
   it("shows in progress while the team's game is being played", async () => {

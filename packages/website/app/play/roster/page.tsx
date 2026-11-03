@@ -11,7 +11,7 @@ export default async function RosterPage() {
   return (
     <>
       <CareerHub snapshot={hub} />
-      <RosterScreen roster={roster} rosterCounts={rosterCounts} />
+      <RosterScreen roster={roster} rosterCounts={rosterCounts} payroll={hub?.roster ?? null} />
     </>
   );
 }
