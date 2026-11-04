@@ -63,7 +63,6 @@ Thumbs.db
 
 # Database directories
 /data/
-packages/backend/data/
 
 # Playwright
 playwright-report/

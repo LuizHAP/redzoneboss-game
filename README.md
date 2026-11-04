@@ -2,9 +2,9 @@
 
 Endzone Simulator is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
 
-**Tech Stack:** React 19 (Next.js App Router, Tailwind CSS, Radix UI), Express.js + Drizzle ORM + Supabase Postgres, Zod schemas (shared), Supabase Auth.
+**Tech Stack:** React 19 (Next.js App Router, Tailwind CSS, Radix UI), Drizzle ORM + Supabase Postgres (Server Components and Server Actions), Zod schemas (shared), Supabase Auth.
 
-**Workspace:** Monorepo with `@endzone/shared`, `@endzone/backend`, and `@endzone/website` (the site and the game) packages.
+**Workspace:** Monorepo with `@endzone/shared`, `@endzone/engine`, `@endzone/database`, `@endzone/league`, `@endzone/tools` and `@endzone/website` (the site and the game) packages.
 
 ---
 
@@ -78,7 +78,7 @@ yarn db:reset
 
 To have every reset create your account, add `LOCAL_ACCOUNT_EMAIL` and `LOCAL_ACCOUNT_PASSWORD` to
 `.env.development.local`. Otherwise sign up in the app with any e-mail; there is no confirmation
-step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the backend
+step. `yarn db:studio` opens Supabase Studio. Run one dev stack at a time, and restart the site's dev server
 after a reset. `supabase/config.toml` sends sign-in links back to `http://localhost:3000/play`;
 after a change there, restart the local Supabase (`yarn db:stop && yarn db:start`).
 
@@ -94,23 +94,18 @@ see [Database migrations](docs/DATABASE_MIGRATIONS.md).
 ## Development
 
 ```bash
-# Run shared, backend and website (the site and the game) concurrently
+# Run shared and the website (the site and the game) concurrently
 yarn dev
 
 # Or run individual workspaces:
 yarn dev:shared    # Shared package only
-yarn dev:backend   # Backend only
 yarn dev:website   # Site and game only
 ```
 
 - Game: http://localhost:3000/play
 - Website: http://localhost:3000
-- Backend API: http://localhost:3001
 
-Each side also runs alone. `yarn dev:backend` needs nothing else. `yarn dev:website` serves the game
-against the backend at `NEXT_PUBLIC_API_URL` (default `http://localhost:3001/api`), so it can use one
-running elsewhere (`NEXT_PUBLIC_API_URL=https://api.example.com/api yarn dev:website`) as long as
-that backend's `CORS_ORIGIN` includes `http://localhost:3000`.
+`yarn dev:website` runs the site and the game alone, without the shared watcher.
 
 ## Website
 
@@ -188,8 +183,8 @@ Once in the Vercel project (moving it off `endzone-manager/website`):
 
 ## Deployment
 
-Two parts are published: the site and the game together, as one Vercel project in the account that
-holds redzoneboss.com (see [Website](#website)), and the backend on any Node 24 host.
+The site and the game are published together, as one Vercel project in the account that
+holds redzoneboss.com (see [Website](#website)).
 
 ### Publishing the site again, or rolling it back
 
@@ -210,37 +205,10 @@ holds redzoneboss.com (see [Website](#website)), and the backend on any Node 24 
 
 Every publish of the site includes the game. For the game, that project also needs:
 
-- `NEXT_PUBLIC_API_URL` (Preview and Production), the backend's API address, such as
-  `https://api.example.com/api`. It is read at build time; change it and redeploy. Without it the
-  build calls `http://localhost:3001/api`.
 - `https://redzoneboss.com/play/**` among the real Supabase project's redirect URLs.
 
-The game goes live only once its backend is hosted (RED-18). Releasing it is then one change in
-the real project's SQL Editor, with no deploy:
+Releasing the game is one change in the real project's SQL Editor, with no deploy:
 `update feature_flags set enabled = true, updated_at = now()::text where key = 'game'`.
-
-### Backend on a Node host
-
-```bash
-yarn install --immutable
-yarn build:backend    # type check, then one bundled file: packages/backend/dist/server.js
-yarn start:backend    # node dist/server.js
-```
-
-It reads only environment variables:
-
-| Variable                                                         | Value                                                                  |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `NODE_ENV`                                                       | `production`                                                           |
-| `PORT`                                                           | the port the host gives it                                             |
-| `CORS_ORIGIN`                                                    | the game's origins, comma-separated, such as `https://redzoneboss.com` |
-| `DATABASE_URL`                                                   | the Supabase Postgres connection string                                |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the Supabase project's URL and keys                                    |
-
-The host's health check calls `GET /api/health` (also `/api/health/ready` and `/api/health/live`).
-In production mode the backend also reads a `.env` at the repository root when there is one. On a
-developer machine that file points to the real project, so a local run of the production build
-sets the local values in the shell, which win over the file.
 
 ## Testing
 
@@ -249,7 +217,7 @@ sets the local values in the shell, which win over the file.
 yarn test
 
 # Run workspace-specific tests
-yarn test:backend
+yarn test:league
 yarn test:website   # the site's and the game's tests
 yarn test:e2e
 ```
@@ -259,7 +227,6 @@ yarn test:e2e
 All technical guides and design documents live under [`docs/`](docs):
 
 - [Documentation overview](docs/README.md)
-- [Project architecture & file structure](docs/FILE_STRUCTURE.md)
 - [Coding style guide](docs/STYLE_GUIDE.md)
 - [Testing guidelines](docs/TESTING.md)
 - [Project run instructions](docs/RUNNING_PROJECT_GUIDELINES.md)

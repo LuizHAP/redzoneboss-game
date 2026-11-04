@@ -6,7 +6,7 @@ This document describes the testing strategy and setup for the Endzone Simulator
 
 The project uses a comprehensive testing approach with:
 
-- **Unit Tests**: Vitest for both backend and frontend
+- **Unit and integration tests**: Vitest in every workspace; the league's integration tests run on an in-memory Postgres (PGlite) built from `supabase/migrations`
 - **Component Tests**: React Testing Library for frontend components
 - **E2E Tests**: Playwright for end-to-end testing
 - **API Mocking**: MSW (Mock Service Worker) for consistent API mocking
@@ -16,18 +16,12 @@ The project uses a comprehensive testing approach with:
 ```
 endzone-simulator/
 ├── packages/
-│   ├── backend/
-│   │   ├── src/
-│   │   │   ├── __tests__/           # Test setup and helpers
-│   │   │   │   ├── setup.ts         # Test environment setup
-│   │   │   │   └── helpers/         # Mock utilities
-│   │   │   ├── controllers/
-│   │   │   │   ├── *.ts             # Controller files
-│   │   │   │   └── *.test.ts        # Controller tests
-│   │   │   └── middleware/
-│   │   │       ├── *.ts             # Middleware files
-│   │   │       └── *.test.ts        # Middleware tests
-│   │   └── vitest.config.ts
+│   ├── league/
+│   │   └── src/                     # Logic, repositories and the simulation suites
+│   │       └── testing/             # Test database and week/live game helpers
+│   │
+│   ├── tools/
+│   │   └── src/db/                  # Migration, row-level-security and export tests
 │   │
 │   ├── website/
 │   │   ├── app/, components/, lib/  # Site tests (Vitest project "site")
@@ -49,7 +43,6 @@ endzone-simulator/
 │       └── vitest.config.ts
 │
 └── tests/                            # E2E tests
-    ├── mocks/                        # E2E mock handlers
     ├── *.spec.ts                     # Playwright test files
     └── playwright.config.ts
 ```
@@ -62,8 +55,8 @@ endzone-simulator/
 # Run all unit tests
 yarn test
 
-# Run backend tests only
-yarn test:backend
+# Run the league's tests only
+yarn test:league
 
 # Run the site's and the game's tests only
 yarn test:website
@@ -90,30 +83,17 @@ yarn test:e2e:ui
 
 ## Writing Tests
 
-### Backend Unit Tests
+### League Integration Tests
 
-Backend tests use Vitest and mock Express request/response objects:
+League tests that need a database open one with `initTestDatabase()` from
+`@endzone/league/testing/testDatabase`, which applies every migration to a fresh PGlite:
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createMockContext } from '../__tests__/helpers';
-import { MyController } from './myController';
+import { initTestDatabase } from '@endzone/league/testing/testDatabase';
 
-describe('MyController', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('should handle request correctly', async () => {
-    const { req, res, next } = createMockContext({
-      params: { id: 'test-id' },
-    });
-
-    await MyController.getById(req, res, next);
-
-    expect(res._status).toBe(200);
-    expect(res._json.success).toBe(true);
-  });
+it('plays a snap', async () => {
+  const db = await initTestDatabase();
+  // build the service with db and assert on the rows it writes
 });
 ```
 
@@ -159,14 +139,6 @@ test.describe('Feature', () => {
 ```
 
 ## Mock Data
-
-### Backend Mocks
-
-Mock data for backend tests is defined in `packages/backend/src/__tests__/helpers/mockDatabase.ts`:
-
-```typescript
-import { mockTeams, mockPlayers, mockStadiums } from '../__tests__/helpers';
-```
 
 ### Frontend Mocks (MSW)
 

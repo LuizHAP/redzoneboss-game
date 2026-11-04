@@ -29,21 +29,6 @@ fi
 echo "✅ No circular dependencies"
 
 echo ""
-echo "Generating dependency graph for backend..."
-if command -v dot &> /dev/null; then
-  yarn madge --image docs/deps-backend.png \
-    --extensions ts,tsx \
-    --exclude node_modules,dist,\.test\. \
-    packages/backend/src
-  echo "✅ Graph saved to docs/deps-backend.png"
-else
-  yarn madge --extensions ts,tsx \
-    --exclude node_modules,dist,\.test\. \
-    packages/backend/src | head -50
-  echo "✅ Dependency tree shown above (Graphviz not installed for PNG)"
-fi
-
-echo ""
 echo "Generating dependency graph for the game (packages/website/game)..."
 if command -v dot &> /dev/null; then
   yarn madge --image docs/deps-game.png \

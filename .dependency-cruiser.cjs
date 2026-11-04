@@ -10,13 +10,13 @@ module.exports = {
         circular: true,
       },
     },
-    /* No backend-to-site dependencies (the site app holds the game) */
+    /* No tools-to-site dependencies (the site app holds the game) */
     {
-      name: 'no-backend-to-frontend',
+      name: 'no-tools-to-site',
       severity: 'error',
-      comment: 'Backend cannot depend on the site app',
+      comment: 'The tools workspace cannot depend on the site app',
       from: {
-        path: 'packages/backend',
+        path: 'packages/tools',
       },
       to: {
         path: 'packages/website',

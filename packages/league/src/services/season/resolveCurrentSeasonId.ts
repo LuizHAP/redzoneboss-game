@@ -12,7 +12,7 @@ import { eq, desc, isNull } from 'drizzle-orm';
  * with large pseudo-random `year` values, so falling back to it directly
  * (skipping the game_settings pin) silently operates on an unrelated
  * season instead of the one the app is actually showing (see
- * docs/BACKLOG.md).
+ * docs/archive/BACKLOG.md).
  */
 export async function resolveCurrentSeasonId(
   db: Database,

@@ -2,7 +2,7 @@
  * NFL Screen / Draw / Play-Action / QB Sneak Logic Tests
  *
  * Covers executeNFLScreenPass, executeNFLDrawPlay, executeNFLPlayAction, executeNFLQBSneak
- * (packages/backend/src/services/backgroundGameSimulation/playExecution/nflScreenDrawLogic.ts)
+ * (packages/league/src/services/backgroundGameSimulation/playExecution/nflScreenDrawLogic.ts)
  * plus dispatch from nflPlayLogic.executeNFLPlay for the 'screen' | 'draw' | 'play_action' |
  * 'qb_sneak' play types (Plan 03-17, REQ-008).
  *

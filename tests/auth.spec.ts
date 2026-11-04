@@ -1,17 +1,9 @@
 /**
- * Auth E2E — login, logout, and route protection through the real UI.
- * Runs against the app started with NEXT_PUBLIC_E2E_AUTH=1 (deterministic mock session).
+ * Auth E2E — the login and signup pages render.
  */
 import { test, expect } from '@playwright/test';
 
-import { clearUserTeam, login } from './helpers';
-
 test.describe('Authentication', () => {
-  // Tests share one backend user; clear its franchise so its entry is predictable.
-  test.beforeEach(async ({ request }) => {
-    await clearUserTeam(request);
-  });
-
   test('login page renders its form', async ({ page }) => {
     await page.goto('/play/login');
     await expect(page.getByTestId('login-email')).toBeVisible();
@@ -24,23 +16,5 @@ test.describe('Authentication', () => {
     await page.goto('/play/signup');
     await expect(page).toHaveURL(/\/play\/signup/);
     await expect(page.getByTestId('signup-email')).toBeVisible();
-  });
-
-  test('logging in authenticates the user', async ({ page }) => {
-    await login(page);
-    // Without a franchise, the game's entry sends the signed-in player to franchise selection.
-    await page.goto('/play');
-    await expect(page).toHaveURL(/\/play\/franchise/);
-    await expect(page.getByTestId('logout-button')).toBeVisible();
-  });
-
-  test('logging out clears the session', async ({ page }) => {
-    await login(page);
-    await page.goto('/play/franchise');
-    await page.getByTestId('logout-button').click();
-    // Signing out lands on the site's home page, and the game asks for a sign-in again.
-    await expect(page).toHaveURL('/');
-    await page.goto('/play');
-    await expect(page).toHaveURL(/\/play\/login/);
   });
 });

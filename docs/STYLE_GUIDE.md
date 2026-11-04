@@ -239,9 +239,6 @@ Use path aliases for cleaner imports:
 '@/' → 'packages/website/'
 '@game/' → 'packages/website/game/'
 
-// Backend
-'@/' → 'packages/backend/src/'
-
 // Shared (from other packages)
 '@endzone/shared' → 'packages/shared/src/'
 ```
@@ -625,7 +622,7 @@ export function useGameScore() {
 
 ```typescript
 // services/gameApi.ts
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const API_BASE = process.env.NEXT_PUBLIC_EXAMPLE_API_URL ?? 'https://api.example.com';
 
 export const gameApi = {
   async getGame(id: string): Promise<Game> {
@@ -791,7 +788,7 @@ what the file does — one responsibility per file.
 ```typescript
 // Constants - SCREAMING_SNAKE_CASE
 const MAX_PLAYERS_PER_TEAM = 53;
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = 'https://api.example.com';
 
 // Types/Interfaces - PascalCase
 interface GameState {}

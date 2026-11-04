@@ -1,0 +1,46 @@
+{
+  "name": "@endzone/tools",
+  "version": "1.0.0",
+  "description": "Scripts that set up, export and check the game's database, and the tests of its migrations",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf node_modules",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:check-migrations": "tsx src/db/migrationChanges/checkMigrationChanges.ts",
+    "db:current-season": "TZ=UTC tsx src/db/currentSeason/exportCurrentSeason.ts",
+    "db:demo-league": "tsx src/db/demoLeague/loadDemoLeague.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:local-account": "tsx src/db/localAccount/setUpLocalAccount.ts",
+    "db:real-rosters": "tsx src/db/realRosters/exportRealRosters.ts",
+    "db:reference-data": "tsx src/db/referenceData/exportReferenceData.ts"
+  },
+  "dependencies": {
+    "@endzone/database": "*",
+    "@endzone/engine": "*",
+    "@endzone/league": "*",
+    "@endzone/shared": "*",
+    "@supabase/supabase-js": "2.90.1",
+    "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.36.4",
+    "postgres": "patch:postgres@npm%3A3.4.9#~/.yarn/patches/postgres-npm-3.4.9-47f1dcedab.patch",
+    "uuid": "13.0.0",
+    "zod": "4.3.5"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.4.6",
+    "@types/node": "^20.10.6",
+    "@types/uuid": "10.0.0",
+    "drizzle-kit": "^0.28.1",
+    "hyparquet": "1.31.2",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=24.18.0",
+    "yarn": ">=4.0.0"
+  }
+}

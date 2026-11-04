@@ -9,7 +9,7 @@ timestamp order. `yarn db:reset` rebuilds the local database from all of them.
 - **Schema change**: edit the schema, run `yarn db:generate`, and commit the new SQL file together
   with the `meta/` files drizzle-kit updates.
 - **SQL that drizzle-kit cannot express** (a backfill, a function, a constraint it does not model):
-  `yarn workspace @endzone/backend drizzle-kit generate --custom --name <name>` creates an empty
+  `yarn workspace @endzone/tools drizzle-kit generate --custom --name <name>` creates an empty
   file in drizzle-kit's journal; write the SQL there.
 - **Data only**: a file that changes no schema, such as the ones `yarn db:reference-data` and
   `yarn db:real-rosters` write,
@@ -30,7 +30,7 @@ Run `yarn db:reset` afterwards to apply the whole chain locally.
    `REINDEX … CONCURRENTLY`, `VACUUM`, `ALTER SYSTEM` and `CLUSTER`. Each migration is applied in a
    single transaction, so a failure leaves nothing behind; these statements break that.
 4. **No developer machine applies migrations to the real project.** Only Supabase's deployment
-   does, on a push to main. The backend refuses to start against anything but the local Supabase.
+   does, on a push to main. The database scripts refuse to run against anything but the local Supabase.
 
 ## What CI checks
 
@@ -40,7 +40,7 @@ Run `yarn db:reset` afterwards to apply the whole chain locally.
 | Migrations → Pull request keeps the migration rules | pull requests       | the pull request changes or removes a migration on main, adds one not newer than main's newest, or uses a statement from rule 3 | Write a new migration; generate it again after updating the branch with main; take the statement out |
 | Migrations → Migrations apply from zero             | pull requests, main | a migration fails on an empty Supabase database                                                                                 | Fix the migration; the error names it                                                                |
 
-`yarn workspace @endzone/backend run db:check-migrations [baseRef]` runs the rules check locally;
+`yarn workspace @endzone/tools run db:check-migrations [baseRef]` runs the rules check locally;
 `baseRef` defaults to `HEAD^1`.
 
 Before merging a pull request with a migration, update it with main ("Update branch"), so the rules

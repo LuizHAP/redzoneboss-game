@@ -42,13 +42,13 @@ if [ -n "$SCHEMA_FILES" ]; then
     fi
 fi
 
-# Run TypeScript check on backend if any TypeScript files changed
+# Run the TypeScript check if any TypeScript files changed
 TS_FILES=$(git diff --cached --name-only | grep -E '\.tsx?$' || true)
 
 if [ -n "$TS_FILES" ]; then
     echo ""
     echo "Running TypeScript check..."
-    yarn workspace @endzone/backend run typecheck 2>/dev/null || {
+    yarn workspace @endzone/tools run typecheck 2>/dev/null || {
         echo "TypeScript check failed. Fix errors before committing."
         exit 1
     }

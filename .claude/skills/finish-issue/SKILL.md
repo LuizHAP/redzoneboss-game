@@ -52,15 +52,14 @@ The first token is the Linear identifier (`RED-12`).
 7. **Remove the worktree and the local branch.** Worktrees live at `.worktrees/<issue>`
    (`.worktrees/red-12`); `git worktree list` shows the one on the issue's branch. Run every
    command from the main checkout, never from inside the worktree.
-   - The user's `yarn dev` may run from that worktree. Check `lsof -iTCP:3000 -sTCP:LISTEN` and
-     `lsof -iTCP:3001 -sTCP:LISTEN`. When a listener's working directory
+   - The user's `yarn dev` may run from that worktree. Check `lsof -iTCP:3000 -sTCP:LISTEN`. When a listener's working directory
      (`lsof -a -p <pid> -d cwd`) is inside the worktree, stop that stack yourself; the owner asked
      for this on 2026-10-14:
      - read the listener's process group (`ps -o pgid= -p <pid>`);
      - check that the group's processes are `node` or `yarn` running from the worktree, and never a
        shell;
-     - send the group `SIGTERM` (`kill -TERM -<pgid>`, what Ctrl+C does), then wait until 3000 and
-       3001 are free, about 15 seconds;
+     - send the group `SIGTERM` (`kill -TERM -<pgid>`, what Ctrl+C does), then wait until 3000 is
+       free, about 15 seconds;
      - send `SIGKILL` only to a process that still listens from the worktree after that.
 
      Tell the user it was stopped. Leave servers that run from anywhere else alone, and never start

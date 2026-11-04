@@ -227,4 +227,4 @@ When implementing these guidelines:
 - `docs/clean-code.md` - General clean code principles
 - `docs/STYLE_GUIDE.md` - Component and file organization
 - `packages/shared/src/schemas/` - Available Zod schemas
-- `packages/backend/src/db/connection.ts` - Database type definitions
+- `packages/database/src/types.ts` - Database type definitions

@@ -5,6 +5,6 @@
     { "path": "packages/engine" },
     { "path": "packages/database" },
     { "path": "packages/league" },
-    { "path": "packages/backend" }
+    { "path": "packages/tools" }
   ]
 }

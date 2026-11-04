@@ -30,7 +30,7 @@ cd endzone-simulator
 # 2. Install dependencies
 yarn install --immutable
 
-# 3. Start local database for backend
+# 3. Start the local database
 docker compose up -d postgres
 
 # 4. Run development servers
@@ -39,7 +39,6 @@ yarn dev
 
 - Game: http://localhost:3000/play
 - Website: http://localhost:3000
-- Backend API: http://localhost:3001
 
 ## Branching & Commits
 
@@ -50,7 +49,7 @@ yarn dev
 ## Testing & Quality
 
 - **Run all tests:** `yarn test`
-- **Workspace tests:** `yarn test:backend`, `yarn test:website`, `yarn test:e2e`
+- **Workspace tests:** `yarn test:league`, `yarn test:website`, `yarn test:e2e`
 - **Lint code:** `yarn lint`
 - **Format code:** `yarn prettier --write .`
 - **Build:** `yarn build`

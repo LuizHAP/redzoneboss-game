@@ -5,38 +5,10 @@
   "//4": "this file and the loop in eslint.config.mjs. The burn-down plan is Linear RED-25.",
   "rules": {
     "@typescript-eslint/strict-boolean-expressions": [
-      "packages/backend/drizzle.config.ts",
-      "packages/backend/src/controllers/franchiseController/franchiseController.ts",
-      "packages/backend/src/controllers/gameSettingsController/gameSettingsController.ts",
-      "packages/backend/src/controllers/gamesController/gamesController.ts",
-      "packages/backend/src/controllers/onboardingController/onboardingController.ts",
-      "packages/backend/src/controllers/ovrController/ovrController.ts",
-      "packages/backend/src/controllers/playerDevelopmentController/playerDevelopmentController.ts",
-      "packages/backend/src/controllers/playerStatsController/playerStatsController.ts",
-      "packages/backend/src/controllers/rosterController/rosterController.ts",
-      "packages/backend/src/controllers/scheduleController/scheduleController.test.ts",
-      "packages/backend/src/controllers/scheduleController/scheduleController.ts",
-      "packages/backend/src/controllers/standingsController/standingsController.ts",
-      "packages/backend/src/controllers/userProfileController/userProfileController.ts",
-      "packages/backend/src/controllers/userTeamController/userTeamController.ts",
-      "packages/backend/src/db/connection.ts",
-      "packages/backend/src/db/migrations/migrate.ts",
-      "packages/backend/src/db/migrations/schema-check.ts",
-      "packages/backend/src/db/seeds/data/players.ts",
-      "packages/backend/src/db/seeds/run-seed.ts",
-      "packages/backend/src/db/seeds/seeder.ts",
-      "packages/backend/src/lib/supabase.ts",
-      "packages/backend/src/middleware/errorHandler.ts",
-      "packages/backend/src/middleware/logger.ts",
-      "packages/backend/src/routes/simulation.ts",
-      "packages/backend/src/routes/users.ts",
-      "packages/backend/src/server.ts",
-      "packages/backend/src/services/backgroundGameSimulation/gameStateService.ts",
-      "packages/backend/src/services/playerGenerator/playerGenerator.ts",
-      "packages/backend/src/services/roster/tradeValidationService.ts",
-      "packages/backend/src/services/userSyncService.ts",
-      "packages/backend/src/simulation/simulationService.ts",
-      "packages/backend/src/tests/setup.ts"
+      "packages/tools/drizzle.config.ts",
+      "packages/tools/src/db/connection.ts",
+      "packages/tools/src/db/seeds/data/players.ts",
+      "packages/tools/src/services/playerGenerator/playerGenerator.ts"
     ]
   }
 }

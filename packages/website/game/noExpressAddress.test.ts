@@ -17,8 +17,8 @@ function sourceFiles(dir: string): string[] {
 /** The Express's address and the settings that pointed the site at it */
 const EXPRESS_ADDRESS = /localhost:3001|API_BASE_URL|NEXT_PUBLIC_API_URL|\bapiUrl\b/;
 
-// The game reads on its pages and changes through Server Actions; the Express runs only on the
-// developer's machine and leaves with RED-32.
+// The game reads on its pages and changes through Server Actions; the Express server was removed in
+// RED-32 and nothing may point at it again.
 describe('the site', () => {
   it('never names the Express', () => {
     const offenders = SITE_DIRS.flatMap(sourceFiles).flatMap((file) =>

@@ -13,7 +13,7 @@ The demo is loaded only into the local database, and never reaches the real proj
 - **Players**: fictional names, checked against an athlete blocklist.
 - **Conferences**: Red and Blue.
 
-The data is in `packages/backend/src/db/demoLeague/`. Only HQ and the career bar above it are
+The data is in `packages/tools/src/db/demoLeague/`. Only HQ and the career bar above it are
 ready for the demo: they show a city-only team once and take the conference names from the
 `league_identity` row. Other screens still say AFC and NFC and repeat the city ("Green Bay Green
 Bay"), so they are not captured.
@@ -26,7 +26,7 @@ games on it first.
 1. Load the demo: `yarn db:demo-league`. It refuses any database that is not on this machine,
    changes everything in one transaction, and keeps the season as it is, so HQ keeps its results
    and standings. It also turns the game flag on.
-2. Restart the backend.
+2. Restart the site's dev server.
 3. Sign in and open `/play/dashboard` at 1440×1180 in dark mode. Hide the Next dev badge and the
    payroll block.
 4. Review every visible text: no real nickname, abbreviation, stadium or athlete, and no "NFL",
@@ -34,7 +34,7 @@ games on it first.
 5. Take the screenshot and convert it: `cwebp -q 88 -m 6 capture.png -o <new name>.webp`. Give it
    a new file name and point `components/previewSection/previewSection.tsx` at it: Next's image
    cache, locally and on Vercel, is keyed by the URL and keeps serving the old picture for hours.
-6. Bring the real league back: `yarn db:reset`, then restart the backend. The reset rebuilds the
+6. Bring the real league back: `yarn db:reset`, then restart the site's dev server. The reset rebuilds the
    season from week 1 and turns the game flag off.
 
 Running `yarn db:demo-league` twice gives the same result.
@@ -54,7 +54,7 @@ demo has any hit, so a name that slips into the data breaks `yarn test`. It repo
 
 ## The lists
 
-Each list is a `.txt` file in `packages/backend/src/db/demoLeague/data/`, one name per line. Lines
+Each list is a `.txt` file in `packages/tools/src/db/demoLeague/data/`, one name per line. Lines
 starting with `#` are comments, and `## <name>` starts a section.
 
 - `athleteNames.txt`: every `display_name` of the nflverse players table.
@@ -64,7 +64,7 @@ starting with `#` are comments, and `## <name>` starts a section.
 - `demoFirstNames.txt` and `demoLastNames.txt`: the common names the demo players are drawn from.
   None may be in the real generator's lists in `seeds/data/players.ts`.
 
-To add a name, add a line to the right file and run `yarn test:backend`.
+To add a name, add a line to the right file and run `yarn workspace @endzone/tools run test`.
 
 ### Refreshing the athlete list
 
@@ -75,5 +75,5 @@ To add a name, add a line to the right file and run `yarn test:backend`.
    any other column.
 3. Rewrite `athleteNames.txt` with its `#` header (source, date, row count, "names only") and the
    names.
-4. Run `yarn test:backend`. The generator redraws any demo name that now matches an athlete, so the
+4. Run `yarn workspace @endzone/tools run test`. The generator redraws any demo name that now matches an athlete, so the
    next `yarn db:demo-league` gives those players new names.

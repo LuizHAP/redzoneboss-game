@@ -7,7 +7,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
 
 - **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/play` in the site's app)
-- **Backend**: Express.js + Drizzle ORM + Supabase Postgres (local Supabase in development)
+- **Server**: Drizzle ORM + Supabase Postgres (local Supabase in development), reached through the site's Server Components and Server Actions
 - **Shared**: TypeScript types and Zod schemas
 - **Testing**: Vitest (unit), React Testing Library (components), Playwright (E2E)
 
@@ -16,9 +16,8 @@ Endzone Simulator is an NFL football manager simulation game built as a monorepo
 ### Development
 
 ```bash
-yarn dev              # Start the site and the game (:3000, game at /play) and the backend (:3001)
+yarn dev              # Start the shared watcher and the site and the game (:3000, game at /play)
 yarn dev:website      # Site and game only
-yarn dev:backend      # Backend only
 ```
 
 ### Testing
@@ -26,8 +25,8 @@ yarn dev:backend      # Backend only
 ```bash
 yarn test             # Run all workspace tests
 yarn test:website     # Site and game tests only
-yarn test:backend     # Backend tests only
-yarn workspace @endzone/backend run test path/to/specific.test.ts
+yarn test:league      # League tests only (the simulation suites)
+yarn workspace @endzone/league run test path/to/specific.test.ts
 yarn test:watch       # Watch mode
 yarn test:coverage    # Coverage report
 yarn test:e2e         # Playwright E2E tests
@@ -63,7 +62,7 @@ yarn build            # Build all workspaces
 - **camelCase folders + files**, named for exactly what they do (SRP): `componentName/componentName.tsx`
 - **NO `index.ts`/`index.tsx`** — main file named after the unit. Exceptions: Next's App Router
   names under `packages/website/app/**`, and package entrypoints (`shared/src/index.ts`,
-  `shared/src/schemas/index.ts`). Backend entry is `server.ts`.
+  `shared/src/schemas/index.ts`).
 - **NO BARREL RE-EXPORTS** - Never create a file that re-exports multiple modules
 - **Max file sizes**: Components 200 lines, Services 150 lines, Hooks 100 lines
 - **Types separate**: `componentName/types.ts` for multiple type definitions
@@ -80,9 +79,9 @@ import { useAuth } from '@game/lib/auth';
 import { Team, Player } from '@endzone/shared';
 import { APP_NAME } from '@endzone/shared/constants/app';
 
-// Backend - Direct imports
-import { teams } from '../db/schema';
-import { getDatabase } from '../db/connection';
+// League and database packages - direct imports
+import { teams } from '@endzone/database/schema/schema';
+import type { Database } from '@endzone/database/types';
 ```
 
 ### Import Order
@@ -134,10 +133,9 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - One hook per file, single responsibility
 - Use derived state hooks for computed values
 
-### Backend Patterns
+### Server Patterns
 
-- Controllers: Class-based with static methods
-- Routes: Express routes using controller methods
+- Server Actions and pages call league services; no HTTP API sits in between
 - Services: Business logic layer
 - Repository pattern for data access
 - All database operations use Drizzle ORM
@@ -163,7 +161,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Throw custom error classes for domain errors
 - Use Result/ Either pattern where appropriate
 - Frontend: Use error boundaries for React components
-- Backend: Use error middleware for consistent responses
+- Server Actions: return typed results the screens can show
 
 ### Styling
 
@@ -176,7 +174,6 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 
 - Site: `@/` → `packages/website/`
 - Game: `@game/` → `packages/website/game/`
-- Backend: `@/` → `packages/backend/src/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
 - Engine: `@endzone/engine/<path>` → `packages/engine/src/<path>`
 - Database: `@endzone/database/<path>` → `packages/database/src/<path>`
@@ -187,10 +184,10 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 ```
 packages/
 ├── website/      # Next.js: the site (app/(site)), the game's pages (app/play) and code (game/)
-├── backend/      # Express.js API (local only)
+├── tools/        # Database scripts (yarn db:*) and the tests of the migrations
 ├── engine/       # The simulation engine, no database access
 ├── database/     # Drizzle schema, connection, PGlite test database
-├── league/       # League logic over the database, shared by the site and the backend
+├── league/       # League logic over the database, used by the site
 └── shared/       # Types, schemas, constants
 ```
 
@@ -232,12 +229,8 @@ Located in `packages/engine/src/`:
 ## Documentation References
 
 - `docs/README.md` - Documentation index and overview
-- `docs/FILE_STRUCTURE.md` - File organization
 - `docs/TESTING.md` - Testing strategies
 - `docs/clean-code.md` - Clean code principles
 - `CLAUDE.md` (Local Supabase) - Local database and migrations
 - `docs/GAME_GENERATION_PROCESSES.md` - Game generation and simulation processes
-- `docs/BUG_FIX_SCORING_INFLATION.md` - Bug fix for scoring inflation in background games
-- `docs/PLAYER_STATS_SYSTEM.md` - Player statistics system documentation
-- `docs/OVR_SYSTEM_IMPLEMENTATION.md` - Overall Rating system implementation
 - `docs/STYLE_GUIDE.md` - Code style and development guidelines

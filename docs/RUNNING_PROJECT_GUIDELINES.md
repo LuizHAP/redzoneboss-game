@@ -2,7 +2,7 @@
 
 ## Important: Never run the project manually
 
-The Endzone Simulator project is configured to run continuously in a production or persistent development environment. Never run commands like `yarn dev`, `yarn dev:website`, `yarn dev:backend` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
+The Endzone Simulator project is configured to run continuously in a production or persistent development environment. Never run commands like `yarn dev`, `yarn dev:website` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
 
 ## Database Verification
 
@@ -29,4 +29,4 @@ SELECT * FROM teams LIMIT 10;  -- Query data
 yarn db:reset   # Rebuild from supabase/migrations
 ```
 
-Avoid running the backend just to access the database. Use Studio or `psql` for inspections and changes.
+Avoid running the site just to access the database. Use Studio or `psql` for inspections and changes.

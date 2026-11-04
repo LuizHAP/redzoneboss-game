@@ -25,7 +25,7 @@
     "playwright.config.ts",
     "tests/**/*.ts",
     "packages/*/vitest.config.ts",
-    "packages/backend/drizzle.config.ts",
+    "packages/tools/drizzle.config.ts",
     "scripts/**/*.ts"
   ]
 }

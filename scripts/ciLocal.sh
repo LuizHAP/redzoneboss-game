@@ -92,11 +92,11 @@ fi
 step "Install" yarn install --immutable
 step "Lint & Format: lint" yarn lint
 step "Lint & Format: prettier" yarn prettier --check .
-for workspace in shared engine database league backend website; do
+for workspace in shared engine database league tools website; do
   step "Run Tests: @endzone/$workspace" yarn workspace "@endzone/$workspace" run test
 done
 step "Build Workspaces" yarn build
 step "Migrations: schema matches its migrations" migrations_unchanged
-step "Migrations: rules" yarn workspace @endzone/backend run db:check-migrations "$BASE"
+step "Migrations: rules" yarn workspace @endzone/tools run db:check-migrations "$BASE"
 
 post_status success "Lint, tests, build and migrations passed"

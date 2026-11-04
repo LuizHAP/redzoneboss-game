@@ -24,18 +24,9 @@ fi
 echo "✅ Shared package built successfully"
 echo ""
 
-# Check backend builds
-echo "3. Backend Package Build..."
-yarn workspace @endzone/backend run build
-if [ $? -ne 0 ]; then
-  echo "❌ Backend package build failed"
-  exit 1
-fi
-echo "✅ Backend package built successfully"
-echo ""
 
 # Check the site app (site and game) builds
-echo "4. Website Package Build..."
+echo "3. Website Package Build..."
 yarn workspace @endzone/website run build
 if [ $? -ne 0 ]; then
   echo "❌ Website package build failed"
@@ -45,7 +36,7 @@ echo "✅ Website package built successfully"
 echo ""
 
 # Verify hot-reload scripts exist
-echo "5. Hot-Reload Configuration Check..."
+echo "4. Hot-Reload Configuration Check..."
 if grep -q "dev:shared" package.json && grep -q "concurrently" package.json; then
   echo "✅ Hot-reload scripts configured"
 else

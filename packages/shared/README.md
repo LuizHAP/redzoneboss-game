@@ -17,7 +17,7 @@ yarn dev
 
 ### Manual Rebuild
 
-If you're running backend/website separately, rebuild this package after changes:
+If you are running the website separately, rebuild this package after changes:
 
 ```bash
 # From packages/shared
@@ -37,7 +37,7 @@ yarn dev
 
 ## Why is this needed?
 
-This package is a dependency of `@endzone/backend` and `@endzone/website`. TypeScript watches in those packages don't detect changes in shared dependencies, so we need to manually trigger a rebuild when shared code changes.
+This package is a dependency of `@endzone/website`. TypeScript watches in that package don't detect changes in shared dependencies, so we need to manually trigger a rebuild when shared code changes.
 
 ## Development
 

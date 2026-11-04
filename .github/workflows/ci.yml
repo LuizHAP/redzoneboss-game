@@ -37,7 +37,7 @@ jobs:
           - '@endzone/engine'
           - '@endzone/database'
           - '@endzone/league'
-          - '@endzone/backend'
+          - '@endzone/tools'
           - '@endzone/website'
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +94,7 @@ jobs:
           fi
       - name: Pull request keeps the migration rules
         if: github.event_name == 'pull_request'
-        run: yarn workspace @endzone/backend run db:check-migrations
+        run: yarn workspace @endzone/tools run db:check-migrations
       # An empty database first, so the whole chain goes through `db push`, one transaction per file
       # as on a Supabase project; `db start` on the repository would apply it through another path.
       - name: Migrations apply from zero
