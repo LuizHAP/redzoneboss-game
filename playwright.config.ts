@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const inCi = process.env.CI !== undefined && process.env.CI !== '';
+
 /**
  * Playwright E2E config — drives the REAL app through the browser.
  *
@@ -15,8 +17,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  forbidOnly: inCi,
+  retries: inCi ? 2 : 0,
   workers: 1,
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
@@ -34,7 +36,7 @@ export default defineConfig({
     {
       command: 'yarn dev:backend',
       url: 'http://localhost:3001/api/health',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !inCi,
       timeout: 120 * 1000,
     },
     {

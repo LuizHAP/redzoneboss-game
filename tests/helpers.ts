@@ -86,7 +86,7 @@ export async function findOrCreateGameId(request: APIRequestContext): Promise<st
   };
 
   let id = await readWeek1();
-  if (id) return id;
+  if (id !== null && id !== '') return id;
 
   // No games yet — ensure a season exists, then generate the schedule.
   await request.post(`${API_BASE}/schedule/season`, {

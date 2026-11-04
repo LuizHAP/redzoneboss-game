@@ -36,9 +36,7 @@
       "packages/backend/src/services/roster/tradeValidationService.ts",
       "packages/backend/src/services/userSyncService.ts",
       "packages/backend/src/simulation/simulationService.ts",
-      "packages/backend/src/tests/setup.ts",
-      "playwright.config.ts",
-      "tests/helpers.ts"
+      "packages/backend/src/tests/setup.ts"
     ]
   }
 }

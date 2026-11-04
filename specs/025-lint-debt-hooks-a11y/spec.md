@@ -62,6 +62,8 @@ created 2026-10-06 · no comments.
   already been fixed): numeric stat fallbacks use `??`; ids, names, colours and messages use
   `!= null`, and a nullable boolean uses `=== true`. The profile's display name keeps its
   empty-string fallback to "Not set" with an explicit check.
+- **Delivery 5** (`playwright.config.ts`, `tests/helpers.ts`, 4 violations): `CI` is read once as
+  set and non-empty, and the week-1 game id is checked against null and the empty string.
 - **Real count**: the debt file listed 18 violating files for these rules; most had been fixed or
   moved since. With the rules switched on everywhere, 10 violations in 7 files remained.
 
