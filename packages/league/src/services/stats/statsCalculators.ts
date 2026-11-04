@@ -22,7 +22,9 @@ export function isPassPlayType(playType: string): boolean {
  * otherwise a catch knocked loose, which still counts as the completion.
  */
 export function isStripSackPlay(play: Pick<Play, 'playType' | 'result' | 'secondaryPlayerId'>) {
-  return isPassPlayType(play.playType) && play.result === 'fumble' && !play.secondaryPlayerId;
+  return (
+    isPassPlayType(play.playType) && play.result === 'fumble' && play.secondaryPlayerId == null
+  );
 }
 
 function isCompletion(play: Pick<Play, 'playType' | 'result' | 'secondaryPlayerId'>): boolean {
@@ -65,7 +67,7 @@ export function getPlayerByPosition(
 ): string | null {
   const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
   const player = teamPlayers.find((p) => p.position === position);
-  return player?.id || null;
+  return player?.id ?? null;
 }
 
 /**
@@ -103,7 +105,7 @@ export function selectReceiverByWeight(teamWRs: Array<{ id: string; ovr: number 
     }
   }
 
-  return teamWRs[0]?.id || null;
+  return teamWRs[0]?.id ?? null;
 }
 
 /**
@@ -129,7 +131,7 @@ export function autoAssignPlayer(
   let playerId = play.playerId as string | null;
   let secondaryPlayerId = play.secondaryPlayerId as string | null;
 
-  if (!playerId && play.teamId) {
+  if (playerId == null && play.teamId) {
     const isHome = play.teamId === homeTeamId;
     const teamWRs = isHome ? assignments.homeWRs : assignments.awayWRs;
 
@@ -139,7 +141,7 @@ export function autoAssignPlayer(
       playerId = isHome ? assignments.homeQB : assignments.awayQB;
 
       // Auto-assign receiver if missing
-      if (!secondaryPlayerId) {
+      if (secondaryPlayerId == null) {
         secondaryPlayerId = selectReceiverByWeight(teamWRs);
       }
     } else if (play.playType === 'qb_sneak') {

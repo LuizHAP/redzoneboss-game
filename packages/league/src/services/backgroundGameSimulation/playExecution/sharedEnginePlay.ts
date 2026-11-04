@@ -61,7 +61,7 @@ function buildSharedPlayContext(worker: BackgroundGameWorker): SharedPlayContext
   const modifiers = worker.sharedModifiers;
   const rng = worker.rng;
 
-  if (!playGen || !homeRoster || !awayRoster || !modifiers || !rng) {
+  if (!playGen || !homeRoster || !awayRoster || !modifiers) {
     return null;
   }
 

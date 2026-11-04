@@ -7,12 +7,12 @@ import type { PlayResult, BackgroundGameWorker } from '../types';
 export function executePassPlay(state: BackgroundGameWorker): PlayResult {
   const teamAbbr =
     state.possession === 'home'
-      ? state.homeTeamAbbreviation || 'Home'
-      : state.awayTeamAbbreviation || 'Away';
+      ? (state.homeTeamAbbreviation ?? 'Home')
+      : (state.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     state.possession === 'home'
-      ? state.awayTeamAbbreviation || 'Away'
-      : state.homeTeamAbbreviation || 'Home';
+      ? (state.awayTeamAbbreviation ?? 'Away')
+      : (state.homeTeamAbbreviation ?? 'Home');
 
   const r = Math.random();
   let y = 0,

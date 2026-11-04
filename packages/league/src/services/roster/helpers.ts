@@ -58,7 +58,7 @@ export function calculateSalaryInfo(roster: Player[], rules: RosterRules) {
 
 export function formatTeam(teamFromDb: DbTeam | null): Team {
   if (!teamFromDb) throw NotFoundError('Team not found');
-  return { ...teamFromDb, logoUrl: teamFromDb.logoUrl || '' };
+  return { ...teamFromDb, logoUrl: teamFromDb.logoUrl ?? '' };
 }
 
 export function mapPlayerContracts(players: Player[]) {

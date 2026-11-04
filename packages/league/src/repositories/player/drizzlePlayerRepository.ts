@@ -116,7 +116,7 @@ export class DrizzlePlayerRepository implements IPlayerRepository {
     const freeAgents = await query.orderBy(roster.overallRating);
 
     // Filter by position if specified
-    if (position) {
+    if (position != null) {
       return freeAgents.filter((p) => p.position.toLowerCase() === position.toLowerCase());
     }
 
@@ -140,7 +140,7 @@ export class DrizzlePlayerRepository implements IPlayerRepository {
         )
       );
 
-    return result[0]?.count || 0;
+    return result[0]?.count ?? 0;
   }
 
   async update(id: string, data: Partial<Player>): Promise<Player> {

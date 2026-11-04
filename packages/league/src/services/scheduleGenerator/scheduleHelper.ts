@@ -94,10 +94,10 @@ export function createNFLSchedule(
       // Determine home/away based on balance
       let homeTeam = team1;
       let awayTeam = team2;
-      const homeCount1 = homeGamesCount.get(team1) || 0;
-      const homeCount2 = homeGamesCount.get(team2) || 0;
-      const awayCount1 = awayGamesCount.get(team1) || 0;
-      const awayCount2 = awayGamesCount.get(team2) || 0;
+      const homeCount1 = homeGamesCount.get(team1) ?? 0;
+      const homeCount2 = homeGamesCount.get(team2) ?? 0;
+      const awayCount1 = awayGamesCount.get(team1) ?? 0;
+      const awayCount2 = awayGamesCount.get(team2) ?? 0;
 
       // Flip to balance home/away games
       // If team1 has more home games than team2, and team2 has fewer away games, flip
@@ -116,7 +116,7 @@ export function createNFLSchedule(
         awayTeam = team1;
       }
 
-      const baseDate = startDate ? new Date(startDate) : new Date();
+      const baseDate = startDate != null ? new Date(startDate) : new Date();
       const gameDate = new Date(baseDate);
       gameDate.setDate(gameDate.getDate() + (week - 1) * 7);
 
@@ -147,10 +147,10 @@ export function createNFLSchedule(
       });
 
       // Update counts
-      homeGamesCount.set(homeTeam, (homeGamesCount.get(homeTeam) || 0) + 1);
-      awayGamesCount.set(awayTeam, (awayGamesCount.get(awayTeam) || 0) + 1);
-      totalGamesCount.set(homeTeam, (totalGamesCount.get(homeTeam) || 0) + 1);
-      totalGamesCount.set(awayTeam, (totalGamesCount.get(awayTeam) || 0) + 1);
+      homeGamesCount.set(homeTeam, (homeGamesCount.get(homeTeam) ?? 0) + 1);
+      awayGamesCount.set(awayTeam, (awayGamesCount.get(awayTeam) ?? 0) + 1);
+      totalGamesCount.set(homeTeam, (totalGamesCount.get(homeTeam) ?? 0) + 1);
+      totalGamesCount.set(awayTeam, (totalGamesCount.get(awayTeam) ?? 0) + 1);
     }
   }
 

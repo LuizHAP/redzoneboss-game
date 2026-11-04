@@ -360,7 +360,7 @@ export class PlayerDevelopmentService {
       declining: { growthPotential: -5, declineRate: 0.8, peakAge: 32, totalPotential: 75 },
       veteran: { growthPotential: -8, declineRate: 0.9, peakAge: 35, totalPotential: 70 },
     };
-    return curves[stage as keyof typeof curves] || curves.prime;
+    return curves[stage as keyof typeof curves] ?? curves.prime;
   }
 
   getAttributeImportance(position: string) {
@@ -462,7 +462,7 @@ export class PlayerDevelopmentService {
       established: 0.5,
       veteran: 0.2,
     };
-    return baseChange * (stageModifiers[stage] || 1);
+    return baseChange * (stageModifiers[stage] ?? 1);
   }
 
   private calculateConfidence(age: number, experience: number): number {
@@ -484,7 +484,7 @@ export class PlayerDevelopmentService {
       K: 75,
       P: 75,
     };
-    const baseCeiling = positionCeilings[position] || 85;
+    const baseCeiling = positionCeilings[position] ?? 85;
     const ageDecline = Math.max(0, (age - 22) * 0.5);
 
     // For young players, use the higher of current + growth or ceiling

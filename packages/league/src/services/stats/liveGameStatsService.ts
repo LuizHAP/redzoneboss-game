@@ -73,17 +73,17 @@ export class LiveGameStatsService {
         assignments
       );
 
-      if (primaryPlayer) {
+      if (primaryPlayer != null) {
         updatePlayerStatsFromPlay(playerStatsMap, primaryPlayer, play);
       }
 
-      if (isPassPlayType(play.playType) && secondaryPlayer) {
+      if (isPassPlayType(play.playType) && secondaryPlayer != null) {
         updateReceiverStatsFromPlay(playerStatsMap, secondaryPlayer, play);
-      } else if (isPassPlayType(play.playType) && play.secondaryPlayerId) {
+      } else if (isPassPlayType(play.playType) && play.secondaryPlayerId != null) {
         updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId as string, play);
       }
 
-      if (play.defensivePlayerId) {
+      if (play.defensivePlayerId != null) {
         updateDefenderStatsFromPlay(playerStatsMap, play.defensivePlayerId, play);
       }
     }

@@ -26,8 +26,8 @@ export function executeNFLFieldGoal(
 
   const teamAbbr =
     worker.possession === 'home'
-      ? worker.homeTeamAbbreviation || 'Home'
-      : worker.awayTeamAbbreviation || 'Away';
+      ? (worker.homeTeamAbbreviation ?? 'Home')
+      : (worker.awayTeamAbbreviation ?? 'Away');
 
   // Success rate based on distance
   const yardDistance = 100 - worker.yardLine;
@@ -77,12 +77,12 @@ export function executeNFLPunt(
 
   const teamAbbr =
     worker.possession === 'home'
-      ? worker.homeTeamAbbreviation || 'Home'
-      : worker.awayTeamAbbreviation || 'Away';
+      ? (worker.homeTeamAbbreviation ?? 'Home')
+      : (worker.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     worker.possession === 'home'
-      ? worker.awayTeamAbbreviation || 'Away'
-      : worker.homeTeamAbbreviation || 'Home';
+      ? (worker.awayTeamAbbreviation ?? 'Away')
+      : (worker.homeTeamAbbreviation ?? 'Home');
   const punter = specialTeamsPlayer(
     worker.possession === 'home' ? worker.sharedHomeRoster : worker.sharedAwayRoster,
     'p'

@@ -54,6 +54,10 @@ created 2026-10-06 · no comments.
   is never an empty string. The `packages/backend` Express code (controllers, routes, middleware,
   server, seeds) is left for last: RED-32 removes the Express server, so fixing it is wasted work
   unless that issue slips.
+- **Delivery 3** (`packages/league`, 20 files, 191 violations): team abbreviations, names, ids and
+  rating fallbacks use `??` or `!= null`, since none of them is ever an empty string or a zero. The
+  `if (!db)` guards on a non-nullable `Database` were dead code and left. `starterIds` keeps its
+  "empty list means no change" meaning with an explicit length check.
 - **Real count**: the debt file listed 18 violating files for these rules; most had been fixed or
   moved since. With the rules switched on everywhere, 10 violations in 7 files remained.
 

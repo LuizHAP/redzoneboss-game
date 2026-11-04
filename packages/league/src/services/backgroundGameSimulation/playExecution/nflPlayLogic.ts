@@ -102,8 +102,8 @@ export function executeNFLPlay(
       // Default fallback to simple run
       const teamAbbr =
         worker.possession === 'home'
-          ? worker.homeTeamAbbreviation || 'Home'
-          : worker.awayTeamAbbreviation || 'Away';
+          ? (worker.homeTeamAbbreviation ?? 'Home')
+          : (worker.awayTeamAbbreviation ?? 'Away');
       const yards = Math.floor(Math.random() * 5) + 1;
       return {
         yards,

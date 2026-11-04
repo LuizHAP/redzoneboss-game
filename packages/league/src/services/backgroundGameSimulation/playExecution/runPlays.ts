@@ -7,8 +7,8 @@ import type { PlayResult, BackgroundGameWorker } from '../types';
 export function executeRunPlay(state: BackgroundGameWorker): PlayResult {
   const teamAbbr =
     state.possession === 'home'
-      ? state.homeTeamAbbreviation || 'Home'
-      : state.awayTeamAbbreviation || 'Away';
+      ? (state.homeTeamAbbreviation ?? 'Home')
+      : (state.awayTeamAbbreviation ?? 'Away');
 
   const r = Math.random();
   let y = 0,

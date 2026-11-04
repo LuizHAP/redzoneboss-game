@@ -9,12 +9,12 @@ import type { PlayResult, BackgroundGameWorker } from '../types';
 export function executePunt(state: BackgroundGameWorker): PlayResult {
   const teamAbbr =
     state.possession === 'home'
-      ? state.homeTeamAbbreviation || 'Home'
-      : state.awayTeamAbbreviation || 'Away';
+      ? (state.homeTeamAbbreviation ?? 'Home')
+      : (state.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     state.possession === 'home'
-      ? state.awayTeamAbbreviation || 'Away'
-      : state.homeTeamAbbreviation || 'Home';
+      ? (state.awayTeamAbbreviation ?? 'Away')
+      : (state.homeTeamAbbreviation ?? 'Home');
 
   const punt = Math.floor(Math.random() * 15) + 35;
   const ret = Math.floor(Math.random() * 20) + 5;
@@ -32,8 +32,8 @@ export function executePunt(state: BackgroundGameWorker): PlayResult {
 export function executeFieldGoal(state: BackgroundGameWorker): PlayResult {
   const teamAbbr =
     state.possession === 'home'
-      ? state.homeTeamAbbreviation || 'Home'
-      : state.awayTeamAbbreviation || 'Away';
+      ? (state.homeTeamAbbreviation ?? 'Home')
+      : (state.awayTeamAbbreviation ?? 'Away');
 
   const dist = 100 - state.yardLine + 17;
   const roll = Math.random();
@@ -65,12 +65,12 @@ export function executeFieldGoal(state: BackgroundGameWorker): PlayResult {
 export function executeKickoff(state: BackgroundGameWorker): PlayResult {
   const teamAbbr =
     state.possession === 'home'
-      ? state.homeTeamAbbreviation || 'Home'
-      : state.awayTeamAbbreviation || 'Away';
+      ? (state.homeTeamAbbreviation ?? 'Home')
+      : (state.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     state.possession === 'home'
-      ? state.awayTeamAbbreviation || 'Away'
-      : state.homeTeamAbbreviation || 'Home';
+      ? (state.awayTeamAbbreviation ?? 'Away')
+      : (state.homeTeamAbbreviation ?? 'Home');
 
   const roll = Math.random();
 

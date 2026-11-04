@@ -51,38 +51,39 @@ export function executeNFLRunPlay(
 
   const teamAbbr =
     worker.possession === 'home'
-      ? worker.homeTeamAbbreviation || 'Home'
-      : worker.awayTeamAbbreviation || 'Away';
+      ? (worker.homeTeamAbbreviation ?? 'Home')
+      : (worker.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     worker.possession === 'home'
-      ? worker.awayTeamAbbreviation || 'Away'
-      : worker.homeTeamAbbreviation || 'Home';
+      ? (worker.awayTeamAbbreviation ?? 'Away')
+      : (worker.homeTeamAbbreviation ?? 'Home');
   const isHome = worker.possession === 'home';
   const qb = isHome ? worker.homeQB : worker.awayQB;
   const isInRedZone = worker.yardLine >= 80;
 
   const rbs = isHome
-    ? worker.homeRBs?.map((id) => ({ id, ovr: playerOVRs?.get(id) || 70 }))
-    : worker.awayRBs?.map((id) => ({ id, ovr: playerOVRs?.get(id) || 70 }));
+    ? worker.homeRBs?.map((id) => ({ id, ovr: playerOVRs?.get(id) ?? 70 }))
+    : worker.awayRBs?.map((id) => ({ id, ovr: playerOVRs?.get(id) ?? 70 }));
 
   const selectedRB = rbs && rbs.length > 0 ? selectPlayerByOVR(rbs) : undefined;
-  const rbName = selectedRB ? worker.playerNames?.get(selectedRB) : null;
-  const qbName = qb ? worker.playerNames?.get(qb) : null;
+  const rbName = selectedRB != null ? worker.playerNames?.get(selectedRB) : null;
+  const qbName = qb != null ? worker.playerNames?.get(qb) : null;
 
   if (roll < 0.015) {
     // Fumble: 1.5%
     result = 'fumble';
     receiverId = selectedRB;
-    description = `${defenseAbbr} team recovers fumble!${rbName ? ` (Fumble by ${rbName})` : ''}`;
+    description = `${defenseAbbr} team recovers fumble!${rbName != null ? ` (Fumble by ${rbName})` : ''}`;
   } else if (roll < 0.095) {
     // Tackle for loss: 8%
     yards = -(Math.floor(Math.random() * 3) + 1);
     result = 'run';
-    playerId = selectedRB || qb || undefined;
+    playerId = selectedRB ?? qb ?? undefined;
     receiverId = selectedRB;
-    description = rbName
-      ? `${rbName} tackled for ${Math.abs(yards)} yard loss.`
-      : `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
+    description =
+      rbName != null
+        ? `${rbName} tackled for ${Math.abs(yards)} yard loss.`
+        : `${teamAbbr} runner tackled for ${Math.abs(yards)} yard loss.`;
   } else if (roll < 0.955) {
     // Normal run: 86% - 2-8 yards (avg ~5)
     yards = Math.floor(Math.random() * 7) + 2;
@@ -90,31 +91,34 @@ export function executeNFLRunPlay(
       yards = Math.max(1, Math.floor(yards * 0.85));
     }
     result = 'run';
-    playerId = selectedRB || qb || undefined;
+    playerId = selectedRB ?? qb ?? undefined;
     receiverId = selectedRB;
-    description = rbName
-      ? `${qbName ? `${qbName} to ${rbName}` : rbName} runs for ${yards} yards.`
-      : `${teamAbbr} runs for ${yards} yards.`;
+    description =
+      rbName != null
+        ? `${qbName != null ? `${qbName} to ${rbName}` : rbName} runs for ${yards} yards.`
+        : `${teamAbbr} runs for ${yards} yards.`;
 
     if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       const tdRB = selectPlayerByOVR(rbs);
-      const tdRBName = tdRB ? worker.playerNames?.get(tdRB) : null;
-      playerId = tdRB || qb || undefined;
+      const tdRBName = tdRB != null ? worker.playerNames?.get(tdRB) : null;
+      playerId = tdRB ?? qb ?? undefined;
       receiverId = tdRB;
-      description = tdRBName
-        ? `${qbName ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
-    } else if (worker.yardLine + yards >= 100 && qb) {
+      description =
+        tdRBName != null
+          ? `${qbName != null ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
+    } else if (worker.yardLine + yards >= 100 && qb != null) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       playerId = qb;
-      description = qbName
-        ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+      description =
+        qbName != null
+          ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
     }
   } else {
     // Breakaway: 4.5% - 10-25 yards (avg ~17.5)
@@ -124,32 +128,35 @@ export function executeNFLRunPlay(
     }
     result = 'run';
     const breakawayRB = rbs && rbs.length > 0 ? selectPlayerByOVR(rbs) : undefined;
-    const breakawayRBName = breakawayRB ? worker.playerNames?.get(breakawayRB) : null;
-    playerId = breakawayRB || qb || undefined;
+    const breakawayRBName = breakawayRB != null ? worker.playerNames?.get(breakawayRB) : null;
+    playerId = breakawayRB ?? qb ?? undefined;
     receiverId = breakawayRB;
-    description = breakawayRB
-      ? `${qbName ? `${qbName} to ${breakawayRBName}` : breakawayRBName} breaks free for ${yards} yards!`
-      : `${teamAbbr} breaks free for a ${yards} yard run!`;
+    description =
+      breakawayRB != null
+        ? `${qbName != null ? `${qbName} to ${breakawayRBName}` : breakawayRBName} breaks free for ${yards} yards!`
+        : `${teamAbbr} breaks free for a ${yards} yard run!`;
 
     if (worker.yardLine + yards >= 100 && rbs && rbs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       const tdRB = selectPlayerByOVR(rbs);
-      const tdRBName = tdRB ? worker.playerNames?.get(tdRB) : null;
-      playerId = tdRB || qb || undefined;
+      const tdRBName = tdRB != null ? worker.playerNames?.get(tdRB) : null;
+      playerId = tdRB ?? qb ?? undefined;
       receiverId = tdRB;
-      description = tdRBName
-        ? `${qbName ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
-    } else if (worker.yardLine + yards >= 100 && qb) {
+      description =
+        tdRBName != null
+          ? `${qbName != null ? `${qbName} to ${tdRBName}` : tdRBName} ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} breaks through for a ${yards} yard TOUCHDOWN!`;
+    } else if (worker.yardLine + yards >= 100 && qb != null) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       playerId = qb;
-      description = qbName
-        ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
+      description =
+        qbName != null
+          ? `${qbName} scrambles for a ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} quarterback scrambles for a ${yards} yard TOUCHDOWN!`;
     }
   }
 

@@ -128,7 +128,7 @@ export class RosterService {
 
     formatTeam(await this.teamRepo.findById(teamId));
 
-    if (starterIds?.length) {
+    if (starterIds !== undefined && starterIds.length > 0) {
       await this.playerRepo.updateByTeamId(teamId, {
         isStarter: false,
         updatedAt: new Date().toISOString(),

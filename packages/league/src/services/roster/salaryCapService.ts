@@ -53,7 +53,7 @@ export class SalaryCapService {
     const rules = await this.leagueRulesRepository.getRules();
     const players = await this.playerRepository.findByTeamId(teamId);
 
-    if (!players || players.length === 0) {
+    if (players.length === 0) {
       return {
         teamCap: rules.salaryCap,
         minimumSpend: rules.salaryFloor,
@@ -66,7 +66,7 @@ export class SalaryCapService {
     }
 
     // Add empty array guard (Decision #14)
-    if (!players || !Array.isArray(players) || players.length === 0) {
+    if (!Array.isArray(players) || players.length === 0) {
       return {
         teamCap: rules.salaryCap,
         minimumSpend: rules.salaryFloor,

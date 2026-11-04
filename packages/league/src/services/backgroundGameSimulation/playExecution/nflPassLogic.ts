@@ -51,48 +51,51 @@ export function executeNFLPassPlay(
 
   const teamAbbr =
     worker.possession === 'home'
-      ? worker.homeTeamAbbreviation || 'Home'
-      : worker.awayTeamAbbreviation || 'Away';
+      ? (worker.homeTeamAbbreviation ?? 'Home')
+      : (worker.awayTeamAbbreviation ?? 'Away');
   const defenseAbbr =
     worker.possession === 'home'
-      ? worker.awayTeamAbbreviation || 'Away'
-      : worker.homeTeamAbbreviation || 'Home';
+      ? (worker.awayTeamAbbreviation ?? 'Away')
+      : (worker.homeTeamAbbreviation ?? 'Home');
   const isHome = worker.possession === 'home';
   const qb = isHome ? worker.homeQB : worker.awayQB;
   const isInRedZone = worker.yardLine >= 80;
 
   const wrs = isHome
-    ? worker.homeWRs?.map((id) => ({ id, ovr: playerOVRs?.get(id) || 70 }))
-    : worker.awayWRs?.map((id) => ({ id, ovr: playerOVRs?.get(id) || 70 }));
+    ? worker.homeWRs?.map((id) => ({ id, ovr: playerOVRs?.get(id) ?? 70 }))
+    : worker.awayWRs?.map((id) => ({ id, ovr: playerOVRs?.get(id) ?? 70 }));
 
-  const qbName = qb ? worker.playerNames?.get(qb) : null;
+  const qbName = qb != null ? worker.playerNames?.get(qb) : null;
   const targetWR = wrs && wrs.length > 0 ? selectPlayerByOVR(wrs) : undefined;
-  const targetWRName = targetWR ? worker.playerNames?.get(targetWR) : null;
+  const targetWRName = targetWR != null ? worker.playerNames?.get(targetWR) : null;
 
   if (passRoll < 0.025) {
     // Interception: 2.5%
     result = 'interception';
     receiverId = targetWR;
-    description = targetWRName
-      ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} INTERCEPTED!`
-      : `${defenseAbbr} intercepts the pass!`;
+    description =
+      targetWRName != null
+        ? `${qbName != null ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} INTERCEPTED!`
+        : `${defenseAbbr} intercepts the pass!`;
   } else if (passRoll < 0.385) {
     // Incomplete: 36%
     yards = 0;
     result = 'incomplete';
     receiverId = targetWR;
-    description = targetWRName
-      ? `${qbName ? qbName : teamAbbr} to ${targetWRName} - incomplete.`
-      : `${teamAbbr} pass is incomplete.`;
+    description =
+      targetWRName != null
+        ? `${qbName != null ? qbName : teamAbbr} to ${targetWRName} - incomplete.`
+        : `${teamAbbr} pass is incomplete.`;
   } else if (passRoll < 0.415) {
     // Sack: 3%
     yards = -(Math.floor(Math.random() * 6) + 2);
     result = 'sack';
-    playerId = qb || undefined;
+    playerId = qb ?? undefined;
     receiverId = targetWR;
-    description = qbName
-      ? `${qbName} SACKED for ${Math.abs(yards)} yards!`
-      : `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
+    description =
+      qbName != null
+        ? `${qbName} SACKED for ${Math.abs(yards)} yards!`
+        : `${teamAbbr} quarterback sacked for ${Math.abs(yards)} yards!`;
   } else if (passRoll < 0.875) {
     // Short complete: 46% - 4-13 yards (avg ~8.5)
     yards = Math.floor(Math.random() * 10) + 4;
@@ -100,23 +103,25 @@ export function executeNFLPassPlay(
       yards = Math.max(1, Math.floor(yards * 0.9));
     }
     result = 'complete';
-    playerId = qb || undefined;
+    playerId = qb ?? undefined;
     receiverId = targetWR;
-    description = targetWRName
-      ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} complete for ${yards} yards.`
-      : `${teamAbbr} pass complete for ${yards} yards.`;
+    description =
+      targetWRName != null
+        ? `${qbName != null ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} complete for ${yards} yards.`
+        : `${teamAbbr} pass complete for ${yards} yards.`;
 
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
-      const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
-      playerId = tdWR || qb || undefined;
+      const tdWRName = tdWR != null ? worker.playerNames?.get(tdWR) : null;
+      playerId = tdWR ?? qb ?? undefined;
       receiverId = tdWR;
-      description = tdWRName
-        ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
+      description =
+        tdWRName != null
+          ? `${qbName != null ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
     }
   } else if (passRoll < 0.97) {
     // Medium complete: 9.5% - 14-26 yards (avg ~20)
@@ -125,23 +130,25 @@ export function executeNFLPassPlay(
       yards = Math.max(1, Math.floor(yards * 0.8));
     }
     result = 'complete';
-    playerId = qb || undefined;
+    playerId = qb ?? undefined;
     receiverId = targetWR;
-    description = targetWRName
-      ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} connects for ${yards} yards.`
-      : `${teamAbbr} connects for ${yards} yards.`;
+    description =
+      targetWRName != null
+        ? `${qbName != null ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} connects for ${yards} yards.`
+        : `${teamAbbr} connects for ${yards} yards.`;
 
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
-      const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
-      playerId = tdWR || qb || undefined;
+      const tdWRName = tdWR != null ? worker.playerNames?.get(tdWR) : null;
+      playerId = tdWR ?? qb ?? undefined;
       receiverId = tdWR;
-      description = tdWRName
-        ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
+      description =
+        tdWRName != null
+          ? `${qbName != null ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
     }
   } else {
     // Long complete: 3% - 29-45 yards (avg ~37)
@@ -150,23 +157,25 @@ export function executeNFLPassPlay(
       yards = Math.max(1, Math.floor(yards * 0.7));
     }
     result = 'complete';
-    playerId = qb || undefined;
+    playerId = qb ?? undefined;
     receiverId = targetWR;
-    description = targetWRName
-      ? `${qbName ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} deep for ${yards} yards!`
-      : `${teamAbbr} connects deep for ${yards} yards!`;
+    description =
+      targetWRName != null
+        ? `${qbName != null ? `${qbName} to ${targetWRName}` : `${teamAbbr} pass`} deep for ${yards} yards!`
+        : `${teamAbbr} connects deep for ${yards} yards!`;
 
     if (worker.yardLine + yards >= 100 && wrs && wrs.length > 0) {
       yards = 100 - worker.yardLine;
       result = 'touchdown';
       points = SCORING.TOUCHDOWN;
       const tdWR = selectPlayerByOVR(wrs);
-      const tdWRName = tdWR ? worker.playerNames?.get(tdWR) : null;
-      playerId = tdWR || qb || undefined;
+      const tdWRName = tdWR != null ? worker.playerNames?.get(tdWR) : null;
+      playerId = tdWR ?? qb ?? undefined;
       receiverId = tdWR;
-      description = tdWRName
-        ? `${qbName ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
-        : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
+      description =
+        tdWRName != null
+          ? `${qbName != null ? qbName : teamAbbr} to ${tdWRName} ${yards} yard TOUCHDOWN!`
+          : `${teamAbbr} finds receiver in the endzone for a ${yards} yard TOUCHDOWN!`;
     }
   }
 

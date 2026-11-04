@@ -36,7 +36,7 @@ describe('nflPlayLogic', () => {
       // Run multiple times to verify distribution
       for (let i = 0; i < 100; i++) {
         const result = selectPlayerByOVR(players);
-        if (result) results.add(result);
+        if (result != null) results.add(result);
       }
       // Higher OVR player should appear more often
       expect(results.size).toBeGreaterThan(0);

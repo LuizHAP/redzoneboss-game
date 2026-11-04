@@ -111,7 +111,6 @@ export class BackgroundGameSimulationFacade {
   /** One of the week's other games, ready to be played from its kickoff by the server. */
   private async prepareWeekGame(game: Game, rosters: WeekRosters): Promise<BackgroundGameWorker> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     const worker = createWorker(
       game.id,
       game.homeTeamId,
@@ -133,7 +132,6 @@ export class BackgroundGameSimulationFacade {
     if (worker.isCompleted) return;
 
     const db = this.db;
-    if (!db) throw new Error('Database not available');
 
     if (worker.playCount === 0) {
       await this.executeOpeningKickoff(db, worker);
@@ -214,7 +212,6 @@ export class BackgroundGameSimulationFacade {
     gameId: string
   ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
     if (saved !== undefined) return this.finishInOneChange(db, worker);
     return this.finishSnapBySnap(gameId);
@@ -563,8 +560,6 @@ export class BackgroundGameSimulationFacade {
     db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<LiveKickoff> {
-    if (!db) throw new Error('Database not available');
-
     const receivingTeam = worker.possession;
     const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
 
@@ -607,7 +602,6 @@ export class BackgroundGameSimulationFacade {
     receivingTeam: 'home' | 'away'
   ): Promise<{ kickoff: LiveKickoff }> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     if (worker.playCount > 0 || hasKickedOff(worker)) {
       throw new Error('Game has already kicked off');
     }
@@ -637,7 +631,6 @@ export class BackgroundGameSimulationFacade {
     replayed: boolean;
   }> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
     const week = { seasonId: worker.seasonId, week: worker.week };
     const weekGames =
@@ -721,7 +714,7 @@ export class BackgroundGameSimulationFacade {
       .select({ snap: liveGames.snap, rosters: liveGames.rosters })
       .from(liveGames)
       .where(eq(liveGames.gameId, gameId));
-    if (saved?.rosters) applyRosters(worker, saved.rosters as LiveRosters);
+    if (saved?.rosters != null) applyRosters(worker, saved.rosters as LiveRosters);
     else await this.loadPlayersForWorker(db, worker);
     return { worker, saved };
   }
@@ -729,7 +722,6 @@ export class BackgroundGameSimulationFacade {
   /** What a reopened game page needs to continue the game where it stopped. */
   async readLiveGame(gameId: string): Promise<LiveGameRead> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const [saved] = await db.select().from(liveGames).where(eq(liveGames.gameId, gameId));
@@ -763,7 +755,6 @@ export class BackgroundGameSimulationFacade {
     gameId: string
   ): Promise<{ worker: BackgroundGameWorker; snap: number }> {
     const db = this.db;
-    if (!db) throw new Error('Database not available');
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const worker = createWorkerFromGame(game);
@@ -925,7 +916,7 @@ export class BackgroundGameSimulationFacade {
 
       // [GR-ENGINE-0] Free kick uses the same shared kickoff resolver, so the
       // receiving team's field position is own-relative like everywhere else.
-      if (db) {
+      if (db != null) {
         await this.applyKickoff(db, worker, concedingTeam, scoringDefense, {
           time: this.formatTime(worker.timeRemaining),
         });
@@ -994,7 +985,7 @@ export class BackgroundGameSimulationFacade {
           await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
           return;
         }
-        if (db) {
+        if (db != null) {
           await this.applyKickoff(db, worker, concedingTeam, scoringDefense, {
             time: this.formatTime(worker.timeRemaining),
           });
@@ -1236,8 +1227,6 @@ export class BackgroundGameSimulationFacade {
     worker: import('./types').BackgroundGameWorker,
     scoringTeam: 'home' | 'away'
   ): Promise<void> {
-    if (!db) throw new Error('Database not available');
-
     // A score as time runs out ends the half or the game with no kickoff; one at the end of the
     // 1st or 3rd quarter kicks off to open the next.
     if (worker.timeRemaining <= 0 && !kicksOffAsPeriodEnds(worker)) {
@@ -1276,7 +1265,7 @@ export class BackgroundGameSimulationFacade {
       const receivingTeam =
         worker.secondHalfReceiver ?? (worker.possession === 'home' ? 'away' : 'home');
       const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
-      if (db) {
+      if (db != null) {
         await this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
           time: this.formatTime(worker.timeRemaining),
         });
@@ -1295,8 +1284,6 @@ export class BackgroundGameSimulationFacade {
     playResult: import('./types').PlayResult,
     safety = false
   ): Promise<void> {
-    if (!db) throw new Error('Database not available');
-
     const isScoring = playResult.points > 0 || safety;
 
     await this.insertPlay(db, worker, {
@@ -1362,7 +1349,6 @@ export class BackgroundGameSimulationFacade {
       worker.sink.writes.push({ kind: 'play', row });
       return;
     }
-    if (!db) throw new Error('Database not available');
     await db.insert(plays).values(row);
   }
 
@@ -1415,8 +1401,6 @@ export class BackgroundGameSimulationFacade {
     db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
-    if (!db) throw new Error('Database not available');
-
     const dbNonNull = db!;
 
     if (worker.isOvertime) {
@@ -1462,8 +1446,8 @@ export class BackgroundGameSimulationFacade {
 
     const winnerName =
       coinTossWinner === 'home'
-        ? worker.homeTeamAbbreviation || 'Home'
-        : worker.awayTeamAbbreviation || 'Away';
+        ? (worker.homeTeamAbbreviation ?? 'Home')
+        : (worker.awayTeamAbbreviation ?? 'Away');
 
     // Initialize overtime state using the NFL overtime rules module
     worker.overtimeConfig = {
@@ -1489,8 +1473,8 @@ export class BackgroundGameSimulationFacade {
       coinTossResult.choice === 'receive' ? 'will receive' : 'deferred'
     }. Kickoff to ${
       receivingTeam === 'home'
-        ? worker.homeTeamAbbreviation || 'Home'
-        : worker.awayTeamAbbreviation || 'Away'
+        ? (worker.homeTeamAbbreviation ?? 'Home')
+        : (worker.awayTeamAbbreviation ?? 'Away')
     }.`;
 
     await this.applyKickoff(dbNonNull, worker, kickingTeam, receivingTeam, {
@@ -1565,7 +1549,6 @@ export class BackgroundGameSimulationFacade {
     worker: BackgroundGameWorker,
     rosters?: WeekRosters
   ): Promise<void> {
-    if (!db) return;
     const loaded =
       rosters ??
       (await loadWeekRosters(db, worker.seasonId, [worker.homeTeamId, worker.awayTeamId]));

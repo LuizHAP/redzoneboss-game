@@ -41,27 +41,27 @@ export function executeNFLScreenPass(
 ): PlayResult {
   const isHome = worker.possession === 'home';
   const team = isHome
-    ? worker.homeTeamAbbreviation || 'Home'
-    : worker.awayTeamAbbreviation || 'Away';
+    ? (worker.homeTeamAbbreviation ?? 'Home')
+    : (worker.awayTeamAbbreviation ?? 'Away');
   const def = isHome
-    ? worker.awayTeamAbbreviation || 'Away'
-    : worker.homeTeamAbbreviation || 'Home';
+    ? (worker.awayTeamAbbreviation ?? 'Away')
+    : (worker.homeTeamAbbreviation ?? 'Home');
   const qb = isHome ? worker.homeQB : worker.awayQB;
-  const qbN = qb ? worker.playerNames?.get(qb) : null;
+  const qbN = qb != null ? worker.playerNames?.get(qb) : null;
   const wrs =
     (isHome ? worker.homeWRs : worker.awayWRs)?.map((id) => ({
       id,
-      ovr: playerOVRs?.get(id) || 70,
+      ovr: playerOVRs?.get(id) ?? 70,
     })) ?? [];
   const rbs =
     (isHome ? worker.homeRBs : worker.awayRBs)?.map((id) => ({
       id,
-      ovr: playerOVRs?.get(id) || 70,
+      ovr: playerOVRs?.get(id) ?? 70,
     })) ?? [];
   const wr = selectPlayerByOVR(wrs);
-  const wrN = wr ? worker.playerNames?.get(wr) : null;
+  const wrN = wr != null ? worker.playerNames?.get(wr) : null;
   const rb = selectPlayerByOVR(rbs);
-  const rbN = rb ? worker.playerNames?.get(rb) : null;
+  const rbN = rb != null ? worker.playerNames?.get(rb) : null;
   const roll = Math.random();
   const t = Math.floor(Math.random() * 20) + 15;
   if (roll < 0.02)
@@ -80,7 +80,7 @@ export function executeNFLScreenPass(
       points: 0,
       ...pid(qb),
       ...rid(wr),
-      description: wrN ? `Screen pass to ${wrN} - incomplete.` : 'Screen pass incomplete.',
+      description: wrN != null ? `Screen pass to ${wrN} - incomplete.` : 'Screen pass incomplete.',
       timeElapsed: t,
     };
   if (roll < 0.34) {
@@ -90,13 +90,14 @@ export function executeNFLScreenPass(
       result: 'sack',
       points: 0,
       ...pid(qb),
-      description: qbN ? `${qbN} SACKED for ${Math.abs(sy)} yards!` : `${team} quarterback sacked!`,
+      description:
+        qbN != null ? `${qbN} SACKED for ${Math.abs(sy)} yards!` : `${team} quarterback sacked!`,
       timeElapsed: t,
     };
   }
   let yards = Math.floor(Math.random() * 8) + 2;
-  const recv = wr || rb;
-  const recvN = wrN || rbN;
+  const recv = wr ?? rb;
+  const recvN = wrN ?? rbN;
   if (worker.yardLine + yards >= 100) {
     yards = 100 - worker.yardLine;
     return {
@@ -105,9 +106,10 @@ export function executeNFLScreenPass(
       points: SCORING.TOUCHDOWN,
       ...pid(qb),
       ...rid(recv),
-      description: recvN
-        ? `Screen pass to ${recvN} ${yards} yard TOUCHDOWN!`
-        : `${team} screen TOUCHDOWN!`,
+      description:
+        recvN != null
+          ? `Screen pass to ${recvN} ${yards} yard TOUCHDOWN!`
+          : `${team} screen TOUCHDOWN!`,
       timeElapsed: t,
     };
   }
@@ -117,9 +119,10 @@ export function executeNFLScreenPass(
     points: 0,
     ...pid(qb),
     ...rid(recv),
-    description: recvN
-      ? `Screen pass to ${recvN} for ${yards} yards.`
-      : `${team} screen pass complete for ${yards} yards.`,
+    description:
+      recvN != null
+        ? `Screen pass to ${recvN} for ${yards} yards.`
+        : `${team} screen pass complete for ${yards} yards.`,
     timeElapsed: t,
   };
 }
@@ -136,19 +139,19 @@ export function executeNFLDrawPlay(
 ): PlayResult {
   const isHome = worker.possession === 'home';
   const team = isHome
-    ? worker.homeTeamAbbreviation || 'Home'
-    : worker.awayTeamAbbreviation || 'Away';
+    ? (worker.homeTeamAbbreviation ?? 'Home')
+    : (worker.awayTeamAbbreviation ?? 'Away');
   const def = isHome
-    ? worker.awayTeamAbbreviation || 'Away'
-    : worker.homeTeamAbbreviation || 'Home';
+    ? (worker.awayTeamAbbreviation ?? 'Away')
+    : (worker.homeTeamAbbreviation ?? 'Home');
   const qb = isHome ? worker.homeQB : worker.awayQB;
   const rbs =
     (isHome ? worker.homeRBs : worker.awayRBs)?.map((id) => ({
       id,
-      ovr: playerOVRs?.get(id) || 70,
+      ovr: playerOVRs?.get(id) ?? 70,
     })) ?? [];
   const rb = selectPlayerByOVR(rbs);
-  const rbN = rb ? worker.playerNames?.get(rb) : null;
+  const rbN = rb != null ? worker.playerNames?.get(rb) : null;
   const roll = Math.random();
   const t = Math.floor(Math.random() * 20) + 15;
   const rz = worker.yardLine >= 80;
@@ -158,7 +161,7 @@ export function executeNFLDrawPlay(
       result: 'fumble',
       points: 0,
       ...pid(rb),
-      description: `${def} team recovers fumble!${rbN ? ` (Fumble by ${rbN})` : ''}`,
+      description: `${def} team recovers fumble!${rbN != null ? ` (Fumble by ${rbN})` : ''}`,
       timeElapsed: t,
     };
   if (roll < 0.095) {
@@ -168,9 +171,10 @@ export function executeNFLDrawPlay(
       result: 'run',
       points: 0,
       ...pid(rb),
-      description: rbN
-        ? `${rbN} tackled for ${Math.abs(loss)} yard loss on a draw play.`
-        : `${team} draw play tackled for loss.`,
+      description:
+        rbN != null
+          ? `${rbN} tackled for ${Math.abs(loss)} yard loss on a draw play.`
+          : `${team} draw play tackled for loss.`,
       timeElapsed: t,
     };
   }
@@ -183,10 +187,9 @@ export function executeNFLDrawPlay(
       yards,
       result: 'touchdown',
       points: SCORING.TOUCHDOWN,
-      ...pid(rb || qb),
-      description: rbN
-        ? `${rbN} ${yards} yard TOUCHDOWN on a draw play!`
-        : `${team} draw TOUCHDOWN!`,
+      ...pid(rb ?? qb),
+      description:
+        rbN != null ? `${rbN} ${yards} yard TOUCHDOWN on a draw play!` : `${team} draw TOUCHDOWN!`,
       timeElapsed: t,
     };
   }
@@ -194,10 +197,11 @@ export function executeNFLDrawPlay(
     yards,
     result: 'run',
     points: 0,
-    ...pid(rb || qb),
-    description: rbN
-      ? `${rbN} runs for ${yards} yards on a draw play.`
-      : `${team} runs for ${yards} yards on a draw play.`,
+    ...pid(rb ?? qb),
+    description:
+      rbN != null
+        ? `${rbN} runs for ${yards} yards on a draw play.`
+        : `${team} runs for ${yards} yards on a draw play.`,
     timeElapsed: t,
   };
 }
@@ -214,20 +218,20 @@ export function executeNFLPlayAction(
 ): PlayResult {
   const isHome = worker.possession === 'home';
   const team = isHome
-    ? worker.homeTeamAbbreviation || 'Home'
-    : worker.awayTeamAbbreviation || 'Away';
+    ? (worker.homeTeamAbbreviation ?? 'Home')
+    : (worker.awayTeamAbbreviation ?? 'Away');
   const def = isHome
-    ? worker.awayTeamAbbreviation || 'Away'
-    : worker.homeTeamAbbreviation || 'Home';
+    ? (worker.awayTeamAbbreviation ?? 'Away')
+    : (worker.homeTeamAbbreviation ?? 'Home');
   const qb = isHome ? worker.homeQB : worker.awayQB;
-  const qbN = qb ? worker.playerNames?.get(qb) : null;
+  const qbN = qb != null ? worker.playerNames?.get(qb) : null;
   const wrs =
     (isHome ? worker.homeWRs : worker.awayWRs)?.map((id) => ({
       id,
-      ovr: playerOVRs?.get(id) || 70,
+      ovr: playerOVRs?.get(id) ?? 70,
     })) ?? [];
   const wr = selectPlayerByOVR(wrs);
-  const wrN = wr ? worker.playerNames?.get(wr) : null;
+  const wrN = wr != null ? worker.playerNames?.get(wr) : null;
   const rz = worker.yardLine >= 80;
   const roll = Math.random();
   const t = Math.floor(Math.random() * 20) + 15;
@@ -248,9 +252,10 @@ export function executeNFLPlayAction(
       points: 0,
       ...pid(qb),
       ...rid(wr),
-      description: wrN
-        ? `${qbN ?? team} to ${wrN} incomplete (play action).`
-        : `${team} pass incomplete (play action).`,
+      description:
+        wrN != null
+          ? `${qbN ?? team} to ${wrN} incomplete (play action).`
+          : `${team} pass incomplete (play action).`,
       timeElapsed: t,
     };
   if (roll < 0.415) {
@@ -260,7 +265,8 @@ export function executeNFLPlayAction(
       result: 'sack',
       points: 0,
       ...pid(qb),
-      description: qbN ? `${qbN} SACKED for ${Math.abs(sy)} yards!` : `${team} quarterback sacked!`,
+      description:
+        qbN != null ? `${qbN} SACKED for ${Math.abs(sy)} yards!` : `${team} quarterback sacked!`,
       timeElapsed: t,
     };
   }
@@ -279,9 +285,10 @@ export function executeNFLPlayAction(
       points: SCORING.TOUCHDOWN,
       ...pid(qb),
       ...rid(wr),
-      description: wrN
-        ? `${qbN ?? team} to ${wrN} ${yards} yard TOUCHDOWN! (play action)`
-        : `${team} TOUCHDOWN! (play action)`,
+      description:
+        wrN != null
+          ? `${qbN ?? team} to ${wrN} ${yards} yard TOUCHDOWN! (play action)`
+          : `${team} TOUCHDOWN! (play action)`,
       timeElapsed: t,
     };
   }
@@ -291,9 +298,10 @@ export function executeNFLPlayAction(
     points: 0,
     ...pid(qb),
     ...rid(wr),
-    description: wrN
-      ? `${qbN ?? team} to ${wrN} complete for ${yards} yards (play action).`
-      : `${team} pass complete for ${yards} yards (play action).`,
+    description:
+      wrN != null
+        ? `${qbN ?? team} to ${wrN} complete for ${yards} yards (play action).`
+        : `${team} pass complete for ${yards} yards (play action).`,
     timeElapsed: t,
   };
 }
@@ -307,10 +315,10 @@ export function executeNFLQBSneak(
 ): PlayResult {
   const isHome = worker.possession === 'home';
   const team = isHome
-    ? worker.homeTeamAbbreviation || 'Home'
-    : worker.awayTeamAbbreviation || 'Away';
+    ? (worker.homeTeamAbbreviation ?? 'Home')
+    : (worker.awayTeamAbbreviation ?? 'Away');
   const qb = isHome ? worker.homeQB : worker.awayQB;
-  const qbN = qb ? worker.playerNames?.get(qb) : null;
+  const qbN = qb != null ? worker.playerNames?.get(qb) : null;
   const yards = Math.floor(Math.random() * 4) + 1;
   const t = Math.floor(Math.random() * 15) + 10;
   if (worker.yardLine + yards >= 100)
@@ -319,7 +327,7 @@ export function executeNFLQBSneak(
       result: 'touchdown',
       points: SCORING.TOUCHDOWN,
       ...pid(qb),
-      description: qbN ? `${qbN} QB sneak TOUCHDOWN!` : `${team} QB sneak TOUCHDOWN!`,
+      description: qbN != null ? `${qbN} QB sneak TOUCHDOWN!` : `${team} QB sneak TOUCHDOWN!`,
       timeElapsed: t,
     };
   return {
@@ -327,9 +335,8 @@ export function executeNFLQBSneak(
     result: 'run',
     points: 0,
     ...pid(qb),
-    description: qbN
-      ? `${qbN} QB sneak for ${yards} yards.`
-      : `${team} QB sneak for ${yards} yards.`,
+    description:
+      qbN != null ? `${qbN} QB sneak for ${yards} yards.` : `${team} QB sneak for ${yards} yards.`,
     timeElapsed: t,
   };
 }

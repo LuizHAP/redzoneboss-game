@@ -58,7 +58,7 @@ export function createWorkerFromGame(game: typeof games.$inferSelect): Backgroun
     homeScore: game.homeScore,
     awayScore: game.awayScore,
     quarter: game.quarter || 1,
-    timeRemaining: parseTimeToSeconds(game.timeRemaining || '15:00'),
+    timeRemaining: parseTimeToSeconds(game.timeRemaining ?? '15:00'),
     down: 1,
     distance: 10,
     yardLine: 20,
