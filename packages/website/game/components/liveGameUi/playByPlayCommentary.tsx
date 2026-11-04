@@ -55,7 +55,7 @@ export function PlayByPlayCommentary({
 
     return recentPlays.filter((play) => {
       const outcome = play.details?.outcome as PlayOutcome | undefined;
-      if (!outcome?.offenseTeamId) return false;
+      if (outcome?.offenseTeamId == null) return false;
 
       if (teamFilter === 'home') {
         return outcome.offenseTeamId === homeTeamId;
@@ -70,8 +70,8 @@ export function PlayByPlayCommentary({
   }, [plays, maxPlays, teamFilter, homeTeamId, awayTeamId]);
 
   const getFilterLabel = () => {
-    if (teamFilter === 'home') return homeTeamName || 'Home';
-    if (teamFilter === 'away') return awayTeamName || 'Away';
+    if (teamFilter === 'home') return homeTeamName ?? 'Home';
+    if (teamFilter === 'away') return awayTeamName ?? 'Away';
     return 'All Teams';
   };
 
@@ -87,7 +87,7 @@ export function PlayByPlayCommentary({
             Play-by-Play
           </CardTitle>
 
-          {(homeTeamId || awayTeamId) && (
+          {(homeTeamId != null || awayTeamId != null) && (
             <div className="flex items-center gap-1">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <select
@@ -96,8 +96,8 @@ export function PlayByPlayCommentary({
                 className="bg-transparent text-sm font-medium text-foreground border border-white/10 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
               >
                 <option value="all">All Teams</option>
-                {homeTeamId && <option value="home">{homeTeamName || 'Home'}</option>}
-                {awayTeamId && <option value="away">{awayTeamName || 'Away'}</option>}
+                {homeTeamId != null && <option value="home">{homeTeamName ?? 'Home'}</option>}
+                {awayTeamId != null && <option value="away">{awayTeamName ?? 'Away'}</option>}
               </select>
             </div>
           )}
@@ -127,8 +127,8 @@ export function PlayByPlayCommentary({
             const currentOffenseTeamId = (play.details?.outcome as PlayOutcome | undefined)
               ?.offenseTeamId;
             const possessionChanged =
-              prevOffenseTeamId &&
-              currentOffenseTeamId &&
+              prevOffenseTeamId != null &&
+              currentOffenseTeamId != null &&
               prevOffenseTeamId !== currentOffenseTeamId;
 
             return (
@@ -212,7 +212,7 @@ function replaceTeamIdentifiers(text: string): string {
 }
 
 function getTextColor(hexColor?: string): string {
-  if (!hexColor) return '#ffffff';
+  if (hexColor == null) return '#ffffff';
   const color = hexColor.replace('#', '');
   const r = Number.parseInt(color.substring(0, 2), 16);
   const g = Number.parseInt(color.substring(2, 4), 16);
@@ -234,7 +234,8 @@ function PlayEvent({ event }: PlayEventProps) {
   const playType = details?.playType as string | undefined;
   // Punts never count as first down (always change possession)
   const isFirstDown =
-    !playType?.includes('punt') && (outcome?.isFirstDown ?? description.includes('FIRST DOWN'));
+    playType?.includes('punt') !== true &&
+    (outcome?.isFirstDown ?? description.includes('FIRST DOWN'));
   // Check if specifically a touchdown (not just any scoring play like field goals)
   // A miss reads "NO GOOD", so the result decides
   const isFieldGoal =
@@ -243,7 +244,7 @@ function PlayEvent({ event }: PlayEventProps) {
   const isTouchdown =
     outcome?.result === 'touchdown' ||
     description.includes('TOUCHDOWN') ||
-    (outcome?.isScoring && !isFieldGoal);
+    (outcome?.isScoring === true && !isFieldGoal);
   const isTurnover = outcome?.isTurnover ?? description.includes('turnover');
 
   const yardsClass =
@@ -298,11 +299,14 @@ function PlayEvent({ event }: PlayEventProps) {
   return (
     <div className={cn('rounded-lg border p-3', style.bg, style.border)}>
       <div className="flex gap-3">
-        {teamAbbr && (
+        {teamAbbr != null && (
           <div
-            className={cn('shrink-0 px-2 py-1 rounded text-xs font-bold', teamColor ? '' : '')}
+            className={cn(
+              'shrink-0 px-2 py-1 rounded text-xs font-bold',
+              teamColor != null ? '' : ''
+            )}
             style={{
-              backgroundColor: teamColor || '#666',
+              backgroundColor: teamColor ?? '#666',
               color: getTextColor(teamColor),
             }}
           >
@@ -322,11 +326,11 @@ function PlayEvent({ event }: PlayEventProps) {
               <span className="text-muted-foreground flex items-center gap-1">
                 {details.down as number}
                 {getOrdinalSuffix(details.down as number)} & {details.distance as number}
-                {outcome?.offenseTeamAbbreviation && (
+                {outcome?.offenseTeamAbbreviation != null && (
                   <span
                     className={cn('px-1.5 py-0.5 rounded text-xs font-bold ml-1')}
                     style={{
-                      backgroundColor: teamColor || '#666',
+                      backgroundColor: teamColor ?? '#666',
                       color: getTextColor(teamColor),
                     }}
                   >
@@ -356,7 +360,7 @@ function PlayEvent({ event }: PlayEventProps) {
                 1st Down
               </span>
             )}
-            {isTouchdown && (
+            {isTouchdown === true && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/30 text-green-400 font-bold">
                 TD!
               </span>

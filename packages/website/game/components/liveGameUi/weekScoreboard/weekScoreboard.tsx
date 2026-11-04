@@ -52,9 +52,12 @@ function GameRow({ game }: { game: WeekGame }) {
 
   // Calculate game progress (0-100%)
   const calculateProgress = (): number => {
-    if (!isLive || !game.quarter) return 0;
+    if (!isLive || game.quarter === undefined || game.quarter === 0) return 0;
     const quarterProgress = (game.quarter - 1) * 25;
-    const timeInQuarter = game.timeRemaining ? ((900 - game.timeRemaining) / 900) * 25 : 0;
+    const timeInQuarter =
+      game.timeRemaining !== undefined && game.timeRemaining > 0
+        ? ((900 - game.timeRemaining) / 900) * 25
+        : 0;
     return Math.min(100, quarterProgress + timeInQuarter);
   };
 
@@ -106,7 +109,9 @@ function GameRow({ game }: { game: WeekGame }) {
                 <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-broadcast-live" />
                 <span>LIVE</span>
               </div>
-              {game.quarter && <span className="text-broadcast-muted">Q{game.quarter}</span>}
+              {(game.quarter ?? 0) > 0 && (
+                <span className="text-broadcast-muted">Q{game.quarter}</span>
+              )}
             </div>
           ) : isCompleted ? (
             <span className="text-broadcast-amber">FINAL</span>

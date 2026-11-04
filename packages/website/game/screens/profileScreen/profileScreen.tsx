@@ -46,7 +46,7 @@ function formDataOf(profile: Profile) {
   return {
     username: profile.user.username || '',
     email: profile.user.email || '',
-    displayName: profile.user.displayName || '',
+    displayName: profile.user.displayName ?? '',
   };
 }
 
@@ -195,7 +195,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
 
       <main className="page-content">
         {/* Success Message */}
-        {saveSuccess && (
+        {saveSuccess != null && (
           <Alert variant="success" className="mb-4" data-testid="success-message">
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>{saveSuccess}</AlertDescription>
@@ -203,7 +203,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
         )}
 
         {/* Error Message */}
-        {error && (
+        {error != null && (
           <Alert variant="destructive" className="mb-4" data-testid="error-message">
             <AlertDescription className="flex items-center justify-between">
               <span>{error}</span>
@@ -296,7 +296,9 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground">Display Name</p>
                     <p className="font-medium" data-testid="display-name-value">
-                      {profile?.user.displayName || 'Not set'}
+                      {profile?.user.displayName != null && profile.user.displayName !== ''
+                        ? profile.user.displayName
+                        : 'Not set'}
                     </p>
                   </div>
                   <div className="space-y-1">
@@ -449,7 +451,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                         ?.replace('_', '-')
                         .split('-')
                         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                        .join(' ') || 'Pro'}
+                        .join(' ') ?? 'Pro'}
                     </p>
                   )}
                 </div>
@@ -487,7 +489,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                         id="soundEnabled"
                         checked={settingsData.soundEnabled}
                         onCheckedChange={(checked) =>
-                          handleSettingsChange('soundEnabled', !!checked)
+                          handleSettingsChange('soundEnabled', checked === true)
                         }
                         data-testid="sound-checkbox"
                       />
@@ -497,7 +499,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                     </div>
                   ) : (
                     <p className="font-medium" data-testid="sound-value">
-                      {profile?.settings?.soundEnabled ? 'Enabled' : 'Disabled'}
+                      {profile?.settings?.soundEnabled === true ? 'Enabled' : 'Disabled'}
                     </p>
                   )}
                 </div>
@@ -511,7 +513,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                         id="notificationsEnabled"
                         checked={settingsData.notificationsEnabled}
                         onCheckedChange={(checked) =>
-                          handleSettingsChange('notificationsEnabled', !!checked)
+                          handleSettingsChange('notificationsEnabled', checked === true)
                         }
                         data-testid="notifications-checkbox"
                       />
@@ -521,7 +523,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                     </div>
                   ) : (
                     <p className="font-medium" data-testid="notifications-value">
-                      {profile?.settings?.notificationsEnabled ? 'Enabled' : 'Disabled'}
+                      {profile?.settings?.notificationsEnabled === true ? 'Enabled' : 'Disabled'}
                     </p>
                   )}
                 </div>
@@ -535,7 +537,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                         id="autoSaveEnabled"
                         checked={settingsData.autoSaveEnabled}
                         onCheckedChange={(checked) =>
-                          handleSettingsChange('autoSaveEnabled', !!checked)
+                          handleSettingsChange('autoSaveEnabled', checked === true)
                         }
                         data-testid="autosave-checkbox"
                       />
@@ -545,7 +547,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                     </div>
                   ) : (
                     <p className="font-medium" data-testid="autosave-value">
-                      {profile?.settings?.autoSaveEnabled ? 'Enabled' : 'Disabled'}
+                      {profile?.settings?.autoSaveEnabled === true ? 'Enabled' : 'Disabled'}
                     </p>
                   )}
                 </div>

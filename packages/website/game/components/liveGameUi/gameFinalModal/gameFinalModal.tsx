@@ -69,13 +69,13 @@ export function GameFinalModal({
                 <div className="text-center p-2 rounded bg-red-500/10">
                   <div className="text-sm font-medium">Turnovers</div>
                   <div className="text-lg font-bold text-red-500">
-                    {homeTeamStats?.turnovers || 0} - {awayTeamStats?.turnovers || 0}
+                    {homeTeamStats?.turnovers ?? 0} - {awayTeamStats?.turnovers ?? 0}
                   </div>
                 </div>
                 <div className="text-center p-2 rounded bg-green-500/10">
                   <div className="text-sm font-medium">First Downs</div>
                   <div className="text-lg font-bold text-green-500">
-                    {homeTeamStats?.firstDowns || 0} - {awayTeamStats?.firstDowns || 0}
+                    {homeTeamStats?.firstDowns ?? 0} - {awayTeamStats?.firstDowns ?? 0}
                   </div>
                 </div>
               </div>
@@ -85,14 +85,14 @@ export function GameFinalModal({
                 <div className="text-center p-2 rounded bg-blue-500/10">
                   <div className="text-sm font-medium">Punts</div>
                   <div className="text-lg font-bold text-blue-500">
-                    {homeTeamStats?.punts || 0} - {awayTeamStats?.punts || 0}
+                    {homeTeamStats?.punts ?? 0} - {awayTeamStats?.punts ?? 0}
                   </div>
                 </div>
                 <div className="text-center p-2 rounded bg-orange-500/10">
                   <div className="text-sm font-medium">Field Goals</div>
                   <div className="text-lg font-bold text-orange-500">
-                    {homeTeamStats?.fieldGoalsMade || 0}/{homeTeamStats?.fieldGoalAttempts || 0} -{' '}
-                    {awayTeamStats?.fieldGoalsMade || 0}/{awayTeamStats?.fieldGoalAttempts || 0}
+                    {homeTeamStats?.fieldGoalsMade ?? 0}/{homeTeamStats?.fieldGoalAttempts ?? 0} -{' '}
+                    {awayTeamStats?.fieldGoalsMade ?? 0}/{awayTeamStats?.fieldGoalAttempts ?? 0}
                   </div>
                 </div>
               </div>
@@ -141,13 +141,13 @@ function TeamStatCard({ team, stats }: { team: TeamInfo; stats: TeamSimulationSt
     <div className="text-center p-3 rounded-lg bg-background/50">
       <div className="text-sm font-medium text-muted-foreground mb-1">{team.abbreviation}</div>
       <div className="text-xs text-muted-foreground mb-1">
-        Possessions: {stats?.possessions || 0}
+        Possessions: {stats?.possessions ?? 0}
       </div>
       <div className="text-lg font-bold" style={{ color: teamText(team.primaryColor) }}>
-        {stats?.totalYards || 0} YDS
+        {stats?.totalYards ?? 0} YDS
       </div>
       <div className="text-xs text-muted-foreground">
-        {stats?.passingYards || 0} PASS / {stats?.rushingYards || 0} RUSH
+        {stats?.passingYards ?? 0} PASS / {stats?.rushingYards ?? 0} RUSH
       </div>
     </div>
   );

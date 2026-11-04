@@ -264,7 +264,7 @@ export function useGameEngine(): GameEngine {
       // Safety check: if essential game data is missing, attempt to recover
       // Note: userTeamId can be null (spectator mode) - that's OK
       setState((prev) => {
-        if (!prev.gameId || !prev.homeTeam || !prev.awayTeam) {
+        if (prev.gameId == null || !prev.homeTeam || !prev.awayTeam) {
           console.error('[GamePlay] Cannot create coin toss result: missing game data. State:', {
             gameId: prev.gameId,
             homeTeam: prev.homeTeam?.name,
@@ -435,7 +435,7 @@ export function useGameEngine(): GameEngine {
     setState((prev) => {
       // Allow starting game even if gameState is null (initial state before coin toss)
       // gameState will be created after coin toss is complete
-      if (!prev.gameId || !prev.homeTeam || !prev.awayTeam) {
+      if (prev.gameId == null || !prev.homeTeam || !prev.awayTeam) {
         console.error('[GamePlay] Cannot start game - missing team data:', {
           gameId: prev.gameId,
           homeTeam: prev.homeTeam?.name,
@@ -460,7 +460,9 @@ export function useGameEngine(): GameEngine {
     const { gameId, homeTeam, coinTossResult } = stateRef.current;
     const receivingTeam = coinTossResult?.receivingTeamId === homeTeam?.id ? 'home' : 'away';
     void (
-      gameId ? executeBackendKickoff(gameId, receivingTeam, snapRef.current) : Promise.resolve(null)
+      gameId != null
+        ? executeBackendKickoff(gameId, receivingTeam, snapRef.current)
+        : Promise.resolve(null)
     ).then((served) => {
       if (served) {
         snapRef.current = served.nextSnap ?? null;

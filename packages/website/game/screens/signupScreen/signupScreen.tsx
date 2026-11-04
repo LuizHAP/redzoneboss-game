@@ -125,7 +125,7 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
           }}
         >
           <CardContent className="space-y-4">
-            {(error || localError) && (
+            {(error || localError != null) && (
               <Alert variant="destructive">
                 <AlertDescription>
                   {localError ?? (error ? signUpErrorText(error.message) : null)}
@@ -133,7 +133,7 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
               </Alert>
             )}
             <OAuthButtons returnUrl={null} providers={providers} disabled={isLoading} />
-            {successMessage && (
+            {successMessage != null && (
               <Alert variant="success">
                 <CheckCircle className="h-4 w-4" />
                 <AlertDescription>{successMessage}</AlertDescription>

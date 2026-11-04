@@ -166,7 +166,7 @@ export function TacticalPrompts({
                 <div className="text-[10px] text-muted-foreground mb-0.5">Down</div>
                 <div className="text-sm font-bold text-foreground">
                   {gameState.downAndDistance?.down ?? 1}
-                  {['st', 'nd', 'rd', 'th'][(gameState.downAndDistance?.down ?? 1) - 1] || 'th'}
+                  {['st', 'nd', 'rd', 'th'][(gameState.downAndDistance?.down ?? 1) - 1] ?? 'th'}
                 </div>
               </div>
               <div>
@@ -223,7 +223,7 @@ export function TacticalPrompts({
                   <div className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                     {option.label}
                   </div>
-                  {option.description && (
+                  {option.description != null && (
                     <div className="text-xs text-muted-foreground mt-0.5">{option.description}</div>
                   )}
                 </div>
@@ -241,7 +241,7 @@ export function TacticalPrompts({
         <div className="mt-2">
           <button
             onClick={() => {
-              if (toggleAiDecisionMaker && !aiDecisionMaker) {
+              if (toggleAiDecisionMaker && aiDecisionMaker !== true) {
                 toggleAiDecisionMaker();
               } else {
                 onDecision('auto');

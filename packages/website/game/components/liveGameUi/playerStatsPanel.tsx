@@ -126,7 +126,7 @@ export function PlayerStatsPanel({
                 homeValues={[
                   homeTeamStats?.rushingAttempts ?? 0,
                   homeTeamStats?.rushingYards ?? 0,
-                  homeTeamStats?.rushingAttempts
+                  homeTeamStats?.rushingAttempts !== undefined && homeTeamStats.rushingAttempts > 0
                     ? (homeTeamStats.rushingYards / homeTeamStats.rushingAttempts).toFixed(1)
                     : '0.0',
                   homeTeamStats?.rushingTouchdowns ?? 0,
@@ -134,7 +134,7 @@ export function PlayerStatsPanel({
                 awayValues={[
                   awayTeamStats?.rushingAttempts ?? 0,
                   awayTeamStats?.rushingYards ?? 0,
-                  awayTeamStats?.rushingAttempts
+                  awayTeamStats?.rushingAttempts !== undefined && awayTeamStats.rushingAttempts > 0
                     ? (awayTeamStats.rushingYards / awayTeamStats.rushingAttempts).toFixed(1)
                     : '0.0',
                   awayTeamStats?.rushingTouchdowns ?? 0,
@@ -175,7 +175,8 @@ export function PlayerStatsPanel({
                 statLabels={['FG Made/Att', 'FG%', 'Punts', 'Red Zone FG']}
                 homeValues={[
                   `${homeTeamStats?.fieldGoalsMade ?? 0}/${homeTeamStats?.fieldGoalAttempts ?? 0}`,
-                  homeTeamStats?.fieldGoalAttempts
+                  homeTeamStats?.fieldGoalAttempts !== undefined &&
+                  homeTeamStats.fieldGoalAttempts > 0
                     ? (
                         (homeTeamStats.fieldGoalsMade / homeTeamStats.fieldGoalAttempts) *
                         100
@@ -186,7 +187,8 @@ export function PlayerStatsPanel({
                 ]}
                 awayValues={[
                   `${awayTeamStats?.fieldGoalsMade ?? 0}/${awayTeamStats?.fieldGoalAttempts ?? 0}`,
-                  awayTeamStats?.fieldGoalAttempts
+                  awayTeamStats?.fieldGoalAttempts !== undefined &&
+                  awayTeamStats.fieldGoalAttempts > 0
                     ? (
                         (awayTeamStats.fieldGoalsMade / awayTeamStats.fieldGoalAttempts) *
                         100

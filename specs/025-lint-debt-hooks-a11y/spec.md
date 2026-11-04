@@ -58,6 +58,10 @@ created 2026-10-06 · no comments.
   rating fallbacks use `??` or `!= null`, since none of them is ever an empty string or a zero. The
   `if (!db)` guards on a non-nullable `Database` were dead code and left. `starterIds` keeps its
   "empty list means no change" meaning with an explicit length check.
+- **Delivery 4** (`packages/website/game`, 77 violations in 18 files; the other 25 listed files had
+  already been fixed): numeric stat fallbacks use `??`; ids, names, colours and messages use
+  `!= null`, and a nullable boolean uses `=== true`. The profile's display name keeps its
+  empty-string fallback to "Not set" with an explicit check.
 - **Real count**: the debt file listed 18 violating files for these rules; most had been fixed or
   moved since. With the rules switched on everywhere, 10 violations in 7 files remained.
 

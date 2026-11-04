@@ -190,7 +190,7 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
    * Find and measure the target element
    */
   const updateTargetElement = React.useCallback(() => {
-    if (!targetSelector) {
+    if (targetSelector == null) {
       setTargetRect(null);
       return;
     }
@@ -237,7 +237,7 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
    * Update target element when selector changes
    */
   React.useEffect(() => {
-    if (!isVisible || !targetSelector) return;
+    if (!isVisible || targetSelector == null) return;
 
     // Small delay to allow DOM to settle
     const timer = setTimeout(() => {
@@ -328,7 +328,7 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({
 
   // Determine button label
   const defaultNextLabel = isLastStep ? 'Finish' : 'Next';
-  const finalNextLabel = nextLabel || defaultNextLabel;
+  const finalNextLabel = nextLabel !== undefined && nextLabel !== '' ? nextLabel : defaultNextLabel;
 
   // Determine tooltip slide animation class based on placement
   const getTooltipAnimationClass = () => {

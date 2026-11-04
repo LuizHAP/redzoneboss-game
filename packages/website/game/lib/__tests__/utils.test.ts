@@ -61,7 +61,7 @@ describe('cn (className utility)', () => {
       'base-class',
       ['array-class1', 'array-class2'],
       { 'object-class': true, 'hidden-object': false },
-      conditionalValue && 'conditional-class',
+      Boolean(conditionalValue) && 'conditional-class',
       null
     );
     expect(result).toBe('base-class array-class1 array-class2 object-class');

@@ -115,7 +115,7 @@ function saveLocalOnboardingData(
     } else {
       localStorage.removeItem(STORAGE_KEYS.TUTORIAL_PROGRESS);
     }
-    if (lastStep) {
+    if (lastStep != null) {
       localStorage.setItem(STORAGE_KEYS.LAST_TUTORIAL_STEP, lastStep);
     } else {
       localStorage.removeItem(STORAGE_KEYS.LAST_TUTORIAL_STEP);
@@ -148,7 +148,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
   // Determine if user is authenticated
   const isAuthenticated = isConfigured && !!user;
-  const userId = user?.id || null;
+  const userId = user?.id ?? null;
 
   /**
    * Tutorial disabled - Always treat as completed
@@ -221,7 +221,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     console.log('[Onboarding] Tutorial reset');
 
     try {
-      if (isAuthenticated && userId) {
+      if (isAuthenticated && userId != null) {
         const result = await resetTutorialProgress();
         if (!result.ok) {
           throw new Error(`Resetting the tutorial failed: ${result.error}`);

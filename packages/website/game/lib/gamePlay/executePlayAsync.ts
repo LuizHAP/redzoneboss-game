@@ -331,7 +331,7 @@ export async function executePlayAsync(
   const previousPossessionTeamId = currentState.gameState.possession?.teamId;
   const newPossessionTeamId = newState.possession?.teamId;
 
-  if (newPossessionTeamId && previousPossessionTeamId !== newPossessionTeamId) {
+  if (newPossessionTeamId != null && previousPossessionTeamId !== newPossessionTeamId) {
     if (newPossessionTeamId === currentState.homeTeam?.id && newHomeStats) {
       newHomeStats = { ...newHomeStats, possessions: newHomeStats.possessions + 1 };
     } else if (newAwayStats) {

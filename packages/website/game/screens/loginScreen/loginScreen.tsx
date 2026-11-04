@@ -123,9 +123,9 @@ export function LoginScreen({ providers = [] }: LoginScreenProps) {
           }}
         >
           <CardContent className="space-y-4">
-            {(error || localError || oauthError) && (
+            {(error || localError != null || oauthError != null) && (
               <Alert variant="destructive">
-                <AlertDescription>{localError || error?.message || oauthError}</AlertDescription>
+                <AlertDescription>{localError ?? error?.message ?? oauthError}</AlertDescription>
               </Alert>
             )}
             <OAuthButtons returnUrl={returnUrl} providers={providers} disabled={isLoading} />

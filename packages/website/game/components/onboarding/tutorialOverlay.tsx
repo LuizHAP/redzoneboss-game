@@ -155,7 +155,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
    * Find and measure the target element
    */
   const updateTargetElement = React.useCallback(() => {
-    if (!step.targetSelector) {
+    if (step.targetSelector == null) {
       setTargetRect(null);
       return;
     }

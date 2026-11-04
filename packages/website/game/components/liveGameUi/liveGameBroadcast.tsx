@@ -31,7 +31,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
     goToDashboard,
   } = useLiveGameBroadcast(props);
 
-  if (game.error) {
+  if (game.error != null) {
     return <BroadcastErrorState error={game.error} onBack={goToDashboard} />;
   }
 
