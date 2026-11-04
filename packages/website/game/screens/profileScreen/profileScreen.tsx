@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
 import {
@@ -351,14 +352,7 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
             <CardContent>
               {profile?.favoriteTeam ? (
                 <div className="flex items-center gap-4">
-                  <div
-                    className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-bold shrink-0"
-                    style={{
-                      backgroundColor: profile.favoriteTeam.primaryColor,
-                    }}
-                  >
-                    {profile.favoriteTeam.abbreviation}
-                  </div>
+                  <TeamMark team={profile.favoriteTeam} size="lg" />
                   <div className="min-w-0">
                     <p className="font-medium text-lg truncate" data-testid="team-name">
                       {profile.favoriteTeam.city} {profile.favoriteTeam.name}

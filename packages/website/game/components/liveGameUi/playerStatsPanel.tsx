@@ -9,6 +9,8 @@ import type { TeamSimulationStats } from '@endzone/shared/types/simulation';
 import { BarChart3, TrendingUp, Target, Shield, Goal } from 'lucide-react';
 import * as React from 'react';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card, CardHeader, CardTitle, CardContent } from '@game/components/ui/card/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@game/components/ui/tabs/tabs';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
@@ -285,12 +287,7 @@ function TeamStatsComparison({
           className="flex items-center gap-2"
           style={{ color: teamText(awayColor, undefined, 0.19) }}
         >
-          <div
-            className="w-6 h-6 rounded flex items-center justify-center text-xs"
-            style={{ backgroundColor: `${awayColor}30` }}
-          >
-            {awayTeam?.abbreviation ?? 'AW'}
-          </div>
+          {awayTeam ? <TeamMark team={awayTeam} size="sm" /> : 'AW'}
           {awayTeam?.name ?? 'Away'}
         </div>
         <div
@@ -298,12 +295,7 @@ function TeamStatsComparison({
           style={{ color: teamText(homeColor, undefined, 0.19) }}
         >
           {homeTeam?.name ?? 'Home'}
-          <div
-            className="w-6 h-6 rounded flex items-center justify-center text-xs"
-            style={{ backgroundColor: `${homeColor}30` }}
-          >
-            {homeTeam?.abbreviation ?? 'HM'}
-          </div>
+          {homeTeam ? <TeamMark team={homeTeam} size="sm" /> : 'HM'}
         </div>
       </div>
 
@@ -399,14 +391,14 @@ function CategoryStats({
             className="p-2 text-center border-r border-white/10"
             style={{ color: teamText(awayColor, STATS_HEADER_SURFACE) }}
           >
-            {awayTeam?.abbreviation ?? 'AWAY'}
+            {awayTeam ? <TeamLabel team={awayTeam} className="justify-center" /> : 'AWAY'}
           </div>
           <div className="p-2 text-center border-r border-white/10">STAT</div>
           <div
             className="p-2 text-center"
             style={{ color: teamText(homeColor, STATS_HEADER_SURFACE) }}
           >
-            {homeTeam?.abbreviation ?? 'HOME'}
+            {homeTeam ? <TeamLabel team={homeTeam} className="justify-center" /> : 'HOME'}
           </div>
         </div>
 

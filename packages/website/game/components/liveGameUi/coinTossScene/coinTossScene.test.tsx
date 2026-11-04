@@ -71,8 +71,10 @@ describe('CoinTossScene', () => {
     });
 
     expect(screen.getByTestId('coin')).toHaveAttribute('data-landed', 'away');
-    expect(screen.getByText('IND wins the toss and defers')).toBeInTheDocument();
-    expect(screen.getByText('GB will receive')).toBeInTheDocument();
+    expect(screen.getByText(/wins the toss and defers/).closest('p')).toHaveTextContent(
+      'IND wins the toss and defers'
+    );
+    expect(screen.getByText(/will receive/).closest('p')).toHaveTextContent('GB will receive');
   });
 
   it('shows the result at once, without the flight, when the system asks for less motion', () => {
@@ -81,7 +83,9 @@ describe('CoinTossScene', () => {
 
     expect(screen.getByTestId('coin')).toHaveAttribute('data-landed', 'away');
     expect(screen.getByTestId('coin').style.animation).toBe('');
-    expect(screen.getByText('IND wins the toss and defers')).toBeInTheDocument();
+    expect(screen.getByText(/wins the toss and defers/).closest('p')).toHaveTextContent(
+      'IND wins the toss and defers'
+    );
     expect(screen.queryByText('The coin is in the air')).not.toBeInTheDocument();
   });
 });

@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { mergeLiveStatus } from './mergeLiveStatus';
 import type { BackgroundGame } from './types';
 
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
+
 const game: BackgroundGame = {
   id: 'g1',
   homeTeamId: 'h',
   awayTeamId: 'a',
   homeTeamName: 'Home',
   homeTeamAbbr: 'HOM',
+  homeTeam: teamMarkForTest('HOM'),
   awayTeamName: 'Away',
   awayTeamAbbr: 'AWY',
+  awayTeam: teamMarkForTest('AWY'),
   homeScore: 7,
   awayScore: 3,
   status: 'in_progress',

@@ -1,3 +1,4 @@
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
 import type { GamePlay } from '@game/server/data/games/types';
 
 export interface TeamInfo {
@@ -44,6 +45,7 @@ export interface TeamGame {
   isHomeGame: boolean;
   opponentName: string;
   opponentAbbr: string;
+  opponent: TeamMarkTeam;
   teamScore: number;
   opponentScore: number;
   playCount: number;

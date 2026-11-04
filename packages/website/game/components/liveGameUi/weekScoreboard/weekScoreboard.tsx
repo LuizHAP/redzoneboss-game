@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { GameHighlight } from './components/gameHighlight/gameHighlight';
 import type { WeekScoreboardProps, WeekGame } from './types';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { cn } from '@game/lib/utils';
 
 // Football Icon Component
@@ -77,14 +78,10 @@ function GameRow({ game }: { game: WeekGame }) {
       >
         <div className="flex items-center justify-between gap-2 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-1">
-            <span
-              className={cn(
-                'truncate font-display text-sm tracking-wide',
-                awayWon && 'font-semibold'
-              )}
-            >
-              {game.awayTeamAbbr}
-            </span>
+            <TeamLabel
+              team={game.awayTeam}
+              textClassName={cn('font-display text-sm tracking-wide', awayWon && 'font-semibold')}
+            />
             {isLive && game.lastScoringTeam === 'away' && (
               <FootballIcon className="h-3 w-3 animate-pulse text-broadcast-amber" />
             )}
@@ -136,14 +133,10 @@ function GameRow({ game }: { game: WeekGame }) {
             {isLive && game.lastScoringTeam === 'home' && (
               <FootballIcon className="h-3 w-3 animate-pulse text-broadcast-amber" />
             )}
-            <span
-              className={cn(
-                'truncate font-display text-sm tracking-wide',
-                homeWon && 'font-semibold'
-              )}
-            >
-              {game.homeTeamAbbr}
-            </span>
+            <TeamLabel
+              team={game.homeTeam}
+              textClassName={cn('font-display text-sm tracking-wide', homeWon && 'font-semibold')}
+            />
           </div>
         </div>
       </div>

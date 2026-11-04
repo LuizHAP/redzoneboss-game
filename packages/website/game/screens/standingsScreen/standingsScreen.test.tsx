@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StandingsScreen } from './standingsScreen';
 
 import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
 import type { StandingsByConference, StandingsTabData } from '@game/server/data/standings/types';
 
 /**
@@ -260,6 +261,7 @@ describe("a team's game plays", () => {
     isHomeGame: true,
     opponentName: 'Bears',
     opponentAbbr: 'CHI',
+    opponent: teamMarkForTest('CHI'),
     teamScore: 24,
     opponentScore: 17,
     playCount: 1,

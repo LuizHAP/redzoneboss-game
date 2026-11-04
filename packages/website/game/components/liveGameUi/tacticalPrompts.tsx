@@ -8,6 +8,8 @@
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 import { AlertCircle, Crosshair, Clock, Flag, HelpCircle } from 'lucide-react';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
+import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card, CardHeader, CardTitle, CardContent } from '@game/components/ui/card/card';
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 import type { TacticalPrompt, TeamInfo } from '@game/lib/gamePlay/types';
@@ -126,15 +128,7 @@ export function TacticalPrompts({
         {/* Team Indicator */}
         {currentTeam && (
           <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
-            <div
-              className="flex h-7 w-7 items-center justify-center rounded text-xs font-bold"
-              style={{
-                backgroundColor: `${teamColor}30`,
-                color: teamText(teamColor, undefined, 0.19),
-              }}
-            >
-              {currentTeam.abbreviation}
-            </div>
+            <TeamMark team={currentTeam} size="sm" />
             <div>
               <div className="text-sm font-medium text-foreground">
                 {currentTeam.city} {currentTeam.name}
@@ -150,13 +144,13 @@ export function TacticalPrompts({
             {/* Score */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">{awayTeam.abbreviation}</span>
+                <TeamLabel team={awayTeam} textClassName="text-xs text-muted-foreground" />
                 <span className="text-base font-bold text-foreground">{gameState.score.away}</span>
               </div>
               <span className="text-xs text-muted-foreground">@</span>
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-bold text-foreground">{gameState.score.home}</span>
-                <span className="text-xs text-muted-foreground">{homeTeam.abbreviation}</span>
+                <TeamLabel team={homeTeam} textClassName="text-xs text-muted-foreground" />
               </div>
             </div>
 

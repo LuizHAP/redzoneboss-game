@@ -5,8 +5,20 @@ import { DrizzleTeamStatsRepository } from '@endzone/league/repositories/stats/d
 import type { ScheduleGame } from '../schedule/types';
 import type { GameRecordTeam } from '../standings/types';
 
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
 import type { BackgroundGame, TeamInfo } from '@game/lib/gamePlay/types';
 import { getDatabase } from '@game/server/db/database';
+
+function teamMarkOf(team: ScheduleGame['homeTeam']): TeamMarkTeam {
+  return {
+    city: team.city,
+    name: team.name,
+    abbreviation: team.abbreviation,
+    primaryColor: team.primaryColor,
+    secondaryColor: team.secondaryColor,
+    logoUrl: team.logoUrl,
+  };
+}
 
 export function backgroundGameOf(game: ScheduleGame): BackgroundGame {
   return {
@@ -17,6 +29,8 @@ export function backgroundGameOf(game: ScheduleGame): BackgroundGame {
     homeTeamAbbr: game.homeTeam.abbreviation,
     awayTeamName: `${game.awayTeam.city} ${game.awayTeam.name}`,
     awayTeamAbbr: game.awayTeam.abbreviation,
+    homeTeam: teamMarkOf(game.homeTeam),
+    awayTeam: teamMarkOf(game.awayTeam),
     homeScore: game.homeScore,
     awayScore: game.awayScore,
     status: game.status === 'postponed' ? 'scheduled' : game.status,

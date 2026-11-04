@@ -9,6 +9,8 @@ import { GameStaticProvider, useGameStatic } from './gameStaticContext';
 import { useGameUiState } from './gameUiStateContext';
 import type { BackgroundGame, GameStaticState, TeamInfo } from './types';
 
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
+
 const mockHomeTeam: TeamInfo = {
   id: 'team-1',
   name: 'Home Team',
@@ -89,8 +91,10 @@ describe('gameStaticContext', () => {
         awayTeamId: 'team-4',
         homeTeamName: 'Team 3',
         homeTeamAbbr: 'TM3',
+        homeTeam: teamMarkForTest('TM3'),
         awayTeamName: 'Team 4',
         awayTeamAbbr: 'TM4',
+        awayTeam: teamMarkForTest('TM4'),
         homeScore: 10,
         awayScore: 7,
         status: 'completed',

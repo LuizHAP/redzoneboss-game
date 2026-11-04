@@ -26,6 +26,7 @@ import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, TeamInfo } from './types';
 
 import { readLiveState, served } from '@game/__tests__/mocks/gameActions';
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
 
 vi.mock(
   '@game/server/actions/games/readLiveState',
@@ -514,8 +515,10 @@ describe('executePlayAsync', () => {
       awayTeamId: 'a',
       homeTeamName: 'Home',
       homeTeamAbbr: 'HOM',
+      homeTeam: teamMarkForTest('HOM'),
       awayTeamName: 'Away',
       awayTeamAbbr: 'AWY',
+      awayTeam: teamMarkForTest('AWY'),
       homeScore: 0,
       awayScore: 0,
       status: 'in_progress' as const,

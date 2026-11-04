@@ -184,6 +184,8 @@ export function PauseModal({
                 awayTeamName={awayTeam.name}
                 homeTeamId={homeTeam.id}
                 awayTeamId={awayTeam.id}
+                homeTeam={homeTeam}
+                awayTeam={awayTeam}
               />
             </div>
           )}

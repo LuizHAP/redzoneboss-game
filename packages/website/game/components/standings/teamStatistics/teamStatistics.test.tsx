@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { TeamStatistics } from './teamStatistics';
 
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
+
 const team = {
   id: 'team-cin',
   name: 'Bengals',
@@ -19,6 +21,7 @@ const game = {
   isHomeGame: true,
   opponentName: 'Browns',
   opponentAbbr: 'CLE',
+  opponent: teamMarkForTest('CLE'),
   teamScore: 24,
   opponentScore: 17,
 };

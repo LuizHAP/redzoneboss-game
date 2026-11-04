@@ -19,7 +19,7 @@ describe('DriveSummary', () => {
   it('shows the drive of the team with the ball under a bar in its color', () => {
     render(<DriveSummary team={ATL} drive={{ plays: 3, yards: 38, seconds: 92 }} />);
 
-    expect(screen.getByRole('heading', { name: 'ATL DRIVE' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ATL DRIVE$/ })).toBeInTheDocument();
     expect(screen.getByTestId('drive-plays')).toHaveTextContent('3');
     expect(screen.getByTestId('drive-yards')).toHaveTextContent('38');
     expect(screen.getByTestId('drive-time')).toHaveTextContent('1:32');

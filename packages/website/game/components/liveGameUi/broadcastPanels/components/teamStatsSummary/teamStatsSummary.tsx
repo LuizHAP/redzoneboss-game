@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 
 import type { TeamStatsSummaryProps } from '../../types';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
+
 const TOTALS = [
   ['TOTAL YARDS', 'totalYards'],
   ['PASSING', 'passingYards'],
@@ -25,9 +27,13 @@ export function TeamStatsSummary({
         TEAM STATS
       </h3>
       <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-x-2.5 gap-y-1.5 px-4 py-3 tabular-nums text-broadcast-ink">
-        <span className="font-display text-[13px]">{awayTeam.abbreviation}</span>
+        <TeamLabel team={awayTeam} textClassName="font-display text-[13px]" />
         <span />
-        <span className="text-right font-display text-[13px]">{homeTeam.abbreviation}</span>
+        <TeamLabel
+          team={homeTeam}
+          className="justify-end"
+          textClassName="text-right font-display text-[13px]"
+        />
         {TOTALS.map(([label, key]) => (
           <Fragment key={key}>
             <span data-testid={`away-${key}`} className="text-[15px] font-semibold">

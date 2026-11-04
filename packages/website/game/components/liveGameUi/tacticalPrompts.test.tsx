@@ -81,6 +81,32 @@ describe('TacticalPrompts', () => {
     expect(screen.getByText('Opp 47')).toHaveClass('text-foreground');
   });
 
+  it("shows the deciding team's logo in the header and both teams' logos in the score line", () => {
+    const withLogo = (abbreviation: string): TeamInfo => ({
+      ...team(abbreviation),
+      city: `City ${abbreviation}`,
+      logoUrl: `/logos/${abbreviation}.png`,
+    });
+    render(
+      <TacticalPrompts
+        prompt={{
+          type: 'fourth_down',
+          message: '4th Down Decision',
+          options: [{ id: 'punt', label: 'Punt', description: 'Punt the ball' }],
+        }}
+        isAwaitingDecision
+        onDecision={() => {}}
+        currentTeam={withLogo('GB')}
+        homeTeam={withLogo('GB')}
+        awayTeam={withLogo('TEN')}
+        gameState={fourthDownAt(53)}
+      />
+    );
+
+    expect(screen.getAllByRole('img', { name: 'City GB GB' })).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'City TEN TEN' }).tagName).toBe('IMG');
+  });
+
   it('shows the ball on the side of the field it is on', () => {
     decisionAt(53);
     expect(screen.getByText('Opp 47')).toBeInTheDocument();

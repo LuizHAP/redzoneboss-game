@@ -1,5 +1,6 @@
 import type { DriveSummaryProps } from '../../types';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { clockText } from '@game/lib/gamePlay/clockText';
 import { useTeamMarkColor } from '@game/lib/teamColor/useTeamMarkColor';
 
@@ -20,7 +21,13 @@ export function DriveSummary({ team, drive }: DriveSummaryProps) {
       style={team ? { borderTopColor: markOf(team) } : undefined}
     >
       <h3 className="m-0 font-display text-sm font-normal tracking-[0.1em] text-broadcast-ink">
-        {team ? `${team.abbreviation} DRIVE` : 'DRIVE'}
+        {team ? (
+          <span className="inline-flex items-center gap-1.5">
+            <TeamLabel team={team} /> DRIVE
+          </span>
+        ) : (
+          'DRIVE'
+        )}
       </h3>
       <dl className="m-0 mt-2.5 grid grid-cols-3 gap-2">
         {numbers.map(([label, value]) => (

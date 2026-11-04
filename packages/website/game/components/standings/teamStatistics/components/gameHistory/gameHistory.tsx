@@ -5,6 +5,7 @@ import { GamePlaysDialog } from '../gamePlaysDialog/gamePlaysDialog';
 
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
 import { OutcomeChip } from '@game/components/hq/recentResults/components/outcomeChip/outcomeChip';
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 
 const ROW = 'flex min-h-12 w-full items-center gap-2.5 px-4 text-left';
 
@@ -15,7 +16,11 @@ function GameLine({ game }: { game: TeamGame }) {
       {outcome !== null ? <OutcomeChip outcome={outcome} /> : <span className="w-6" />}
       <span className="w-14 text-xs text-muted-foreground">Week {game.week}</span>
       <span className="w-5 text-xs text-muted-foreground">{game.isHomeGame ? 'vs' : '@'}</span>
-      <span className="flex-1 font-display font-semibold">{game.opponentAbbr}</span>
+      <TeamLabel
+        team={game.opponent}
+        className="flex-1"
+        textClassName="font-display font-semibold"
+      />
       <span className="font-display font-bold tabular-nums">
         {outcome !== null ? teamGameScore(game) : teamGameResult(game)}
       </span>

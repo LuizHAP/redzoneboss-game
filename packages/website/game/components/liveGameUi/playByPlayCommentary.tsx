@@ -13,7 +13,10 @@ import type {
 import { ScrollText, AlertTriangle, Trophy, Flag, Clock, Filter } from 'lucide-react';
 import * as React from 'react';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@game/components/ui/card/card';
+import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { cn } from '@game/lib/utils';
 
 type TeamFilter = 'all' | 'home' | 'away';
@@ -26,6 +29,8 @@ interface PlayByPlayCommentaryProps {
   awayTeamName?: string;
   homeTeamId?: string;
   awayTeamId?: string;
+  homeTeam?: TeamInfo;
+  awayTeam?: TeamInfo;
 }
 
 export function PlayByPlayCommentary({
@@ -36,6 +41,8 @@ export function PlayByPlayCommentary({
   awayTeamName,
   homeTeamId,
   awayTeamId,
+  homeTeam,
+  awayTeam,
 }: PlayByPlayCommentaryProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [teamFilter, setTeamFilter] = React.useState<TeamFilter>('all');
@@ -144,7 +151,12 @@ export function PlayByPlayCommentary({
                     </div>
                   </div>
                 )}
-                <PlayEvent event={play} />
+                <PlayEvent
+                  event={play}
+                  teams={[homeTeam, awayTeam].filter(
+                    (team): team is TeamInfo => team !== undefined
+                  )}
+                />
               </React.Fragment>
             );
           })
@@ -156,6 +168,16 @@ export function PlayByPlayCommentary({
 
 interface PlayEventProps {
   event: SimulationEvent;
+  teams: TeamInfo[];
+}
+
+function offenseTeamOf(outcome: PlayOutcome | undefined, teams: TeamInfo[]): TeamMarkTeam | null {
+  const abbreviation = outcome?.offenseTeamAbbreviation;
+  if (abbreviation == null) return null;
+  const known = teams.find((team) => team.id === outcome?.offenseTeamId);
+  if (known !== undefined) return known;
+  const color = outcome?.offenseTeamPrimaryColor ?? '#666666';
+  return { city: abbreviation, name: '', abbreviation, primaryColor: color, secondaryColor: color };
 }
 
 const TEAM_ID_TO_INFO: Record<string, { abbreviation: string; name: string }> = {
@@ -211,22 +233,11 @@ function replaceTeamIdentifiers(text: string): string {
   return result;
 }
 
-function getTextColor(hexColor?: string): string {
-  if (hexColor == null) return '#ffffff';
-  const color = hexColor.replace('#', '');
-  const r = Number.parseInt(color.substring(0, 2), 16);
-  const g = Number.parseInt(color.substring(2, 4), 16);
-  const b = Number.parseInt(color.substring(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.5 ? '#000000' : '#ffffff';
-}
-
-function PlayEvent({ event }: PlayEventProps) {
+function PlayEvent({ event, teams }: PlayEventProps) {
   const { eventType, quarter, time, description, details } = event;
 
   const outcome = details?.outcome as PlayOutcome | undefined;
-  const teamColor = outcome?.offenseTeamPrimaryColor;
-  const teamAbbr = outcome?.offenseTeamAbbreviation;
+  const offenseTeam = offenseTeamOf(outcome, teams);
 
   const processedDescription = replaceTeamIdentifiers(description);
 
@@ -299,19 +310,13 @@ function PlayEvent({ event }: PlayEventProps) {
   return (
     <div className={cn('rounded-lg border p-3', style.bg, style.border)}>
       <div className="flex gap-3">
-        {teamAbbr != null && (
-          <div
-            className={cn(
-              'shrink-0 px-2 py-1 rounded text-xs font-bold',
-              teamColor != null ? '' : ''
-            )}
-            style={{
-              backgroundColor: teamColor ?? '#666',
-              color: getTextColor(teamColor),
-            }}
-          >
-            {teamAbbr}
-          </div>
+        {offenseTeam !== null && (
+          <TeamLabel
+            team={offenseTeam}
+            size="sm"
+            className="shrink-0"
+            textClassName="text-xs font-bold"
+          />
         )}
 
         <div className={cn('shrink-0 mt-0.5', style.iconColor)}>
@@ -326,16 +331,12 @@ function PlayEvent({ event }: PlayEventProps) {
               <span className="text-muted-foreground flex items-center gap-1">
                 {details.down as number}
                 {getOrdinalSuffix(details.down as number)} & {details.distance as number}
-                {outcome?.offenseTeamAbbreviation != null && (
-                  <span
-                    className={cn('px-1.5 py-0.5 rounded text-xs font-bold ml-1')}
-                    style={{
-                      backgroundColor: teamColor ?? '#666',
-                      color: getTextColor(teamColor),
-                    }}
-                  >
-                    {outcome.offenseTeamAbbreviation}
-                  </span>
+                {offenseTeam !== null && (
+                  <TeamLabel
+                    team={offenseTeam}
+                    className="ml-1"
+                    textClassName="text-xs font-bold"
+                  />
                 )}
                 {typeof details?.fieldPosition === 'string' && (
                   <span className="ml-1">

@@ -8,6 +8,17 @@ import { awayTeams, homeTeams } from '../games/gameTeams';
 
 import { getDatabase } from '@game/server/db/database';
 
+function markColumns(table: typeof homeTeams | typeof awayTeams) {
+  return {
+    city: table.city,
+    name: table.name,
+    abbreviation: table.abbreviation,
+    primaryColor: table.primaryColor,
+    secondaryColor: table.secondaryColor,
+    logoUrl: table.logoUrl,
+  };
+}
+
 export async function getTeamGames(seasonId: string, teamId: string): Promise<TeamGame[]> {
   const db = getDatabase();
   const ofTeam = and(
@@ -27,6 +38,8 @@ export async function getTeamGames(seasonId: string, teamId: string): Promise<Te
         awayTeamName: awayTeams.name,
         homeTeamAbbr: homeTeams.abbreviation,
         awayTeamAbbr: awayTeams.abbreviation,
+        homeTeamMark: markColumns(homeTeams),
+        awayTeamMark: markColumns(awayTeams),
       })
       .from(games)
       .innerJoin(homeTeams, eq(homeTeams.id, games.homeTeamId))
@@ -50,6 +63,7 @@ export async function getTeamGames(seasonId: string, teamId: string): Promise<Te
       isHomeGame,
       opponentName: isHomeGame ? game.awayTeamName : game.homeTeamName,
       opponentAbbr: isHomeGame ? game.awayTeamAbbr : game.homeTeamAbbr,
+      opponent: isHomeGame ? game.awayTeamMark : game.homeTeamMark,
       teamScore: isHomeGame ? game.homeScore : game.awayScore,
       opponentScore: isHomeGame ? game.awayScore : game.homeScore,
       playCount: playCountOf.get(game.id) ?? 0,

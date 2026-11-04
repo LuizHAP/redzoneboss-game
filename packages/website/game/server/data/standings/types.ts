@@ -6,6 +6,8 @@ import type { GamePlay } from '../games/types';
 import type { Conference, Division, TeamSummary } from '../league/types';
 import type { StatLeadersRead } from '../stats/types';
 
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
+
 export interface TeamStanding {
   teamId: string;
   teamName: string;
@@ -90,6 +92,7 @@ export interface TeamGame {
   isHomeGame: boolean;
   opponentName: string;
   opponentAbbr: string;
+  opponent: TeamMarkTeam;
   teamScore: number;
   opponentScore: number;
   playCount: number;

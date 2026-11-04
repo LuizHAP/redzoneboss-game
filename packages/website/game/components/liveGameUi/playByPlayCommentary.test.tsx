@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { PlayByPlayCommentary } from './playByPlayCommentary';
 
+import type { TeamInfo } from '@game/lib/gamePlay/types';
+
 const kick = (result: string, description: string): SimulationEvent => ({
   timestamp: 1,
   gameId: 'g1',
@@ -100,5 +102,48 @@ describe('PlayByPlayCommentary', () => {
     );
 
     expect(screen.getByText('Flag on Packers, Vikings and Patriots')).toBeTruthy();
+  });
+
+  it("shows the offense's logo next to each play, from the team it belongs to", () => {
+    const colts: TeamInfo = {
+      id: 'team-ind',
+      city: 'Indianapolis',
+      name: 'Colts',
+      abbreviation: 'IND',
+      primaryColor: '#002c5f',
+      secondaryColor: '#a2aaad',
+      logoUrl: '/logos/ind.png',
+    };
+    render(
+      <PlayByPlayCommentary
+        homeTeam={colts}
+        plays={[
+          {
+            timestamp: 1,
+            gameId: 'g1',
+            quarter: 2,
+            time: 'Q2 9:00 IND',
+            eventType: 'play',
+            description: 'Taylor runs up the middle for 4 yards',
+            details: {
+              outcome: {
+                playType: 'run',
+                result: 'rush',
+                yardsGained: 4,
+                isFirstDown: false,
+                isTurnover: false,
+                isScoring: false,
+                description: 'Taylor runs up the middle for 4 yards',
+                timeElapsed: 0,
+                offenseTeamId: 'team-ind',
+                offenseTeamAbbreviation: 'IND',
+              },
+            },
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('img', { name: 'Indianapolis Colts' }).tagName).toBe('IMG');
   });
 });

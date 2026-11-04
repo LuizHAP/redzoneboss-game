@@ -43,6 +43,8 @@ import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 import type { SavedLiveGame } from './readLiveGame';
 import type { RoutineReplay } from './replayTypes';
 
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
+
 /** Simulation speed settings. */
 export type SimulationSpeed = 'instant' | 'fast' | 'normal' | 'detailed';
 
@@ -157,6 +159,8 @@ export interface BackgroundGame {
   homeTeamAbbr: string;
   awayTeamName: string;
   awayTeamAbbr: string;
+  homeTeam: TeamMarkTeam;
+  awayTeam: TeamMarkTeam;
   homeScore: number;
   awayScore: number;
   status: 'scheduled' | 'in_progress' | 'completed';

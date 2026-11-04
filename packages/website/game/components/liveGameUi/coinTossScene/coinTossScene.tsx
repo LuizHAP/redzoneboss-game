@@ -3,6 +3,7 @@ import * as React from 'react';
 import { CoinFace } from './components/coinFace/coinFace';
 import type { CoinTossSceneProps } from './types';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { usePrefersReducedMotion } from '@game/hooks/usePrefersReducedMotion/usePrefersReducedMotion';
 import { COIN_FLIP_MS } from '@game/lib/gamePlay/coinToss';
 
@@ -79,9 +80,11 @@ export function CoinTossScene({ homeTeam, awayTeam, result }: CoinTossSceneProps
         {landed ? (
           <>
             <p className="font-display text-lg tracking-wide">
-              {winner.abbreviation} wins the toss and defers
+              <TeamLabel team={winner} className="align-middle" /> wins the toss and defers
             </p>
-            <p className="text-sm text-white/75">{receiver.abbreviation} will receive</p>
+            <p className="text-sm text-white/75">
+              <TeamLabel team={receiver} className="align-middle" /> will receive
+            </p>
           </>
         ) : (
           <p className="font-display text-lg tracking-wide">The coin is in the air</p>

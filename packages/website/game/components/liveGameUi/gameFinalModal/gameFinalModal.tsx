@@ -8,6 +8,7 @@
 import type { SimulationGameState, TeamSimulationStats } from '@endzone/shared/types/simulation';
 import { BarChart3 } from 'lucide-react';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { Button } from '@game/components/ui/button/button';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
@@ -50,9 +51,9 @@ export function GameFinalModal({
               {gameState.score.away} - {gameState.score.home}
             </div>
             <div className="flex justify-between items-center text-sm text-muted-foreground">
-              <span>{awayTeam.abbreviation}</span>
+              <TeamLabel team={awayTeam} />
               <span>vs</span>
-              <span>{homeTeam.abbreviation}</span>
+              <TeamLabel team={homeTeam} />
             </div>
           </div>
 
@@ -139,7 +140,11 @@ function TeamStatCard({ team, stats }: { team: TeamInfo; stats: TeamSimulationSt
   const teamText = useTeamTextColor();
   return (
     <div className="text-center p-3 rounded-lg bg-background/50">
-      <div className="text-sm font-medium text-muted-foreground mb-1">{team.abbreviation}</div>
+      <TeamLabel
+        team={team}
+        className="mb-1 justify-center"
+        textClassName="text-sm font-medium text-muted-foreground"
+      />
       <div className="text-xs text-muted-foreground mb-1">
         Possessions: {stats?.possessions ?? 0}
       </div>

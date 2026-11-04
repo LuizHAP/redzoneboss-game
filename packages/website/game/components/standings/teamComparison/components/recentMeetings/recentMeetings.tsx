@@ -1,5 +1,6 @@
 import type { RecentMeetingsProps } from './types';
 
+import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { cn } from '@game/lib/utils';
 
@@ -20,15 +21,15 @@ export function RecentMeetings({ team1, team2, games }: RecentMeetingsProps) {
               </span>
               <span className="font-display font-semibold tabular-nums">
                 <span className={cn(done && score1 < score2 && 'text-muted-foreground')}>
-                  {team1.abbreviation} {score1}
+                  <TeamLabel team={team1} /> {score1}
                 </span>
                 <span className="text-muted-foreground"> – </span>
                 <span className={cn(done && score2 < score1 && 'text-muted-foreground')}>
-                  {score2} {team2.abbreviation}
+                  {score2} <TeamLabel team={team2} />
                 </span>
               </span>
               <span className="text-xs text-muted-foreground">
-                @ {team1Home ? team1.abbreviation : team2.abbreviation}
+                @ <TeamLabel team={team1Home ? team1 : team2} />
               </span>
             </li>
           );

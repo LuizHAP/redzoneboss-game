@@ -8,6 +8,8 @@ import { describe, it, expect, vi } from 'vitest';
 import type { WeekGame } from './types';
 import { WeekScoreboard } from './weekScoreboard';
 
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
+
 const mockGames: WeekGame[] = [
   {
     id: '1',
@@ -15,8 +17,10 @@ const mockGames: WeekGame[] = [
     awayTeamId: 'team2',
     homeTeamName: 'Kansas City Chiefs',
     homeTeamAbbr: 'KC',
+    homeTeam: teamMarkForTest('KC'),
     awayTeamName: 'Las Vegas Raiders',
     awayTeamAbbr: 'LV',
+    awayTeam: teamMarkForTest('LV'),
     homeScore: 24,
     awayScore: 21,
     status: 'completed',
@@ -28,8 +32,10 @@ const mockGames: WeekGame[] = [
     awayTeamId: 'team4',
     homeTeamName: 'Denver Broncos',
     homeTeamAbbr: 'DEN',
+    homeTeam: teamMarkForTest('DEN'),
     awayTeamName: 'Los Angeles Chargers',
     awayTeamAbbr: 'LAC',
+    awayTeam: teamMarkForTest('LAC'),
     homeScore: 14,
     awayScore: 10,
     status: 'in_progress',
@@ -44,8 +50,10 @@ const mockGames: WeekGame[] = [
     awayTeamId: 'team6',
     homeTeamName: 'New England Patriots',
     homeTeamAbbr: 'NE',
+    homeTeam: teamMarkForTest('NE'),
     awayTeamName: 'New York Jets',
     awayTeamAbbr: 'NYJ',
+    awayTeam: teamMarkForTest('NYJ'),
     homeScore: 0,
     awayScore: 0,
     status: 'scheduled',
@@ -54,6 +62,23 @@ const mockGames: WeekGame[] = [
 ];
 
 describe('WeekScoreboard', () => {
+  it("shows each team's logo next to its abbreviation, and the box for a team without one", () => {
+    const [first] = mockGames;
+    const game: WeekGame = {
+      ...first!,
+      homeTeam: teamMarkForTest('KC', '/logos/kc.png'),
+      awayTeam: teamMarkForTest('LV', null),
+    };
+
+    render(<WeekScoreboard games={[game]} currentWeek={1} />);
+
+    const logo = screen.getByRole('img', { name: 'KC Team' });
+    expect(logo.tagName).toBe('IMG');
+    expect(screen.getByRole('img', { name: 'LV Team' }).tagName).not.toBe('IMG');
+    expect(screen.getByText('KC')).toBeInTheDocument();
+    expect(screen.getByText('LV')).toBeInTheDocument();
+  });
+
   it('should render scoreboard card', () => {
     render(<WeekScoreboard games={mockGames} currentWeek={1} />);
 
@@ -134,8 +159,10 @@ describe('WeekScoreboard', () => {
         awayTeamId: 'team2',
         homeTeamName: 'Team 1',
         homeTeamAbbr: 'T1',
+        homeTeam: teamMarkForTest('T1'),
         awayTeamName: 'Team 2',
         awayTeamAbbr: 'T2',
+        awayTeam: teamMarkForTest('T2'),
         homeScore: 0,
         awayScore: 0,
         status: 'scheduled',
@@ -156,8 +183,10 @@ describe('WeekScoreboard', () => {
         awayTeamId: 'team2',
         homeTeamName: 'Team 1',
         homeTeamAbbr: 'T1',
+        homeTeam: teamMarkForTest('T1'),
         awayTeamName: 'Team 2',
         awayTeamAbbr: 'T2',
+        awayTeam: teamMarkForTest('T2'),
         homeScore: 10,
         awayScore: 7,
         status: 'in_progress',
@@ -171,8 +200,10 @@ describe('WeekScoreboard', () => {
         awayTeamId: 'team4',
         homeTeamName: 'Team 3',
         homeTeamAbbr: 'T3',
+        homeTeam: teamMarkForTest('T3'),
         awayTeamName: 'Team 4',
         awayTeamAbbr: 'T4',
+        awayTeam: teamMarkForTest('T4'),
         homeScore: 14,
         awayScore: 10,
         status: 'in_progress',
@@ -210,8 +241,10 @@ describe('WeekScoreboard', () => {
         awayTeamId: 'team2',
         homeTeamName: 'Team 1',
         homeTeamAbbr: 'T1',
+        homeTeam: teamMarkForTest('T1'),
         awayTeamName: 'Team 2',
         awayTeamAbbr: 'T2',
+        awayTeam: teamMarkForTest('T2'),
         homeScore: 10,
         awayScore: 14,
         status: 'in_progress',

@@ -2,6 +2,7 @@
  * Week Scoreboard Types
  */
 
+import type { TeamMarkTeam } from '@game/components/team/teamMark/types';
 import type { BackgroundGame } from '@game/lib/gamePlay/types';
 
 export interface WeekGame {
@@ -12,6 +13,8 @@ export interface WeekGame {
   homeTeamAbbr: string;
   awayTeamName: string;
   awayTeamAbbr: string;
+  homeTeam: TeamMarkTeam;
+  awayTeam: TeamMarkTeam;
   homeScore: number;
   awayScore: number;
   status: 'scheduled' | 'in_progress' | 'completed';

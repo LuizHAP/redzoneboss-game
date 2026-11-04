@@ -6,6 +6,7 @@ import type { TeamInfo } from './types';
 import { useGameEngine } from './useGameEngine';
 
 import { kickoff, playSnap, servedPlay } from '@game/__tests__/mocks/gameActions';
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
 
 vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
 vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
@@ -94,8 +95,10 @@ const otherGame = {
   awayTeamId: 'team-4',
   homeTeamName: 'Green Bay Packers',
   homeTeamAbbr: 'GB',
+  homeTeam: teamMarkForTest('GB'),
   awayTeamName: 'Chicago Bears',
   awayTeamAbbr: 'CHI',
+  awayTeam: teamMarkForTest('CHI'),
   status: 'in_progress' as const,
   homeScore: 7,
   awayScore: 3,

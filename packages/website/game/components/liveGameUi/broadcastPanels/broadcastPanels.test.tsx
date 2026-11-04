@@ -67,7 +67,7 @@ describe('BroadcastPanels', () => {
   it("counts the drive of the team with the ball from the game's plays", () => {
     panels();
 
-    expect(screen.getByRole('heading', { name: 'ATL DRIVE' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ATL DRIVE$/ })).toBeInTheDocument();
     expect(screen.getByTestId('drive-plays')).toHaveTextContent('1');
     expect(screen.getByTestId('drive-yards')).toHaveTextContent('9');
     expect(screen.getByTestId('drive-time')).toHaveTextContent('0:06');

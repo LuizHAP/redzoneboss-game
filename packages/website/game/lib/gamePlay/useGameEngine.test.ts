@@ -19,6 +19,7 @@ import {
   served as serve,
   servedPlay,
 } from '@game/__tests__/mocks/gameActions';
+import { teamMarkForTest } from '@game/__tests__/utils/teamMarkForTest';
 
 vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
 vi.mock('@game/server/actions/games/playSnap', () => import('@game/__tests__/mocks/gameActions'));
@@ -68,8 +69,10 @@ describe('useGameEngine — initializeGame', () => {
             awayTeamId: 'team-4',
             homeTeamName: 'Green Bay Packers',
             homeTeamAbbr: 'GB',
+            homeTeam: teamMarkForTest('GB'),
             awayTeamName: 'Chicago Bears',
             awayTeamAbbr: 'CHI',
+            awayTeam: teamMarkForTest('CHI'),
             homeScore: 0,
             awayScore: 0,
             status: 'scheduled',
