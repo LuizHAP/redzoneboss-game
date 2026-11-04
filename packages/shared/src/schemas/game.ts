@@ -83,7 +83,14 @@ export const seasonSchema = seasonBaseSchema
   })
   .refine(
     (data) => {
-      if (data.startDate && data.endDate) {
+      if (
+        data.startDate !== undefined &&
+        data.startDate !== null &&
+        data.startDate !== '' &&
+        data.endDate !== undefined &&
+        data.endDate !== null &&
+        data.endDate !== ''
+      ) {
         return new Date(data.startDate) < new Date(data.endDate);
       }
       return true;

@@ -6,20 +6,20 @@ const DEFAULT_API_PORT = 3001;
 let cachedApiUrl: string | null = null;
 
 export function getApiUrl(): string {
-  if (cachedApiUrl) {
+  if (cachedApiUrl !== null && cachedApiUrl !== '') {
     return cachedApiUrl;
   }
 
   const processEnv =
     typeof process !== 'undefined' ? (process as { env?: Record<string, string> }).env : undefined;
-  if (processEnv?.API_URL) {
+  if (processEnv?.API_URL !== undefined && processEnv.API_URL !== '') {
     cachedApiUrl = processEnv.API_URL;
     return cachedApiUrl;
   }
 
   // Next inlines a NEXT_PUBLIC_ variable into the browser bundle only where it is written out in full.
   const publicApiUrl = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_API_URL : undefined;
-  if (publicApiUrl) {
+  if (publicApiUrl !== undefined && publicApiUrl !== '') {
     cachedApiUrl = publicApiUrl;
     return cachedApiUrl;
   }

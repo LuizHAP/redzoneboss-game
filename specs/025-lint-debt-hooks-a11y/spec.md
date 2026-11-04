@@ -48,6 +48,12 @@ created 2026-10-06 · no comments.
 - **Deliveries**: the issue allows several. This is delivery 1: every rule except
   `strict-boolean-expressions`. The `strict-boolean-expressions` list (106 files today) is delivery
   2 onward, by folder, so the issue stays open after this one is merged.
+- **Delivery 2** (`packages/shared`, `packages/engine`, 9 files, 28 violations): the string,
+  number and boolean checks became explicit comparisons that keep the old truthiness (an empty
+  string or a zero still counts as absent where it did); player-id fallbacks use `??`, since an id
+  is never an empty string. The `packages/backend` Express code (controllers, routes, middleware,
+  server, seeds) is left for last: RED-32 removes the Express server, so fixing it is wasted work
+  unless that issue slips.
 - **Real count**: the debt file listed 18 violating files for these rules; most had been fixed or
   moved since. With the rules switched on everywhere, 10 violations in 7 files remained.
 

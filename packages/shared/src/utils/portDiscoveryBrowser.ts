@@ -22,7 +22,7 @@ export async function discoverBackendPort(): Promise<PortInfo> {
         success?: boolean;
         data?: { port?: number; url?: string; apiUrl?: string };
       };
-      if (data.success && data.data) {
+      if (data.success === true && data.data) {
         cachedPortInfo = {
           port: data.data.port ?? defaultPort,
           url: data.data.url ?? `http://localhost:${defaultPort}`,

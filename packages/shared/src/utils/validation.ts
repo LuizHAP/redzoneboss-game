@@ -100,7 +100,7 @@ export function getValidationErrors<T>(
   for (const error of result.error.issues) {
     const field = error.path.join('.');
     // Only keep the first error for each field
-    if (!errors[field]) {
+    if (errors[field] === undefined || errors[field] === '') {
       errors[field] = error.message;
     }
   }
