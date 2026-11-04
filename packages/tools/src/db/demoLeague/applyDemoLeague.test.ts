@@ -111,6 +111,20 @@ describe('applyDemoLeague', () => {
     expect(rows).toEqual(expected);
   });
 
+  it('takes every real photo away, the demo renames the players', async () => {
+    const [before] = await db
+      .select({ withPhoto: sql<number>`count(${players.photoUrl})::int` })
+      .from(players);
+    expect(before?.withPhoto).toBeGreaterThan(0);
+
+    await applyDemoLeague(db);
+
+    const [after] = await db
+      .select({ left: sql<number>`count(${players.photoUrl})::int` })
+      .from(players);
+    expect(after?.left).toBe(0);
+  });
+
   it('names the season, the league and its final, and opens the game', async () => {
     await applyDemoLeague(db);
 

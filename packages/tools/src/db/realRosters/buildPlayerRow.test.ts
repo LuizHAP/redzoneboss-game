@@ -45,6 +45,7 @@ describe('buildPlayerRow', () => {
       height: 74,
       weight: 225,
       college: 'California',
+      photoUrl: null,
       experience: 21,
       overallRating: 84,
       salary: 13_650_000,
@@ -96,5 +97,13 @@ describe('buildPlayerRow', () => {
       college: 'None',
       experience: 0,
     });
+  });
+
+  it('keeps the photo link the roster file gives, and none when it gives none', () => {
+    const link = 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123';
+
+    expect(build({ headshot_url: link }).photoUrl).toBe(link);
+    expect(build({ headshot_url: '' }).photoUrl).toBeNull();
+    expect(build().photoUrl).toBeNull();
   });
 });

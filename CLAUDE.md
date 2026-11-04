@@ -135,6 +135,7 @@ yarn db:reset              # Rebuild the local database from supabase/migrations
 yarn db:generate           # Write a new migration in supabase/migrations from schema changes
 yarn db:reference-data     # Export teams and stadiums into a new migration
 yarn db:real-rosters <dir> # Write the real NFL rosters into a new migration, from downloaded nflverse files (specs/060-real-rosters/quickstart.md)
+yarn db:player-photos <dir> # Write the players' photo links into a new migration, from the nflverse roster file (specs/099-player-photos)
 yarn db:demo-league        # Load the fictional demo league into the local database for the site's HQ print (yarn db:reset brings the real league back)
 yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 

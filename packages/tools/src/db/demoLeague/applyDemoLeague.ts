@@ -75,7 +75,7 @@ async function applyPlayerNames(tx: Database): Promise<number> {
     sql`, `
   );
   await tx.execute(sql`
-    update players set first_name = demo.first_name, last_name = demo.last_name
+    update players set first_name = demo.first_name, last_name = demo.last_name, photo_url = null
     from (values ${values}) as demo(id, first_name, last_name)
     where players.id = demo.id
   `);

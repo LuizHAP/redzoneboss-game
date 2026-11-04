@@ -10,7 +10,8 @@ The demo is loaded only into the local database, and never reaches the real proj
 - **Teams**: known only by their city (New Jersey and Orange County are the second teams in New
   York and Los Angeles), with their own three-letter abbreviations and stadiums. They keep the
   real colors.
-- **Players**: fictional names, checked against an athlete blocklist.
+- **Players**: fictional names, checked against an athlete blocklist, and no photo (the real
+  photo links are cleared).
 - **Conferences**: Red and Blue.
 
 The data is in `packages/tools/src/db/demoLeague/`. Only HQ and the career bar above it are

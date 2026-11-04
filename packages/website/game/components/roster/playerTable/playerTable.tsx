@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 import type { PlayerTableProps } from './types';
 
 import { OvrChip } from '@game/components/roster/ovrChip/ovrChip';
+import { PlayerPhoto } from '@game/components/roster/playerPhoto/playerPhoto';
 import { PlayerStatusChip } from '@game/components/roster/playerStatusChip/playerStatusChip';
 import { formatHeight, formatSalary } from '@game/lib/roster/formatPlayer';
 
@@ -71,8 +72,9 @@ export function PlayerTable({ groups, onOpen }: PlayerTableProps) {
                   <button
                     type="button"
                     onClick={() => onOpen(player)}
-                    className="inline-flex min-h-7 items-center gap-1.5 rounded text-left font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-10 items-center gap-3 rounded text-left font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
+                    <PlayerPhoto player={player} />
                     {`${player.firstName} ${player.lastName}`}
                     {player.isStarter && (
                       <Star

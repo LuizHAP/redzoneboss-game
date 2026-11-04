@@ -58,6 +58,7 @@ export function buildPlayerRow(
     height: wholeNumber(source.height) ?? median?.height ?? 74,
     weight: wholeNumber(source.weight) ?? median?.weight ?? 240,
     college: filled(source.college?.split(';')[0]?.trim()) ?? 'None',
+    photoUrl: filled(source.headshot_url) ?? null,
     experience,
     overallRating: player.overallRating,
     salary: terms.salary,

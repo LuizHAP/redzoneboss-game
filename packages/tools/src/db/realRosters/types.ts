@@ -70,6 +70,7 @@ export interface ImportedPlayer {
   position: GamePosition;
   teamId: string;
   number: number;
+  photoUrl: string | null;
   age: number;
   height: number;
   weight: number;

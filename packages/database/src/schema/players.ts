@@ -53,6 +53,7 @@ export const players = pgTable(
     height: integer('height').notNull(), // in inches
     weight: integer('weight').notNull(), // in pounds
     college: text('college').notNull(),
+    photoUrl: text('photo_url'),
     experience: integer('experience').notNull().default(0), // years in league
     overallRating: integer('overall_rating').notNull(),
     salary: doublePrecision('salary').notNull(), // in dollars

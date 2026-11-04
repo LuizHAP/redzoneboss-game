@@ -155,6 +155,13 @@
       "when": 1793149816645,
       "tag": "20261028011016_career_fast_forward",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793796206620,
+      "tag": "20261104124326_player_photo_column",
+      "breakpoints": true
     }
   ]
 }

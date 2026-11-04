@@ -7,15 +7,14 @@ import {
   ratingTier,
   statusDescription,
 } from '@game/components/roster/playerDetailsModal/playerActionOptions';
+import { PlayerPhoto } from '@game/components/roster/playerPhoto/playerPhoto';
 import { PlayerStatusChip } from '@game/components/roster/playerStatusChip/playerStatusChip';
 import { DialogDescription, DialogTitle } from '@game/components/ui/dialog/dialog';
 
 export function PlayerHeader({ player }: PlayerHeaderProps) {
   return (
     <div className="flex items-center gap-4 border-b px-5 pb-4 pt-5 pr-12">
-      <span className="font-display text-4xl font-bold leading-none text-muted-foreground">
-        {player.number}
-      </span>
+      <PlayerPhoto player={player} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <DialogTitle className="font-display text-[26px] font-bold uppercase leading-tight">
           {`${player.firstName} ${player.lastName}`}

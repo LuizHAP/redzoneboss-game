@@ -20,6 +20,7 @@ const player = (id: string, teamId: string, overrides: Partial<ImportedPlayer> =
     height: 70,
     weight: 215,
     college: 'Georgia',
+    photoUrl: null,
     experience: 6,
     overallRating: 80,
     salary: 8_000_000,
@@ -89,5 +90,24 @@ describe('buildRealRostersSql', () => {
     expect(
       await db.select({ rows: count() }).from(playerStats).where(eq(playerStats.playerId, 'leaver'))
     ).toEqual([{ rows: 1 }]);
+  });
+
+  it('writes the photo link, and keeps it when the import runs again', async () => {
+    const db = await initTestDatabase();
+    await startFromGeneratedPlayer(db);
+    const link = 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123';
+    const migration = buildRealRostersSql([
+      player('with-photo', 'team-chi', { photoUrl: link }),
+      player('without-photo', 'team-chi'),
+    ]);
+
+    await apply(db, migration);
+    await apply(db, migration);
+
+    const rows = await db.select().from(players).orderBy(players.id);
+    expect(rows).toMatchObject([
+      { id: 'with-photo', photoUrl: link },
+      { id: 'without-photo', photoUrl: null },
+    ]);
   });
 });

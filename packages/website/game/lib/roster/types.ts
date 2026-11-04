@@ -17,6 +17,7 @@ export interface Player {
   height: number;
   weight: number;
   college: string;
+  photoUrl?: string | null;
   experience: number;
   overallRating: number;
   salary: number;

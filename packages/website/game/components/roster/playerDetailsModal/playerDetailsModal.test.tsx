@@ -173,4 +173,21 @@ describe('renders nothing without a player', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("shows the player's photo in the header, or his number when he has none", () => {
+    const { unmount } = renderModal({
+      photoUrl: 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123',
+    });
+
+    expect(screen.getByRole('img', { name: 'Tom Brady' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('w_192,h_192')
+    );
+    unmount();
+
+    renderModal({ photoUrl: null });
+
+    expect(screen.queryByRole('img', { name: 'Tom Brady' })).not.toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
+  });
 });

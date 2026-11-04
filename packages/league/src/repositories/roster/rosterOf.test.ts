@@ -59,6 +59,26 @@ describe("a career's roster", () => {
     });
   });
 
+  it("carries the player's photo into a career's roster, as the league's players have it", async () => {
+    const career = await startCareer(
+      db,
+      await accountForTest(db, '5c1a0000-0000-4000-8000-0000000000b1'),
+      'team-cin'
+    );
+    const [player] = await db.select().from(players).where(eq(players.teamId, 'team-cin')).limit(1);
+    await db
+      .update(players)
+      .set({ photoUrl: 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123' })
+      .where(eq(players.id, player!.id));
+
+    expect(await playerOf({ careerId: career.id }, player!.id)).toMatchObject({
+      photoUrl: 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123',
+    });
+    expect(await playerOf(BASE_ROSTER, player!.id)).toMatchObject({
+      photoUrl: 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123',
+    });
+  });
+
   it("reads the career's age, experience and rating, and the league's when the row has none", async () => {
     const career = await startCareer(
       db,

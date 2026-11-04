@@ -1,12 +1,14 @@
 import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { WeekRosters } from './types';
 import { rosterOf } from '../../../repositories/roster/rosterOf';
 import { rosterScopeOfSeason } from '../../../repositories/roster/rosterScopeOfSeason';
 
-// Every team's active players in the season's career, or only the named teams', in one read.
+// Every team's active players in the season's career, or only the named teams', in one read. The
+// players come in id order: the week's games are seeded, and the storage order a data migration
+// reshuffles must not decide how one ends.
 export async function loadWeekRosters(
   db: Database,
   seasonId: string,
@@ -22,7 +24,8 @@ export async function loadWeekRosters(
           eq(roster.status, 'active'),
           teamIds === undefined ? undefined : inArray(roster.teamId, teamIds)
         )
-      ),
+      )
+      .orderBy(asc(roster.id)),
     db
       .select()
       .from(teams)

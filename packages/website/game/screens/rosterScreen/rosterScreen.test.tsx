@@ -104,6 +104,19 @@ describe('roster', () => {
     expect(screen.getByText('Counts the whole roster')).toBeInTheDocument();
   });
 
+  it("shows each player's photo in the list, and the number of one with none", async () => {
+    const photographed = {
+      ...player('p1', 'Aaron'),
+      photoUrl: 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/abc123',
+    };
+    const faceless = { ...player('p2', 'Kedon'), number: 17, photoUrl: null };
+    render(<RosterScreen {...rosterOf([photographed, faceless])} />);
+
+    expect(await screen.findByRole('img', { name: 'Aaron Player' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Kedon Player' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('17')).toHaveLength(2);
+  });
+
   it('renders the roster the page read', async () => {
     renderRoster();
 

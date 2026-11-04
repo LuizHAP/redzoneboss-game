@@ -15,6 +15,7 @@ const player = (id: string, overrides: Partial<ImportedPlayer>): ImportedPlayer 
   height: 74,
   weight: 225,
   college: 'Texas Tech',
+  photoUrl: null,
   experience: 9,
   overallRating: 88,
   salary: SALARY_CAP / 2,
