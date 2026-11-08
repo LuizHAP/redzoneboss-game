@@ -15,6 +15,10 @@ export function bigWordOf(highlight: FieldHighlight): BigWord | null {
   return word && line ? { ...word, line } : word;
 }
 
+function wasBlocked(highlight: FieldHighlight): boolean {
+  return (highlight.path?.segments ?? []).some((segment) => segment.blocked === true);
+}
+
 function wordOf(highlight: FieldHighlight): BigWord | null {
   const madeBy: TeamSide = highlight.teamIsHome ? 'home' : 'away';
   const decisive = highlight.decisive !== undefined;
@@ -31,7 +35,12 @@ function wordOf(highlight: FieldHighlight): BigWord | null {
     case 'field_goal':
       return decisive ? { text: "IT'S GOOD", tone: 'team', team: madeBy } : null;
     case 'missed_field_goal':
-      return decisive ? { text: 'NO GOOD', tone: 'neutral', team: null } : null;
+      if (!decisive) return null;
+      return {
+        text: wasBlocked(highlight) ? 'BLOCKED' : 'NO GOOD',
+        tone: 'neutral',
+        team: null,
+      };
     case 'end_of_quarter':
     case 'final':
       return { text: highlight.label, tone: 'neutral', team: null };

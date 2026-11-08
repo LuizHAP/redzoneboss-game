@@ -43,10 +43,30 @@ function arcOf(segment: PathSegment): number {
   return segment.kind === 'kick' ? KICK_ARC : 0;
 }
 
-/** Where a segment runs on the field: a run cuts to its side, the rest go up the middle. */
-function placeOf(segment: PathSegment, first: boolean): Pick<SceneSegment, 'from' | 'to' | 'bend'> {
-  if (first && segment.kind === 'ground' && segment.side) return runCut(segment, segment.side);
-  return { from: { yard: segment.from, lane: MIDDLE }, to: { yard: segment.to, lane: MIDDLE } };
+/** The lane a pass lands in, from the offense's left sideline (0) to its right (1) */
+const AIR_LANE = { left: 0.28, middle: MIDDLE, right: 0.72 } as const;
+
+function laneAfter(segment: PathSegment | undefined): number {
+  return segment?.kind === 'air' && segment.side ? AIR_LANE[segment.side] : MIDDLE;
+}
+
+/**
+ * Where a segment runs on the field: a run cuts to its side, a pass flies to its side, what comes
+ * after a catch runs on from where it landed, the rest go up the middle.
+ */
+function placeOf(
+  segment: PathSegment,
+  before: PathSegment | undefined
+): Pick<SceneSegment, 'from' | 'to' | 'bend'> {
+  if (!before && segment.kind === 'ground' && segment.side) return runCut(segment, segment.side);
+  if (segment.kind === 'air' && segment.side) {
+    return {
+      from: { yard: segment.from, lane: MIDDLE },
+      to: { yard: segment.to, lane: AIR_LANE[segment.side] },
+    };
+  }
+  const lane = segment.kind === 'ground' ? laneAfter(before) : MIDDLE;
+  return { from: { yard: segment.from, lane }, to: { yard: segment.to, lane } };
 }
 
 /** The highlight's path laid out in time: the setup, each segment, a beat at each catch. */
@@ -60,7 +80,7 @@ function timedSegments(
     if (segment.kind === 'ground' && i > 0 && all[i - 1]!.kind !== 'ground') clock += CATCH_MS;
     const start = clock;
     clock += durationOf(segment, all[i - 1]);
-    const place = placeOf(segment, i === 0);
+    const place = placeOf(segment, all[i - 1]);
     return {
       kind: segment.kind,
       ...place,

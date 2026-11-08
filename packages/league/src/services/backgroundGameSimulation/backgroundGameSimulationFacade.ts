@@ -403,6 +403,7 @@ export class BackgroundGameSimulationFacade {
         ...(playResult.sharedOutcome ? { outcome: playResult.sharedOutcome } : {}),
         ...(playResult.kickYards !== undefined ? { kickYards: playResult.kickYards } : {}),
         ...(playResult.returnYards !== undefined ? { returnYards: playResult.returnYards } : {}),
+        ...(playResult.sharedOutcome?.result === 'field_goal_blocked' ? { blocked: true } : {}),
       }),
     };
     rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);

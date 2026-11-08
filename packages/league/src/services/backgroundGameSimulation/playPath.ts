@@ -9,9 +9,14 @@ export interface PlayPathInput {
   yardLine: number;
   yardsGained: number;
   isScoring: boolean;
-  outcome?: Pick<PlayOutcome, 'airYards' | 'runSide' | 'kickYards' | 'missSide'>;
+  outcome?: Pick<
+    PlayOutcome,
+    'airYards' | 'runSide' | 'kickYards' | 'missSide' | 'passSide' | 'returnYards'
+  >;
   kickYards?: number;
   returnYards?: number;
+  /** A field goal the defense got a hand on at the line */
+  blocked?: boolean;
 }
 
 const PASSES = new Set(['pass', 'screen', 'play_action']);
@@ -46,24 +51,42 @@ function startOf({ playType, result, yardLine, yardsGained }: PlayPathInput): nu
   return yardLine - (RUNS.has(playType) ? HANDOFF : QB_DROP);
 }
 
+/**
+ * The defense's run with the ball after a takeaway or a recovered blocked kick: the engine's return
+ * yards, or to the end zone on a score. A path from before the engine ran returns back has none.
+ */
+function returnBack(from: number, input: PlayPathInput): PathSegment[] {
+  const run = input.outcome?.returnYards;
+  if (input.isScoring) return [segment('ground', from, -5, { team: 'defense' })];
+  if (run === undefined || run <= 0) return [];
+  return [segment('ground', from, from - run, { team: 'defense' })];
+}
+
 function passPath(input: PlayPathInput): PathSegment[] {
   const { yardLine, yardsGained, result, isScoring } = input;
   const air = input.outcome?.airYards ?? yardsGained;
   const catchSpot = yardLine + air;
   const thrown = startOf(input);
-  if (result === 'incomplete') return [segment('air', thrown, catchSpot, { caught: false })];
+  const side = input.outcome?.passSide;
+  const flight = side ? { side } : {};
+  if (result === 'incomplete') {
+    return [segment('air', thrown, catchSpot, { caught: false, ...flight })];
+  }
   if (result === 'interception') {
-    // The defense takes the ball where the pass was thrown from, or runs it back for a score
-    const returnTo = isScoring ? -5 : yardLine;
-    return [
-      segment('air', thrown, catchSpot),
-      segment('ground', catchSpot, returnTo, { team: 'defense' }),
-    ];
+    if (input.outcome?.returnYards === undefined && !isScoring) {
+      // Before the engine ran returns back, the defense took the ball where the pass was thrown from
+      const taken =
+        catchSpot >= 100
+          ? []
+          : [segment('ground', catchSpot, yardLine, { team: 'defense' as const })];
+      return [segment('air', thrown, catchSpot, flight), ...taken];
+    }
+    return [segment('air', thrown, catchSpot, flight), ...returnBack(catchSpot, input)];
   }
   const end = yardLine + yardsGained;
-  return end === catchSpot
-    ? [segment('air', thrown, catchSpot)]
-    : [segment('air', thrown, catchSpot), segment('ground', catchSpot, end)];
+  const flown = segment('air', thrown, catchSpot, flight);
+  const carried = end === catchSpot ? [flown] : [flown, segment('ground', catchSpot, end)];
+  return result === 'fumble_lost' ? [...carried, ...returnBack(end, input)] : carried;
 }
 
 function kickPath(from: number, landing: number, returnYards: number): PathSegment[] {
@@ -82,8 +105,10 @@ export function playPathOf(input: PlayPathInput): PlayPath | null {
   if (PASSES.has(playType) || RUNS.has(playType)) {
     if (yardsGained === 0) return null;
     const side = input.outcome?.runSide;
+    const end = yardLine + yardsGained;
+    const carried = segment('ground', startOf(input), end, side ? { side } : {});
     return {
-      segments: [segment('ground', startOf(input), yardLine + yardsGained, side ? { side } : {})],
+      segments: input.result === 'fumble_lost' ? [carried, ...returnBack(end, input)] : [carried],
     };
   }
   if (playType === 'punt' && input.kickYards !== undefined) {
@@ -91,6 +116,11 @@ export function playPathOf(input: PlayPathInput): PlayPath | null {
     return { segments: kickPath(yardLine - PUNTER_BACK, landing, input.returnYards ?? 0) };
   }
   if (playType === 'field_goal') {
+    if (input.blocked === true) {
+      return {
+        segments: [segment('kick', yardLine - HOLD_BACK, yardLine, { blocked: true })],
+      };
+    }
     const side = input.outcome?.missSide;
     return { segments: [segment('kick', yardLine - HOLD_BACK, END_LINE, side ? { side } : {})] };
   }

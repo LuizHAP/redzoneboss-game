@@ -58,6 +58,14 @@ describe('bigWordOf', () => {
     expect(bigWordOf(highlight('field_goal'))).toBeNull();
   });
 
+  it('spells a decisive kick that was blocked BLOCKED, not NO GOOD', () => {
+    const blocked = {
+      decisive: {},
+      path: { segments: [{ kind: 'kick', from: 63, to: 70, team: 'offense', blocked: true }] },
+    } satisfies Partial<FieldHighlight>;
+    expect(bigWordOf(highlight('missed_field_goal', blocked))?.text).toBe('BLOCKED');
+  });
+
   it("spells the quarter's end in neutral, and no word for the other highlights", () => {
     expect(bigWordOf(highlight('end_of_quarter', { label: 'HALFTIME' }))).toEqual({
       text: 'HALFTIME',

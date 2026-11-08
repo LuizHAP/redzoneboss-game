@@ -12,6 +12,8 @@ export interface PathSegment {
   /** A pass in flight that no one caught */
   caught?: boolean;
   side?: 'left' | 'middle' | 'right';
+  /** A kick the defense got a hand on at the line */
+  blocked?: boolean;
 }
 
 export interface PlayPath {

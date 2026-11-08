@@ -26,6 +26,9 @@ export function fieldGoalYards(kick: PathSegment): number {
   return Math.round(kick.to - kick.from);
 }
 
+/** A blocked kick goes no farther than the line, low and quick */
+const BLOCKED_KICK = { start: 400, end: 800, arc: 0.18, glow: 0.22, fade: 600 };
+
 function missBadge(side: PathSegment['side']): SceneBadge {
   const wide = side === 'left' || side === 'right' ? ` · WIDE ${side.toUpperCase()}` : '';
   return { label: `NO GOOD${wide}`, team: null, withAbbreviation: false };
@@ -42,13 +45,16 @@ export function fieldGoalSceneOf(highlight: FieldHighlight, kick: PathSegment): 
   const kicker: TeamSide = highlight.offenseIsHome ? 'home' : 'away';
   const holder: FieldSpot = { yard: kick.from, lane: MIDDLE };
   const wide = kick.side === 'left' || kick.side === 'right' ? WIDE[kick.side] : MIDDLE;
-  const posts: FieldSpot = { yard: kick.to, lane: good ? MIDDLE : wide };
+  const posts: FieldSpot = { yard: kick.to, lane: good || kick.blocked === true ? MIDDLE : wide };
   const snap = { yard: kick.from + HOLD_BACK, lane: MIDDLE };
-  const flight = routine?.posts
-    ? EXTRA_POINT_KICK
-    : highlight.decisive !== undefined
-      ? DECISIVE_KICK
-      : KICK;
+  const flight =
+    kick.blocked === true
+      ? BLOCKED_KICK
+      : routine?.posts
+        ? EXTRA_POINT_KICK
+        : highlight.decisive !== undefined
+          ? DECISIVE_KICK
+          : KICK;
   const { start, end } = flight;
 
   return {
@@ -75,7 +81,9 @@ export function fieldGoalSceneOf(highlight: FieldHighlight, kick: PathSegment): 
       ? { label: '', parts: routine.badge, team: routine.team, withAbbreviation: false }
       : good
         ? { label: `FG GOOD · ${fieldGoalYards(kick)} YDS`, team: kicker, withAbbreviation: false }
-        : missBadge(kick.side),
+        : kick.blocked === true
+          ? { label: 'BLOCKED', team: null, withAbbreviation: false }
+          : missBadge(kick.side),
     dimBall: !good,
     lights: good
       ? [

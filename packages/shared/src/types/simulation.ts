@@ -178,6 +178,7 @@ export type PlayResult =
   | 'first_down'
   | 'field_goal_good'
   | 'field_goal_miss'
+  | 'field_goal_blocked'
   | 'extra_point_good'
   | 'extra_point_miss'
   | 'two_point_good'
@@ -209,6 +210,10 @@ export interface PlayOutcome {
   /** A pass's catch point, an incomplete pass's target or an interception's spot, past the line of scrimmage */
   airYards?: number;
   runSide?: 'left' | 'middle' | 'right';
+  /** The third of the field a pass is thrown to */
+  passSide?: 'left' | 'middle' | 'right';
+  /** Yards a takeaway or a recovered blocked kick is run back, from where the defense took the ball */
+  returnYards?: number;
   /** A field goal's distance */
   kickYards?: number;
   /** The upright a missed field goal or extra point passed outside of, from the kicker's side */

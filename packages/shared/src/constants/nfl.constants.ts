@@ -205,6 +205,9 @@ export const TWO_POINT: {
  * Field goal ranges and success rates
  */
 export const FIELD_GOAL = {
+  /** Share of attempts blocked: 58 of 3,263 in 2023-25 */
+  BLOCK_RATE: 0.018,
+
   /** Maximum distance for reasonable FG attempt (yards from goal posts) */
   MAX_ATTEMPT_DISTANCE: 58,
 
@@ -489,6 +492,25 @@ export const RETURN_TOUCHDOWN = {
 
   /** Share of returned punts taken back for a touchdown */
   PUNT: 0.012,
+} as const;
+
+/**
+ * Where NFL passers threw in 2023-25, sacks out: left 38.0%, middle 20.8%, right 41.2% of 53,345
+ */
+export const PASS_SIDE = {
+  LEFT: 0.38,
+  MIDDLE: 0.208,
+  RIGHT: 0.412,
+} as const;
+
+/**
+ * Return yards of a takeaway that is not a touchdown, in the NFL in 2023-25. Interceptions (1,095):
+ * 44% go nowhere, the rest average 15.9 with the 90th percentile of all at 28. Lost fumbles (674):
+ * 78% go nowhere, the rest average 9.1 with the 90th percentile of all at 6.
+ */
+export const RETURN_YARDS = {
+  INTERCEPTION: { ZERO_SHARE: 0.44, RETURNED_MEAN: 15.9, LONGEST: 74 },
+  FUMBLE: { ZERO_SHARE: 0.78, RETURNED_MEAN: 9.1, LONGEST: 60 },
 } as const;
 
 /**

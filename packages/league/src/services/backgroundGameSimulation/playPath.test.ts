@@ -54,6 +54,64 @@ describe('playPathOf', () => {
     ).toEqual({ kind: 'ground', from: 46, to: -5, team: 'defense' });
   });
 
+  it('throws a pass toward the side the engine chose, caught, dropped or picked', () => {
+    const air = (input: Partial<PlayPathInput>) =>
+      playPathOf(snap({ outcome: { airYards: 16, passSide: 'left' }, ...input }))?.segments[0];
+    expect(air({})).toMatchObject({ kind: 'air', side: 'left' });
+    expect(air({ result: 'incomplete' })).toMatchObject({ caught: false, side: 'left' });
+    expect(
+      air({ result: 'interception', outcome: { airYards: 16, passSide: 'right' } })
+    ).toMatchObject({
+      side: 'right',
+    });
+    expect(playPathOf(snap({ outcome: { airYards: 16 } }))?.segments[0]).not.toHaveProperty('side');
+  });
+
+  it('runs an interception back the yards the engine drew', () => {
+    const picked = snap({ result: 'interception', outcome: { airYards: 16, returnYards: 9 } });
+    expect(playPathOf(picked)?.segments).toEqual([
+      { kind: 'air', from: 24, to: 46, team: 'offense' },
+      { kind: 'ground', from: 46, to: 37, team: 'defense' },
+    ]);
+    expect(
+      playPathOf({ ...picked, outcome: { airYards: 16, returnYards: 0 } })?.segments
+    ).toHaveLength(1);
+    expect(
+      playPathOf(snap({ result: 'interception', outcome: { airYards: 80 } }))?.segments
+    ).toHaveLength(1);
+  });
+
+  it('runs a lost fumble back from its spot, to the end zone on a score', () => {
+    const fumbled = snap({
+      playType: 'run',
+      result: 'fumble_lost',
+      yardsGained: 6,
+      outcome: { returnYards: 4 },
+    });
+    expect(playPathOf(fumbled)?.segments[1]).toEqual({
+      kind: 'ground',
+      from: 36,
+      to: 32,
+      team: 'defense',
+    });
+    expect(playPathOf({ ...fumbled, isScoring: true })?.segments[1]).toEqual({
+      kind: 'ground',
+      from: 36,
+      to: -5,
+      team: 'defense',
+    });
+  });
+
+  it('stops a blocked field goal at the line of scrimmage, with no upright', () => {
+    const kick = { playType: 'field_goal', result: 'missed', yardLine: 70 } as const;
+    expect(playPathOf(snap({ ...kick, blocked: true }))).toEqual({
+      segments: [{ kind: 'kick', from: 63, to: 70, team: 'offense', blocked: true }],
+    });
+    expect(playPathOf(snap({ ...kick, outcome: { missSide: 'left' } }))).toEqual({
+      segments: [{ kind: 'kick', from: 63, to: 110, team: 'offense', side: 'left' }],
+    });
+  });
+
   it('runs a run on the ground, to its side', () => {
     expect(
       playPathOf(

@@ -184,3 +184,33 @@ describe('an extra point replay', () => {
     expect(scene.badge).toMatchObject({ parts: ['XP NO GOOD · WIDE LEFT'], team: null });
   });
 });
+
+describe('a blocked field goal replay', () => {
+  const blocked = (holder: number): FieldHighlight => ({
+    ...fieldGoal(holder),
+    kind: 'missed_field_goal',
+    label: `BLOCKED ${110 - holder}-YARD FG`,
+    path: { segments: [{ kind: 'kick', from: holder, to: 70, team: 'offense', blocked: true }] },
+  });
+
+  it('stops the kick at the line, low and quick, with an X and the badge BLOCKED', () => {
+    const scene = replaySceneOf(blocked(63));
+
+    expect(scene.segments[1]).toMatchObject({
+      kind: 'kick',
+      to: { yard: 70, lane: 0.5 },
+      end: 800,
+    });
+    expect(scene.segments[1]!.arc).toBeLessThan(0.3);
+    expect(scene.marks.at(-1)).toMatchObject({ kind: 'x', at: { yard: 70 } });
+    expect(scene.badge).toMatchObject({ label: 'BLOCKED' });
+    expect(scene.dimBall).toBe(true);
+  });
+
+  it('still sends a miss to the posts, wide of the upright', () => {
+    const scene = replaySceneOf(missed(68, 'left'));
+
+    expect(scene.segments[1]).toMatchObject({ to: { yard: 110 } });
+    expect(scene.badge).toMatchObject({ label: 'NO GOOD · WIDE LEFT' });
+  });
+});

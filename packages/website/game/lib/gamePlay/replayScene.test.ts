@@ -146,3 +146,29 @@ describe('replaySceneOf, a routine play', () => {
     });
   });
 });
+
+describe('replaySceneOf, the side of a pass', () => {
+  const pass = (side?: 'left' | 'middle' | 'right'): PathSegment[] => [
+    { ...offense('air', 30, 44), ...(side ? { side } : {}) },
+    offense('ground', 44, 52),
+  ];
+
+  it('throws the ball toward the side the engine chose and runs on from where it landed', () => {
+    const left = replaySceneOf(highlight(pass('left')));
+    const right = replaySceneOf(highlight(pass('right')));
+
+    expect(left.segments[0]).toMatchObject({ from: { lane: 0.5 }, to: { lane: 0.28 } });
+    expect(left.segments[1]).toMatchObject({ from: { lane: 0.28 }, to: { lane: 0.28 } });
+    expect(right.segments[0]).toMatchObject({ to: { lane: 0.72 } });
+  });
+
+  it('keeps a pass with no side, or thrown to the middle, up the middle', () => {
+    for (const scene of [
+      replaySceneOf(highlight(pass())),
+      replaySceneOf(highlight(pass('middle'))),
+    ]) {
+      expect(scene.segments[0]).toMatchObject({ from: { lane: 0.5 }, to: { lane: 0.5 } });
+      expect(scene.segments[1]).toMatchObject({ from: { lane: 0.5 } });
+    }
+  });
+});
