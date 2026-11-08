@@ -40,20 +40,30 @@ spec, given by the user.
    the branch to the issue only through this name, so never invent another one. Do not commit or
    push.
 
-5. **Write the spec.** Choose a 2–4 word kebab-case slug from the title, with the same rule
+5. **Check the design.** When the issue adds a screen or redesigns one, its artboards must exist on
+   the project's Design canvas, "Redzone Boss Admin"
+   (https://claude.ai/artifact/8RHuzoLMwmMsGKMcNoQbkz; admin screens on its first page, career
+   screens on the "Carreira" page).
+   - Missing artboards are drawn there first, with real data from the local database and the
+     game's tokens (Barlow/Oswald, dark #0a0a0a/#121212/#262626, light white/#dbdbdb, primary
+     #dc2626, 8 px radius), and shown to the user before `/speckit-plan`.
+   - The spec names those artboards as its design source.
+   - An issue that only adds data to existing screens needs no new artboard.
+
+6. **Write the spec.** Choose a 2–4 word kebab-case slug from the title, with the same rule
    `/speckit-specify` uses for short names. Then invoke the `speckit-specify` skill:
    - set `SPECIFY_FEATURE_DIRECTORY=specs/012-<slug>`;
    - pass as the feature description the issue title, its description and the user's extra
      context.
 
-6. **Fill the Linear parts of the spec.** In `spec.md`:
+7. **Fill the Linear parts of the spec.** In `spec.md`:
    - set `**Linear**` to the identifier and URL;
    - set `**Feature Branch**` to `branchName`;
    - paste the issue verbatim into **Original Issue**: title, description, project, milestone,
      labels and the comments that changed the scope. The issue is deleted from Linear after the
      merge, so this section is the permanent record.
 
-7. **Move the issue to In Progress** in Linear.
+8. **Move the issue to In Progress** in Linear.
 
 8. **Report back:**
    - the branch and the spec path;

@@ -88,6 +88,9 @@ componentName/
 - Start with `/start-issue RED-n`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
   Title the PR `RED-n: <title>`. After the merge into main, `/finish-issue RED-n` deletes the
   issue from Linear and removes its worktree and local branch.
+- An issue that adds or redesigns a screen gets its artboards drawn first on the Design canvas
+  "Redzone Boss Admin" (https://claude.ai/artifact/8RHuzoLMwmMsGKMcNoQbkz), and the build follows
+  them. `/start-issue` checks this.
 - GitHub Actions does not run for this repository (the account's billing, by the owner's choice).
   After opening or updating a PR, run `yarn ci:local` on its pushed head: it runs every CI job on a
   clean copy of the commit and posts the `local-ci` status the owner reads before merging. After the
