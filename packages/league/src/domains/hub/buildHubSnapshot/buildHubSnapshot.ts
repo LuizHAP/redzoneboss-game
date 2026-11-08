@@ -4,6 +4,7 @@ import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 import { selectResults, selectUpcoming, selectWeekGames } from './selectTeamGames';
 import type { HubSnapshotInput } from './types';
 import { displayedWeek } from '../../season/displayedWeek/displayedWeek';
+import { assignKickoffs } from '../assignKickoffs/assignKickoffs';
 import { buildDivisionTable } from '../buildDivisionTable/buildDivisionTable';
 import { buildOffseasonSummary } from '../buildOffseasonSummary/buildOffseasonSummary';
 import { buildPlayoffPicture } from '../buildPlayoffPicture/buildPlayoffPicture';
@@ -50,7 +51,12 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
   const statsById = new Map(input.teamStats.map((s) => [s.teamId, s]));
   const ownStats = statsById.get(team.id);
   const playoff = { seed: ownStats?.playoffSeed ?? null, finish: ownStats?.playoffFinish ?? null };
-  const games = input.seasonGames.map((g) => toHubGame(g, input.teamsById, statsById));
+  const kickoffs = assignKickoffs(input.seasonGames);
+  const games = input.seasonGames.map((g) => {
+    const kickoff = kickoffs.get(g.id);
+    if (!kickoff) throw new Error(`Game ${g.id} has no kickoff`);
+    return toHubGame(g, input.teamsById, statsById, kickoff);
+  });
   const teamGames = games.filter((g) => g.home.team.id === team.id || g.away.team.id === team.id);
   const division = buildDivisionTable(input.divisionStandings);
 

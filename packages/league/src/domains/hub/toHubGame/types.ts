@@ -17,6 +17,8 @@ export interface HubLeagueTeam extends HubTeamRow {
   division: 'North' | 'South' | 'East' | 'West';
 }
 
+export type HubGameTeam = HubTeamRow & Partial<Pick<HubLeagueTeam, 'conference' | 'division'>>;
+
 export interface HubGameRow {
   id: string;
   week: number;
@@ -27,6 +29,9 @@ export interface HubGameRow {
   homeScore: number | null;
   awayScore: number | null;
   playoffRound: PlayoffRound | null;
+  quarter?: number;
+  timeRemaining?: string | null;
+  stadiumName?: string | null;
 }
 
 export interface TeamRecord {

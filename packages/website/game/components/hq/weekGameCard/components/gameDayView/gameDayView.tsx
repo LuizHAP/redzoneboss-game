@@ -5,6 +5,7 @@ import { MatchupRow } from '../matchupRow/matchupRow';
 import { StrengthBar } from '../strengthBar/strengthBar';
 
 import { Button } from '@game/components/ui/button/button';
+import { liveLabel } from '@game/lib/career/liveLabel';
 
 export function GameDayView({
   game,
@@ -19,14 +20,31 @@ export function GameDayView({
     <div className="space-y-5">
       <MatchupRow
         game={game}
-        center={<span className="font-display text-3xl font-bold text-muted-foreground">@</span>}
+        center={
+          <>
+            <span className="font-display text-3xl font-bold text-muted-foreground">@</span>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {game.live ? liveLabel(game.live) : game.kickoff.time}
+            </span>
+          </>
+        }
       />
+
+      {game.matchup.stadium !== null && (
+        <p className="text-center text-xs text-muted-foreground">{game.matchup.stadium}</p>
+      )}
 
       {strength && (
         <StrengthBar
           left={{ team: game.away.team, value: strength.away }}
           right={{ team: game.home.team, value: strength.home }}
         />
+      )}
+
+      {game.matchup.division !== null && (
+        <p className="text-xs font-semibold text-muted-foreground">
+          {`In division · ${game.matchup.division}`}
+        </p>
       )}
 
       {divisionLabel !== null && (

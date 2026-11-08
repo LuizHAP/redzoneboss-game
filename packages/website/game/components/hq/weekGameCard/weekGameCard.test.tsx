@@ -68,7 +68,7 @@ describe('WeekGameCard', () => {
       const card = screen.getByTestId('week-game-card');
       expect(card).toHaveAttribute('data-state', 'gameDay');
       expect(within(card).getByText('Week 7')).toBeInTheDocument();
-      expect(within(card).getByText('Sun Oct 18')).toBeInTheDocument();
+      expect(within(card).getByText('Sun Oct 18 · 1:00 PM')).toBeInTheDocument();
       expect(within(card).getByText('Game day')).toBeInTheDocument();
       expect(sideOf('Home')).toHaveTextContent('Packers');
       expect(sideOf('Home')).toHaveTextContent('3-3-0');
@@ -83,6 +83,46 @@ describe('WeekGameCard', () => {
       renderCard();
 
       expect(screen.getByText('OVR edge: GB +3')).toBeInTheDocument();
+    });
+
+    it('shows the kickoff time in the center and the stadium under the matchup', () => {
+      renderCard({
+        weekCard: {
+          state: 'gameDay',
+          game: {
+            ...weekSevenGame,
+            kickoff: { date: '2026-10-18', time: '4:25 PM' },
+            matchup: { division: null, stadium: 'Lambeau Field' },
+          },
+          nextGame: null,
+          strength: { home: 74, away: 71 },
+          offWeek: null,
+          advance: null,
+        },
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('4:25 PM')).toBeInTheDocument();
+      expect(within(card).getByText('Lambeau Field')).toBeInTheDocument();
+      expect(within(card).queryByText(/In division/)).not.toBeInTheDocument();
+    });
+
+    it('tags a divisional game with its division', () => {
+      renderCard({
+        weekCard: {
+          state: 'gameDay',
+          game: {
+            ...weekSevenGame,
+            matchup: { division: 'NFC North', stadium: null },
+          },
+          nextGame: null,
+          strength: { home: 74, away: 71 },
+          offWeek: null,
+          advance: null,
+        },
+      });
+
+      expect(screen.getByText('In division · NFC North')).toBeInTheDocument();
     });
 
     it('calls an even matchup even', () => {
@@ -144,6 +184,19 @@ describe('WeekGameCard', () => {
       expect(card).toHaveAttribute('data-state', 'inProgress');
       expect(within(card).getByText('Live')).toBeInTheDocument();
       expect(within(card).queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+    });
+
+    it('shows the quarter and clock in the center when the game has them', () => {
+      renderCard({
+        weekCard: {
+          ...inProgress,
+          game: { ...inProgress.game, live: { quarter: 3, clock: '9:30' } },
+        },
+      });
+
+      const card = screen.getByTestId('week-game-card');
+      expect(within(card).getByText('Q3 9:30')).toBeInTheDocument();
+      expect(within(card).queryByText('1:00 PM')).not.toBeInTheDocument();
     });
 
     it('reopens the same game on Resume', async () => {
@@ -214,7 +267,7 @@ describe('WeekGameCard', () => {
       const upNext = screen.getByText('Up next').parentElement!;
       expect(upNext).toHaveTextContent('@ Chicago Bears');
       expect(upNext).toHaveTextContent('1-5-0');
-      expect(upNext).toHaveTextContent('Week 8 · Mon Oct 19');
+      expect(upNext).toHaveTextContent('Week 8 · Mon Oct 19 · 1:00 PM');
     });
 
     it('shows no next line without a next game', () => {

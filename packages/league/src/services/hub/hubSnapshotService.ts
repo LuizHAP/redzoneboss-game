@@ -66,8 +66,12 @@ function loadSeasonGames(db: Database, seasonId: string): Promise<HubGameRow[]> 
       homeScore: games.homeScore,
       awayScore: games.awayScore,
       playoffRound: games.playoffRound,
+      quarter: games.quarter,
+      timeRemaining: games.timeRemaining,
+      stadiumName: stadiums.name,
     })
     .from(games)
+    .leftJoin(stadiums, eq(games.stadiumId, stadiums.id))
     .where(eq(games.seasonId, seasonId));
 }
 

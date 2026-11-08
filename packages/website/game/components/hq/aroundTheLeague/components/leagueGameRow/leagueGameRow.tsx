@@ -3,6 +3,8 @@ import type { HubGame, HubGameSide } from '@endzone/shared/types/hub';
 import type { LeagueGameRowProps } from './types';
 
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
+import { kickoffDayTime } from '@game/lib/career/kickoffLabel';
+import { liveLabel } from '@game/lib/career/liveLabel';
 import { cn } from '@game/lib/utils';
 
 const STATUS_LABELS: Record<HubGame['status'], string> = {
@@ -11,6 +13,12 @@ const STATUS_LABELS: Record<HubGame['status'], string> = {
   completed: 'Final',
   postponed: 'Postponed',
 };
+
+function statusLabel(game: HubGame): string {
+  if (game.status === 'in_progress' && game.live) return liveLabel(game.live);
+  if (game.status === 'scheduled') return kickoffDayTime(game.kickoff);
+  return STATUS_LABELS[game.status];
+}
 
 function SideLine({
   side,
@@ -55,14 +63,14 @@ export function LeagueGameRow({ game, isOwnGame }: LeagueGameRowProps) {
       </span>
       <span
         className={cn(
-          'flex w-20 items-center justify-end gap-1.5 text-right text-xs font-semibold uppercase',
+          'flex w-24 items-center justify-end gap-1.5 whitespace-nowrap text-right text-xs font-semibold uppercase',
           game.status === 'in_progress' ? 'text-primary' : 'text-muted-foreground'
         )}
       >
         {game.status === 'in_progress' && (
           <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
         )}
-        {STATUS_LABELS[game.status]}
+        {statusLabel(game)}
       </span>
     </li>
   );

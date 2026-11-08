@@ -40,11 +40,32 @@ export interface HubGameSide {
   seed: number | null;
 }
 
+export interface HubKickoff {
+  /** Eastern Time calendar date, `YYYY-MM-DD`. */
+  date: string;
+  /** Eastern Time, `4:25 PM`. */
+  time: string;
+}
+
+export interface HubLiveClock {
+  quarter: number | 'OT';
+  clock: string;
+}
+
+export interface HubMatchup {
+  /** `NFC North` when both teams share a division. */
+  division: string | null;
+  stadium: string | null;
+}
+
 export interface HubGame {
   id: string;
   week: number;
   status: 'scheduled' | 'in_progress' | 'completed' | 'postponed';
   scheduledDate: string;
+  kickoff: HubKickoff;
+  live: HubLiveClock | null;
+  matchup: HubMatchup;
   home: HubGameSide;
   away: HubGameSide;
   playoffRound: PlayoffRound | null;

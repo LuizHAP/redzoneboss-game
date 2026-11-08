@@ -1,7 +1,7 @@
 import type { UpNextProps } from './types';
 
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
-import { gameDateLabel } from '@game/lib/career/gameDateLabel';
+import { kickoffDateTime } from '@game/lib/career/kickoffLabel';
 import { matchupSides } from '@game/lib/career/matchupSides';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { teamFullName } from '@game/lib/teamNames/teamNames';
@@ -23,7 +23,7 @@ export function UpNext({ game, teamId }: UpNextProps) {
           <span className="text-muted-foreground">{recordLabel(opponent.record)}</span>
         </p>
         <p className="text-xs text-muted-foreground">
-          {`Week ${game.week} · ${gameDateLabel(game.scheduledDate)}`}
+          {`Week ${game.week} · ${kickoffDateTime(game.kickoff)}`}
         </p>
       </div>
     </div>

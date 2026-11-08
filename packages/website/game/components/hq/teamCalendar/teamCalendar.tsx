@@ -9,7 +9,7 @@ import {
   UnderlineTabsList,
   UnderlineTabsTrigger,
 } from '@game/components/ui/underlineTabs/underlineTabs';
-import { gameDateLabel } from '@game/lib/career/gameDateLabel';
+import { kickoffDateTime } from '@game/lib/career/kickoffLabel';
 import { matchupSides } from '@game/lib/career/matchupSides';
 import { gamePaths } from '@game/navigation/gamePaths';
 
@@ -40,7 +40,7 @@ export function TeamCalendar({ upcoming, results, teamId }: TeamCalendarProps) {
                     {opponent.team.name}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {gameDateLabel(game.scheduledDate)}
+                    {kickoffDateTime(game.kickoff)}
                   </span>
                 </li>
               );

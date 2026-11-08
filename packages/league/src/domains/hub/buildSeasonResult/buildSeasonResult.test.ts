@@ -60,7 +60,8 @@ function game(
       playoffRound: round,
     },
     teamsById,
-    new Map()
+    new Map(),
+    { date: '2027-01-10', time: '6:30 PM' }
   );
 }
 

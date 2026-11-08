@@ -34,12 +34,28 @@ describe('AroundTheLeague', () => {
     expect(within(row).getByText(label)).toBeInTheDocument();
   });
 
-  it('shows a scheduled game without a score', () => {
+  it('shows a scheduled game with its kickoff and without a score', () => {
     renderBlock([makeHubGame(7, 'GB', 'NO', 'scheduled')]);
 
     const row = screen.getByRole('listitem');
-    expect(within(row).getByText('Scheduled')).toBeInTheDocument();
-    expect(row).not.toHaveTextContent(/\d/);
+    expect(within(row).getByText('SUN 1:00 PM')).toBeInTheDocument();
+    expect(within(row).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('shows the quarter and clock of a game in progress', () => {
+    const live = {
+      ...makeHubGame(7, 'GB', 'NO', 'in_progress', [14, 17]),
+      live: { quarter: 3, clock: '9:30' } as const,
+    };
+    renderBlock([live]);
+
+    expect(within(screen.getByRole('listitem')).getByText('Q3 9:30')).toBeInTheDocument();
+  });
+
+  it('keeps Live for a game in progress whose clock is not known yet', () => {
+    renderBlock([makeHubGame(7, 'GB', 'NO', 'in_progress', [0, 0])]);
+
+    expect(within(screen.getByRole('listitem')).getByText('Live')).toBeInTheDocument();
   });
 
   it('counts the live and final games of the week in the header', () => {

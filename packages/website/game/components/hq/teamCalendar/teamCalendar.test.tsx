@@ -17,19 +17,21 @@ describe('TeamCalendar', () => {
     expect(within(rows[1]!).getByText('Wk 8')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('@')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('Bears')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('Mon Oct 19')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('Mon Oct 19 · 1:00 PM')).toBeInTheDocument();
   });
 
-  it('prints the stored date as is, whatever the time zone', () => {
+  it('prints the kickoff date as is, whatever the time zone', () => {
     render(
       <TeamCalendar
-        upcoming={[{ ...makeHubGame(8, 'GB', 'CHI'), scheduledDate: '2026-10-18' }]}
+        upcoming={[
+          { ...makeHubGame(8, 'GB', 'CHI'), kickoff: { date: '2026-10-18', time: '8:20 PM' } },
+        ]}
         results={[]}
         teamId="team-gb"
       />
     );
 
-    expect(screen.getByText('Sun Oct 18')).toBeInTheDocument();
+    expect(screen.getByText('Sun Oct 18 · 8:20 PM')).toBeInTheDocument();
   });
 
   it('shows the results in the second tab', async () => {

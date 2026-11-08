@@ -10,7 +10,7 @@ import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 import type { WeekCardHeaderProps } from './types';
 
 import { phaseLabel } from '@game/components/career/careerBar/phaseLabel';
-import { gameDateLabel } from '@game/lib/career/gameDateLabel';
+import { kickoffDateTime } from '@game/lib/career/kickoffLabel';
 
 const OFF_WEEK: Record<HubOffWeekReason, Pick<WeekCardHeaderProps, 'subtitle' | 'badge'>> = {
   bye: { subtitle: 'No game scheduled', badge: { label: 'Bye', tone: 'muted' } },
@@ -56,7 +56,7 @@ export function weekCardHeaderFor(
         : { label: 'Game day', tone: 'primary' };
   return {
     title: game.playoffRound === null ? `Week ${game.week}` : ROUND_NAMES[game.playoffRound],
-    subtitle: gameDateLabel(game.scheduledDate),
+    subtitle: kickoffDateTime(game.kickoff),
     badge,
   };
 }
