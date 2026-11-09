@@ -15,6 +15,7 @@ export function rostersOf(worker: BackgroundGameWorker): LiveRosters {
     playerOVRs: [...(worker.playerOVRs ?? new Map<string, number>())],
     sharedHomeRoster: worker.sharedHomeRoster,
     sharedAwayRoster: worker.sharedAwayRoster,
+    calibration: worker.calibration,
   };
 }
 

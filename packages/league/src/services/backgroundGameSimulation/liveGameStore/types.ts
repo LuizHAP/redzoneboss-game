@@ -1,3 +1,4 @@
+import type { Calibration } from '@endzone/shared/types/calibration';
 import type { SimulationTeamRoster } from '@endzone/shared/types/simulation';
 import type { z } from 'zod';
 
@@ -25,4 +26,6 @@ export interface LiveRosters {
   playerOVRs: [string, number][];
   sharedHomeRoster?: SimulationTeamRoster | undefined;
   sharedAwayRoster?: SimulationTeamRoster | undefined;
+  // The tuning numbers the game started with, so a later change of the database leaves it alone
+  calibration?: Calibration | undefined;
 }

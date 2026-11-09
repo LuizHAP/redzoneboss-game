@@ -84,6 +84,8 @@ export interface BackgroundGameWorker {
   sharedAwayRoster?: import('@endzone/shared/types/simulation').SimulationTeamRoster;
   sharedPlayGen?: import('@endzone/engine/playGenerator/playGenerator').PlayGeneratorInstance;
   sharedModifiers?: import('@endzone/shared/types/simulation').GameModifiers;
+  /** The tuning numbers the game started with, read once and kept for all of its plays */
+  calibration?: import('@endzone/shared/types/calibration').Calibration;
   playersWithStats: Set<string>;
   homeStats: TeamGameStats;
   awayStats: TeamGameStats;

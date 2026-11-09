@@ -47,6 +47,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && yarn workspace @endzone/tools run db:local-account",
     "db:generate": "yarn workspace @endzone/tools run db:generate",
+    "db:calibration": "yarn workspace @endzone/tools run db:calibration",
     "db:reference-data": "yarn workspace @endzone/tools run db:reference-data",
     "db:demo-league": "yarn workspace @endzone/tools run db:demo-league",
     "db:real-rosters": "yarn workspace @endzone/tools run db:real-rosters",

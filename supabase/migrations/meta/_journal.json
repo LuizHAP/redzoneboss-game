@@ -162,6 +162,13 @@
       "when": 1793796206620,
       "tag": "20261104124326_player_photo_column",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794180095633,
+      "tag": "20261108232135_simulation_calibration",
+      "breakpoints": true
     }
   ]
 }

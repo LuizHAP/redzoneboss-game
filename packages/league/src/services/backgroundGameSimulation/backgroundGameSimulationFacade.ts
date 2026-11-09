@@ -21,11 +21,13 @@ import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specia
 import { goesForTwo } from '@endzone/engine/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
-import { NFL_SCORING, OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
+import { OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
+import type { Calibration } from '@endzone/shared/types/calibration';
 import { asc, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
+import { calibrationOfWorker } from './calibrationOfWorker';
 import {
   chooseBackgroundPlay,
   chooseConversionPlay,
@@ -86,6 +88,7 @@ import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
+import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
@@ -99,7 +102,7 @@ export class BackgroundGameSimulationFacade {
     new RandomGenerator(seedOf(gameId, change));
 
   readonly weekGamePlayer: WeekGamePlayer = {
-    prepare: (game, rosters) => this.prepareWeekGame(game, rosters),
+    prepare: (game, rosters, calibration) => this.prepareWeekGame(game, rosters, calibration),
     playSnap: (worker, snap) => this.playBackgroundSnap(worker, snap),
   };
 
@@ -109,7 +112,11 @@ export class BackgroundGameSimulationFacade {
   ) {}
 
   /** One of the week's other games, ready to be played from its kickoff by the server. */
-  private async prepareWeekGame(game: Game, rosters: WeekRosters): Promise<BackgroundGameWorker> {
+  private async prepareWeekGame(
+    game: Game,
+    rosters: WeekRosters,
+    calibration?: Calibration
+  ): Promise<BackgroundGameWorker> {
     const db = this.db;
     const worker = createWorker(
       game.id,
@@ -119,7 +126,7 @@ export class BackgroundGameSimulationFacade {
       game.week,
       game.playoffRound !== null
     );
-    await this.loadPlayersForWorker(db, worker, rosters);
+    await this.loadPlayersForWorker(db, worker, rosters, calibration);
     return worker;
   }
 
@@ -320,7 +327,12 @@ export class BackgroundGameSimulationFacade {
     }
 
     // 3. A punt or field goal only where the client may ask for one (4th down, in range)
-    const asked = clientPlayCall(playType, tacticalDecision, worker);
+    const asked = clientPlayCall(
+      playType,
+      tacticalDecision,
+      worker,
+      calibrationOfWorker(worker).FIELD_GOAL
+    );
     let finalPlayType: typeof playType | PlayCall = asked.playType;
 
     // 3.5. CRITICAL FIX: Handle quarter transition BEFORE executing play if time is expired
@@ -699,7 +711,7 @@ export class BackgroundGameSimulationFacade {
 
   private seedForChange(worker: BackgroundGameWorker, change: number): void {
     worker.rng = this.liveRandom(worker.gameId, change);
-    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
+    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService, worker.calibration);
     worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
   }
 
@@ -1105,7 +1117,10 @@ export class BackgroundGameSimulationFacade {
     // [GR-ENGINE-0] Decide the extra point through the shared engine (kicker
     // rating), falling back to the flat NFL rate only when rosters aren't wired.
     const xpOutcome = resolveExtraPointViaSharedEngine(worker);
-    const fallback = xpOutcome === null ? fallbackExtraPoint(worker.rng) : null;
+    const fallback =
+      xpOutcome === null
+        ? fallbackExtraPoint(worker.rng, calibrationOfWorker(worker).NFL_SCORING)
+        : null;
     const xpSuccess = xpOutcome?.result === 'extra_point_good' || fallback?.good === true;
     const missSide = xpOutcome?.missSide ?? fallback?.missSide;
     if (xpSuccess) {
@@ -1170,7 +1185,7 @@ export class BackgroundGameSimulationFacade {
     const good =
       outcome !== null
         ? outcome.result === 'two_point_good'
-        : worker.rng!.rollSuccess(NFL_SCORING.TWO_POINT_SUCCESS_RATE);
+        : worker.rng!.rollSuccess(calibrationOfWorker(worker).NFL_SCORING.TWO_POINT_SUCCESS_RATE);
     if (good) {
       if (scoringTeam === 'home') {
         worker.homeScore += SCORING.TWO_POINT_CONVERSION;
@@ -1548,14 +1563,16 @@ export class BackgroundGameSimulationFacade {
   private async loadPlayersForWorker(
     db: Database,
     worker: BackgroundGameWorker,
-    rosters?: WeekRosters
+    rosters?: WeekRosters,
+    calibration?: Calibration
   ): Promise<void> {
     const loaded =
       rosters ??
       (await loadWeekRosters(db, worker.seasonId, [worker.homeTeamId, worker.awayTeamId]));
     assignRosters(worker, loaded);
+    worker.calibration ??= calibration ?? (await loadSimulationCalibration(db)).calibration;
     // [GR-ENGINE-0] Wire the shared simulation engine so plays resolve
     // identically to MatchEngine. Uses the worker's seeded RNG for determinism.
-    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService);
+    worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService, worker.calibration);
   }
 }

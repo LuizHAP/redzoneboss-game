@@ -10,6 +10,7 @@ import { eq } from 'drizzle-orm';
 import { prepareTeamRoster } from './prepareTeamRoster';
 import { saveSimulationResultIn } from './saveInstantGame';
 import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
+import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 
 /**
  * Simulates a game between two teams
@@ -53,8 +54,10 @@ export async function simulateGame(
 
   // No seasonId: given one, the engine writes each play to the season stats, and
   // saveSimulationResult writes the game's totals again.
+  const calibration = options?.calibration ?? (await loadSimulationCalibration(db)).calibration;
   const engine = createMatchEngineInstance(gameId, homeRoster, awayRoster, {
     ...options,
+    calibration,
     isPostseason: game.playoffRound !== null,
     config: {
       enableDetailedLogging: true,

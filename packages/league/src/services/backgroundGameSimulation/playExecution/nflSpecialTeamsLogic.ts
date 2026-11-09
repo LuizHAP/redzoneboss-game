@@ -5,9 +5,9 @@
 
 import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specialTeamsPlayer';
 import { resolvePunt } from '@endzone/engine/punt/punt';
-import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
 
+import { calibrationOfWorker } from '../calibrationOfWorker';
 import type { PlayResult, BackgroundGameWorker } from '../types';
 
 /**
@@ -37,7 +37,7 @@ export function executeNFLFieldGoal(
   else if (fgDistance >= 40) fgSuccessRate = 0.8;
   else if (fgDistance >= 35) fgSuccessRate = 0.9;
 
-  if (fgDistance > FIELD_GOAL.RECORD_DISTANCE) fgSuccessRate = 0;
+  if (fgDistance > calibrationOfWorker(worker).FIELD_GOAL.RECORD_DISTANCE) fgSuccessRate = 0;
 
   if (roll < fgSuccessRate) {
     result = 'field_goal';

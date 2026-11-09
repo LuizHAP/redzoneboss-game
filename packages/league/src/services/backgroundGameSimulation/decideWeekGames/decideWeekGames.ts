@@ -2,6 +2,7 @@ import { games, type NewDecidedPlay } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
 import { and, eq, ne } from 'drizzle-orm';
 
+import { loadSimulationCalibration } from '../../calibration/loadSimulationCalibration';
 import { elapsedSeconds } from '../elapsedSeconds';
 import { createSnapSink } from '../snapSink/snapSink';
 import type { BackgroundGameWorker } from '../types';
@@ -33,9 +34,12 @@ export async function decideWeekGames(
     );
   if (others.length === 0) return [];
   const rosters = await loadWeekRosters(db, live.seasonId);
+  const { calibration } = await loadSimulationCalibration(db);
   const decided: NewDecidedPlay[] = [];
   for (const game of others) {
-    decided.push(...(await decideGame(await player.prepare(game, rosters), player.playSnap)));
+    decided.push(
+      ...(await decideGame(await player.prepare(game, rosters, calibration), player.playSnap))
+    );
   }
   return decided;
 }
