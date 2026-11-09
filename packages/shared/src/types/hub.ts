@@ -1,3 +1,4 @@
+import type { HubNewsItem } from './news';
 import type { PlayoffFinish, PlayoffRound } from './season';
 
 export interface HubTeamSummary {
@@ -194,6 +195,8 @@ export interface HubWeekRecap {
   teamGame: HubGame | null;
   offReason: HubRecapOffReason | null;
   games: HubGame[];
+  /** The week's importance 3 news, for the recap to put first */
+  highlights: HubNewsItem[];
 }
 
 export interface HubSnapshot {
@@ -210,4 +213,6 @@ export interface HubSnapshot {
   seasonResult: HubSeasonResult | null;
   offseason: HubOffseasonSummary | null;
   recap: HubWeekRecap | null;
+  /** The latest news of the league, the most important first, at most five */
+  news: HubNewsItem[];
 }

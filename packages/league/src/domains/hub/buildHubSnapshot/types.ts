@@ -1,4 +1,5 @@
 import type { HubSeason, HubTeam } from '@endzone/shared/types/hub';
+import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PlayoffFinish } from '@endzone/shared/types/season';
 
 import type { DivisionTableInput } from '../buildDivisionTable/types';
@@ -37,4 +38,7 @@ export interface HubSnapshotInput {
   offseasonRows?: OffseasonRow[];
   // Only the Central asks for the week it just closed.
   recapWeek?: number | undefined;
+  // The five best news items, and the recapped week's importance 3 ones.
+  news?: HubNewsItem[];
+  recapHighlights?: HubNewsItem[];
 }

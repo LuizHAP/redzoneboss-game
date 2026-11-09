@@ -5,6 +5,7 @@ export const CAREER_PATHS = [
   gamePaths.roster,
   gamePaths.schedule,
   gamePaths.standings,
+  gamePaths.news,
 ] as const;
 
 export function isCareerPath(pathname: string): boolean {

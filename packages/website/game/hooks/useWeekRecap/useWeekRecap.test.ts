@@ -19,6 +19,7 @@ const weekSeven: HubWeekRecap = {
   teamGame: makeHubGame(7, 'CHI', 'GB', 'completed', [20, 27]),
   offReason: null,
   games: [],
+  highlights: [],
 };
 
 beforeEach(() => {

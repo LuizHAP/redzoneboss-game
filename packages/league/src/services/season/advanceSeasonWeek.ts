@@ -17,6 +17,7 @@ import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeason
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
+import { generateWeekNews } from '../news/generateWeekNews';
 
 async function countWeekGames(db: Database, seasonId: string, week: number, unfinished: boolean) {
   const rows = await db
@@ -133,6 +134,9 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
         }
       }
     );
+    // The news reads the week's plays and standings: after every game is final, before a career's
+    // other games lose their plays and before the playoffs take the regular season's place.
+    await generateWeekNews(tx, targetSeasonId, currentWeek);
     // Only after every game of the week is finalized: their stats come from these plays.
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);

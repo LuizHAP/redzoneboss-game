@@ -208,6 +208,43 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'news_views_daily',
+        name: 'Visitas à página de notícias',
+        description: 'Aberturas da página de notícias da liga e jogadores únicos, por dia.',
+      },
+      {
+        series: [
+          { event: 'news_viewed', label: 'Visitas' },
+          { event: 'news_viewed', math: 'dau', label: 'Jogadores' },
+        ],
+      }
+    ),
+    trendsChart(
+      {
+        key: 'news_central_follow',
+        name: 'Notícias da Central seguidas',
+        description:
+          'Visitas à página de notícias vindas da Central contra itens do bloco seguidos, por semana.',
+      },
+      {
+        series: [
+          { event: 'news_viewed', properties: { source: 'central' }, label: 'Visitas da Central' },
+          { event: 'news_item_opened', label: 'Itens seguidos' },
+        ],
+        interval: 'week',
+        dateFrom: '-90d',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'news_filters_by_type',
+        name: 'Tipos de notícia mais filtrados',
+        description: 'Qual tipo as pessoas escolhem no filtro da página de notícias.',
+      },
+      { series: [{ event: 'news_filtered' }], breakdown: 'type', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

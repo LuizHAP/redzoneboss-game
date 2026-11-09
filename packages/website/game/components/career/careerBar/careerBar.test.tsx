@@ -129,6 +129,7 @@ describe('CareerBar', () => {
 
   it.each([
     ['/play/dashboard', 'HQ'],
+    ['/play/news', 'HQ'],
     ['/play/roster', 'Roster'],
     ['/play/schedule', 'Schedule'],
     ['/play/standings', 'Standings'],

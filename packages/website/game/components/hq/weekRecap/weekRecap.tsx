@@ -1,6 +1,7 @@
 import type { HubWeekRecap } from '@endzone/shared/types/hub';
 import type { PlayoffRound } from '@endzone/shared/types/season';
 
+import { RecapHighlights } from './components/recapHighlights/recapHighlights';
 import { RecapTeamLine } from './components/recapTeamLine/recapTeamLine';
 import type { WeekRecapProps } from './types';
 
@@ -37,6 +38,7 @@ export function WeekRecap({ recap, teamId, open, onContinue }: WeekRecapProps) {
           <DialogDescription>Your result and every other score of the week.</DialogDescription>
           <RecapTeamLine recap={recap} teamId={teamId} />
         </DialogHeader>
+        {recap.highlights.length > 0 && <RecapHighlights highlights={recap.highlights} />}
         {recap.games.length > 0 && (
           <ul
             aria-label="Around the league"

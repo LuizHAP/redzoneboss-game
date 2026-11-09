@@ -169,6 +169,13 @@
       "when": 1794180095633,
       "tag": "20261108232135_simulation_calibration",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794184713082,
+      "tag": "20261109003833_league_news",
+      "breakpoints": true
     }
   ]
 }

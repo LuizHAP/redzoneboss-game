@@ -17,6 +17,7 @@ import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeas
 import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+import { loadHubNews, loadWeekHighlights } from '../news/loadHubNews';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
 
 async function loadTeam(db: Database, teamId: string): Promise<HubTeam | null> {
@@ -127,6 +128,7 @@ export async function loadHubSnapshot(
   const offseasonRows = await loadOffseasonRows(db, season, seasonGames, teamId);
   const opponentPlayers = opponentId !== null ? await loadPlayers(db, scope, opponentId) : [];
 
+  const newsThrough = (season.currentWeek ?? 1) - 1;
   return buildHubSnapshot({
     team,
     season: {
@@ -146,5 +148,8 @@ export async function loadHubSnapshot(
     salaryFloor,
     offseasonRows,
     recapWeek,
+    news: await loadHubNews(db, season.id, newsThrough, teamId),
+    recapHighlights:
+      recapWeek === undefined ? [] : await loadWeekHighlights(db, season.id, recapWeek, teamId),
   });
 }

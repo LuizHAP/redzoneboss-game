@@ -215,6 +215,30 @@ describe('buildHubSnapshot', () => {
     expect(buildHubSnapshot(input({ seasonGames, recapWeek: 8 })).recap).toBeNull();
   });
 
+  it('carries the news and the recap highlights it is given, and none without them', () => {
+    const seasonGames = [gameRow(7, 'GB', 'CHI', 'completed'), gameRow(8, 'GB', 'DET')];
+    const item = {
+      id: 'n1',
+      week: 7,
+      type: 'result' as const,
+      importance: 3 as const,
+      title: 'GB crush CHI 45-10',
+      body: 'Body',
+      teamIds: ['team-gb', 'team-chi'],
+      playerIds: [],
+      yours: true,
+      teams: [],
+    };
+
+    expect(buildHubSnapshot(input({ seasonGames })).news).toEqual([]);
+    const snapshot = buildHubSnapshot(
+      input({ seasonGames, recapWeek: 7, news: [item], recapHighlights: [item] })
+    );
+    expect(snapshot.news).toEqual([item]);
+    expect(snapshot.recap?.highlights).toEqual([item]);
+    expect(buildHubSnapshot(input({ seasonGames, recapWeek: 7 })).recap?.highlights).toEqual([]);
+  });
+
   it('reads why the team sat out a playoff round from its seed and finish', () => {
     const wildCard = {
       ...gameRow(19, 'DET', 'MIN', 'completed'),

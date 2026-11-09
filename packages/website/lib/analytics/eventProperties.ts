@@ -1,3 +1,4 @@
+import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
 
 import type { FeatureName } from './featureCatalog';
@@ -23,6 +24,8 @@ interface PlayoffWatch {
   game_id: string | null;
 }
 
+export type NewsViewSource = 'central' | 'menu';
+
 export interface BrowserEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
@@ -38,6 +41,9 @@ export interface BrowserEventProperties {
   live_coach_decides_toggled: { enabled: boolean };
   fourth_down_decision: { decision: 'punt' | 'field_goal' | 'go_for_it' | 'auto' };
   feature_used: { feature: FeatureName };
+  news_viewed: { source: NewsViewSource; count: number };
+  news_filtered: { type: NewsType | 'all' };
+  news_item_opened: { type: NewsType; importance: NewsImportance };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;

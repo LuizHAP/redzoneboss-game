@@ -31,3 +31,25 @@ describe('the playoff charts of the engagement dashboard', () => {
     ]);
   });
 });
+
+describe('the news charts of the engagement dashboard', () => {
+  it('counts the Central visits against the items followed', () => {
+    expect(seriesOf('news_central_follow')).toEqual([
+      expect.objectContaining({
+        event: 'news_viewed',
+        properties: [filter('source', 'central')],
+      }),
+      expect.objectContaining({ event: 'news_item_opened' }),
+    ]);
+  });
+
+  it('breaks the filter use down by type', () => {
+    expect(seriesOf('news_filters_by_type')).toEqual([
+      expect.objectContaining({ event: 'news_filtered' }),
+    ]);
+    expect(
+      ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === 'news_filters_by_type')?.query
+        .source.breakdownFilter
+    ).toMatchObject({ breakdowns: [{ property: 'type' }] });
+  });
+});

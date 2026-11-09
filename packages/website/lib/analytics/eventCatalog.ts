@@ -24,6 +24,19 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player used a part of the game named in the feature catalog',
   },
+  news_viewed: {
+    source: 'browser',
+    description:
+      'The league news page was opened, from the Central or from elsewhere, with the number of items shown',
+  },
+  news_filtered: {
+    source: 'browser',
+    description: 'The player chose a type on the league news page, or went back to all',
+  },
+  news_item_opened: {
+    source: 'browser',
+    description: 'The player followed a news item of the Central to the news page',
+  },
   week_recap_viewed: {
     source: 'browser',
     description:

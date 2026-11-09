@@ -20,6 +20,7 @@ export const gamePaths = {
   roster: `${ENTRY}/roster`,
   schedule: `${ENTRY}/schedule`,
   standings: `${ENTRY}/standings`,
+  news: `${ENTRY}/news`,
   profile: `${ENTRY}/profile`,
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,

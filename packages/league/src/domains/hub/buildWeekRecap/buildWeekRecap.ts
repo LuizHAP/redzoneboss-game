@@ -33,5 +33,6 @@ export function buildWeekRecap(input: BuildWeekRecapInput): HubWeekRecap | null 
     teamGame,
     offReason: teamGame === null ? offReasonOf(playoffRound !== null, input) : null,
     games: weekGames.filter((game) => game !== teamGame),
+    highlights: input.highlights,
   };
 }

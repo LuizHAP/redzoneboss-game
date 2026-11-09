@@ -44,6 +44,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       seasonResult: null,
       offseason: null,
       recap: null,
+      news: [],
     };
   }
 
@@ -110,8 +111,10 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
             week: input.recapWeek,
             teamId: team.id,
             games,
+            highlights: input.recapHighlights ?? [],
             season: { ...season, displayedWeek: currentWeek },
             playoff,
           }),
+    news: input.news ?? [],
   };
 }

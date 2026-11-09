@@ -1,5 +1,6 @@
 import { careers } from '@endzone/database/schema/careers';
 import { games } from '@endzone/database/schema/games';
+import { leagueNews } from '@endzone/database/schema/leagueNews';
 import { decidedPlays } from '@endzone/database/schema/liveGames';
 import { seasons } from '@endzone/database/schema/seasons';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
@@ -51,6 +52,27 @@ describe('advancing a career season through the end of the regular season', () =
       transition: 'playoffs_started',
     });
     expect(await playoffGames()).toHaveLength(6);
+  });
+
+  it('writes the division titles and the No. 1 seeds when the regular season closes', async () => {
+    await advanceSeasonWeek(db, { seasonId, week: 17 });
+
+    const rows = await db.select().from(leagueNews).where(eq(leagueNews.seasonId, seasonId));
+    const playoffs = rows.filter((row) => row.type === 'playoffs' && row.week === 17);
+    expect(playoffs.filter((row) => row.importance === 2)).toHaveLength(8);
+    expect(playoffs.filter((row) => row.importance === 3)).toHaveLength(2);
+    expect(
+      playoffs.map((row) => row.title).filter((title) => title.includes('No. 1 seed'))
+    ).toEqual(
+      expect.arrayContaining([expect.stringContaining('AFC'), expect.stringContaining('NFC')])
+    );
+  });
+
+  it('writes no playoff picture when an ordinary week closes', async () => {
+    await advanceSeasonWeek(db, { seasonId, week: 16 });
+
+    const rows = await db.select().from(leagueNews).where(eq(leagueNews.seasonId, seasonId));
+    expect(rows.filter((row) => row.type === 'playoffs')).toHaveLength(0);
   });
 
   it('schedules the Wild Card round once when week 17 is closed twice', async () => {

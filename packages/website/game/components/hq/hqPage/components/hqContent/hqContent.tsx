@@ -2,6 +2,7 @@ import type { HqContentProps } from './types';
 
 import { AroundTheLeague } from '@game/components/hq/aroundTheLeague/aroundTheLeague';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
+import { NewsBlock } from '@game/components/hq/newsBlock/newsBlock';
 import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
 import { RecentResults } from '@game/components/hq/recentResults/recentResults';
@@ -54,6 +55,9 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
               week={season.currentWeek}
               teamId={team.id}
             />
+          </div>
+          <div className="order-4">
+            <NewsBlock news={snapshot.news} />
           </div>
           <div className="order-5">
             <RecentResults games={snapshot.results} teamId={team.id} />

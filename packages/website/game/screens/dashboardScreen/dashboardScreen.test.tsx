@@ -151,6 +151,7 @@ describe('the recap of the week just closed', () => {
     teamGame: { ...weekSevenGame, week: 6, status: 'completed' as const },
     offReason: null,
     games: [],
+    highlights: [],
   };
 
   it('opens over the Central and closes for good on Continue', async () => {

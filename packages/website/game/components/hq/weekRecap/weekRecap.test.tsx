@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { WeekRecap } from './weekRecap';
 
 import { makeHubGame } from '@game/__tests__/mocks/hubSnapshot';
+import { makeNewsItem } from '@game/__tests__/mocks/newsItems';
 
 const own = makeHubGame(7, 'GB', 'CHI', 'completed', [27, 20]);
 const others = [
@@ -20,6 +21,7 @@ function recap(overrides: Partial<HubWeekRecap> = {}): HubWeekRecap {
     teamGame: own,
     offReason: null,
     games: others,
+    highlights: [],
     ...overrides,
   };
 }
@@ -92,5 +94,27 @@ describe('WeekRecap', () => {
     await user.keyboard('{Escape}');
 
     expect(onContinue).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the highlights above the results, and shows none without them', () => {
+    const { unmount } = render(
+      <WeekRecap
+        recap={recap({ highlights: [makeNewsItem({ title: 'A rout', importance: 3 })] })}
+        teamId="team-gb"
+        open
+        onContinue={vi.fn()}
+      />
+    );
+
+    const highlights = screen.getByRole('list', { name: 'Week highlights' });
+    const results = screen.getByRole('list', { name: 'Around the league' });
+    expect(
+      highlights.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    unmount();
+
+    show(recap());
+
+    expect(screen.queryByRole('list', { name: 'Week highlights' })).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import type { HubGame } from '@endzone/shared/types/hub';
+import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PlayoffRound } from '@endzone/shared/types/season';
 import { describe, expect, it } from 'vitest';
 
@@ -51,6 +52,7 @@ function recap(input: Partial<BuildWeekRecapInput> & Pick<BuildWeekRecapInput, '
     teamId: TEAM,
     season: { ...REGULAR, displayedWeek: 8 },
     playoff: NO_PLAYOFF,
+    highlights: [],
     ...input,
   });
 }
@@ -74,7 +76,27 @@ describe('buildWeekRecap', () => {
       teamGame: own,
       offReason: null,
       games: [early, late],
+      highlights: [],
     });
+  });
+
+  it("puts the week's highlights on the recap as they were given", () => {
+    const highlight: HubNewsItem = {
+      id: 'n1',
+      week: 7,
+      type: 'record',
+      importance: 3,
+      title: 'Pat Passer sets the season best with 431 passing yards',
+      body: 'Body',
+      teamIds: [TEAM],
+      playerIds: ['p1'],
+      yours: true,
+      teams: [],
+    };
+
+    expect(
+      recap({ games: [game(7, TEAM, 'team-chi')], highlights: [highlight] })?.highlights
+    ).toEqual([highlight]);
   });
 
   it("names a regular week without the team's game a bye", () => {
@@ -123,6 +145,7 @@ describe('buildWeekRecap', () => {
       teamGame: superBowl,
       offReason: null,
       games: [],
+      highlights: [],
     });
   });
 
