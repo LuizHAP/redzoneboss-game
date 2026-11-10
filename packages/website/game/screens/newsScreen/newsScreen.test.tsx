@@ -41,6 +41,12 @@ describe('the league news page', () => {
     expect(screen.getByText('3 stories · newest first')).toBeInTheDocument();
   });
 
+  it('sets each title in the body font, as the rest of the game does', () => {
+    render(<NewsScreen news={page()} source="menu" />);
+
+    expect(screen.getByText('Eight A').className).not.toContain('font-display');
+  });
+
   it('shows the type, the chip of the own team and the importance of each card', () => {
     render(<NewsScreen news={page()} source="menu" />);
 

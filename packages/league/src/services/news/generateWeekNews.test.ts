@@ -83,8 +83,10 @@ describe('generateWeekNews', () => {
     );
     const record = written.find((row) => row.type === 'record')!;
     expect(record.title).toBe(
-      `${passer!.firstName} ${passer!.lastName} sets the season best with 412 passing yards`
+      `${passer!.firstName} ${passer!.lastName} sets a season best: 412 passing yards`
     );
+    expect(record.body).not.toContain(passer!.lastName);
+    expect(record.body).not.toContain('412');
     expect(record.playerIds).toEqual([passer!.id]);
     expect(record.dedupeKey).toBe(
       `${seasonId}:1:record:${quiet!.id}:${passer!.id}:passingYards:412`

@@ -1,5 +1,4 @@
-import { teamFullName } from '../../newsFormat/newsFormat';
-import { gameClause, statPhrase } from '../../newsFormat/performanceText';
+import { gameSentence, statPhrase } from '../../newsFormat/performanceText';
 import { PERFORMANCE_THRESHOLDS } from '../../newsThresholds/newsThresholds';
 import { performanceSubject } from '../../seasonBests/seasonBests';
 import { PERFORMANCE_STATS, type NewsDraft, type WeekNewsInput } from '../../types';
@@ -15,15 +14,14 @@ export function recordNews(input: WeekNewsInput): NewsDraft[] {
       .flatMap((line) => {
         const game = gamesById.get(line.gameId);
         const name = input.players.get(line.playerId) ?? null;
-        const team = teamFullName(input.teams, line.teamId);
-        const clause = game ? gameClause(game, line.teamId, input.teams) : null;
-        if (name === null || team === null || clause === null) return [];
+        const sentence = game ? gameSentence(game, line.teamId, input.teams) : null;
+        if (name === null || sentence === null) return [];
         return [
           {
             type: 'record',
             importance: 3,
-            title: `${name} sets the season best with ${statPhrase(stat, top)}`,
-            body: `${name} had ${statPhrase(stat, top)} for ${team} ${clause}, the most in a game this season so far.`,
+            title: `${name} sets a season best: ${statPhrase(stat, top)}`,
+            body: `${sentence} The most in a game this season so far.`,
             teamIds: [line.teamId],
             playerIds: [line.playerId],
             gameId: line.gameId,

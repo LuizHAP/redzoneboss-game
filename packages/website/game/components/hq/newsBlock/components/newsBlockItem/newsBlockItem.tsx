@@ -33,7 +33,7 @@ export function NewsBlockItem({ item }: NewsBlockItemProps) {
               Week {item.week}
             </span>
           </span>
-          <span className="font-display text-base font-semibold leading-tight">{item.title}</span>
+          <span className="text-base font-semibold leading-tight">{item.title}</span>
           <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
             {item.body}
           </span>

@@ -28,7 +28,7 @@ export function statHeadline(name: string, stat: PerformanceStat, value: number)
   }
 }
 
-export function gameClause(
+export function gameSentence(
   game: NewsGame,
   teamId: string,
   teams: Map<string, NewsTeam>
@@ -36,10 +36,11 @@ export function gameClause(
   const outcome = gameOutcome(game);
   const opponentId = game.homeTeamId === teamId ? game.awayTeamId : game.homeTeamId;
   const opponent = teamFullName(teams, opponentId);
-  if (opponent === null) return null;
-  if (!outcome) return `in a ${game.homeScore}-${game.awayScore} tie with ${opponent}`;
+  const team = teamFullName(teams, teamId);
+  if (opponent === null || team === null) return null;
+  if (!outcome) return `${team} tied ${opponent} ${game.homeScore}-${game.awayScore}.`;
   const score = `${outcome.winnerScore}-${outcome.loserScore}`;
   return outcome.winnerId === teamId
-    ? `in a ${score} win over ${opponent}`
-    : `in a ${score} loss to ${opponent}`;
+    ? `${team} beat ${opponent} ${score}.`
+    : `${team} fell to ${opponent} ${score}.`;
 }

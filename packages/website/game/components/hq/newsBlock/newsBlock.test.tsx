@@ -31,6 +31,12 @@ describe('the Central news block', () => {
     expect(within(rows[2]!).getByText('Week 3')).toBeInTheDocument();
   });
 
+  it('sets the title in the body font, as the rest of the Central does', () => {
+    render(<NewsBlock news={[makeNewsItem({ id: 'a', title: 'Story A' })]} />);
+
+    expect(screen.getByText('Story A').className).not.toContain('font-display');
+  });
+
   it('marks only the importance 3 item as the top story', () => {
     render(
       <NewsBlock

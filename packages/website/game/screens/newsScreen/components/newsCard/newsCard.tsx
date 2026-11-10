@@ -18,7 +18,7 @@ export function NewsCard({ item }: NewsCardProps) {
             </span>
             {item.yours && <NewsChip kind="yours" />}
           </div>
-          <h3 className="font-display text-lg font-semibold leading-tight">{item.title}</h3>
+          <h3 className="text-lg font-semibold leading-tight">{item.title}</h3>
           <p className="text-sm leading-snug text-muted-foreground">{item.body}</p>
         </div>
         <div className="flex flex-col items-end gap-1.5 pt-0.5">

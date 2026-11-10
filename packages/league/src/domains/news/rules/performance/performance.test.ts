@@ -18,7 +18,7 @@ describe('performanceNews', () => {
     const [item] = run(line);
 
     expect(item).toMatchObject({ type: 'performance', importance: 2, title, playerIds: ['p1'] });
-    expect(item!.body).toContain('in a 24-20 win over B City TB');
+    expect(item!.body).toBe('A City TA beat B City TB 24-20.');
   });
 
   it.each([
@@ -37,6 +37,13 @@ describe('performanceNews', () => {
     expect(items[0]!.title).toBe('Pat Passer scores 5 touchdowns');
   });
 
+  it('does not repeat the player or the stat in the body', () => {
+    const [item] = run({ passingYards: 412 });
+
+    expect(item!.body).not.toContain('Pat Passer');
+    expect(item!.body).not.toContain('412');
+  });
+
   it('words a loss as a loss', () => {
     const [item] = performanceNews(
       weekInputForTest({
@@ -44,6 +51,6 @@ describe('performanceNews', () => {
         lines: [lineForTest({ passingYards: 410 })],
       })
     );
-    expect(item!.body).toContain('in a 31-10 loss to B City TB');
+    expect(item!.body).toBe('A City TA fell to B City TB 31-10.');
   });
 });

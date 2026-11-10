@@ -23,8 +23,16 @@ describe('recordNews', () => {
     expect(item).toMatchObject({
       type: 'record',
       importance: 3,
-      title: 'Pat Passer sets the season best with 431 passing yards',
+      title: 'Pat Passer sets a season best: 431 passing yards',
+      body: 'A City TA beat B City TB 24-20. The most in a game this season so far.',
     });
+  });
+
+  it('does not repeat the player or the stat in the body', () => {
+    const [item] = run({ passingYards: 410 }, { passingYards: 431 });
+
+    expect(item!.body).not.toContain('Pat Passer');
+    expect(item!.body).not.toContain('431');
   });
 
   it('needs more than the best so far', () => {
