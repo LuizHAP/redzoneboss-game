@@ -7,6 +7,8 @@ export const FEATURES = {
   'central.bracket': "The Central's links from the playoffs and the season's honors to the bracket",
   'central.news': "The Central's league news block link to the news page",
   news: 'The league news page opening',
+  'central.job': "The Central's job security block link to the job page",
+  job_security: 'The job page opening',
   'central.simulate_rest': "The week card's button that simulates the rest of the playoffs",
   'central.watch_games': "The week card's button that opens the playoff round to watch",
   'live.player_stats_tab': "A tab of the live game's player stats panel",

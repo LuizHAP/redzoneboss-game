@@ -10,11 +10,12 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { requirePlayer, requireTeamPlayer } from './requirePlayer';
+import { requireDismissedPlayer, requirePlayer, requireTeamPlayer } from './requirePlayer';
 import { verifyPlayer } from './verifyPlayer';
 
 import { adminForTest } from '@admin/server/testing/adminForTest';
 import { E2E_USER_ID } from '@game/lib/e2eIdentity';
+import { dismissCareerForTest } from '@game/server/testing/dismissCareerForTest';
 import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
@@ -188,6 +189,29 @@ describe('the verified player', () => {
 
     signInForTest(STRANGER);
     await expect(requirePlayer('/play/profile')).rejects.toEqual(redirectTo('/maintenance'));
+  });
+
+  it('does not mark a career without dismissal rows, as one made before the job rules is', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())?.career?.dismissed).toBeUndefined();
+    expect(await requireTeamPlayer('/play/roster')).toMatchObject({ teamId });
+    await expect(requireDismissedPlayer('/play/fired')).rejects.toEqual(
+      redirectTo('/play/dashboard')
+    );
+  });
+
+  it('sends a dismissed coach to the fired screen from every team page, and only the fired screen opens', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+    const player = await requireTeamPlayer('/play/roster');
+    await dismissCareerForTest(db, player);
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())?.career?.dismissed).toBe(true);
+    await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/fired'));
+    expect(await requireDismissedPlayer('/play/fired')).toMatchObject({ teamId });
   });
 
   it('lets an admin play while the game is closed, without an invite', async () => {

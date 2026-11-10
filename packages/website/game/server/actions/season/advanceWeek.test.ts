@@ -9,6 +9,7 @@ import { advanceWeek } from './advanceWeek';
 
 import type { TeamPlayer } from '@game/server/session/types';
 import { careerForTest } from '@game/server/testing/careerForTest';
+import { loseEveryGameForTest } from '@game/server/testing/dismissCareerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 import { serverEventsForTest } from '@game/server/testing/testAnalytics';
@@ -132,6 +133,41 @@ describe('advancing the week', () => {
     },
     120_000
   );
+
+  it('counts the dismissal the closing week decided, once, and refuses every action after it', async () => {
+    await loseEveryGameForTest(db, player);
+
+    let week = 1;
+    while (serverEventsForTest('coach_dismissed').length === 0 && week <= 16) {
+      expect(await advanceWeek({ week })).toMatchObject({ ok: true });
+      week += 1;
+    }
+
+    expect(serverEventsForTest('coach_dismissed')).toEqual([
+      {
+        person: expect.objectContaining({ authUserId: player.authUserId }),
+        event: 'coach_dismissed',
+        properties: {
+          reason: 'losing_streak',
+          week: expect.any(Number),
+          job_score: expect.any(Number),
+          goal: expect.any(String),
+        },
+      },
+    ]);
+    expect(await advanceWeek({ week })).toMatchObject({ ok: false, error: 'career_dismissed' });
+  }, 120_000);
+
+  it('sends no dismissal for a coach who keeps the job', async () => {
+    await db
+      .update(games)
+      .set({ status: 'completed' })
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+
+    await advanceWeek({ week: 1 });
+
+    expect(serverEventsForTest('coach_dismissed')).toEqual([]);
+  });
 
   it('refuses a week that is not a week', async () => {
     expect(await advanceWeek({ week: 0 })).toMatchObject({ ok: false, error: 'invalid_input' });

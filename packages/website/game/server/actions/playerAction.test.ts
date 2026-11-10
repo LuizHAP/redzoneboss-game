@@ -1,3 +1,4 @@
+import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
 import { BadRequestError, ConflictError } from '@endzone/league/errors/apiError';
 import { sql } from 'drizzle-orm';
@@ -9,7 +10,9 @@ import { ActionRefusal } from './actionRefusal';
 import { playerAction } from './playerAction';
 
 import { queryCountLogger } from '@game/server/telemetry/queryCount';
+import { dismissCareerForTest } from '@game/server/testing/dismissCareerForTest';
 import { inviteForTest } from '@game/server/testing/inviteForTest';
+import { playerForTest } from '@game/server/testing/playerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
 import { closeGameForTest } from '@game/server/testing/testGameFlag';
@@ -88,6 +91,29 @@ describe('a player action', () => {
       error: 'not_signed_in',
     });
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it('refuses a dismissed coach with career_dismissed, unless the action allows it', async () => {
+    const seeded = await openServerTestDatabase();
+    const team = (await seeded.select({ id: teams.id }).from(teams).limit(1))[0]!.id;
+    await signUpForTest(seeded, PLAYER, team);
+    const player = await playerForTest(PLAYER);
+    await dismissCareerForTest(seeded, {
+      ...player,
+      teamId: player.career!.teamId,
+      career: player.career!,
+    });
+    change.mockClear();
+
+    expect(await playerAction(schema, change)({ amount: 3 })).toEqual({
+      ok: false,
+      error: 'career_dismissed',
+      message: 'You were dismissed: pick an offer first',
+    });
+    expect(change).not.toHaveBeenCalled();
+    expect(
+      await playerAction(schema, change, { allowDismissed: true })({ amount: 3 })
+    ).toMatchObject({ ok: true });
   });
 
   it('answers invalid_input with the schema message when the input fails its schema', async () => {

@@ -1,4 +1,5 @@
 import type { HubSeason, HubTeam } from '@endzone/shared/types/hub';
+import type { JobStanding } from '@endzone/shared/types/job';
 import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PlayoffFinish } from '@endzone/shared/types/season';
 
@@ -41,4 +42,6 @@ export interface HubSnapshotInput {
   // The five best news items, and the recapped week's importance 3 ones.
   news?: HubNewsItem[];
   recapHighlights?: HubNewsItem[];
+  // The coach's job; a base season has none, so it shows the starting values.
+  job?: JobStanding | undefined;
 }

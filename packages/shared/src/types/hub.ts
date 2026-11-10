@@ -1,3 +1,4 @@
+import type { JobStanding } from './job';
 import type { HubNewsItem } from './news';
 import type { PlayoffFinish, PlayoffRound } from './season';
 
@@ -215,4 +216,6 @@ export interface HubSnapshot {
   recap: HubWeekRecap | null;
   /** The latest news of the league, the most important first, at most five */
   news: HubNewsItem[];
+  /** The coach's job: trust, status and goal */
+  job: JobStanding;
 }

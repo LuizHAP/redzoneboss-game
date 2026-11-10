@@ -1,5 +1,6 @@
 'use server';
 
+import { loadDismissal } from '@endzone/league/services/job/loadDismissal';
 import { advanceSeasonWeek } from '@endzone/league/services/season/advanceSeasonWeek';
 import { createGameSchema } from '@endzone/shared/schemas';
 import type { SeasonTransition } from '@endzone/shared/types/season';
@@ -14,11 +15,27 @@ import { outOfThePlayoffs } from '@game/server/analytics/outOfThePlayoffs';
 import { sendSeasonTransition } from '@game/server/analytics/sendSeasonTransition';
 import { getDatabase } from '@game/server/db/database';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
+import type { VerifiedPlayer } from '@game/server/session/types';
 
 const advanceWeekInput = z.object({
   week: createGameSchema.shape.week,
   via: z.enum(['card', 'simulate_rest', 'watch']).default('card'),
 });
+
+async function sendDismissal(player: VerifiedPlayer, careerId: string): Promise<void> {
+  try {
+    const dismissal = await loadDismissal(getDatabase(), careerId);
+    if (dismissal === null) return;
+    captureServerEvent(player, 'coach_dismissed', {
+      reason: dismissal.reason,
+      week: dismissal.week,
+      job_score: dismissal.score,
+      goal: dismissal.goal,
+    });
+  } catch (error) {
+    console.error('[analytics] dismissal not sent:', error);
+  }
+}
 
 const run = playerAction(
   advanceWeekInput,
@@ -43,6 +60,9 @@ const run = playerAction(
         ? await outOfThePlayoffs(player.career.seasonId, player.career.teamId)
         : false,
     });
+    if (advanced.dismissal !== null) {
+      await sendDismissal(player, player.career.id);
+    }
     // The week already moved on: a failed analytics read must not turn that into an error.
     await sendSeasonTransition(
       { ...player, teamId: player.career.teamId, career: player.career },

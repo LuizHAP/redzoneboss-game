@@ -13,6 +13,7 @@ import { countQueries, type QueryCount } from '@game/server/telemetry/queryCount
 
 import { isGameOpen } from '@/lib/gameAvailability';
 
+const CAREER_DISMISSED = 'You were dismissed: pick an offer first';
 const CAREER_BUSY = 'Your career is being updated, try again in a few minutes';
 
 // A Server Action's thrown error reaches the browser without its message in production, so every
@@ -55,6 +56,9 @@ function answerOf<Schema extends z.ZodType, Data>(
     }
     if (player.career?.fastForwarding === true) {
       return { ok: false, error: 'career_busy', message: CAREER_BUSY };
+    }
+    if (player.career?.dismissed === true && options.allowDismissed !== true) {
+      return { ok: false, error: 'career_dismissed', message: CAREER_DISMISSED };
     }
     const parsed = schema.safeParse(input);
     if (!parsed.success) {

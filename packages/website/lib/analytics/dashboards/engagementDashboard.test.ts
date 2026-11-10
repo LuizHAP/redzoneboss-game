@@ -53,3 +53,37 @@ describe('the news charts of the engagement dashboard', () => {
     ).toMatchObject({ breakdowns: [{ property: 'type' }] });
   });
 });
+
+describe('the job security charts of the engagement dashboard', () => {
+  const chartOf = (key: string) => ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === key);
+
+  it('breaks the dismissals down by reason and by week', () => {
+    expect(seriesOf('coach_dismissals_by_reason')).toEqual([
+      expect.objectContaining({ event: 'coach_dismissed' }),
+    ]);
+    expect(chartOf('coach_dismissals_by_reason')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'reason' }],
+    });
+    expect(chartOf('coach_dismissals_by_week')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'week' }],
+    });
+  });
+
+  it('breaks the accepted offers down by the strength rank of the team', () => {
+    expect(seriesOf('job_offers_by_strength_rank')).toEqual([
+      expect.objectContaining({ event: 'job_offer_accepted' }),
+    ]);
+    expect(chartOf('job_offers_by_strength_rank')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'offer_strength_rank' }],
+    });
+  });
+
+  it('counts how often the job status is shown, by status', () => {
+    expect(seriesOf('job_status_viewed_daily')).toEqual([
+      expect.objectContaining({ event: 'job_status_viewed' }),
+    ]);
+    expect(chartOf('job_status_viewed_daily')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'status' }],
+    });
+  });
+});

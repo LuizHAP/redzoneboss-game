@@ -17,6 +17,7 @@ import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeason
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
+import { recordWeekJob } from '../job/recordWeekJob';
 import { generateWeekNews } from '../news/generateWeekNews';
 
 async function countWeekGames(db: Database, seasonId: string, week: number, unfinished: boolean) {
@@ -137,12 +138,19 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     // The news reads the week's plays and standings: after every game is final, before a career's
     // other games lose their plays and before the playoffs take the regular season's place.
     await generateWeekNews(tx, targetSeasonId, currentWeek);
+    // The career team's game is final here: its coach's trust moves once, and a dismissal is decided.
+    const job = await recordWeekJob(tx, targetSeasonId, currentWeek);
     // Only after every game of the week is finalized: their stats come from these plays.
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);
     }
     const transition = await advanceSeasonStage(tx, season, currentWeek);
     const [after] = await tx.select().from(seasons).where(eq(seasons.id, targetSeasonId));
-    return { ...advanced, status: after?.status ?? season.status, transition };
+    return {
+      ...advanced,
+      status: after?.status ?? season.status,
+      transition,
+      dismissal: job.dismissal,
+    };
   });
 }

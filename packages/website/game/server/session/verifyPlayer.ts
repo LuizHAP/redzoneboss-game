@@ -34,6 +34,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
       careerId: careers.id,
       teamId: careers.teamId,
       fastForward: careers.fastForward,
+      dismissed: sql<boolean>`exists (select 1 from career_dismissals d where d.career_id = ${careers.id} and d.resolved_at is null)`,
       seasonId: seasons.id,
       invite: gameInvites.email,
       admin: admins.userId,
@@ -61,6 +62,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
           ...(isMarkHeld(row.fastForward as FastForwardMark | null, new Date())
             ? { fastForwarding: true }
             : {}),
+          ...(row.dismissed ? { dismissed: true } : {}),
         }
       : null;
   const player: VerifiedPlayer = {

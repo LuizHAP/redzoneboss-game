@@ -6,6 +6,7 @@ export type ActionError =
   | 'stale_snap'
   | 'game_over'
   | 'career_busy'
+  | 'career_dismissed'
   | 'failed';
 
 export interface ActionFailure {
@@ -28,4 +29,6 @@ export interface PlayerActionOptions {
   name?: string;
   /** False for a change made many times in a row, whose last step refreshes the page. */
   refreshes?: boolean;
+  /** True for the one action a dismissed coach may take: accepting a job offer. */
+  allowDismissed?: boolean;
 }

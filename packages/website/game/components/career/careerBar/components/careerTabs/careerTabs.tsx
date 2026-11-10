@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const TABS = [
-  { to: gamePaths.dashboard, label: 'HQ', alsoActiveOn: gamePaths.news },
+  { to: gamePaths.dashboard, label: 'HQ', alsoActiveOn: [gamePaths.news, gamePaths.job] },
   { to: gamePaths.roster, label: 'Roster' },
   { to: gamePaths.schedule, label: 'Schedule' },
   { to: gamePaths.standings, label: 'Standings' },
@@ -17,10 +17,12 @@ function isUnder(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
-function isActiveTab(pathname: string, tab: { to: string; alsoActiveOn?: string }): boolean {
+function isActiveTab(
+  pathname: string,
+  tab: { to: string; alsoActiveOn?: readonly string[] }
+): boolean {
   return (
-    isUnder(pathname, tab.to) ||
-    (tab.alsoActiveOn !== undefined && isUnder(pathname, tab.alsoActiveOn))
+    isUnder(pathname, tab.to) || tab.alsoActiveOn?.some((path) => isUnder(pathname, path)) === true
   );
 }
 

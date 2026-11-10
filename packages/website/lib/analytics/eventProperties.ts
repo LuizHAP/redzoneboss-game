@@ -1,3 +1,4 @@
+import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
 
@@ -26,6 +27,8 @@ interface PlayoffWatch {
 
 export type NewsViewSource = 'central' | 'menu';
 
+export type JobViewSource = 'central' | 'job_page';
+
 export interface BrowserEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
@@ -44,6 +47,7 @@ export interface BrowserEventProperties {
   news_viewed: { source: NewsViewSource; count: number };
   news_filtered: { type: NewsType | 'all' };
   news_item_opened: { type: NewsType; importance: NewsImportance };
+  job_status_viewed: { source: JobViewSource; status: JobStatus };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;
@@ -74,6 +78,9 @@ export interface ServerEventProperties {
     playoff: boolean;
     out_of_playoffs: boolean | null;
   };
+  coach_dismissed: { reason: DismissalReason; week: number; job_score: number; goal: JobGoal };
+  /** `position`: the place of the accepted offer in the list the player saw, from 1. */
+  job_offer_accepted: { position: number; offer_strength_rank: number; week: number };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

@@ -3,6 +3,7 @@ import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 
 import { selectResults, selectUpcoming, selectWeekGames } from './selectTeamGames';
 import type { HubSnapshotInput } from './types';
+import { buildJobStanding } from '../../job/buildJobStanding/buildJobStanding';
 import { displayedWeek } from '../../season/displayedWeek/displayedWeek';
 import { assignKickoffs } from '../assignKickoffs/assignKickoffs';
 import { buildDivisionTable } from '../buildDivisionTable/buildDivisionTable';
@@ -14,6 +15,15 @@ import { buildWeekRecap } from '../buildWeekRecap/buildWeekRecap';
 import { lineupStrength } from '../lineupStrength/lineupStrength';
 import { summarizeRoster } from '../summarizeRoster/summarizeRoster';
 import { toHubGame } from '../toHubGame/toHubGame';
+
+const STARTING_JOB = buildJobStanding({
+  goal: 'playoffs',
+  expectedWinRate: 0.5,
+  startTrust: 60,
+  rows: [],
+  wins: 0,
+  gamesPlayed: 0,
+});
 
 const NO_STATS = { wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 };
 
@@ -45,6 +55,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       offseason: null,
       recap: null,
       news: [],
+      job: input.job ?? STARTING_JOB,
     };
   }
 
@@ -116,5 +127,6 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
             playoff,
           }),
     news: input.news ?? [],
+    job: input.job ?? STARTING_JOB,
   };
 }

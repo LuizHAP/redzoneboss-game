@@ -15,6 +15,7 @@ export * from './featureFlags';
 export * from './leagueIdentity';
 export * from './partnerApplications';
 export * from './liveGames';
+export * from './careerJob';
 export * from './careers';
 export * from './careerPlayers';
 export * from './offseasonPlayerChanges';

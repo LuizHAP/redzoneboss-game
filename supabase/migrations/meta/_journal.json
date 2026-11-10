@@ -176,6 +176,13 @@
       "when": 1794184713082,
       "tag": "20261109003833_league_news",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794333383956,
+      "tag": "20261110175623_career_job_security",
+      "breakpoints": true
     }
   ]
 }

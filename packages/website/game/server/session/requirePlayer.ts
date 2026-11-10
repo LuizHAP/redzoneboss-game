@@ -27,5 +27,19 @@ export async function requireTeamPlayer(returnUrl: string): Promise<TeamPlayer> 
   if (player.career === null) {
     redirect(gamePaths.franchise);
   }
+  if (player.career.dismissed === true) {
+    redirect(gamePaths.fired);
+  }
+  return { ...player, teamId: player.career.teamId, career: player.career };
+}
+
+export async function requireDismissedPlayer(returnUrl: string): Promise<TeamPlayer> {
+  const player = await requirePlayer(returnUrl);
+  if (player.career === null) {
+    redirect(gamePaths.franchise);
+  }
+  if (player.career.dismissed !== true) {
+    redirect(gamePaths.dashboard);
+  }
   return { ...player, teamId: player.career.teamId, career: player.career };
 }

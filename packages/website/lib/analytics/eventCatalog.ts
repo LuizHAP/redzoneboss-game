@@ -37,6 +37,11 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player followed a news item of the Central to the news page',
   },
+  job_status_viewed: {
+    source: 'browser',
+    description:
+      "The player's job security was shown, on the Central or on the job page, with the job status",
+  },
   week_recap_viewed: {
     source: 'browser',
     description:
@@ -55,6 +60,16 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'server',
     description:
       'A player advanced their season a week: from the card, by simulating the rest of the playoffs, or from a watched round, and whether their team was out of the playoffs',
+  },
+  coach_dismissed: {
+    source: 'server',
+    description:
+      'A weekly close dismissed the player from their team, with the reason, the week, the job score and the season goal',
+  },
+  job_offer_accepted: {
+    source: 'server',
+    description:
+      'A dismissed player took a job offer, with its place in the list and the roster strength rank of the team',
   },
   playoff_watch_opened: {
     source: 'server',

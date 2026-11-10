@@ -5,6 +5,8 @@ import type {
   HubTeamSummary,
 } from '@endzone/shared/types/hub';
 
+import { makeJobStanding } from './jobStanding';
+
 const TEAM_ROWS: Array<[string, string, string, string, string]> = [
   ['GB', 'Green Bay', 'Packers', '#203731', '#FFB612'],
   ['NO', 'New Orleans', 'Saints', '#D3BC8D', '#101820'],
@@ -205,6 +207,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
     offseason: null,
     recap: null,
     news: [],
+    job: makeJobStanding(),
     ...overrides,
   };
 }

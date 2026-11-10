@@ -245,6 +245,42 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'job_status_viewed_daily',
+        name: 'Cargo visto por dia',
+        description: 'Quantas vezes o cargo do treinador foi mostrado, por dia e por status.',
+      },
+      { series: [{ event: 'job_status_viewed' }], breakdown: 'status' }
+    ),
+    trendsChart(
+      {
+        key: 'coach_dismissals_by_reason',
+        name: 'Demissões por motivo',
+        description: 'Treinadores demitidos, pela sequência de derrotas ou pela Black Monday.',
+      },
+      { series: [{ event: 'coach_dismissed' }], breakdown: 'reason', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'coach_dismissals_by_week',
+        name: 'Demissões por semana da temporada',
+        description: 'Em que semana os treinadores são demitidos.',
+      },
+      { series: [{ event: 'coach_dismissed' }], breakdown: 'week', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'job_offers_by_strength_rank',
+        name: 'Propostas aceitas por força do elenco',
+        description: 'A posição de força do elenco do time cuja proposta foi aceita.',
+      },
+      {
+        series: [{ event: 'job_offer_accepted' }],
+        breakdown: 'offer_strength_rank',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:
