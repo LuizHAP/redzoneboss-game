@@ -42,6 +42,12 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       "The player's job security was shown, on the Central or on the job page, with the job status",
   },
+  press_question_viewed: {
+    source: 'browser',
+    description: 'A pending press conference question was shown on the Central, with its kind',
+    offDashboard:
+      'The answered against expired chart already shows how many questions the players act on',
+  },
   week_recap_viewed: {
     source: 'browser',
     description:
@@ -70,6 +76,15 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'server',
     description:
       'A dismissed player took a job offer, with its place in the list and the roster strength rank of the team',
+  },
+  press_answered: {
+    source: 'server',
+    description:
+      'A player answered a press conference question, with its kind, the tone chosen, how many of their last answers used the tone and the total trust change',
+  },
+  press_question_expired: {
+    source: 'server',
+    description: 'A press conference question went unanswered until the next game was played',
   },
   playoff_watch_opened: {
     source: 'server',

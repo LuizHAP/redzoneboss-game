@@ -19,6 +19,7 @@ import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeason
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { loadJobStanding } from '../job/loadJobStanding';
 import { loadHubNews, loadWeekHighlights } from '../news/loadHubNews';
+import { loadPressQuestion } from '../press/loadPressQuestion';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
 
 async function loadTeam(db: Database, teamId: string): Promise<HubTeam | null> {
@@ -150,6 +151,7 @@ export async function loadHubSnapshot(
     offseasonRows,
     recapWeek,
     news: await loadHubNews(db, season.id, newsThrough, teamId),
+    press: season.careerId === null ? null : await loadPressQuestion(db, season.careerId),
     job:
       season.careerId === null
         ? undefined

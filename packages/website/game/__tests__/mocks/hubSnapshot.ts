@@ -208,6 +208,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
     recap: null,
     news: [],
     job: makeJobStanding(),
+    press: null,
     ...overrides,
   };
 }

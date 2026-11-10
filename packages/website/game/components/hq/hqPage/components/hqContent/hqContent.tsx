@@ -6,6 +6,7 @@ import { JobBlock } from '@game/components/hq/jobBlock/jobBlock';
 import { NewsBlock } from '@game/components/hq/newsBlock/newsBlock';
 import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
+import { PressBlock } from '@game/components/hq/pressBlock/pressBlock';
 import { RecentResults } from '@game/components/hq/recentResults/recentResults';
 import { RosterPulse } from '@game/components/hq/rosterPulse/rosterPulse';
 import { SeasonBracket } from '@game/components/hq/seasonBracket/seasonBracket';
@@ -63,6 +64,11 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
           <div className="order-4">
             <JobBlock job={snapshot.job} />
           </div>
+          {snapshot.press && (
+            <div className="order-4">
+              <PressBlock press={snapshot.press} />
+            </div>
+          )}
           <div className="order-5">
             <RecentResults games={snapshot.results} teamId={team.id} />
           </div>

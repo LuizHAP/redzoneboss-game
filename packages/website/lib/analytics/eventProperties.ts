@@ -1,5 +1,6 @@
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
+import type { PressKind, PressTone } from '@endzone/shared/types/press';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
 
 import type { FeatureName } from './featureCatalog';
@@ -48,6 +49,7 @@ export interface BrowserEventProperties {
   news_filtered: { type: NewsType | 'all' };
   news_item_opened: { type: NewsType; importance: NewsImportance };
   job_status_viewed: { source: JobViewSource; status: JobStatus };
+  press_question_viewed: { kind: PressKind };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;
@@ -81,6 +83,9 @@ export interface ServerEventProperties {
   coach_dismissed: { reason: DismissalReason; week: number; job_score: number; goal: JobGoal };
   /** `position`: the place of the accepted offer in the list the player saw, from 1. */
   job_offer_accepted: { position: number; offer_strength_rank: number; week: number };
+  /** `total_change`: the sum of the three trust changes the answer will make. */
+  press_answered: { kind: PressKind; tone: PressTone; repeats: number; total_change: number };
+  press_question_expired: { kind: PressKind };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

@@ -9,6 +9,7 @@ import { copyBaseSchedule } from './copyBaseSchedule';
 import { readActiveCareer } from './readActiveCareer';
 import { readBaseSeason } from './readBaseSeason';
 import type { ActiveCareer } from './types';
+import { openFirstGameQuestion } from '../press/openFirstGameQuestion';
 
 export async function startCareer(
   db: Database,
@@ -49,6 +50,7 @@ export async function startCareer(
       from players
       where career_id is null
     `);
+    await openFirstGameQuestion(tx, { careerId, seasonId, teamId });
     return { id: careerId, teamId, seasonId };
   });
 }

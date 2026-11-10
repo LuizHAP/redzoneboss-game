@@ -1,5 +1,6 @@
 import type { JobStanding } from './job';
 import type { HubNewsItem } from './news';
+import type { PressView } from './press';
 import type { PlayoffFinish, PlayoffRound } from './season';
 
 export interface HubTeamSummary {
@@ -218,4 +219,6 @@ export interface HubSnapshot {
   news: HubNewsItem[];
   /** The coach's job: trust, status and goal */
   job: JobStanding;
+  /** The pending press question, or the latest answered one; null before the first */
+  press: PressView | null;
 }

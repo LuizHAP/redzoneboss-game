@@ -281,6 +281,36 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'press_answers_by_tone',
+        name: 'Respostas da coletiva por tom',
+        description: 'Que tom as pessoas escolhem ao responder a coletiva de imprensa.',
+      },
+      { series: [{ event: 'press_answered' }], breakdown: 'tone', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'press_answered_expired_daily',
+        name: 'Coletivas respondidas e expiradas por dia',
+        description: 'Perguntas respondidas contra perguntas que expiraram sem resposta, por dia.',
+      },
+      {
+        series: [
+          { event: 'press_answered', label: 'Respondidas' },
+          { event: 'press_question_expired', label: 'Expiradas' },
+        ],
+      }
+    ),
+    trendsChart(
+      {
+        key: 'press_answers_by_repeats',
+        name: 'Repetição do tom nas respostas',
+        description:
+          'Quantas das últimas três respostas já usavam o tom escolhido: quanto o efeito foi cortado.',
+      },
+      { series: [{ event: 'press_answered' }], breakdown: 'repeats', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

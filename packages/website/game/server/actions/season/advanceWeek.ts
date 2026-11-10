@@ -63,6 +63,9 @@ const run = playerAction(
     if (advanced.dismissal !== null) {
       await sendDismissal(player, player.career.id);
     }
+    if (advanced.pressExpired !== null) {
+      captureServerEvent(player, 'press_question_expired', { kind: advanced.pressExpired });
+    }
     // The week already moved on: a failed analytics read must not turn that into an error.
     await sendSeasonTransition(
       { ...player, teamId: player.career.teamId, career: player.career },

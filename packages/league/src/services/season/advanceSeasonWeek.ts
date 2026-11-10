@@ -19,6 +19,7 @@ import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/rev
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { recordWeekJob } from '../job/recordWeekJob';
 import { generateWeekNews } from '../news/generateWeekNews';
+import { recordWeekPress } from '../press/recordWeekPress';
 
 async function countWeekGames(db: Database, seasonId: string, week: number, unfinished: boolean) {
   const rows = await db
@@ -140,6 +141,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     await generateWeekNews(tx, targetSeasonId, currentWeek);
     // The career team's game is final here: its coach's trust moves once, and a dismissal is decided.
     const job = await recordWeekJob(tx, targetSeasonId, currentWeek);
+    const press = await recordWeekPress(tx, job);
     // Only after every game of the week is finalized: their stats come from these plays.
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);
@@ -151,6 +153,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
       status: after?.status ?? season.status,
       transition,
       dismissal: job.dismissal,
+      pressExpired: press.expired,
     };
   });
 }

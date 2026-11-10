@@ -1,3 +1,4 @@
+import { careerPressQuestions } from '@endzone/database/schema/careerPress';
 import { careers } from '@endzone/database/schema/careers';
 import { games } from '@endzone/database/schema/games';
 import { seasons } from '@endzone/database/schema/seasons';
@@ -6,6 +7,7 @@ import { and, eq, or } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { advanceWeek } from './advanceWeek';
+import { answerPress } from '../answerPress';
 
 import type { TeamPlayer } from '@game/server/session/types';
 import { careerForTest } from '@game/server/testing/careerForTest';
@@ -167,6 +169,39 @@ describe('advancing the week', () => {
     await advanceWeek({ week: 1 });
 
     expect(serverEventsForTest('coach_dismissed')).toEqual([]);
+  });
+
+  it('counts the press question left unanswered when the next game is played, once', async () => {
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+
+    await advanceWeek({ week: 1 });
+
+    expect(serverEventsForTest('press_question_expired')).toEqual([
+      {
+        person: player,
+        event: 'press_question_expired',
+        properties: { kind: 'first_game' },
+      },
+    ]);
+  });
+
+  it('counts no expired press question when it was answered before the game', async () => {
+    const [question] = await db
+      .select()
+      .from(careerPressQuestions)
+      .where(eq(careerPressQuestions.careerId, player.career.id));
+    await answerPress({ questionId: question!.id, tone: 'humble' });
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 20, awayScore: 10 })
+      .where(and(eq(games.seasonId, player.career.seasonId), eq(games.week, 1)));
+
+    await advanceWeek({ week: 1 });
+
+    expect(serverEventsForTest('press_question_expired')).toEqual([]);
   });
 
   it('refuses a week that is not a week', async () => {

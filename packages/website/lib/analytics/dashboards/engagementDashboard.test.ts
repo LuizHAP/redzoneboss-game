@@ -87,3 +87,29 @@ describe('the job security charts of the engagement dashboard', () => {
     });
   });
 });
+
+describe('the press conference charts of the engagement dashboard', () => {
+  const chartOf = (key: string) => ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === key);
+
+  it('breaks the answers down by tone', () => {
+    expect(seriesOf('press_answers_by_tone')).toEqual([
+      expect.objectContaining({ event: 'press_answered' }),
+    ]);
+    expect(chartOf('press_answers_by_tone')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'tone' }],
+    });
+  });
+
+  it('counts the answered questions against the expired ones', () => {
+    expect(seriesOf('press_answered_expired_daily')).toEqual([
+      expect.objectContaining({ event: 'press_answered' }),
+      expect.objectContaining({ event: 'press_question_expired' }),
+    ]);
+  });
+
+  it('breaks the answers down by how often the tone was repeated', () => {
+    expect(chartOf('press_answers_by_repeats')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'repeats' }],
+    });
+  });
+});

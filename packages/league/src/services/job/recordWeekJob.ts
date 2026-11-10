@@ -11,7 +11,7 @@ import { loadTeamStrength } from './loadTeamStrength';
 import { writeDismissal } from './writeDismissal';
 import { dismissalReason } from '../../domains/job/dismissalRule/dismissalRule';
 import { applyGame } from '../../domains/job/gameTrust/gameTrust';
-import { jobScore } from '../../domains/job/jobStatus/jobStatus';
+import { clampTrust, jobScore } from '../../domains/job/jobStatus/jobStatus';
 import {
   insertStanding,
   readLatestStandings,
@@ -20,13 +20,29 @@ import {
 } from '../../repositories/job/jobRows';
 import { loadTeamResults } from '../../repositories/job/loadTeamResults';
 import { loadTeamNames } from '../../repositories/news/loadNewsNames';
+import { markApplied, readUnappliedEffect } from '../../repositories/press/pressRows';
+
+export interface RecordedGame {
+  careerId: string;
+  seasonId: string;
+  teamId: string;
+  week: number;
+  opponent: string;
+  pointsFor: number;
+  pointsAgainst: number;
+  home: boolean;
+  /** Wins in a row (positive) or losses in a row (negative), counting this game */
+  streakAfter: number;
+}
 
 export interface WeekJobResult {
   recorded: boolean;
   dismissal: { id: string; reason: DismissalReason } | null;
+  /** The career team's game this call recorded, for what follows a game */
+  game: RecordedGame | null;
 }
 
-const NOTHING: WeekJobResult = { recorded: false, dismissal: null };
+const NOTHING: WeekJobResult = { recorded: false, dismissal: null, game: null };
 const RECENT_SCORES = 2;
 
 function streakOf(results: { pointsFor: number; pointsAgainst: number }[]): number {
@@ -78,11 +94,18 @@ export async function recordWeekJob(
   const goal = await ensureSeasonGoal(db, career.id, seasonId, teamId);
   const latest = await readLatestStandings(db, career.id, seasonId, teamId, RECENT_SCORES);
   const last = latest[0];
-  const before: JobTrust = last
+  const base: JobTrust = last
     ? { owner: last.owner, fans: last.fans, lockerRoom: last.lockerRoom }
     : { owner: goal.startTrust, fans: goal.startTrust, lockerRoom: goal.startTrust };
+  const answered = await readUnappliedEffect(db, career.id, seasonId, teamId);
+  const before: JobTrust = {
+    owner: clampTrust(base.owner + answered.owner),
+    fans: clampTrust(base.fans + answered.fans),
+    lockerRoom: clampTrust(base.lockerRoom + answered.lockerRoom),
+  };
   let after = before;
   let recentScores = latest.map((row) => row.jobScore).reverse();
+  let recorded: RecordedGame | null = null;
 
   if (game !== null) {
     const home = game.homeTeamId === teamId;
@@ -125,6 +148,18 @@ export async function recordWeekJob(
       createdAt: new Date().toISOString(),
     });
     const score = applied.score;
+    await markApplied(db, career.id, seasonId, teamId);
+    recorded = {
+      careerId: career.id,
+      seasonId,
+      teamId,
+      week,
+      opponent: opponent ?? '',
+      pointsFor,
+      pointsAgainst,
+      home,
+      streakAfter: streakOf([...earlier, { pointsFor, pointsAgainst }]),
+    };
     recentScores = [...recentScores, score];
   }
 
@@ -135,7 +170,7 @@ export async function recordWeekJob(
     owner: after.owner,
     goal: goal.goal,
   });
-  if (reason === null) return { recorded: game !== null, dismissal: null };
+  if (reason === null) return { recorded: game !== null, dismissal: null, game: recorded };
   const id = await writeDismissal(db, {
     careerId: career.id,
     seasonId,
@@ -146,5 +181,5 @@ export async function recordWeekJob(
     score: jobScore(after),
     ranks,
   });
-  return { recorded: game !== null, dismissal: { id, reason } };
+  return { recorded: game !== null, dismissal: { id, reason }, game: recorded };
 }

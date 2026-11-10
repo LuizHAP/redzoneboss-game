@@ -56,6 +56,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       recap: null,
       news: [],
       job: input.job ?? STARTING_JOB,
+      press: null,
     };
   }
 
@@ -128,5 +129,6 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
           }),
     news: input.news ?? [],
     job: input.job ?? STARTING_JOB,
+    press: input.press ?? null,
   };
 }

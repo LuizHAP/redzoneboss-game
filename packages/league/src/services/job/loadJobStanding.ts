@@ -5,6 +5,7 @@ import { loadTeamStrength } from './loadTeamStrength';
 import { buildJobStanding } from '../../domains/job/buildJobStanding/buildJobStanding';
 import { expectedWinRate, goalForRank } from '../../domains/job/seasonGoal/seasonGoal';
 import { insertGoal, readGoal, readLatestStandings } from '../../repositories/job/jobRows';
+import { readUnappliedEffect } from '../../repositories/press/pressRows';
 
 const LATEST_GAMES = 3;
 
@@ -41,7 +42,9 @@ export async function loadJobStanding(
 ): Promise<JobStanding> {
   const goal = await ensureSeasonGoal(db, careerId, seasonId, teamId);
   const rows = await readLatestStandings(db, careerId, seasonId, teamId, LATEST_GAMES);
+  const answered = await readUnappliedEffect(db, careerId, seasonId, teamId);
   return buildJobStanding({
+    adjustment: answered,
     goal: goal.goal,
     expectedWinRate: Number(goal.expectedWinRate),
     startTrust: goal.startTrust,
