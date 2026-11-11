@@ -1,0 +1,1 @@
+ALTER TABLE "career_players" ADD COLUMN "unsigned_weeks" integer DEFAULT 0 NOT NULL;

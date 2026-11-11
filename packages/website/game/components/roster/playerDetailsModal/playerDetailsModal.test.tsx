@@ -41,6 +41,7 @@ const player: Player = {
 
 const onClose = vi.fn();
 const onUpdateStatus = vi.fn();
+const onRelease = vi.fn();
 
 function renderModal(overrides: Partial<Player> = {}) {
   return render(
@@ -49,6 +50,7 @@ function renderModal(overrides: Partial<Player> = {}) {
       isOpen
       onClose={onClose}
       onUpdateStatus={onUpdateStatus}
+      onRelease={onRelease}
     />
   );
 }
@@ -165,10 +167,35 @@ describe('status actions', () => {
   });
 });
 
+describe('releasing', () => {
+  it.each([
+    ['active', 'Cut Player'],
+    ['practice_squad', 'Release'],
+  ] as const)(
+    'hands a %s player to the release confirmation instead of changing his status',
+    async (status, label) => {
+      const user = userEvent.setup();
+      renderModal({ status });
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${label}$`, 'i') }));
+
+      expect(onRelease).toHaveBeenCalledWith(expect.objectContaining({ id: 'player-1', status }));
+      expect(onUpdateStatus).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe('renders nothing without a player', () => {
   it('returns null when player is null', () => {
     const { container } = render(
-      <PlayerDetailsModal player={null} isOpen onClose={onClose} onUpdateStatus={onUpdateStatus} />
+      <PlayerDetailsModal
+        player={null}
+        isOpen
+        onClose={onClose}
+        onUpdateStatus={onUpdateStatus}
+        onRelease={onRelease}
+      />
     );
 
     expect(container).toBeEmptyDOMElement();

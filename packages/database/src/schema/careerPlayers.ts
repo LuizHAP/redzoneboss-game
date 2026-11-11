@@ -33,6 +33,7 @@ export const careerPlayers = pgTable(
     age: integer('age'),
     experience: integer('experience'),
     overallRating: integer('overall_rating'),
+    unsignedWeeks: integer('unsigned_weeks').notNull().default(0),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.careerId, table.playerId] }),

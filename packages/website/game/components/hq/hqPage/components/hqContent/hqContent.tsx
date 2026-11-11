@@ -3,6 +3,7 @@ import type { HqContentProps } from './types';
 import { AroundTheLeague } from '@game/components/hq/aroundTheLeague/aroundTheLeague';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
 import { JobBlock } from '@game/components/hq/jobBlock/jobBlock';
+import { MarketBlock } from '@game/components/hq/marketBlock/marketBlock';
 import { NewsBlock } from '@game/components/hq/newsBlock/newsBlock';
 import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
@@ -63,6 +64,9 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
           </div>
           <div className="order-4">
             <JobBlock job={snapshot.job} />
+          </div>
+          <div className="order-4">
+            <MarketBlock market={snapshot.market} roster={snapshot.roster} />
           </div>
           {snapshot.press && (
             <div className="order-4">

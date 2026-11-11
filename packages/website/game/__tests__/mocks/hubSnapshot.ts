@@ -209,6 +209,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
     news: [],
     job: makeJobStanding(),
     press: null,
+    market: { window: 'open', space: 24_300_000, freeAgentCount: 214 },
     ...overrides,
   };
 }

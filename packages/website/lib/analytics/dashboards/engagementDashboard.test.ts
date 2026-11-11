@@ -135,3 +135,34 @@ describe('the coach ranking charts of the engagement dashboard', () => {
     });
   });
 });
+
+describe('the market charts of the engagement dashboard', () => {
+  const chartOf = (key: string) => ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === key);
+
+  it('breaks the views down by tab and the offers by result', () => {
+    expect(chartOf('market_views_by_tab_daily')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'tab' }],
+    });
+    expect(chartOf('free_agent_offers_by_result')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'result' }],
+    });
+  });
+
+  it('breaks down by reason only the offers that were refused', () => {
+    expect(seriesOf('free_agent_refusals_by_reason')).toEqual([
+      expect.objectContaining({
+        event: 'free_agent_offer_made',
+        properties: [filter('result', 'refused')],
+      }),
+    ]);
+    expect(chartOf('free_agent_refusals_by_reason')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'reason' }],
+    });
+  });
+
+  it('counts the releases per day', () => {
+    expect(seriesOf('player_releases_daily')).toEqual([
+      expect.objectContaining({ event: 'player_released' }),
+    ]);
+  });
+});

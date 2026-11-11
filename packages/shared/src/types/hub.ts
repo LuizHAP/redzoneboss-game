@@ -1,4 +1,5 @@
 import type { JobStanding } from './job';
+import type { MarketBlock } from './market';
 import type { HubNewsItem } from './news';
 import type { PressView } from './press';
 import type { PlayoffFinish, PlayoffRound } from './season';
@@ -221,4 +222,6 @@ export interface HubSnapshot {
   job: JobStanding;
   /** The pending press question, or the latest answered one; null before the first */
   press: PressView | null;
+  /** The cap space, the window and the free agent pool, for the Central's market block */
+  market: MarketBlock;
 }

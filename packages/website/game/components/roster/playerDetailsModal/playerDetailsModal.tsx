@@ -24,6 +24,7 @@ export function PlayerDetailsModal({
   isOpen,
   onClose,
   onUpdateStatus,
+  onRelease,
 }: PlayerDetailsModalProps) {
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -33,6 +34,10 @@ export function PlayerDetailsModal({
   if (!player) return null;
 
   const handleAction = async (newStatus: Player['status']) => {
+    if (newStatus === 'free_agent') {
+      onRelease(player);
+      return;
+    }
     setIsUpdating(true);
     setError(null);
     try {

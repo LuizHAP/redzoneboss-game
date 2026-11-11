@@ -5,6 +5,10 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { loadHubSnapshot } from './hubSnapshotService';
+import { readTeamPlayers } from '../../repositories/market/marketRows';
+import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
+import { loadMarketPage } from '../market/loadMarketPage';
+import { releasePlayer } from '../market/releasePlayer';
 
 let db: Database;
 
@@ -51,5 +55,26 @@ describe('loadHubSnapshot game details', () => {
     expect(live.map((game) => [game.id, game.live])).toEqual([
       [target.id, { quarter: 3, clock: '9:30' }],
     ]);
+  });
+});
+
+describe('loadHubSnapshot market block', () => {
+  it("gives the career's cap space as the Market page counts it, and its free agents", async () => {
+    const career = await careerSeasonForTest(db, 'team-gb');
+    const scope = { careerId: career.id, teamId: 'team-gb', seasonId: career.seasonId };
+    const before = await loadHubSnapshot(db, 'team-gb', career.seasonId);
+    expect(before!.market).toEqual({
+      window: 'in_season',
+      space: (await loadMarketPage(db, scope)).cap.space,
+      freeAgentCount: 0,
+    });
+
+    const [player] = await readTeamPlayers(db, career.id, 'team-gb');
+    await releasePlayer(db, scope, player!.playerId);
+
+    const after = await loadHubSnapshot(db, 'team-gb', career.seasonId);
+    expect(after!.market.freeAgentCount).toBe(1);
+    expect(after!.market.space).toBe((await loadMarketPage(db, scope)).cap.space);
+    expect(after!.market.space).toBe(before!.market.space + player!.salary);
   });
 });

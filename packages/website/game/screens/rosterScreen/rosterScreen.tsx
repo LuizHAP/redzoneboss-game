@@ -10,6 +10,7 @@ import { PayrollBar } from '@game/components/hq/rosterPulse/components/payrollBa
 import { PlayerDetailsModal } from '@game/components/roster/playerDetailsModal/playerDetailsModal';
 import { PlayerGrid } from '@game/components/roster/playerGrid/playerGrid';
 import { PlayerTable } from '@game/components/roster/playerTable/playerTable';
+import { ReleaseDialog } from '@game/components/roster/releaseDialog/releaseDialog';
 import { RosterFilters } from '@game/components/roster/rosterFilters/rosterFilters';
 import { RosterSummary } from '@game/components/roster/rosterSummary/rosterSummary';
 import { Tabs } from '@game/components/ui/tabs/tabs';
@@ -47,6 +48,7 @@ const VIEW_BUTTON =
 export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProps) {
   const { selectedFranchise, isLoading } = useFranchise();
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const [releasing, setReleasing] = useState<Player | null>(null);
   const [tab, setTab] = useState<RosterTab>('all');
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [filters, setFilters] = useState<RosterFiltersState>(defaultFilters);
@@ -147,8 +149,18 @@ export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProp
           isOpen={selectedPlayer !== null}
           onClose={() => setSelectedPlayer(null)}
           onUpdateStatus={updatePlayerStatus}
+          onRelease={(player) => {
+            setSelectedPlayer(null);
+            setReleasing(player);
+          }}
         />
       </div>
+      <ReleaseDialog
+        player={releasing}
+        payroll={payroll}
+        rosterCount={rosterCounts?.total ?? null}
+        onClose={() => setReleasing(null)}
+      />
     </div>
   );
 }

@@ -53,6 +53,10 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       'The public coach ranking was opened on a board (week, season or career), by a signed-in coach or a visitor',
   },
+  market_viewed: {
+    source: 'browser',
+    description: 'The market page was shown on its Cap tab or its Free agents tab',
+  },
   week_recap_viewed: {
     source: 'browser',
     description:
@@ -94,6 +98,15 @@ export const EVENT_CATALOG: EventCatalog = {
   ranking_visibility_changed: {
     source: 'server',
     description: 'A player showed or hid themselves on the public coach ranking',
+  },
+  free_agent_offer_made: {
+    source: 'server',
+    description:
+      'A player offered a free agent a contract, with the result, the reason for a refusal and the position',
+  },
+  player_released: {
+    source: 'server',
+    description: "A player released one of their team's players to free agency, with the position",
   },
   playoff_watch_opened: {
     source: 'server',

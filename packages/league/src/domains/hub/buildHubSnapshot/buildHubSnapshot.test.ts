@@ -80,6 +80,16 @@ function input(overrides: Partial<HubSnapshotInput> = {}): HubSnapshotInput {
 }
 
 describe('buildHubSnapshot', () => {
+  it('carries the market block it is given, and a closed one counting the roster without it', () => {
+    const market = { window: 'open' as const, space: 5, freeAgentCount: 9 };
+    expect(buildHubSnapshot(input({ market })).market).toEqual(market);
+    expect(buildHubSnapshot(input()).market).toEqual({
+      window: 'closed',
+      space: 255_400_000 - 10,
+      freeAgentCount: 0,
+    });
+  });
+
   it("takes the current week from every game of the season, not only the team's", () => {
     const seasonGames = [gameRow(7, 'GB', 'CHI', 'completed'), gameRow(7, 'DET', 'MIN')];
 

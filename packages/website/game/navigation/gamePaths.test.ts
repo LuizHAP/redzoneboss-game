@@ -34,6 +34,13 @@ describe('isGameReturnUrl', () => {
   });
 });
 
+describe('gamePaths.market', () => {
+  it('is the market page under /play, a return address the game accepts', () => {
+    expect(gamePaths.market).toBe('/play/market');
+    expect(isGameReturnUrl(`${gamePaths.market}?tab=free_agents`)).toBe(true);
+  });
+});
+
 describe('gamePaths.game', () => {
   it('builds the live game address under /play', () => {
     expect(gamePaths.game('game-42')).toBe('/play/game/game-42');

@@ -331,6 +331,47 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'market_views_by_tab_daily',
+        name: 'Visitas ao mercado por aba e dia',
+        description:
+          'Quantas vezes o mercado foi aberto, por dia e por aba (teto ou agentes livres).',
+      },
+      { series: [{ event: 'market_viewed' }], breakdown: 'tab' }
+    ),
+    trendsChart(
+      {
+        key: 'free_agent_offers_by_result',
+        name: 'Propostas a agentes livres por resultado',
+        description: 'Propostas aceitas contra recusadas.',
+      },
+      {
+        series: [{ event: 'free_agent_offer_made' }],
+        breakdown: 'result',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'free_agent_refusals_by_reason',
+        name: 'Propostas recusadas por motivo',
+        description: 'Por que os agentes livres ou o jogo recusaram a proposta.',
+      },
+      {
+        series: [{ event: 'free_agent_offer_made', properties: { result: 'refused' } }],
+        breakdown: 'reason',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
+        key: 'player_releases_daily',
+        name: 'Dispensas por dia',
+        description: 'Quantos jogadores os treinadores dispensaram, por dia.',
+      },
+      { series: [{ event: 'player_released' }] }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

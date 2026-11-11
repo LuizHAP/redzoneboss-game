@@ -8,6 +8,7 @@ const TABS = [
   { to: gamePaths.roster, label: 'Roster' },
   { to: gamePaths.schedule, label: 'Schedule' },
   { to: gamePaths.standings, label: 'Standings' },
+  { to: gamePaths.market, label: 'Market' },
 ] as const;
 
 const TAB_CLASS =

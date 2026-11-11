@@ -1,4 +1,5 @@
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
+import type { OfferReason } from '@endzone/shared/types/market';
 import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
 import type { PressKind, PressTone } from '@endzone/shared/types/press';
 import type { RankingBoardKind } from '@endzone/shared/types/ranking';
@@ -31,6 +32,8 @@ export type NewsViewSource = 'central' | 'menu';
 
 export type JobViewSource = 'central' | 'job_page';
 
+export type MarketTab = 'cap' | 'free_agents';
+
 export interface BrowserEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
@@ -52,6 +55,7 @@ export interface BrowserEventProperties {
   job_status_viewed: { source: JobViewSource; status: JobStatus };
   press_question_viewed: { kind: PressKind };
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };
+  market_viewed: { tab: MarketTab };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;
@@ -89,6 +93,13 @@ export interface ServerEventProperties {
   press_answered: { kind: PressKind; tone: PressTone; repeats: number; total_change: number };
   press_question_expired: { kind: PressKind };
   ranking_visibility_changed: { visible: boolean };
+  /** `reason`: why a refused offer was turned down; null when it was accepted. */
+  free_agent_offer_made: {
+    result: 'accepted' | 'refused';
+    reason: OfferReason | null;
+    position: string;
+  };
+  player_released: { position: string };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

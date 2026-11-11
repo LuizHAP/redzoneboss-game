@@ -18,6 +18,7 @@ import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamReposi
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { recordWeekJob } from '../job/recordWeekJob';
+import { runWeekMarket } from '../market/runWeekMarket';
 import { generateWeekNews } from '../news/generateWeekNews';
 import { recordWeekPress } from '../press/recordWeekPress';
 import { recordWeekPoints } from '../ranking/recordWeekPoints';
@@ -144,6 +145,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     const job = await recordWeekJob(tx, targetSeasonId, currentWeek);
     const press = await recordWeekPress(tx, job);
     await recordWeekPoints(tx, targetSeasonId, currentWeek);
+    await runWeekMarket(tx, targetSeasonId, currentWeek);
     // Only after every game of the week is finalized: their stats come from these plays.
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);

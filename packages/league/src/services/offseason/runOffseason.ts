@@ -1,3 +1,4 @@
+import { careers } from '@endzone/database/schema/careers';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
 import { createRandomGenerator } from '@endzone/engine/randomGenerator';
@@ -13,6 +14,8 @@ import type { NextSeason } from './types';
 import { offseasonSeed } from '../../domains/offseason/offseasonSeed';
 import { planOffseason } from '../../domains/offseason/planOffseason/planOffseason';
 import { BadRequestError } from '../../errors/apiError';
+import { releaseExpiring } from '../market/releaseExpiring';
+import { runAiMarket } from '../market/runAiMarket';
 import { PlayerDevelopmentService } from '../playerDevelopment/playerDevelopment';
 import { scheduleSeason } from '../schedule/scheduleSeason';
 
@@ -64,6 +67,11 @@ export async function runOffseason(
   );
   await applyPlayerChanges(tx, careerId, changes);
   const rookieOf = await replaceRetirees(tx, careerId, changes, random);
+  const [career] = await tx.select().from(careers).where(eq(careers.id, careerId)).limit(1);
+  if (career) {
+    await releaseExpiring(tx, careerId, career.teamId, changes);
+    await runAiMarket(tx, careerId, career.teamId, `offseason:${completed.year}`);
+  }
 
   const next = await openNextSeason(tx, completed);
   await recordOffseasonChanges(tx, next.id, changes, rookieOf);

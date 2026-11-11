@@ -72,7 +72,18 @@ describe('the offseason of one career', () => {
       );
       expect(retired.length).toBeGreaterThan(0);
       expect(retired.every((p) => after.get(p.id)!.teamId === null && p.age + 1 >= 30)).toBe(true);
-      expect(positionsByTeam([...after.values()])).toEqual(positionsByTeam(before));
+      const coachShape = (rows: Awaited<ReturnType<typeof roster>>) =>
+        positionsByTeam(rows.filter((row) => row.teamId === 'team-gb'));
+      expect(coachShape([...after.values()])).toEqual(coachShape(before));
+      expect(
+        before.some(
+          (p) =>
+            p.teamId !== null &&
+            p.teamId !== 'team-gb' &&
+            after.get(p.id)!.status !== 'retired' &&
+            after.get(p.id)!.teamId !== p.teamId
+        )
+      ).toBe(true);
       expect(
         before.every(
           (p) =>

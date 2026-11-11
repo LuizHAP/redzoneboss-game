@@ -5,4 +5,5 @@ export interface PlayerDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpdateStatus: (playerId: string, status: Player['status']) => Promise<void>;
+  onRelease: (player: Player) => void;
 }

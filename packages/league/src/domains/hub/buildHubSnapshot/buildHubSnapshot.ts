@@ -38,6 +38,11 @@ function matchupStrength(game: HubGame, input: HubSnapshotInput): { home: number
 export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
   const { team, season } = input;
   const roster = summarizeRoster(input.players, input.salaryCap, input.salaryFloor);
+  const market = input.market ?? {
+    window: 'closed' as const,
+    space: roster.salaryCap - roster.payroll,
+    freeAgentCount: 0,
+  };
 
   if (!season) {
     return {
@@ -57,6 +62,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       news: [],
       job: input.job ?? STARTING_JOB,
       press: null,
+      market,
     };
   }
 
@@ -130,5 +136,6 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
     news: input.news ?? [],
     job: input.job ?? STARTING_JOB,
     press: input.press ?? null,
+    market,
   };
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -16,6 +16,10 @@ const franchise = {
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
+const releasePlayer = vi.fn();
+vi.mock('@game/server/actions/releasePlayer', () => ({
+  releasePlayer: (input: unknown) => releasePlayer(input),
+}));
 const setPlayerStatus = vi.fn();
 vi.mock('@game/server/actions/roster/setPlayerStatus', () => ({
   setPlayerStatus: (input: unknown) => setPlayerStatus(input),
@@ -175,6 +179,56 @@ describe('player status', () => {
     await user.click(await screen.findByRole('button', { name: /Bench Player/i }));
 
     expect(await screen.findByText('Active roster is full')).toBeInTheDocument();
+  });
+});
+
+describe('releasing a player', () => {
+  it('asks for a confirmation with the cap space gained, instead of moving him to free agent', async () => {
+    const user = userEvent.setup();
+    renderRoster();
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Cut Player/i }));
+
+    const dialog = await screen.findByTestId('release-dialog');
+    expect(within(dialog).getByText('Release Aaron Player?')).toBeInTheDocument();
+    expect(within(dialog).getByRole('row', { name: /Cap space/ })).toHaveTextContent(
+      '$175.20M$176.20M'
+    );
+    expect(screen.queryByTestId('player-details-modal')).not.toBeInTheDocument();
+    expect(setPlayerStatus).not.toHaveBeenCalled();
+    expect(releasePlayer).not.toHaveBeenCalled();
+  });
+
+  it('releases him on confirmation and closes the dialog', async () => {
+    releasePlayer.mockResolvedValue({ ok: true, data: { spaceGained: 1_000_000 } });
+    const user = userEvent.setup();
+    renderRoster();
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Cut Player/i }));
+    await user.click(await screen.findByRole('button', { name: 'Release player' }));
+
+    await waitFor(() => expect(releasePlayer).toHaveBeenCalledWith({ playerId: 'p1' }));
+    await waitFor(() => expect(screen.queryByTestId('release-dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps the dialog open with the reason when the league blocks the release', async () => {
+    releasePlayer.mockResolvedValue({
+      ok: false,
+      error: 'release_blocked',
+      code: 'min_active',
+      message: 'Your active roster needs at least 46 players. Sign someone before releasing him.',
+    });
+    const user = userEvent.setup();
+    renderRoster();
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Cut Player/i }));
+    await user.click(await screen.findByRole('button', { name: 'Release player' }));
+
+    expect(await screen.findByText(/needs at least 46 players/)).toBeInTheDocument();
+    expect(screen.getByTestId('release-dialog')).toBeInTheDocument();
   });
 });
 

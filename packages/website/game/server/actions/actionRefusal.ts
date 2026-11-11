@@ -5,7 +5,8 @@ export class ActionRefusal extends Error {
   constructor(
     readonly error: RefusalError,
     readonly reason?: string,
-    readonly currentSnap?: number
+    readonly currentSnap?: number,
+    readonly code?: string
   ) {
     super(reason ?? error);
     this.name = 'ActionRefusal';
@@ -17,6 +18,7 @@ export class ActionRefusal extends Error {
       error: this.error,
       ...(this.reason === undefined ? {} : { message: this.reason }),
       ...(this.currentSnap === undefined ? {} : { currentSnap: this.currentSnap }),
+      ...(this.code === undefined ? {} : { code: this.code }),
     };
   }
 }

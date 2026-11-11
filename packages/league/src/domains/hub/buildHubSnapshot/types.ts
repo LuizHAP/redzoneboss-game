@@ -1,5 +1,6 @@
 import type { HubSeason, HubTeam } from '@endzone/shared/types/hub';
 import type { JobStanding } from '@endzone/shared/types/job';
+import type { MarketBlock } from '@endzone/shared/types/market';
 import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PressView } from '@endzone/shared/types/press';
 import type { PlayoffFinish } from '@endzone/shared/types/season';
@@ -46,4 +47,5 @@ export interface HubSnapshotInput {
   // The coach's job; a base season has none, so it shows the starting values.
   job?: JobStanding | undefined;
   press?: PressView | null | undefined;
+  market?: MarketBlock | undefined;
 }
