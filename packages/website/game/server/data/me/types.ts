@@ -26,4 +26,5 @@ export interface Profile {
   user: ProfileUser;
   favoriteTeam: TeamSummary | null;
   settings: ProfileSettings | null;
+  rankingVisible: boolean;
 }

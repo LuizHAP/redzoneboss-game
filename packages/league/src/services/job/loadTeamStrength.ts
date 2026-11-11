@@ -5,9 +5,8 @@ import type { LineupPlayer } from '../../domains/hub/lineupStrength/types';
 import { rosterOf } from '../../repositories/roster/rosterOf';
 import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 
-// 1 is the strongest of the league's teams; the team id settles a tie so the ranks never move
-// between two reads of the same rosters.
-export async function loadTeamStrength(
+// The lineup strength of each team: the average overall rating of its starters.
+export async function loadTeamRatings(
   db: Database,
   seasonId: string
 ): Promise<Map<string, number>> {
@@ -26,8 +25,19 @@ export async function loadTeamStrength(
     if (teamId === null) continue;
     byTeam.set(teamId, [...(byTeam.get(teamId) ?? []), player]);
   }
-  const ordered = [...byTeam.entries()]
-    .map(([teamId, players]) => ({ teamId, strength: lineupStrength(players) }))
+  return new Map(
+    [...byTeam.entries()].map(([teamId, players]) => [teamId, lineupStrength(players)])
+  );
+}
+
+// 1 is the strongest of the league's teams; the team id settles a tie so the ranks never move
+// between two reads of the same rosters.
+export async function loadTeamStrength(
+  db: Database,
+  seasonId: string
+): Promise<Map<string, number>> {
+  const ordered = [...(await loadTeamRatings(db, seasonId)).entries()]
+    .map(([teamId, strength]) => ({ teamId, strength }))
     .sort((a, b) => b.strength - a.strength || a.teamId.localeCompare(b.teamId));
   return new Map(ordered.map((team, index) => [team.teamId, index + 1]));
 }

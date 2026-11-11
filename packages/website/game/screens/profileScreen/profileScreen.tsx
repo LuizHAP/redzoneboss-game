@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
+import { RankingSwitch } from '@game/components/profile/rankingSwitch/rankingSwitch';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
@@ -610,6 +611,8 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
               </CardFooter>
             )}
           </Card>
+
+          <RankingSwitch visible={profile.rankingVisible} />
         </div>
       </main>
     </div>

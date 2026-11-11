@@ -41,6 +41,7 @@ const PROFILE: Profile = {
     difficultyLevel: 'pro',
     gameSpeed: 'normal',
   },
+  rankingVisible: true,
 };
 
 beforeEach(() => {

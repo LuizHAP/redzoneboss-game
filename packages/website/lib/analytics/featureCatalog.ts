@@ -9,6 +9,7 @@ export const FEATURES = {
   news: 'The league news page opening',
   'central.job': "The Central's job security block link to the job page",
   job_security: 'The job page opening',
+  ranking: 'The public coach ranking page opening',
   press_conference: 'A press conference question answered on the Central',
   'central.simulate_rest': "The week card's button that simulates the rest of the playoffs",
   'central.watch_games': "The week card's button that opens the playoff round to watch",

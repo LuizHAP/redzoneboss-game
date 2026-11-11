@@ -113,3 +113,25 @@ describe('the press conference charts of the engagement dashboard', () => {
     });
   });
 });
+
+describe('the coach ranking charts of the engagement dashboard', () => {
+  const chartOf = (key: string) => ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === key);
+
+  it('counts the ranking views by board', () => {
+    expect(seriesOf('ranking_views_by_board_daily')).toEqual([
+      expect.objectContaining({ event: 'ranking_viewed' }),
+    ]);
+    expect(chartOf('ranking_views_by_board_daily')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'board' }],
+    });
+  });
+
+  it('breaks the visibility changes down by the choice made', () => {
+    expect(seriesOf('ranking_visibility_changes')).toEqual([
+      expect.objectContaining({ event: 'ranking_visibility_changed' }),
+    ]);
+    expect(chartOf('ranking_visibility_changes')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'visible' }],
+    });
+  });
+});

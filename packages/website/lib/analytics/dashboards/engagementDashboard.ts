@@ -311,6 +311,26 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'ranking_views_by_board_daily',
+        name: 'Visitas ao ranking por tabela e dia',
+        description: 'Quantas vezes o ranking de técnicos foi aberto, por dia e por tabela.',
+      },
+      { series: [{ event: 'ranking_viewed' }], breakdown: 'board' }
+    ),
+    trendsChart(
+      {
+        key: 'ranking_visibility_changes',
+        name: 'Mudanças de visibilidade no ranking',
+        description: 'Quantos técnicos escolheram aparecer no ranking e quantos saíram dele.',
+      },
+      {
+        series: [{ event: 'ranking_visibility_changed' }],
+        breakdown: 'visible',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

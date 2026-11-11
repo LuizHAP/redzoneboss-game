@@ -38,6 +38,14 @@ describe("the player's profile", () => {
     expect(profile?.user.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     expect(profile?.favoriteTeam).toMatchObject({ id: teamId });
     expect(profile?.settings).toBeNull();
+    expect(profile?.rankingVisible).toBe(true);
+  });
+
+  it('carries the ranking visibility the player chose', async () => {
+    await db.update(users).set({ showInRanking: false }).where(eq(users.id, B));
+
+    expect((await getProfile(await playerForTest(B)))?.rankingVisible).toBe(false);
+    expect((await getProfile(await playerForTest(A)))?.rankingVisible).toBe(true);
   });
 
   it('carries the settings once the player has saved them', async () => {

@@ -24,6 +24,10 @@ describe('proxy', () => {
     expect(config.matcher).toEqual(['/play', '/play/:path*', '/admin', '/admin/:path*']);
   });
 
+  it('leaves the public coach ranking outside, so it opens while the game is closed', () => {
+    expect(config.matcher.some((entry) => entry.startsWith('/ranking'))).toBe(false);
+  });
+
   it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
     'answers %s with the maintenance page while the game is closed',
     async (path) => {

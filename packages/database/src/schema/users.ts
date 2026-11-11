@@ -32,6 +32,8 @@ export const users = pgTable('users', {
   usernameChosen: boolean('username_chosen').notNull().default(true),
   // When the analytics counted the account's creation; null until the game first sees it.
   signupCountedAt: timestamp('signup_counted_at', { withTimezone: true, mode: 'string' }),
+  // Off when the player left the public coach ranking; the points are kept.
+  showInRanking: boolean('show_in_ranking').notNull().default(true),
 }).enableRLS();
 
 const themes = ['light', 'dark', 'system'] as const;

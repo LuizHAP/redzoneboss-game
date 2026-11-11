@@ -48,6 +48,11 @@ export const EVENT_CATALOG: EventCatalog = {
     offDashboard:
       'The answered against expired chart already shows how many questions the players act on',
   },
+  ranking_viewed: {
+    source: 'browser',
+    description:
+      'The public coach ranking was opened on a board (week, season or career), by a signed-in coach or a visitor',
+  },
   week_recap_viewed: {
     source: 'browser',
     description:
@@ -85,6 +90,10 @@ export const EVENT_CATALOG: EventCatalog = {
   press_question_expired: {
     source: 'server',
     description: 'A press conference question went unanswered until the next game was played',
+  },
+  ranking_visibility_changed: {
+    source: 'server',
+    description: 'A player showed or hid themselves on the public coach ranking',
   },
   playoff_watch_opened: {
     source: 'server',

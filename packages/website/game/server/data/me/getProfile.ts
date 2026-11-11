@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { users, userSettings } from '@endzone/database/schema/users';
+import { readVisibility } from '@endzone/league/repositories/ranking/rankingRows';
 import { eq } from 'drizzle-orm';
 
 import { getMyTeam } from './getMyTeam';
@@ -29,5 +30,6 @@ export async function getProfile(player: VerifiedPlayer): Promise<Profile | null
     user: toProfileUser(user),
     favoriteTeam: await getMyTeam(player),
     settings: settings ?? null,
+    rankingVisible: await readVisibility(db, player.userId),
   };
 }
