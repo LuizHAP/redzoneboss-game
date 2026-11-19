@@ -118,13 +118,21 @@ describe('advancing the week', () => {
   });
 
   it('advances once on a double press', async () => {
+    // The flow stays pending until both presses are done: a timer would let a slow machine finish
+    // the first advance before the second press, which then starts a legitimate second advance.
+    let finishSimulation: () => void = () => {};
     simulateGame.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, data: {} }), 50))
+      () =>
+        new Promise((resolve) => {
+          finishSimulation = () => resolve({ ok: true, data: {} });
+        })
     );
     const user = userEvent.setup();
     renderHq(byeWeek);
 
     await user.dblClick(await screen.findByTestId('hq-advance-button'));
+    await waitFor(() => expect(simulateGame).toHaveBeenCalled());
+    finishSimulation();
 
     await waitFor(() => expect(advanceWeek).toHaveBeenCalledOnce());
     expect(simulateGame).toHaveBeenCalledOnce();
