@@ -8,6 +8,8 @@ import type { HqContentProps } from './types';
 import { hubTeams, makeHubGame, makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { renderInDemoLeague, withCityOnlyTeams } from '@game/__tests__/utils/renderInDemoLeague';
 
+vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
+
 const REAL_NICKNAMES = Object.values(hubTeams).map((team) => team.name);
 
 function renderDemoHq(weekCard?: HubWeekCard) {

@@ -7,6 +7,8 @@ import type { HqContentProps } from './types';
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { renderInDemoLeague } from '@game/__tests__/utils/renderInDemoLeague';
 
+vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
+
 describe('HQ market block', () => {
   it("shows the market block with the snapshot's cap space, linking to the market", () => {
     const snapshot = makeHubSnapshot({

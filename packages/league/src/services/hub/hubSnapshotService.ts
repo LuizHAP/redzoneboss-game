@@ -17,6 +17,7 @@ import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeas
 import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+import { loadDraftBlock } from '../draft/loadDraftBlock';
 import { loadJobStanding } from '../job/loadJobStanding';
 import { loadMarketBlock } from '../market/loadMarketBlock';
 import { loadHubNews, loadWeekHighlights } from '../news/loadHubNews';
@@ -167,6 +168,10 @@ export async function loadHubSnapshot(
       season.careerId === null
         ? undefined
         : await loadMarketBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
+    draft:
+      season.careerId === null
+        ? null
+        : await loadDraftBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
     recapHighlights:
       recapWeek === undefined ? [] : await loadWeekHighlights(db, season.id, recapWeek, teamId),
   });

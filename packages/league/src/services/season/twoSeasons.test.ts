@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { advanceSeasonWeek } from './advanceSeasonWeek';
 import { careerSeasonForTest, seasonRow } from '../../testing/careerSeasonForTest';
+import { autoCompleteDraft } from '../draft/autoCompleteDraft';
 import { runOffseason } from '../offseason/runOffseason';
 
 let db: Database;
@@ -60,6 +61,11 @@ describe('a career over two seasons', () => {
     expect(new Set(scheduled.map((g) => g.week)).size).toBe(18);
     const records = await db.select().from(teamStats).where(eq(teamStats.seasonId, next.seasonId));
     expect(records.every((r) => r.wins + r.losses + r.ties === 0)).toBe(true);
+
+    await expect(advanceSeasonWeek(db, { seasonId: next.seasonId })).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    await autoCompleteDraft(db, career.id, next.seasonId);
 
     await playSeason(next.seasonId);
     expect(await champion(next.seasonId)).toHaveLength(1);

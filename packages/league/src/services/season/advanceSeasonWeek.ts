@@ -16,6 +16,7 @@ import { DrizzleGameRepository } from '../../repositories/game/drizzleGameReposi
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
+import { readyForWeekOne } from '../draft/readyForWeekOne';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { recordWeekJob } from '../job/recordWeekJob';
 import { runWeekMarket } from '../market/runWeekMarket';
@@ -54,6 +55,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
   if (seasonRow.status === 'completed') {
     throw ConflictError('Season is complete: start the next one.');
   }
+  await readyForWeekOne(db, targetSeasonId);
   // The stored week goes stale when the background games finish a week, so a caller that names
   // the week it closes is trusted instead, and sending it twice cannot advance two weeks.
   const storedWeek = seasonRow.currentWeek;

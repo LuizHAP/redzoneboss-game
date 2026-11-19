@@ -33,7 +33,46 @@ beforeEach(() => {
   selectedTeam = { id: 'team-gb' };
 });
 
+const draftBlock = {
+  state: 'waiting' as const,
+  currentOverall: 1,
+  currentSlot: { overall: 1, round: 1, pickInRound: 1 },
+  nextCoachSlot: { overall: 14, round: 1, pickInRound: 14 },
+  totalPicks: 224,
+  classSize: 262,
+  coachPickCount: 7,
+  coachPicksLeft: 7,
+  rookiesSigned: 0,
+  rookiePayroll: 0,
+  topPick: null,
+  rosterOver: null,
+};
+
 describe('CareerBar', () => {
+  it('has no Draft tab without a draft', () => {
+    renderAt('/play/dashboard');
+
+    expect(screen.queryByRole('link', { name: 'Draft' })).not.toBeInTheDocument();
+  });
+
+  it('shows the Draft tab and the draft in the season line while the draft exists', () => {
+    career = ready({ ...makeHubSnapshot(), draft: draftBlock });
+
+    renderAt('/play/draft');
+
+    expect(screen.getByRole('link', { name: 'Draft' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('2026 Offseason · Draft in progress · 3-3-0')).toBeInTheDocument();
+  });
+
+  it('keeps the Draft tab, with the usual season line, once the draft is complete', () => {
+    career = ready({ ...makeHubSnapshot(), draft: { ...draftBlock, state: 'complete' } });
+
+    renderAt('/play/dashboard');
+
+    expect(screen.getByRole('link', { name: 'Draft' })).toBeInTheDocument();
+    expect(screen.getByText('Week 7 · 2026 Regular Season · 3-3-0')).toBeInTheDocument();
+  });
+
   it('shows the team and the moment of the season on HQ', () => {
     renderAt('/play/dashboard');
 

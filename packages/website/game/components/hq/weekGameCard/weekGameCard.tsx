@@ -24,6 +24,7 @@ export function WeekGameCard({
   seasonResult,
   onOpenGame,
   playoff,
+  draftOpen = false,
   ...advance
 }: WeekGameCardProps) {
   const { state, game, nextGame, strength, offWeek } = weekCard;
@@ -46,7 +47,7 @@ export function WeekGameCard({
                     team.division
                   )
             }
-            actionLabel={state === 'inProgress' ? 'Resume' : 'Play'}
+            actionLabel={draftOpen ? 'Draft first' : state === 'inProgress' ? 'Resume' : 'Play'}
             onOpenGame={onOpenGame}
           />
         )}

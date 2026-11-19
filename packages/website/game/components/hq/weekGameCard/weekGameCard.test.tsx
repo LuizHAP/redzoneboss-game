@@ -61,6 +61,16 @@ function sideOf(label: 'Home' | 'Away') {
 }
 
 describe('WeekGameCard', () => {
+  describe('while the draft is open', () => {
+    it('sends the coach to the draft instead of the game', async () => {
+      const props = renderCard({ draftOpen: true });
+
+      expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Draft first' }));
+      expect(props.onOpenGame).toHaveBeenCalled();
+    });
+  });
+
   describe('game day', () => {
     it('shows the matchup, both records, both strengths and the division position', () => {
       renderCard();

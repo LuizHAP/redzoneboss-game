@@ -104,6 +104,28 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       'A player offered a free agent a contract, with the result, the reason for a refusal and the position',
   },
+  draft_viewed: {
+    source: 'browser',
+    description: 'A player opened the draft, with its state: on the clock, waiting or complete',
+  },
+  draft_pick_made: {
+    source: 'server',
+    description:
+      'A prospect was drafted for the coach, by himself or by auto-pick, with the round and position',
+  },
+  draft_pick_passed: {
+    source: 'server',
+    description: "The coach's pick was passed, by choice or for lack of cap space",
+  },
+  draft_simulated: {
+    source: 'server',
+    description:
+      'The coach moved the draft: next pick, to his pick or to the end, with the picks made',
+  },
+  draft_completed: {
+    source: 'server',
+    description: "A draft ended, with the rookies the coach's team signed",
+  },
   player_released: {
     source: 'server',
     description: "A player released one of their team's players to free agency, with the position",

@@ -22,4 +22,5 @@ export interface WeekGameCardProps {
   advanceMessage: string;
   failure: string | null;
   playoff?: PlayoffCardActions;
+  draftOpen?: boolean;
 }

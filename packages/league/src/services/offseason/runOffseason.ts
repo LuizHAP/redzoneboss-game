@@ -9,13 +9,13 @@ import { applyPlayerChanges } from './applyPlayerChanges';
 import { loadOffseasonPlayers } from './loadOffseasonPlayers';
 import { openNextSeason } from './openNextSeason';
 import { recordOffseasonChanges } from './recordOffseasonChanges';
-import { replaceRetirees } from './replaceRetirees';
+import { retirePlayers } from './retirePlayers';
 import type { NextSeason } from './types';
 import { offseasonSeed } from '../../domains/offseason/offseasonSeed';
 import { planOffseason } from '../../domains/offseason/planOffseason/planOffseason';
 import { BadRequestError } from '../../errors/apiError';
+import { createDraft } from '../draft/createDraft';
 import { releaseExpiring } from '../market/releaseExpiring';
-import { runAiMarket } from '../market/runAiMarket';
 import { PlayerDevelopmentService } from '../playerDevelopment/playerDevelopment';
 import { scheduleSeason } from '../schedule/scheduleSeason';
 
@@ -66,16 +66,21 @@ export async function runOffseason(
     random
   );
   await applyPlayerChanges(tx, careerId, changes);
-  const rookieOf = await replaceRetirees(tx, careerId, changes, random);
+  await retirePlayers(tx, careerId, changes);
   const [career] = await tx.select().from(careers).where(eq(careers.id, careerId)).limit(1);
   if (career) {
     await releaseExpiring(tx, careerId, career.teamId, changes);
-    await runAiMarket(tx, careerId, career.teamId, `offseason:${completed.year}`);
   }
 
   const next = await openNextSeason(tx, completed);
-  await recordOffseasonChanges(tx, next.id, changes, rookieOf);
+  await recordOffseasonChanges(tx, next.id, changes);
   await scheduleSeason(tx, next);
+  await createDraft(tx, {
+    careerId,
+    completedSeasonId: completed.id,
+    seasonId: next.id,
+    year: next.year,
+  });
   return {
     seasonId: next.id,
     year: next.year,

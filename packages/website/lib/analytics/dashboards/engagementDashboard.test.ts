@@ -165,4 +165,25 @@ describe('the market charts of the engagement dashboard', () => {
       expect.objectContaining({ event: 'player_released' }),
     ]);
   });
+
+  it('counts the draft views by state, the picks by author and the simulations by mode', () => {
+    expect(seriesOf('draft_views_by_state_daily')).toEqual([
+      expect.objectContaining({ event: 'draft_viewed' }),
+    ]);
+    expect(chartOf('draft_views_by_state_daily')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'state' }],
+    });
+    expect(chartOf('draft_picks_by_maker')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'by' }],
+    });
+    expect(chartOf('draft_simulations_by_mode')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'mode' }],
+    });
+    expect(chartOf('draft_passes_by_reason')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'reason' }],
+    });
+    expect(seriesOf('drafts_completed_daily')).toEqual([
+      expect.objectContaining({ event: 'draft_completed' }),
+    ]);
+  });
 });

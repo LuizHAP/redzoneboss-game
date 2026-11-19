@@ -1,7 +1,10 @@
+import { useRouter } from 'next/navigation';
+
 import type { HqContentProps } from './types';
 
 import { AroundTheLeague } from '@game/components/hq/aroundTheLeague/aroundTheLeague';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
+import { DraftBlock } from '@game/components/hq/draftBlock/draftBlock';
 import { JobBlock } from '@game/components/hq/jobBlock/jobBlock';
 import { MarketBlock } from '@game/components/hq/marketBlock/marketBlock';
 import { NewsBlock } from '@game/components/hq/newsBlock/newsBlock';
@@ -16,6 +19,7 @@ import { TeamCalendar } from '@game/components/hq/teamCalendar/teamCalendar';
 import { TeamCard } from '@game/components/hq/teamCard/teamCard';
 import { WeekGameCard } from '@game/components/hq/weekGameCard/weekGameCard';
 import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
+import { gamePaths } from '@game/navigation/gamePaths';
 
 export const HQ_COLUMN = 'contents lg:flex lg:flex-col lg:gap-4';
 
@@ -23,6 +27,8 @@ export const HQ_COLUMN = 'contents lg:flex lg:flex-col lg:gap-4';
 export function HqContent({ snapshot, bracket = null, cardActions }: HqContentProps) {
   const { team, season, record, weekCard } = snapshot;
   const { conferenceNames } = useLeagueIdentity();
+  const router = useRouter();
+  const draftOpen = snapshot.draft != null && snapshot.draft.state !== 'complete';
 
   return (
     <div className="space-y-4">
@@ -45,6 +51,8 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
               lastResult={snapshot.results[0] ?? null}
               seasonResult={snapshot.seasonResult}
               {...cardActions}
+              draftOpen={draftOpen}
+              onOpenGame={draftOpen ? () => router.push(gamePaths.draft) : cardActions.onOpenGame}
             />
           </div>
           {snapshot.offseason && (
@@ -65,6 +73,11 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
           <div className="order-4">
             <JobBlock job={snapshot.job} />
           </div>
+          {snapshot.draft && (
+            <div className="order-3">
+              <DraftBlock draft={snapshot.draft} year={season.year} />
+            </div>
+          )}
           <div className="order-4">
             <MarketBlock market={snapshot.market} roster={snapshot.roster} />
           </div>

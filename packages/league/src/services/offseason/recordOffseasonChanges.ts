@@ -8,8 +8,7 @@ const BATCH = 1000;
 export async function recordOffseasonChanges(
   tx: Database,
   seasonId: string,
-  changes: PlayerChange[],
-  rookieOf: Map<string, string>
+  changes: PlayerChange[]
 ): Promise<void> {
   const rows = changes.map((change) => ({
     seasonId,
@@ -19,7 +18,7 @@ export async function recordOffseasonChanges(
     ratingBefore: change.player.rating,
     ratingAfter: change.ratingAfter,
     retired: change.retires,
-    replacedBy: rookieOf.get(change.player.playerId) ?? null,
+    replacedBy: null,
   }));
   for (let start = 0; start < rows.length; start += BATCH) {
     await tx.insert(offseasonPlayerChanges).values(rows.slice(start, start + BATCH));

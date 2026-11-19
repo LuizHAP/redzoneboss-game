@@ -11,6 +11,8 @@ const TABS = [
   { to: gamePaths.market, label: 'Market' },
 ] as const;
 
+const DRAFT_TAB = { to: gamePaths.draft, label: 'Draft' } as const;
+
 const TAB_CLASS =
   'inline-flex h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground sm:h-full';
 
@@ -27,7 +29,7 @@ function isActiveTab(
   );
 }
 
-export function CareerTabs() {
+export function CareerTabs({ showDraft = false }: { showDraft?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -36,7 +38,7 @@ export function CareerTabs() {
       className="-mx-4 min-w-0 overflow-x-auto px-4 sm:mx-0 sm:ml-auto sm:px-0"
     >
       <ul className="flex h-full w-max gap-1">
-        {TABS.map((tab) => {
+        {(showDraft ? [...TABS, DRAFT_TAB] : TABS).map((tab) => {
           const active = isActiveTab(pathname, tab);
           return (
             <li key={tab.to}>

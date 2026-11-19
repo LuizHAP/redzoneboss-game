@@ -1,4 +1,5 @@
 import { ROUND_NAMES } from '@endzone/shared/constants/roundNames';
+import type { DraftState } from '@endzone/shared/types/draft';
 import type { HubRecord, HubSeason, HubWeekCard } from '@endzone/shared/types/hub';
 import { roundOfWeek } from '@endzone/shared/utils/playoffWeeks';
 
@@ -14,10 +15,14 @@ export function seasonLine(
   season: HubSeason | null,
   weekCard: HubWeekCard | null,
   record: HubRecord,
-  playoffSeed: { seed: number | null; conference: string } | null = null
+  playoffSeed: { seed: number | null; conference: string } | null = null,
+  draft: DraftState | undefined = undefined
 ): string {
   if (!season) return `${new Date().getFullYear()} Season · Not started`;
   const wlt = recordLabel(record);
+  if (draft !== undefined && draft !== 'complete') {
+    return `${season.year} Offseason · Draft in progress · ${wlt}`;
+  }
   if (weekCard?.state === 'seasonComplete') {
     return `Season complete · ${season.year} Season · ${wlt}`;
   }

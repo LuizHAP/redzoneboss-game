@@ -7,6 +7,7 @@ import { careerPosition, teamGameOfWeek } from './careerPosition';
 import type { BackgroundGameSimulationFacade } from '../../backgroundGameSimulation/backgroundGameSimulationFacade';
 import { decideWeekGames } from '../../backgroundGameSimulation/decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from '../../backgroundGameSimulation/decideWeekGames/saveDecidedPlays';
+import { autoCompleteDraft } from '../../draft/autoCompleteDraft';
 import { runOffseason } from '../../offseason/runOffseason';
 import { advanceSeasonWeek } from '../../season/advanceSeasonWeek';
 import type { FastForwardStep, TeamWeek } from '../types';
@@ -53,7 +54,10 @@ export async function fastForwardWeek(
   const before = await careerPosition(db, careerId);
 
   if (before.stage === 'completed') {
-    await db.transaction((tx) => runOffseason(tx, careerId, before.seasonId));
+    await db.transaction(async (tx) => {
+      const next = await runOffseason(tx, careerId, before.seasonId);
+      await autoCompleteDraft(tx, careerId, next.seasonId);
+    });
     const position = await careerPosition(db, careerId);
     return { closed: { kind: 'offseason' }, position, ms: Math.round(performance.now() - started) };
   }

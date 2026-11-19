@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
+import { draftClosedGuard } from './draftClosedGuard';
 import { liveChange } from './liveChange';
 
 import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
@@ -23,6 +24,7 @@ const run = playerAction(
   kickoffInput,
   async (player, { gameId, receivingTeam, snap }) => {
     const game = await currentWeekGame(player, gameId);
+    await draftClosedGuard(game.seasonId);
     const kicked = await liveChange(() =>
       liveGameFacade().executeLiveOpeningKickoff(gameId, receivingTeam, snap)
     );

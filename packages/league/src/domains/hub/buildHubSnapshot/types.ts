@@ -1,3 +1,4 @@
+import type { DraftBlockData } from '@endzone/shared/types/draft';
 import type { HubSeason, HubTeam } from '@endzone/shared/types/hub';
 import type { JobStanding } from '@endzone/shared/types/job';
 import type { MarketBlock } from '@endzone/shared/types/market';
@@ -48,4 +49,5 @@ export interface HubSnapshotInput {
   job?: JobStanding | undefined;
   press?: PressView | null | undefined;
   market?: MarketBlock | undefined;
+  draft?: DraftBlockData | null | undefined;
 }

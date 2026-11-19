@@ -11,6 +11,8 @@ export const FEATURES = {
   job_security: 'The job page opening',
   market: 'The market page opening',
   'central.market': "The Central's market block link to the market page",
+  draft: 'The draft page opening',
+  'central.draft': "The Central's draft block link to the draft page",
   ranking: 'The public coach ranking page opening',
   press_conference: 'A press conference question answered on the Central',
   'central.simulate_rest': "The week card's button that simulates the rest of the playoffs",

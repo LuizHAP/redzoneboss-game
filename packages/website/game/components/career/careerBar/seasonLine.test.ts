@@ -38,4 +38,13 @@ describe('seasonLine', () => {
       '2026 Upcoming · Not started · 3-3-0'
     );
   });
+
+  it('says the draft is in progress until it is complete', () => {
+    expect(seasonLine(season, weekCard, record, null, 'on_clock')).toBe(
+      '2026 Offseason · Draft in progress · 3-3-0'
+    );
+    expect(seasonLine(season, weekCard, record, null, 'complete')).toBe(
+      'Week 7 · 2026 Regular Season · 3-3-0'
+    );
+  });
 });

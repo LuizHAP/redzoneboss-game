@@ -1,4 +1,7 @@
 import { careerPlayers } from '@endzone/database/schema/careerPlayers';
+import { draftPicks } from '@endzone/database/schema/draftPicks';
+import { draftProspects } from '@endzone/database/schema/draftProspects';
+import { drafts } from '@endzone/database/schema/drafts';
 import { games } from '@endzone/database/schema/games';
 import { offseasonPlayerChanges } from '@endzone/database/schema/offseasonPlayerChanges';
 import { players } from '@endzone/database/schema/players';
@@ -6,7 +9,7 @@ import { seasons, teamStats } from '@endzone/database/schema/seasons';
 import { QueryCounter } from '@endzone/database/testing/queryCounter';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
-import { eq, isNull } from 'drizzle-orm';
+import { count, eq, isNull } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { runOffseason } from './runOffseason';
@@ -44,19 +47,9 @@ async function roster(careerId: string) {
     .orderBy(r.id);
 }
 
-const positionsByTeam = (rows: Awaited<ReturnType<typeof roster>>) => {
-  const counts: Record<string, number> = {};
-  for (const row of rows) {
-    if (row.status === 'retired' || row.teamId === null) continue;
-    const key = `${row.teamId}:${row.position}:${row.status}`;
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return counts;
-};
-
 describe('the offseason of one career', () => {
   it(
-    'ages, rates, retires and replaces its players, and opens the next year',
+    'ages, rates and retires its players, replaces none, and opens the next year',
     async () => {
       const before = await roster(one.id);
       const next = await runOffseason(db, one.id, one.seasonId);
@@ -72,9 +65,7 @@ describe('the offseason of one career', () => {
       );
       expect(retired.length).toBeGreaterThan(0);
       expect(retired.every((p) => after.get(p.id)!.teamId === null && p.age + 1 >= 30)).toBe(true);
-      const coachShape = (rows: Awaited<ReturnType<typeof roster>>) =>
-        positionsByTeam(rows.filter((row) => row.teamId === 'team-gb'));
-      expect(coachShape([...after.values()])).toEqual(coachShape(before));
+      expect(after.size).toBe(before.length);
       expect(
         before.some(
           (p) =>
@@ -113,9 +104,29 @@ describe('the offseason of one career', () => {
         .from(offseasonPlayerChanges)
         .where(eq(offseasonPlayerChanges.seasonId, next.seasonId));
       expect(changes).toHaveLength(before.length);
-      expect(changes.filter((c) => c.retired && c.replacedBy !== null).length).toBe(
-        retired.filter((p) => p.teamId !== null).length
-      );
+      expect(changes.every((c) => c.replacedBy === null)).toBe(true);
+      expect(
+        (await db.select({ n: count() }).from(players).where(eq(players.careerId, one.id)))[0]!.n
+      ).toBe(0);
+    },
+    LONG
+  );
+
+  it(
+    'writes the new year draft: a class, and an order of 224 picks',
+    async () => {
+      const next = await runOffseason(db, one.id, one.seasonId);
+      const [draft] = await db.select().from(drafts).where(eq(drafts.seasonId, next.seasonId));
+      expect(draft).toMatchObject({ status: 'open', currentPick: 1, totalPicks: 224 });
+      const picks = await db.select().from(draftPicks).where(eq(draftPicks.draftId, draft!.id));
+      expect(picks).toHaveLength(224);
+      expect(picks.every((pick) => pick.outcome === 'pending')).toBe(true);
+      const prospects = await db
+        .select()
+        .from(draftProspects)
+        .where(eq(draftProspects.draftId, draft!.id));
+      expect(prospects.length).toBeGreaterThanOrEqual(250);
+      expect(prospects.every((p) => !p.drafted)).toBe(true);
     },
     LONG
   );

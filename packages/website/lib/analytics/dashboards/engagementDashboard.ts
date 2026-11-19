@@ -372,6 +372,47 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'draft_views_by_state_daily',
+        name: 'Visitas ao draft por estado e dia',
+        description:
+          'Quantas vezes o draft foi aberto, por dia e por estado (na vez, esperando, completo).',
+      },
+      { series: [{ event: 'draft_viewed' }], breakdown: 'state' }
+    ),
+    trendsChart(
+      {
+        key: 'draft_picks_by_maker',
+        name: 'Escolhas do técnico no draft por autor',
+        description: 'Escolhas feitas pelo técnico contra as feitas pelo auto-pick.',
+      },
+      { series: [{ event: 'draft_pick_made' }], breakdown: 'by', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'draft_simulations_by_mode',
+        name: 'Simulações do draft por modo',
+        description: 'Próxima escolha, até a minha escolha ou até o fim.',
+      },
+      { series: [{ event: 'draft_simulated' }], breakdown: 'mode', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'draft_passes_by_reason',
+        name: 'Escolhas puladas no draft por motivo',
+        description: 'Escolhas do técnico puladas por vontade dele ou por falta de espaço no teto.',
+      },
+      { series: [{ event: 'draft_pick_passed' }], breakdown: 'reason', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'drafts_completed_daily',
+        name: 'Drafts completos por dia',
+        description: 'Quantos drafts terminaram, por dia.',
+      },
+      { series: [{ event: 'draft_completed' }] }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

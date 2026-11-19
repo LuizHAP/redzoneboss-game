@@ -8,6 +8,7 @@ export const CAREER_PATHS = [
   gamePaths.news,
   gamePaths.job,
   gamePaths.market,
+  gamePaths.draft,
 ] as const;
 
 export function isCareerPath(pathname: string): boolean {

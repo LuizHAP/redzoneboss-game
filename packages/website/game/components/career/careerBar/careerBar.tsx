@@ -39,15 +39,21 @@ export function CareerBar() {
                 {teamFullName(identity.team)}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {seasonLine(season, identity.weekCard, identity.record, {
-                  seed: identity.playoffs?.teamSeed ?? null,
-                  conference: conferenceNames[identity.team.conference],
-                })}
+                {seasonLine(
+                  season,
+                  identity.weekCard,
+                  identity.record,
+                  {
+                    seed: identity.playoffs?.teamSeed ?? null,
+                    conference: conferenceNames[identity.team.conference],
+                  },
+                  identity.draft?.state
+                )}
               </p>
             </div>
           </div>
         )}
-        <CareerTabs />
+        <CareerTabs showDraft={identity?.draft != null} />
       </div>
     </div>
   );

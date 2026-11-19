@@ -1,3 +1,4 @@
+import type { DraftState } from '@endzone/shared/types/draft';
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { OfferReason } from '@endzone/shared/types/market';
 import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
@@ -56,6 +57,7 @@ export interface BrowserEventProperties {
   press_question_viewed: { kind: PressKind };
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };
   market_viewed: { tab: MarketTab };
+  draft_viewed: { state: DraftState };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;
@@ -100,6 +102,10 @@ export interface ServerEventProperties {
     position: string;
   };
   player_released: { position: string };
+  draft_pick_made: { by: 'coach' | 'auto'; round: number; position: string };
+  draft_pick_passed: { reason: 'no_cap_space' | 'coach' };
+  draft_simulated: { mode: 'next' | 'to_my_pick' | 'to_end'; picks: number };
+  draft_completed: { rookies: number };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

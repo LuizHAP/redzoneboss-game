@@ -1,3 +1,4 @@
+import type { DraftBlockData } from './draft';
 import type { JobStanding } from './job';
 import type { MarketBlock } from './market';
 import type { HubNewsItem } from './news';
@@ -224,4 +225,6 @@ export interface HubSnapshot {
   press: PressView | null;
   /** The cap space, the window and the free agent pool, for the Central's market block */
   market: MarketBlock;
+  /** The year's draft, until week 1 is played; null when there is none */
+  draft: DraftBlockData | null;
 }
