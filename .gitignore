@@ -92,3 +92,6 @@ logs/security/
 # Backend runtime port-discovery file
 .endzone-port
 **/.endzone-port
+
+# Vercel CLI link and settings
+.vercel
