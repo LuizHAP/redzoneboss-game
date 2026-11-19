@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { expectDatabaseError } from '../testing/expectDatabaseError';
 import { createTestDatabase } from '../testing/testDatabase';
 import type { Database } from '../types';
 
@@ -39,22 +40,25 @@ describe('the partner prospects through the data API', () => {
     ['Com_Maiuscula', /partner_prospects_handle_format/],
     ['handle_longo_demais', /partner_prospects_handle_format/],
   ])('refuses the handle %s', async (handle, error) => {
-    await expect(insertProspect(db, handle)).rejects.toThrow(error);
+    await expectDatabaseError(insertProspect(db, handle), error);
   });
 
   it('refuses a second prospect with the same handle', async () => {
-    await expect(insertProspect(db, 'exemplo')).rejects.toThrow(/partner_prospects_handle_unique/);
+    await expectDatabaseError(insertProspect(db, 'exemplo'), /partner_prospects_handle_unique/);
   });
 
   it('refuses a status, a score or a link outside the rules', async () => {
-    await expect(
-      db.execute(sql`update public.partner_prospects set status = 'ghosted'`)
-    ).rejects.toThrow(/partner_prospects_status_check/);
-    await expect(db.execute(sql`update public.partner_prospects set score = 6`)).rejects.toThrow(
+    await expectDatabaseError(
+      db.execute(sql`update public.partner_prospects set status = 'ghosted'`),
+      /partner_prospects_status_check/
+    );
+    await expectDatabaseError(
+      db.execute(sql`update public.partner_prospects set score = 6`),
       /partner_prospects_score_range/
     );
-    await expect(
-      db.execute(sql`update public.partner_prospects set ref = 'Com Espaço'`)
-    ).rejects.toThrow(/partner_prospects_ref_format/);
+    await expectDatabaseError(
+      db.execute(sql`update public.partner_prospects set ref = 'Com Espaço'`),
+      /partner_prospects_ref_format/
+    );
   });
 });

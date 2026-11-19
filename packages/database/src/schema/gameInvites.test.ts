@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { expectDatabaseError } from '../testing/expectDatabaseError';
 import { createTestDatabase } from '../testing/testDatabase';
 import type { Database } from '../types';
 
@@ -35,14 +36,16 @@ describe('signing up while the game is closed', () => {
   });
 
   it('refuses an email with no invite', async () => {
-    await expect(signUpThroughAuth(db, 'stranger@example.test')).rejects.toThrow(
+    await expectDatabaseError(
+      signUpThroughAuth(db, 'stranger@example.test'),
       /no invite to the game/
     );
     expect(await accounts(db)).toBe(0);
   });
 
   it('refuses an email with no invite that comes from a sign-in provider', async () => {
-    await expect(signUpThroughAuth(db, 'stranger@gmail.test', 'google')).rejects.toThrow(
+    await expectDatabaseError(
+      signUpThroughAuth(db, 'stranger@gmail.test', 'google'),
       /no invite to the game/
     );
     expect(await accounts(db)).toBe(0);
@@ -69,9 +72,7 @@ describe('signing up while the game is closed', () => {
       sql`insert into public.game_invites (email, revoked_at) values ('coach@example.test', now())`
     );
 
-    await expect(signUpThroughAuth(db, 'coach@example.test')).rejects.toThrow(
-      /no invite to the game/
-    );
+    await expectDatabaseError(signUpThroughAuth(db, 'coach@example.test'), /no invite to the game/);
     expect(await accounts(db)).toBe(0);
   });
 
@@ -84,8 +85,9 @@ describe('signing up while the game is closed', () => {
   });
 
   it('keeps invites in lowercase', async () => {
-    await expect(
-      db.execute(sql`insert into public.game_invites (email) values ('Coach@example.test')`)
-    ).rejects.toThrow(/game_invites_email_lowercase/);
+    await expectDatabaseError(
+      db.execute(sql`insert into public.game_invites (email) values ('Coach@example.test')`),
+      /game_invites_email_lowercase/
+    );
   });
 });

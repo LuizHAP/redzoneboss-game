@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { expectDatabaseError } from '../testing/expectDatabaseError';
 import { createTestDatabase } from '../testing/testDatabase';
 import type { Database } from '../types';
 
@@ -36,10 +37,11 @@ describe('the admin tables through the data API', () => {
   });
 
   it('keeps a welcome email to the states the email service reports', async () => {
-    await expect(
+    await expectDatabaseError(
       db.execute(
         sql`insert into public.welcome_emails (invite_email, status) values ('coach@example.test', 'opened')`
-      )
-    ).rejects.toThrow(/welcome_emails_status_check/);
+      ),
+      /welcome_emails_status_check/
+    );
   });
 });
