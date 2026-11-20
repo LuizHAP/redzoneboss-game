@@ -26,12 +26,17 @@ const run = playerAction(
     if (season?.status !== 'completed') {
       throw new ActionRefusal('not_allowed', 'The season is not over yet');
     }
-    const next = await db.transaction((tx) => runOffseason(tx, career.id, career.seasonId));
+    const next = await db.transaction((tx) =>
+      runOffseason(tx, career.id, career.seasonId, { coachRenewals: 'decided' })
+    );
     if (next.opened) {
       captureServerEvent(player, 'season_started', {
         year: next.year,
         season_number: next.seasonNumber,
       });
+      if (next.playersLeft > 0) {
+        captureServerEvent(player, 'renewal_players_left', { count: next.playersLeft });
+      }
     }
     return { seasonId: next.seasonId, year: next.year };
   },

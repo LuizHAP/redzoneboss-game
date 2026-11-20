@@ -7,7 +7,7 @@ import { getMarketPage } from './getMarketPage';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 
-const NO_FILTERS = { position: null, minOverall: 0, maxAge: null };
+const NO_FILTERS = { position: null, minOverall: 0, maxAge: null, view: 'all' as const };
 
 describe("the player's market page", () => {
   let db: Database;
@@ -41,6 +41,7 @@ describe("the player's market page", () => {
       position: contract!.position === 'QB' ? 'K' : 'QB',
       minOverall: 0,
       maxAge: null,
+      view: 'all',
     });
 
     expect(all.freeAgents.map((agent) => agent.playerId)).toEqual([contract!.playerId]);

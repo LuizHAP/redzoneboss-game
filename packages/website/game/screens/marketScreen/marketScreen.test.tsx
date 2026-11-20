@@ -113,7 +113,9 @@ describe('the page frame', () => {
   });
 
   it('keeps the filters in the link of the Free agents tab', () => {
-    const page = makeMarketPage({ filters: { position: 'WR', minOverall: 75, maxAge: 30 } });
+    const page = makeMarketPage({
+      filters: { position: 'WR', minOverall: 75, maxAge: 30, view: 'all' },
+    });
     render(<MarketScreen page={page} tab="cap" />);
 
     expect(screen.getByRole('link', { name: 'Free agents' })).toHaveAttribute(
@@ -162,7 +164,9 @@ describe('the Free agents tab', () => {
 
   it('sends the position, rating and age filters to the address', async () => {
     const user = userEvent.setup();
-    const page = makeMarketPage({ filters: { position: null, minOverall: 0, maxAge: null } });
+    const page = makeMarketPage({
+      filters: { position: null, minOverall: 0, maxAge: null, view: 'all' },
+    });
     render(<MarketScreen page={page} tab="free_agents" />);
 
     await user.selectOptions(screen.getByLabelText('Position'), 'CB');
@@ -181,7 +185,9 @@ describe('the Free agents tab', () => {
 
   it('shows the filters of the address as chosen, and keeps the others when one changes', async () => {
     const user = userEvent.setup();
-    const page = makeMarketPage({ filters: { position: 'WR', minOverall: 75, maxAge: null } });
+    const page = makeMarketPage({
+      filters: { position: 'WR', minOverall: 75, maxAge: null, view: 'all' },
+    });
     render(<MarketScreen page={page} tab="free_agents" />);
 
     expect(screen.getByLabelText('Position')).toHaveValue('WR');
@@ -191,6 +197,73 @@ describe('the Free agents tab', () => {
       '/play/market?tab=free_agents&position=WR&minOverall=75&maxAge=28',
       { scroll: false }
     );
+  });
+
+  it('marks the need each recommended free agent fills and says what Recommended lists', () => {
+    const page = makeMarketPage({
+      filters: { position: null, minOverall: 0, maxAge: null, view: 'recommended' },
+      needs: [
+        { position: 'K', kind: 'week1' },
+        { position: 'LT', kind: 'starter' },
+      ],
+      freeAgents: [
+        makeFreeAgent({ playerId: 'k', name: 'Evan McPherson', position: 'K' }),
+        makeFreeAgent({ playerId: 'lt', name: 'Orlando Brown', position: 'LT' }),
+      ],
+    });
+    render(<MarketScreen page={page} tab="free_agents" />);
+
+    expect(screen.getByText('Fills K')).toBeInTheDocument();
+    expect(screen.getByText('Starter LT')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recommended' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByText(/^Recommended lists the free agents/)).toBeInTheDocument();
+  });
+
+  it('switches between the recommended free agents and all of them through the address', async () => {
+    const user = userEvent.setup();
+    render(<MarketScreen page={makeMarketPage()} tab="free_agents" />);
+
+    await user.click(screen.getByRole('button', { name: 'Recommended' }));
+    expect(router.push).toHaveBeenLastCalledWith('/play/market?tab=free_agents&view=recommended', {
+      scroll: false,
+    });
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'market.recommended' });
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    expect(router.push).toHaveBeenLastCalledWith('/play/market?tab=free_agents', {
+      scroll: false,
+    });
+  });
+
+  it('says what week 1 lacks and links to the recommended free agents', () => {
+    const page = makeMarketPage({
+      weekOne: { active: 30, minimum: 46, missing: ['K', 'P'] },
+      needs: [
+        { position: 'K', kind: 'week1' },
+        { position: 'P', kind: 'week1' },
+      ],
+    });
+    render(<MarketScreen page={page} tab="cap" />);
+
+    const box = screen.getByTestId('week-one-roster');
+    expect(
+      within(box).getByText(
+        'Week 1 needs 46 active players (you have 30) and a K and a P. Kickoff and Advance week wait until the roster has them.'
+      )
+    ).toBeInTheDocument();
+    expect(within(box).getByText('K · week 1')).toBeInTheDocument();
+    expect(within(box).getByRole('link', { name: /Show recommended free agents/ })).toHaveAttribute(
+      'href',
+      '/play/market?tab=free_agents&view=recommended'
+    );
+  });
+
+  it('shows no week 1 box when the roster is ready', () => {
+    render(<MarketScreen page={makeMarketPage({ weekOne: null })} tab="cap" />);
+
+    expect(screen.queryByTestId('week-one-roster')).not.toBeInTheDocument();
   });
 
   it('explains an empty pool, and an empty answer to the filters', () => {
@@ -204,7 +277,7 @@ describe('the Free agents tab', () => {
       <MarketScreen
         page={makeMarketPage({
           freeAgents: [],
-          filters: { position: 'K', minOverall: 0, maxAge: null },
+          filters: { position: 'K', minOverall: 0, maxAge: null, view: 'all' },
         })}
         tab="free_agents"
       />

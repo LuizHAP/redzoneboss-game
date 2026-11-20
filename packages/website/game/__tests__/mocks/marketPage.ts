@@ -70,7 +70,9 @@ export function makeMarketPage(overrides: Partial<MarketPage> = {}): MarketPage 
         askYears: 4,
       }),
     ],
-    filters: { position: null, minOverall: 0, maxAge: null },
+    filters: { position: null, minOverall: 0, maxAge: null, view: 'all' },
+    needs: [],
+    weekOne: null,
     ...overrides,
   };
 }

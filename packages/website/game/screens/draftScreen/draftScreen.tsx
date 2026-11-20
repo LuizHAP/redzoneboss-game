@@ -40,6 +40,7 @@ export function DraftScreen({ page, year }: DraftScreenProps) {
           ) : (
             <BigBoard
               board={page.board}
+              needs={page.rosterNeeds}
               canDraft={page.state === 'on_clock'}
               busy={handlers.busy}
               onDraft={handlers.onDraft}
@@ -48,7 +49,7 @@ export function DraftScreen({ page, year }: DraftScreenProps) {
           <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
             <PickFeed feed={page.feed} />
             <MyPicks picks={page.coachPicks} clockOverall={page.currentPick?.overall ?? null} />
-            <TeamNeeds needs={page.needs} />
+            <TeamNeeds needs={page.needs} rosterNeeds={page.rosterNeeds} />
           </div>
         </div>
       </main>

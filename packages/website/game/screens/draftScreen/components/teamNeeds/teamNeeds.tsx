@@ -1,9 +1,13 @@
-import type { DraftNeed } from '@endzone/shared/types/draft';
+import type { TeamNeedsProps } from './types';
 
 import { Card } from '@game/components/ui/card/card';
 import { needLabel } from '@game/lib/draft/needLabel';
+import { cn } from '@game/lib/utils';
 
-export function TeamNeeds({ needs }: { needs: DraftNeed[] }) {
+export function TeamNeeds({ needs, rosterNeeds }: TeamNeedsProps) {
+  const weekOne = new Set(
+    rosterNeeds.filter((need) => need.kind === 'week1').map((need) => need.position)
+  );
   return (
     <Card className="overflow-hidden" aria-labelledby="needs-title">
       <div className="border-b px-4 py-3">
@@ -21,12 +25,19 @@ export function TeamNeeds({ needs }: { needs: DraftNeed[] }) {
             className="flex justify-between gap-2 border-t px-4 py-2 text-sm first:border-t-0"
           >
             <span className="font-semibold">{need.position}</span>
-            <span className="text-muted-foreground">{needLabel(need)}</span>
+            <span
+              className={cn(
+                weekOne.has(need.position) ? 'font-semibold text-red-500' : 'text-muted-foreground'
+              )}
+            >
+              {weekOne.has(need.position) ? 'None · week 1' : needLabel(need)}
+            </span>
           </li>
         ))}
       </ul>
       <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-        Auto-pick takes the best prospect left, weighted by these needs.
+        Week 1 needs 46 active players and a QB, a K and a P. Auto-pick takes the best prospect
+        left, weighted by these needs.
       </p>
     </Card>
   );

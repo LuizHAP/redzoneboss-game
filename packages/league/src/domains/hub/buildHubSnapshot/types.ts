@@ -4,6 +4,7 @@ import type { JobStanding } from '@endzone/shared/types/job';
 import type { MarketBlock } from '@endzone/shared/types/market';
 import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PressView } from '@endzone/shared/types/press';
+import type { RenewalsBlock } from '@endzone/shared/types/renewal';
 import type { PlayoffFinish } from '@endzone/shared/types/season';
 
 import type { DivisionTableInput } from '../buildDivisionTable/types';
@@ -50,4 +51,5 @@ export interface HubSnapshotInput {
   press?: PressView | null | undefined;
   market?: MarketBlock | undefined;
   draft?: DraftBlockData | null | undefined;
+  renewals?: RenewalsBlock | null | undefined;
 }

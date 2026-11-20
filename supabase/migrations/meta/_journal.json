@@ -211,6 +211,13 @@
       "when": 1795046476811,
       "tag": "20261119000116_offseason_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795103544475,
+      "tag": "20261119155224_contract_renewals",
+      "breakpoints": true
     }
   ]
 }

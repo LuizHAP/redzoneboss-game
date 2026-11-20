@@ -12,6 +12,7 @@ import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseason
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
 import { PressBlock } from '@game/components/hq/pressBlock/pressBlock';
 import { RecentResults } from '@game/components/hq/recentResults/recentResults';
+import { RenewalsBlock } from '@game/components/hq/renewalsBlock/renewalsBlock';
 import { RosterPulse } from '@game/components/hq/rosterPulse/rosterPulse';
 import { SeasonBracket } from '@game/components/hq/seasonBracket/seasonBracket';
 import { SeasonHonors } from '@game/components/hq/seasonHonors/seasonHonors';
@@ -52,6 +53,7 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
               seasonResult={snapshot.seasonResult}
               {...cardActions}
               draftOpen={draftOpen}
+              renewalsLeaving={snapshot.renewals?.leavingPlayers ?? []}
               onOpenGame={draftOpen ? () => router.push(gamePaths.draft) : cardActions.onOpenGame}
             />
           </div>
@@ -73,6 +75,11 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
           <div className="order-4">
             <JobBlock job={snapshot.job} />
           </div>
+          {snapshot.renewals && (
+            <div className="order-3">
+              <RenewalsBlock renewals={snapshot.renewals} year={season.year + 1} />
+            </div>
+          )}
           {snapshot.draft && (
             <div className="order-3">
               <DraftBlock draft={snapshot.draft} year={season.year} />

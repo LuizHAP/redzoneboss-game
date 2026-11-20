@@ -13,7 +13,13 @@ import { retirePlayers } from './retirePlayers';
 import type { NextSeason } from './types';
 import { offseasonSeed } from '../../domains/offseason/offseasonSeed';
 import { planOffseason } from '../../domains/offseason/planOffseason/planOffseason';
+import {
+  planCoachExpirations,
+  type CoachRenewals,
+} from '../../domains/renewal/planCoachExpirations/planCoachExpirations';
 import { BadRequestError } from '../../errors/apiError';
+import { freePlayers } from '../../repositories/market/marketRows';
+import { clearRenewals } from '../../repositories/renewal/renewalRows';
 import { createDraft } from '../draft/createDraft';
 import { releaseExpiring } from '../market/releaseExpiring';
 import { PlayerDevelopmentService } from '../playerDevelopment/playerDevelopment';
@@ -28,7 +34,8 @@ async function seasonNumber(tx: Database, careerId: string): Promise<number> {
 export async function runOffseason(
   tx: Database,
   careerId: string,
-  completedSeasonId: string
+  completedSeasonId: string,
+  options: { coachRenewals: CoachRenewals }
 ): Promise<NextSeason> {
   // Two starts of the same season wait on this row, so the second sees the first one's season.
   const [completed] = await tx
@@ -49,12 +56,14 @@ export async function runOffseason(
       year: existing.year,
       seasonNumber: await seasonNumber(tx, careerId),
       opened: false,
+      playersLeft: 0,
     };
   }
 
   const random = createRandomGenerator(offseasonSeed(`offseason:${careerId}:${completed.year}`));
   const potential = new PlayerDevelopmentService();
-  const changes = planOffseason(
+  const [career] = await tx.select().from(careers).where(eq(careers.id, careerId)).limit(1);
+  const planned = planOffseason(
     await loadOffseasonPlayers(tx, careerId, completed.id),
     (player) =>
       potential.calculatePotential({
@@ -65,12 +74,18 @@ export async function runOffseason(
       } as Player).potentialCeiling,
     random
   );
+  const { changes, freed } = planCoachExpirations(
+    planned,
+    career?.teamId ?? '',
+    options.coachRenewals
+  );
   await applyPlayerChanges(tx, careerId, changes);
   await retirePlayers(tx, careerId, changes);
-  const [career] = await tx.select().from(careers).where(eq(careers.id, careerId)).limit(1);
   if (career) {
     await releaseExpiring(tx, careerId, career.teamId, changes);
   }
+  await freePlayers(tx, careerId, freed);
+  await clearRenewals(tx, careerId);
 
   const next = await openNextSeason(tx, completed);
   await recordOffseasonChanges(tx, next.id, changes);
@@ -86,5 +101,6 @@ export async function runOffseason(
     year: next.year,
     seasonNumber: await seasonNumber(tx, careerId),
     opened: true,
+    playersLeft: freed.length,
   };
 }

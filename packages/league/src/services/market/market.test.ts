@@ -5,13 +5,13 @@ import type { Database } from '@endzone/database/types';
 import { and, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { loadMarketPage } from './loadMarketPage';
+import { loadMarketPage, NO_FILTERS } from './loadMarketPage';
 import { makeOffer } from './makeOffer';
 import { readTeamCap, type MarketScope } from './marketContext';
 import { releaseExpiring } from './releaseExpiring';
 import { releasePlayer } from './releasePlayer';
 import { runAiMarket } from './runAiMarket';
-import { readLeaguePlayers } from '../../repositories/market/marketRows';
+import { freePlayers, readLeaguePlayers } from '../../repositories/market/marketRows';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
 
 let db: Database;
@@ -59,14 +59,49 @@ describe('loadMarketPage', () => {
       position: 'QB',
       minOverall: 0,
       maxAge: null,
+      view: 'all',
     });
     expect(none.freeAgents).toEqual([]);
     const tooGood = await loadMarketPage(db, scope, {
       position: null,
       minOverall: player.overall + 1,
       maxAge: null,
+      view: 'all',
     });
     expect(tooGood.freeAgents).toEqual([]);
+  });
+
+  it('recommends only the free agents who fill a need, what week 1 lacks first', async () => {
+    const leaving = (await teamPlayers()).filter((p) => p.position === 'K' || p.position === 'LT');
+    const others = await teamPlayers('team-kc');
+    const kicker = others.find((p) => p.position === 'K')!;
+    const tackle = others.find((p) => p.position === 'LT')!;
+    const receiver = others.find((p) => p.position === 'WR')!;
+    await freePlayers(db, scope.careerId, [
+      ...leaving.map((p) => p.playerId),
+      kicker.playerId,
+      tackle.playerId,
+      receiver.playerId,
+    ]);
+    await db
+      .update(careerPlayers)
+      .set({ overallRating: 99 })
+      .where(
+        and(eq(careerPlayers.careerId, scope.careerId), eq(careerPlayers.playerId, tackle.playerId))
+      );
+
+    const page = await loadMarketPage(db, scope, { ...NO_FILTERS, view: 'recommended' });
+
+    expect(page.weekOne).toMatchObject({ missing: ['K'] });
+    expect(page.needs[0]).toEqual({ position: 'K', kind: 'week1' });
+    expect(page.freeAgents[0]?.position).toBe('K');
+    expect(page.freeAgents.map((agent) => agent.playerId)).toContain(tackle.playerId);
+    const needed = new Set(page.needs.map((need) => need.position));
+    expect(page.freeAgents.every((agent) => needed.has(agent.position))).toBe(true);
+    const ids = page.freeAgents.map((agent) => agent.playerId);
+    expect(ids.includes(receiver.playerId)).toBe(needed.has('WR'));
+    const all = await loadMarketPage(db, scope);
+    expect(all.freeAgents.map((agent) => agent.playerId)).toContain(receiver.playerId);
   });
 
   it('does not show another career its free agents', async () => {

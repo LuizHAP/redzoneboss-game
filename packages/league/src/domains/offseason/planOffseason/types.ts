@@ -11,6 +11,9 @@ export interface OffseasonPlayer {
   gamesPlayed: number;
   isStarter: boolean;
   depthChartPosition: number | null;
+  // The coach's pending renewal, read only for the offseason that applies it.
+  renewalSalary?: number | null;
+  renewalYears?: number | null;
 }
 
 export interface PlayerChange {
@@ -19,5 +22,7 @@ export interface PlayerChange {
   experience: number;
   ratingAfter: number;
   contractYears: number;
+  // Set only for a contract the coach renewed; null keeps the salary the player has.
+  salary?: number | null;
   retires: boolean;
 }

@@ -16,7 +16,7 @@ import { readyForWeekOne } from './readyForWeekOne';
 import { simDraft } from './simDraft';
 import { slotContract } from '../../domains/draft/slotScale/slotContract';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
-import { readLeaguePlayers } from '../../repositories/market/marketRows';
+import { freePlayers, readLeaguePlayers } from '../../repositories/market/marketRows';
 import { rosterOf } from '../../repositories/roster/rosterOf';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
 import { runOffseason } from '../offseason/runOffseason';
@@ -35,7 +35,7 @@ interface OpenDraft {
 async function openDraft(): Promise<OpenDraft> {
   const career = await careerSeasonForTest(db, TEAM);
   await db.update(seasons).set({ status: 'completed' }).where(eq(seasons.id, career.seasonId));
-  const next = await runOffseason(db, career.id, career.seasonId);
+  const next = await runOffseason(db, career.id, career.seasonId, { coachRenewals: 'automatic' });
   const [draft] = await db.select().from(drafts).where(eq(drafts.seasonId, next.seasonId));
   return { careerId: career.id, seasonId: next.seasonId, teamId: TEAM, draftId: draft!.id };
 }
@@ -296,5 +296,30 @@ describe('what the screens read', () => {
     expect(
       await loadDraftBlock(db, { careerId: coach.careerId, teamId: TEAM, seasonId: 'none' })
     ).toBeNull();
+  });
+  it('lists first in the team needs what week 1 requires, past the missing starters', async () => {
+    const open = await openDraft();
+    const gone = ['K', 'P', 'LT', 'RG', 'FB', 'OLB', 'ILB', 'C', 'TE', 'SS', 'FS'];
+    const leaving = (await readLeaguePlayers(db, open.careerId)).filter(
+      (p) => p.teamId === open.teamId && gone.includes(p.position)
+    );
+    await freePlayers(
+      db,
+      open.careerId,
+      leaving.map((p) => p.playerId)
+    );
+
+    const page = (await loadDraftPage(db, { ...open }))!;
+
+    expect(
+      page.needs
+        .slice(0, 2)
+        .map((need) => need.position)
+        .sort()
+    ).toEqual(['K', 'P']);
+    expect(page.rosterNeeds.slice(0, 2)).toEqual([
+      { position: 'K', kind: 'week1' },
+      { position: 'P', kind: 'week1' },
+    ]);
   });
 });

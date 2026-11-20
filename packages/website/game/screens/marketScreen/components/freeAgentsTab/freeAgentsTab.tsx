@@ -3,15 +3,20 @@ import { AgentTable } from './components/agentTable/agentTable';
 import type { FreeAgentsTabProps } from './types';
 
 import { formatMoney } from '@game/lib/market/formatMoney';
+import { needsByPosition } from '@game/lib/rosterNeeds/rosterNeeds';
 
-function emptyText(filtered: boolean): string {
+function emptyText(filtered: boolean, recommended: boolean): string {
+  if (recommended) {
+    return 'No free agent fills a need of your roster with these filters. Show all of them.';
+  }
   return filtered
     ? 'No free agent matches these filters. Loosen one of them.'
     : 'No free agents yet. The players you release, and the ones the other teams let go, show up here.';
 }
 
 export function FreeAgentsTab({ page, onOffer }: FreeAgentsTabProps) {
-  const { filters, freeAgents, cap, window } = page;
+  const { filters, freeAgents, cap, window, needs } = page;
+  const recommended = filters.view === 'recommended';
   const filtered = filters.position !== null || filters.minOverall > 0 || filters.maxAge !== null;
 
   return (
@@ -33,14 +38,20 @@ export function FreeAgentsTab({ page, onOffer }: FreeAgentsTabProps) {
       <AgentFilters filters={filters} />
       {freeAgents.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-          {emptyText(filtered)}
+          {emptyText(filtered, recommended)}
         </p>
       ) : (
-        <AgentTable agents={freeAgents} canOffer={window !== 'closed'} onOffer={onOffer} />
+        <AgentTable
+          agents={freeAgents}
+          needs={needsByPosition(needs)}
+          canOffer={window !== 'closed'}
+          onOffer={onOffer}
+        />
       )}
       <p className="border-t px-4 py-3 text-[13px] text-muted-foreground">
-        A player&apos;s ask falls the longer he stays unsigned. Players nobody signs stay in the
-        pool, and the other 31 teams sign from it too.
+        {recommended
+          ? 'Recommended lists the free agents at the positions your roster lacks: what week 1 needs first, then missing starters, then backups. Best rating first in each.'
+          : "A player's ask falls the longer he stays unsigned. Players nobody signs stay in the pool, and the other 31 teams sign from it too."}
       </p>
     </section>
   );

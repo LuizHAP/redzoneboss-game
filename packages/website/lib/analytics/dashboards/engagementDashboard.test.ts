@@ -166,6 +166,22 @@ describe('the market charts of the engagement dashboard', () => {
     ]);
   });
 
+  it('counts the renewal views, the offers by result and the players who left', () => {
+    expect(seriesOf('renewal_views_by_state_daily')).toEqual([
+      expect.objectContaining({ event: 'renewals_viewed' }),
+    ]);
+    expect(chartOf('renewal_offers_by_result')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'result' }],
+    });
+    expect(seriesOf('renewal_players_left_daily')).toEqual([
+      expect.objectContaining({
+        event: 'renewal_players_left',
+        math: 'sum',
+        math_property: 'count',
+      }),
+    ]);
+  });
+
   it('counts the draft views by state, the picks by author and the simulations by mode', () => {
     expect(seriesOf('draft_views_by_state_daily')).toEqual([
       expect.objectContaining({ event: 'draft_viewed' }),

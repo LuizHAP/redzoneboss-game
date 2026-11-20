@@ -3,6 +3,7 @@ import type { JobStanding } from './job';
 import type { MarketBlock } from './market';
 import type { HubNewsItem } from './news';
 import type { PressView } from './press';
+import type { RenewalsBlock } from './renewal';
 import type { PlayoffFinish, PlayoffRound } from './season';
 
 export interface HubTeamSummary {
@@ -227,4 +228,6 @@ export interface HubSnapshot {
   market: MarketBlock;
   /** The year's draft, until week 1 is played; null when there is none */
   draft: DraftBlockData | null;
+  /** The contracts of the coach's team that end, while the season is complete; null otherwise */
+  renewals: RenewalsBlock | null;
 }

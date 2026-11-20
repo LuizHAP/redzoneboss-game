@@ -1,3 +1,5 @@
+import type { RosterNeed, WeekOneRoster } from './rosterNeeds';
+
 export type MarketWindow = 'open' | 'in_season' | 'closed';
 
 export const OFFER_REASONS = [
@@ -53,10 +55,13 @@ export interface FreeAgentRow {
   unsignedWeeks: number;
 }
 
+export type MarketView = 'all' | 'recommended';
+
 export interface MarketFilters {
   position: string | null;
   minOverall: number;
   maxAge: number | null;
+  view: MarketView;
 }
 
 export type OfferResult =
@@ -68,6 +73,8 @@ export interface MarketPage {
   cap: CapSummary;
   freeAgents: FreeAgentRow[];
   filters: MarketFilters;
+  needs: RosterNeed[];
+  weekOne: WeekOneRoster | null;
 }
 
 export interface MarketBlock {

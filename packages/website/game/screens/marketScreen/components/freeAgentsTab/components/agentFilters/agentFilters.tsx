@@ -7,6 +7,14 @@ import type { AgentFiltersProps } from './types';
 import { marketAddress } from '@game/lib/market/marketAddress';
 import { MAX_AGE_OPTIONS, MIN_OVERALL_OPTIONS } from '@game/lib/market/marketQuery';
 import { ALL_POSITIONS } from '@game/lib/roster/rosterFilterOptions';
+import { cn } from '@game/lib/utils';
+
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
+const VIEWS = [
+  { view: 'recommended', label: 'Recommended' },
+  { view: 'all', label: 'All' },
+] as const;
 
 const SELECT =
   'min-h-10 min-w-[150px] rounded-md border border-input bg-background px-2.5 text-sm text-foreground';
@@ -18,6 +26,35 @@ export function AgentFilters({ filters }: AgentFiltersProps) {
 
   return (
     <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-semibold text-muted-foreground">Show</span>
+        <div
+          role="group"
+          aria-label="Show"
+          className="inline-flex overflow-hidden rounded-md border"
+        >
+          {VIEWS.map(({ view, label }) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={filters.view === view}
+              onClick={() => {
+                if (view === 'recommended')
+                  trackEvent('feature_used', { feature: 'market.recommended' });
+                change({ view });
+              }}
+              className={cn(
+                'min-h-10 px-3.5 text-sm',
+                filters.view === view
+                  ? 'bg-muted font-bold text-foreground'
+                  : 'font-medium text-muted-foreground'
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
         Position
         <select

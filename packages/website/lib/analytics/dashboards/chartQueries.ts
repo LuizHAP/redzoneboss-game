@@ -37,6 +37,7 @@ export function trendsChart(
       series: options.series.map((series) =>
         eventsNode(series.event, {
           math: series.math ?? 'total',
+          ...(series.mathProperty === undefined ? {} : { math_property: series.mathProperty }),
           ...(series.label === undefined ? {} : { custom_name: series.label }),
           ...(series.properties === undefined
             ? {}

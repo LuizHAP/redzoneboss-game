@@ -211,6 +211,7 @@ export function makeHubSnapshot(overrides: Partial<HubSnapshot> = {}): HubSnapsh
     press: null,
     market: { window: 'open', space: 24_300_000, freeAgentCount: 214 },
     draft: null,
+    renewals: null,
     ...overrides,
   };
 }

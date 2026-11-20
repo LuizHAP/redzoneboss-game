@@ -413,6 +413,31 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'renewal_views_by_state_daily',
+        name: 'Visitas às renovações por estado e dia',
+        description: 'Quantas vezes a página de renovações foi aberta, por dia e por janela.',
+      },
+      { series: [{ event: 'renewals_viewed' }], breakdown: 'state' }
+    ),
+    trendsChart(
+      {
+        key: 'renewal_offers_by_result',
+        name: 'Propostas de renovação por resultado',
+        description: 'Propostas aceitas, recusadas pelo jogador e barradas antes de ele responder.',
+      },
+      { series: [{ event: 'renewal_offered' }], breakdown: 'result', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'renewal_players_left_daily',
+        name: 'Jogadores que saíram sem renovação por dia',
+        description:
+          'Quantos jogadores do técnico foram para a free agency por falta de renovação.',
+      },
+      { series: [{ event: 'renewal_players_left', math: 'sum', mathProperty: 'count' }] }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

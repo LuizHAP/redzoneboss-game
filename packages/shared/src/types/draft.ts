@@ -1,3 +1,5 @@
+import type { RosterNeed } from './rosterNeeds';
+
 export type DraftState = 'on_clock' | 'waiting' | 'complete';
 
 export type PotentialGrade = 'A+' | 'A' | 'B+' | 'B' | 'C+' | 'C' | 'D';
@@ -61,6 +63,7 @@ export interface DraftPageData {
   feed: DraftPickView[];
   coachPicks: DraftPickView[];
   needs: DraftNeed[];
+  rosterNeeds: RosterNeed[];
   rosterWarning: { active: number; practiceSquad: number } | null;
   rookiePayroll: number;
 }

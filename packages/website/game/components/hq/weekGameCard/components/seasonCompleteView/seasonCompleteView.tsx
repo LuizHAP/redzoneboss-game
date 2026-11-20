@@ -12,7 +12,12 @@ import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContex
 import { teamFullName } from '@game/lib/teamNames/teamNames';
 import { cn } from '@game/lib/utils';
 
-export function SeasonCompleteView({ result, team, record }: SeasonCompleteViewProps) {
+export function SeasonCompleteView({
+  result,
+  team,
+  record,
+  leaving = [],
+}: SeasonCompleteViewProps) {
   const conference = useLeagueIdentity().conferenceNames[team.conference];
   const { superBowl, champion } = result;
   const [winner, loser] =
@@ -70,7 +75,7 @@ export function SeasonCompleteView({ result, team, record }: SeasonCompleteViewP
           </ul>
         )}
       </div>
-      <StartSeasonAction year={result.nextYear} />
+      <StartSeasonAction year={result.nextYear} leaving={leaving} />
     </div>
   );
 }

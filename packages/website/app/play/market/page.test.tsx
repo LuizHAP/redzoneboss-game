@@ -59,6 +59,7 @@ describe('the market page', () => {
       position: 'WR',
       minOverall: 75,
       maxAge: null,
+      view: 'all',
     });
     expect(getHub).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't' }));
   });

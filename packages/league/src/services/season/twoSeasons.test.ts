@@ -55,7 +55,7 @@ describe('a career over two seasons', () => {
     const [first] = await champion(career.seasonId);
     expect(first).toBeDefined();
 
-    const next = await runOffseason(db, career.id, career.seasonId);
+    const next = await runOffseason(db, career.id, career.seasonId, { coachRenewals: 'automatic' });
     const scheduled = await db.select().from(games).where(eq(games.seasonId, next.seasonId));
     expect(scheduled).toHaveLength(272);
     expect(new Set(scheduled.map((g) => g.week)).size).toBe(18);

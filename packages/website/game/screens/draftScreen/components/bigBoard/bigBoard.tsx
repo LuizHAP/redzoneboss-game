@@ -4,19 +4,36 @@ import { useState } from 'react';
 
 import type { BigBoardProps } from './types';
 
+import { NeedBadge } from '@game/components/roster/needBadge/needBadge';
 import { ovrBandClass } from '@game/components/roster/ovrChip/ovrChip';
 import { Button } from '@game/components/ui/button/button';
 import { Card } from '@game/components/ui/card/card';
 import { gradeClass } from '@game/lib/draft/gradeClass';
 import { inGroup, POSITION_GROUPS } from '@game/lib/draft/positionGroups';
+import { NEED_ORDER, needsByPosition } from '@game/lib/rosterNeeds/rosterNeeds';
 import { cn } from '@game/lib/utils';
+
+import { trackEvent } from '@/lib/analytics/trackEvent';
 
 const TH = 'px-2 py-2.5 font-semibold';
 const SHOWN = 100;
 
-export function BigBoard({ board, canDraft, busy, onDraft }: BigBoardProps) {
+const RECOMMENDED = 'Recommended';
+const GROUPS = [RECOMMENDED, ...Object.keys(POSITION_GROUPS)];
+
+export function BigBoard({ board, needs, canDraft, busy, onDraft }: BigBoardProps) {
   const [group, setGroup] = useState('All');
-  const rows = board.filter((prospect) => inGroup(group, prospect.position));
+  const needOf = needsByPosition(needs);
+  const rows =
+    group === RECOMMENDED
+      ? board
+          .filter((prospect) => needOf.has(prospect.position))
+          .sort(
+            (a, b) =>
+              NEED_ORDER[needOf.get(a.position)!.kind] - NEED_ORDER[needOf.get(b.position)!.kind] ||
+              a.rank - b.rank
+          )
+      : board.filter((prospect) => inGroup(group, prospect.position));
 
   return (
     <Card className="min-w-0 flex-[2_1_640px] overflow-hidden" aria-labelledby="board-title">
@@ -33,12 +50,16 @@ export function BigBoard({ board, canDraft, busy, onDraft }: BigBoardProps) {
         aria-label="Position"
         className="flex gap-1.5 overflow-x-auto border-b px-4 py-3"
       >
-        {Object.keys(POSITION_GROUPS).map((label) => (
+        {GROUPS.map((label) => (
           <button
             key={label}
             type="button"
             aria-pressed={label === group}
-            onClick={() => setGroup(label)}
+            onClick={() => {
+              if (label === RECOMMENDED)
+                trackEvent('feature_used', { feature: 'draft.recommended' });
+              setGroup(label);
+            }}
             className={cn(
               'min-h-9 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold',
               label === group ? 'border-foreground bg-foreground text-background' : 'border-border'
@@ -83,7 +104,10 @@ export function BigBoard({ board, canDraft, busy, onDraft }: BigBoardProps) {
                 </td>
                 <td className="px-2 py-2.5">
                   <span className="font-semibold">{prospect.name}</span>{' '}
-                  <span className="text-xs text-muted-foreground">{prospect.college}</span>
+                  <span className="text-xs text-muted-foreground">{prospect.college}</span>{' '}
+                  {needOf.has(prospect.position) && (
+                    <NeedBadge need={needOf.get(prospect.position)!} />
+                  )}
                 </td>
                 <td className="px-2 py-2.5">{prospect.position}</td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{prospect.age}</td>
@@ -120,8 +144,9 @@ export function BigBoard({ board, canDraft, busy, onDraft }: BigBoardProps) {
         </table>
       </div>
       <p className="border-t px-4 py-3 text-[13px] text-muted-foreground">
-        The OVR range is what your scouts know: the real rating sits somewhere inside it. Potential
-        grades how far a prospect can grow.
+        {group === RECOMMENDED
+          ? 'Recommended shows the prospects at the positions your roster lacks: what week 1 needs first, then missing starters, then backups, in board order.'
+          : 'The OVR range is what your scouts know: the real rating sits somewhere inside it. Potential grades how far a prospect can grow.'}
         {rows.length > SHOWN && ` Showing the best ${SHOWN} of ${rows.length}.`}
       </p>
     </Card>

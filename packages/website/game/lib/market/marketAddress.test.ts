@@ -9,16 +9,16 @@ describe('the market address', () => {
   });
 
   it('carries only the filters that are set', () => {
-    expect(marketAddress('free_agents', { position: null, minOverall: 0, maxAge: null })).toBe(
-      '/play/market?tab=free_agents'
-    );
-    expect(marketAddress('free_agents', { position: 'WR', minOverall: 75, maxAge: 30 })).toBe(
-      '/play/market?tab=free_agents&position=WR&minOverall=75&maxAge=30'
-    );
+    expect(
+      marketAddress('free_agents', { position: null, minOverall: 0, maxAge: null, view: 'all' })
+    ).toBe('/play/market?tab=free_agents');
+    expect(
+      marketAddress('free_agents', { position: 'WR', minOverall: 75, maxAge: 30, view: 'all' })
+    ).toBe('/play/market?tab=free_agents&position=WR&minOverall=75&maxAge=30');
   });
 
   it('is read back as the tab and the filters it was built from', () => {
-    const filters = { position: 'CB', minOverall: 70, maxAge: 28 };
+    const filters = { position: 'CB', minOverall: 70, maxAge: 28, view: 'recommended' as const };
     const url = new URL(marketAddress('free_agents', filters), 'http://game.invalid');
 
     expect(readMarketQuery(Object.fromEntries(url.searchParams))).toEqual({

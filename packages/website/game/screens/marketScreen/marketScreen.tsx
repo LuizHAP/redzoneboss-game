@@ -10,6 +10,7 @@ import { MarketTabs } from './components/marketTabs/marketTabs';
 import { MarketViewTracker } from './components/marketViewTracker/marketViewTracker';
 import { OfferPanel } from './components/offerPanel/offerPanel';
 import type { OfferTarget } from './components/offerPanel/types';
+import { WeekOneRosterBox } from './components/weekOneRosterBox/weekOneRosterBox';
 import type { MarketScreenProps } from './types';
 
 export function MarketScreen({ page, tab }: MarketScreenProps) {
@@ -31,6 +32,9 @@ export function MarketScreen({ page, tab }: MarketScreenProps) {
       <main className="page-content mx-auto flex w-full max-w-7xl flex-col gap-4">
         <MarketViewTracker tab={tab} />
         <MarketHeader window={window} />
+        {page.weekOne !== null && (
+          <WeekOneRosterBox weekOne={page.weekOne} needs={page.needs} filters={filters} />
+        )}
         <MarketTabs tab={tab} filters={filters} />
         {tab === 'cap' ? <CapTab cap={cap} /> : <FreeAgentsTab page={page} onOffer={openOffer} />}
         <OfferPanel target={target} onClose={() => setTarget(null)} />

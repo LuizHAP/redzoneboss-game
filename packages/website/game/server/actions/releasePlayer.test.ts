@@ -9,7 +9,7 @@ import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase'
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 import { forgetServerEventsForTest, serverEventsForTest } from '@game/server/testing/testAnalytics';
 
-const NO_FILTERS = { position: null, minOverall: 0, maxAge: null };
+const NO_FILTERS = { position: null, minOverall: 0, maxAge: null, view: 'all' as const };
 
 describe('releasing a player', () => {
   let db: Database;

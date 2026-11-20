@@ -53,7 +53,7 @@ export function CareerBar() {
             </div>
           </div>
         )}
-        <CareerTabs showDraft={identity?.draft != null} />
+        <CareerTabs showDraft={identity?.draft != null} showRenewals={identity?.renewals != null} />
       </div>
     </div>
   );

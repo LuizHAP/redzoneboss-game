@@ -6,13 +6,16 @@ describe('the market page address', () => {
   it('reads the tab and the three filters', () => {
     expect(
       readMarketQuery({ tab: 'free_agents', position: 'WR', minOverall: '75', maxAge: '30' })
-    ).toEqual({ tab: 'free_agents', filters: { position: 'WR', minOverall: 75, maxAge: 30 } });
+    ).toEqual({
+      tab: 'free_agents',
+      filters: { position: 'WR', minOverall: 75, maxAge: 30, view: 'all' },
+    });
   });
 
   it('opens the Cap tab with no filters by default', () => {
     expect(readMarketQuery({})).toEqual({
       tab: 'cap',
-      filters: { position: null, minOverall: 0, maxAge: null },
+      filters: { position: null, minOverall: 0, maxAge: null, view: 'all' },
     });
   });
 

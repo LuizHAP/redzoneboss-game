@@ -23,9 +23,10 @@ const querySchema = z.object({
   position: z.preprocess(first, z.enum(ALL_POSITIONS).nullable().catch(null)),
   minOverall: z.preprocess(first, z.coerce.number().int().min(0).max(99).catch(0)),
   maxAge: z.preprocess(first, z.coerce.number().int().min(18).max(60).nullable().catch(null)),
+  view: z.preprocess(first, z.enum(['all', 'recommended']).catch('all')),
 });
 
 export function readMarketQuery(params: Record<string, Raw>): MarketQuery {
-  const { tab, position, minOverall, maxAge } = querySchema.parse(params);
-  return { tab, filters: { position, minOverall, maxAge } };
+  const { tab, position, minOverall, maxAge, view } = querySchema.parse(params);
+  return { tab, filters: { position, minOverall, maxAge, view } };
 }

@@ -64,6 +64,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
       press: null,
       market,
       draft: null,
+      renewals: null,
     };
   }
 
@@ -139,5 +140,6 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
     press: input.press ?? null,
     market,
     draft: input.draft ?? null,
+    renewals: input.renewals ?? null,
   };
 }

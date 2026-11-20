@@ -11,6 +11,7 @@ const TABS = [
   { to: gamePaths.market, label: 'Market' },
 ] as const;
 
+const RENEWALS_TAB = { to: gamePaths.renewals, label: 'Renewals' } as const;
 const DRAFT_TAB = { to: gamePaths.draft, label: 'Draft' } as const;
 
 const TAB_CLASS =
@@ -29,7 +30,13 @@ function isActiveTab(
   );
 }
 
-export function CareerTabs({ showDraft = false }: { showDraft?: boolean }) {
+export function CareerTabs({
+  showDraft = false,
+  showRenewals = false,
+}: {
+  showDraft?: boolean;
+  showRenewals?: boolean;
+}) {
   const pathname = usePathname();
 
   return (
@@ -38,21 +45,23 @@ export function CareerTabs({ showDraft = false }: { showDraft?: boolean }) {
       className="-mx-4 min-w-0 overflow-x-auto px-4 sm:mx-0 sm:ml-auto sm:px-0"
     >
       <ul className="flex h-full w-max gap-1">
-        {(showDraft ? [...TABS, DRAFT_TAB] : TABS).map((tab) => {
-          const active = isActiveTab(pathname, tab);
-          return (
-            <li key={tab.to}>
-              <Link
-                href={tab.to}
-                className={TAB_CLASS}
-                data-status={active ? 'active' : undefined}
-                aria-current={active ? 'page' : undefined}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          );
-        })}
+        {[...TABS, ...(showRenewals ? [RENEWALS_TAB] : []), ...(showDraft ? [DRAFT_TAB] : [])].map(
+          (tab) => {
+            const active = isActiveTab(pathname, tab);
+            return (
+              <li key={tab.to}>
+                <Link
+                  href={tab.to}
+                  className={TAB_CLASS}
+                  data-status={active ? 'active' : undefined}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {tab.label}
+                </Link>
+              </li>
+            );
+          }
+        )}
       </ul>
     </nav>
   );

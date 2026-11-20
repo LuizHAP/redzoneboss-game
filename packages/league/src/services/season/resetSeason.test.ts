@@ -19,7 +19,7 @@ describe('resetting a career season', () => {
   it("draws a generated season's schedule again and clears its playoffs", async () => {
     const career = await careerSeasonForTest(db);
     await db.update(seasons).set({ status: 'completed' }).where(eq(seasons.id, career.seasonId));
-    const next = await runOffseason(db, career.id, career.seasonId);
+    const next = await runOffseason(db, career.id, career.seasonId, { coachRenewals: 'automatic' });
     const before = await db.select().from(games).where(eq(games.seasonId, next.seasonId));
     await db
       .update(seasons)

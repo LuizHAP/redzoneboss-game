@@ -5,8 +5,8 @@ import type { OfferResult } from '@endzone/shared/types/market';
 import { readTeamCap, type MarketScope } from './marketContext';
 import { askingContract } from '../../domains/market/askingContract/askingContract';
 import { interest } from '../../domains/market/interest/interest';
-import { STARTERS_BY_POSITION } from '../../domains/market/marketThresholds/marketThresholds';
 import { marketWindow } from '../../domains/market/marketWindow/marketWindow';
+import { startsAtPosition } from '../../domains/market/startsAtPosition/startsAtPosition';
 import { validateOffer } from '../../domains/market/validateOffer/validateOffer';
 import {
   lockCareer,
@@ -20,12 +20,6 @@ export interface Offer {
   playerId: string;
   salary: number;
   years: number;
-}
-
-function startsAt(position: string, overall: number, teamOveralls: number[]): boolean {
-  const starters = STARTERS_BY_POSITION[position] ?? 1;
-  const sorted = [...teamOveralls].sort((a, b) => b - a);
-  return sorted.length < starters || overall > (sorted[starters - 1] ?? 0);
 }
 
 export async function makeOffer(
@@ -72,7 +66,7 @@ export async function makeOffer(
       askSalary: ask.salary,
       askYears: ask.years,
       winPercentage: await readWinPercentage(tx, scope.seasonId, scope.teamId),
-      startsAtPosition: startsAt(
+      startsAtPosition: startsAtPosition(
         target.position,
         target.overall,
         players

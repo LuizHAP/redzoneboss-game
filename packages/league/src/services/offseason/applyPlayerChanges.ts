@@ -14,15 +14,16 @@ export async function applyPlayerChanges(
   const rows = sql.join(
     changes.map(
       (c) =>
-        sql`(${c.player.playerId}::text, ${c.age}::integer, ${c.experience}::integer, ${c.ratingAfter}::integer, ${c.contractYears}::integer)`
+        sql`(${c.player.playerId}::text, ${c.age}::integer, ${c.experience}::integer, ${c.ratingAfter}::integer, ${c.contractYears}::integer, ${c.salary ?? null}::double precision)`
     ),
     sql`, `
   );
   await tx.execute(sql`
     update ${careerPlayers}
     set age = change.age, experience = change.experience,
-      overall_rating = change.rating, contract_years = change.contract_years
-    from (values ${rows}) as change (player_id, age, experience, rating, contract_years)
+      overall_rating = change.rating, contract_years = change.contract_years,
+      salary = coalesce(change.salary, ${careerPlayers.salary})
+    from (values ${rows}) as change (player_id, age, experience, rating, contract_years, salary)
     where ${careerPlayers.careerId} = ${careerId} and ${careerPlayers.playerId} = change.player_id
   `);
 }

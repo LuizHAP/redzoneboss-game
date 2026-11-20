@@ -31,7 +31,9 @@ export interface ChartText {
 export interface TrendSeries {
   /** `null` counts every event, for "anyone active". */
   event: EventName | null;
-  math?: 'total' | 'dau';
+  math?: 'total' | 'dau' | 'sum';
+  /** The numeric property `sum` adds up. */
+  mathProperty?: string;
   label?: string;
   /** Only the events whose properties have these values. */
   properties?: Record<string, string | boolean>;

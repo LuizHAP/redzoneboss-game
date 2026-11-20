@@ -5,13 +5,16 @@ import type { StartSeasonActionProps } from './types';
 
 import { Button } from '@game/components/ui/button/button';
 import { cn } from '@game/lib/utils';
+import { PlayersLeaveDialog } from '@game/screens/renewalsScreen/components/playersLeaveDialog/playersLeaveDialog';
 import { startNextSeason } from '@game/server/actions/season/startNextSeason';
 
-export function StartSeasonAction({ year }: StartSeasonActionProps) {
+export function StartSeasonAction({ year, leaving = [] }: StartSeasonActionProps) {
   const [starting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   async function start() {
+    setConfirming(false);
     setStarting(true);
     setFailure(null);
     try {
@@ -38,7 +41,7 @@ export function StartSeasonAction({ year }: StartSeasonActionProps) {
           'h-auto min-h-14 w-full whitespace-normal py-3 font-display text-lg font-bold uppercase tracking-wider sm:text-xl sm:tracking-widest',
           starting && 'text-sm normal-case tracking-normal'
         )}
-        onClick={() => void start()}
+        onClick={() => (leaving.length > 0 ? setConfirming(true) : void start())}
         disabled={starting}
       >
         {starting ? (
@@ -54,6 +57,13 @@ export function StartSeasonAction({ year }: StartSeasonActionProps) {
         The offseason runs first: everyone gets a year older, ratings move, some veterans retire and
         contracts lose a year.
       </p>
+      <PlayersLeaveDialog
+        open={confirming}
+        leaving={leaving}
+        year={year}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => void start()}
+      />
     </div>
   );
 }

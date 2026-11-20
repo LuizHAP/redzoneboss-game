@@ -8,6 +8,7 @@ import type { BackgroundGameSimulationFacade } from '../../backgroundGameSimulat
 import { decideWeekGames } from '../../backgroundGameSimulation/decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from '../../backgroundGameSimulation/decideWeekGames/saveDecidedPlays';
 import { autoCompleteDraft } from '../../draft/autoCompleteDraft';
+import { readyForWeekOne } from '../../draft/readyForWeekOne';
 import { runOffseason } from '../../offseason/runOffseason';
 import { advanceSeasonWeek } from '../../season/advanceSeasonWeek';
 import type { FastForwardStep, TeamWeek } from '../types';
@@ -55,11 +56,18 @@ export async function fastForwardWeek(
 
   if (before.stage === 'completed') {
     await db.transaction(async (tx) => {
-      const next = await runOffseason(tx, careerId, before.seasonId);
+      const next = await runOffseason(tx, careerId, before.seasonId, {
+        coachRenewals: 'automatic',
+      });
       await autoCompleteDraft(tx, careerId, next.seasonId);
     });
     const position = await careerPosition(db, careerId);
     return { closed: { kind: 'offseason' }, position, ms: Math.round(performance.now() - started) };
+  }
+
+  if (before.stage === 'regular' && before.week <= 1) {
+    await db.transaction((tx) => autoCompleteDraft(tx, careerId, before.seasonId));
+    await readyForWeekOne(db, before.seasonId);
   }
 
   const week = before.week;

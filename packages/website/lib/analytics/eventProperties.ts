@@ -58,6 +58,7 @@ export interface BrowserEventProperties {
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };
   market_viewed: { tab: MarketTab };
   draft_viewed: { state: DraftState };
+  renewals_viewed: { state: 'open' | 'closed' };
   week_recap_viewed: {
     week: number;
     playoff_round: PlayoffRound | null;
@@ -106,6 +107,12 @@ export interface ServerEventProperties {
   draft_pick_passed: { reason: 'no_cap_space' | 'coach' };
   draft_simulated: { mode: 'next' | 'to_my_pick' | 'to_end'; picks: number };
   draft_completed: { rookies: number };
+  /** `interest`: the level of a refusal for low interest; null otherwise. */
+  renewal_offered: {
+    result: 'accepted' | 'refused' | 'invalid';
+    interest: 'warm' | 'cold' | null;
+  };
+  renewal_players_left: { count: number };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

@@ -1,5 +1,5 @@
 import type { HubSnapshot } from '@endzone/shared/types/hub';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { CareerBar } from './careerBar';
@@ -49,6 +49,30 @@ const draftBlock = {
 };
 
 describe('CareerBar', () => {
+  it('shows the Renewals tab, after Market, only while contracts can be renewed', () => {
+    career = ready({ ...makeHubSnapshot(), renewals: null });
+    renderAt('/play/dashboard');
+    expect(screen.queryByRole('link', { name: 'Renewals' })).not.toBeInTheDocument();
+
+    cleanup();
+    career = ready({
+      ...makeHubSnapshot(),
+      renewals: {
+        window: 'open',
+        total: 3,
+        renewed: 0,
+        space: 1,
+        leaving: 3,
+        leavingPlayers: [],
+        topLeaving: null,
+      },
+    });
+    renderAt('/play/renewals');
+    const tabs = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(tabs.indexOf('Renewals')).toBe(tabs.indexOf('Market') + 1);
+    expect(screen.getByRole('link', { name: 'Renewals' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('has no Draft tab without a draft', () => {
     renderAt('/play/dashboard');
 

@@ -11,6 +11,7 @@ export function marketAddress(tab: MarketTab, filters?: MarketFilters): string {
     if (filters.position !== null) params.set('position', filters.position);
     if (filters.minOverall > 0) params.set('minOverall', String(filters.minOverall));
     if (filters.maxAge !== null) params.set('maxAge', String(filters.maxAge));
+    if (filters.view === 'recommended') params.set('view', 'recommended');
   }
   const query = params.toString();
   return query === '' ? gamePaths.market : `${gamePaths.market}?${query}`;

@@ -88,7 +88,7 @@ async function playoffsOf(db: Database) {
 }
 
 async function nextSeasonOf(db: Database) {
-  const next = await runOffseason(db, careerId, seasonId);
+  const next = await runOffseason(db, careerId, seasonId, { coachRenewals: 'automatic' });
   return db
     .select({ week: games.week, home: games.homeTeamId, away: games.awayTeamId })
     .from(games)

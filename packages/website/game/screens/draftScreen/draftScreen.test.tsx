@@ -99,6 +99,7 @@ function makePage(over: Partial<DraftPageData> = {}): DraftPageData {
     feed: [pick(13, false, { outcome: 'drafted' })],
     coachPicks: [pick(14, true), pick(46, true)],
     needs: [{ position: 'SS', missingStarters: 1, missingBackups: 0, oldStarters: 0 }],
+    rosterNeeds: [{ position: 'SS', kind: 'starter' }],
     rosterWarning: null,
     rookiePayroll: 0,
     ...over,
@@ -132,6 +133,54 @@ describe('the draft screen on the clock', () => {
 
     expect(screen.getByText('Malik Thornton')).toBeInTheDocument();
     expect(screen.queryByText('Jalen Pryce')).not.toBeInTheDocument();
+  });
+
+  it('recommends the prospects at the positions the roster lacks, week 1 first', async () => {
+    const user = userEvent.setup();
+    const kicker = {
+      id: 'k',
+      name: 'Ryan Fitzgerald',
+      position: 'K',
+      age: 22,
+      college: 'Florida State',
+      rangeLow: 66,
+      rangeHigh: 72,
+      potential: 'B' as const,
+      rank: 40,
+    };
+    const page = makePage({
+      board: [...makePage().board, kicker],
+      rosterNeeds: [
+        { position: 'K', kind: 'week1' },
+        { position: 'CB', kind: 'backup' },
+      ],
+    });
+    render(<DraftScreen page={page} year={2027} />);
+
+    expect(screen.getByText('Fills K')).toBeInTheDocument();
+    expect(screen.getByText('Backup CB')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Recommended' }));
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'draft.recommended' });
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[1]!.textContent)).toEqual([
+      expect.stringContaining('Ryan Fitzgerald'),
+      expect.stringContaining('Malik Thornton'),
+    ]);
+  });
+
+  it('marks in the team needs what week 1 requires', () => {
+    render(
+      <DraftScreen
+        page={makePage({
+          needs: [{ position: 'K', missingStarters: 1, missingBackups: 0, oldStarters: 0 }],
+          rosterNeeds: [{ position: 'K', kind: 'week1' }],
+        })}
+        year={2027}
+      />
+    );
+
+    expect(screen.getByText('None · week 1')).toBeInTheDocument();
   });
 
   it('drafts the chosen prospect for the pick on the clock', async () => {

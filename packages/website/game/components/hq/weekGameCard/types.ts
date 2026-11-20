@@ -6,6 +6,7 @@ import type {
   HubTeam,
   HubWeekCard,
 } from '@endzone/shared/types/hub';
+import type { RenewalLeaving } from '@endzone/shared/types/renewal';
 
 import type { PlayoffCardActions } from './components/playoffChoicesAction/types';
 
@@ -23,4 +24,5 @@ export interface WeekGameCardProps {
   failure: string | null;
   playoff?: PlayoffCardActions;
   draftOpen?: boolean;
+  renewalsLeaving?: RenewalLeaving[];
 }

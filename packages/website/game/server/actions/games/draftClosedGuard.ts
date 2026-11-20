@@ -1,7 +1,10 @@
 import 'server-only';
 
 import { ApiError } from '@endzone/league/errors/apiError';
-import { readyForWeekOne } from '@endzone/league/services/draft/readyForWeekOne';
+import {
+  DRAFT_OPEN_MESSAGE,
+  readyForWeekOne,
+} from '@endzone/league/services/draft/readyForWeekOne';
 
 import { ActionRefusal } from '../actionRefusal';
 
@@ -12,7 +15,8 @@ export async function draftClosedGuard(seasonId: string): Promise<void> {
     await readyForWeekOne(getDatabase(), seasonId);
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 409) {
-      throw new ActionRefusal('not_allowed', error.message, undefined, 'draft_open');
+      const code = error.message === DRAFT_OPEN_MESSAGE ? 'draft_open' : 'roster_short';
+      throw new ActionRefusal('not_allowed', error.message, undefined, code);
     }
     throw error;
   }

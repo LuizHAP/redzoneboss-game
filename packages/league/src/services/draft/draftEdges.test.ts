@@ -31,7 +31,7 @@ interface Open {
 async function openDraft(): Promise<Open> {
   const career = await careerSeasonForTest(db, TEAM);
   await db.update(seasons).set({ status: 'completed' }).where(eq(seasons.id, career.seasonId));
-  const next = await runOffseason(db, career.id, career.seasonId);
+  const next = await runOffseason(db, career.id, career.seasonId, { coachRenewals: 'automatic' });
   const [draft] = await db.select().from(drafts).where(eq(drafts.seasonId, next.seasonId));
   return { careerId: career.id, seasonId: next.seasonId, teamId: TEAM, draftId: draft!.id };
 }

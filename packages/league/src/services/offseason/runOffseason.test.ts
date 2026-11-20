@@ -52,7 +52,7 @@ describe('the offseason of one career', () => {
     'ages, rates and retires its players, replaces none, and opens the next year',
     async () => {
       const before = await roster(one.id);
-      const next = await runOffseason(db, one.id, one.seasonId);
+      const next = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
 
       expect(next).toMatchObject({ year: 2027, seasonNumber: 2, opened: true });
       const after = new Map((await roster(one.id)).map((row) => [row.id, row]));
@@ -115,7 +115,7 @@ describe('the offseason of one career', () => {
   it(
     'writes the new year draft: a class, and an order of 224 picks',
     async () => {
-      const next = await runOffseason(db, one.id, one.seasonId);
+      const next = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
       const [draft] = await db.select().from(drafts).where(eq(drafts.seasonId, next.seasonId));
       expect(draft).toMatchObject({ status: 'open', currentPick: 1, totalPicks: 224 });
       const picks = await db.select().from(draftPicks).where(eq(draftPicks.draftId, draft!.id));
@@ -140,7 +140,7 @@ describe('the offseason of one career', () => {
         .from(players)
         .where(isNull(players.careerId));
 
-      await runOffseason(db, one.id, one.seasonId);
+      await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
 
       expect(await roster(two.id)).toEqual(otherBefore);
       expect(
@@ -157,12 +157,12 @@ describe('the offseason of one career', () => {
     'writes nothing when asked again, and in a handful of statements the first time',
     async () => {
       queries.reset();
-      const first = await runOffseason(db, one.id, one.seasonId);
+      const first = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
       expect(queries.count()).toBeLessThan(40);
 
       const rows = (await db.select().from(careerPlayers).where(eq(careerPlayers.careerId, one.id)))
         .length;
-      const again = await runOffseason(db, one.id, one.seasonId);
+      const again = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
       expect(again).toMatchObject({ seasonId: first.seasonId, opened: false });
       expect(
         (await db.select().from(careerPlayers).where(eq(careerPlayers.careerId, one.id))).length
@@ -174,7 +174,9 @@ describe('the offseason of one career', () => {
   it(
     'refuses a season that is not over',
     async () => {
-      await expect(runOffseason(db, two.id, two.seasonId)).rejects.toMatchObject({
+      await expect(
+        runOffseason(db, two.id, two.seasonId, { coachRenewals: 'automatic' })
+      ).rejects.toMatchObject({
         statusCode: 400,
       });
     },

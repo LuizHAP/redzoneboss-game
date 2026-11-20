@@ -30,6 +30,11 @@ export function CapTab({ cap }: CapTabProps) {
               <span className="font-semibold text-foreground">
                 {formatMoney(expiringTotal)} comes off the payroll if they leave
               </span>
+              {cap.expiring.length > 0 && (
+                <Link href={gamePaths.renewals} className="font-semibold text-primary">
+                  Renew them
+                </Link>
+              )}
             </>
           }
         />

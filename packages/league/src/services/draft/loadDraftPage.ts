@@ -16,6 +16,7 @@ import type { DraftScope } from './lockDraft';
 import { isOverLimits, rosterCounts } from './rosterWarning';
 import { slotContract } from '../../domains/draft/slotScale/slotContract';
 import { teamNeedDetails } from '../../domains/draft/teamNeeds/teamNeeds';
+import { rosterNeeds } from '../../domains/market/rosterNeeds/rosterNeeds';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
 import { readTeamPlayers } from '../../repositories/market/marketRows';
 
@@ -76,10 +77,13 @@ export async function loadDraftPage(
   const state: DraftState =
     draft.status === 'complete' ? 'complete' : current?.isCoach === true ? 'on_clock' : 'waiting';
   const coachPicks = views.filter((pick) => pick.isCoach);
-  const needs: DraftNeed[] = [
-    ...teamNeedDetails(roster.filter((p) => p.status === 'active')).entries(),
-  ]
-    .sort(([, a], [, b]) => b.score - a.score || 0)
+  const active = roster.filter((p) => p.status === 'active');
+  const lacking = rosterNeeds(active);
+  const weekOne = new Set(lacking.filter((n) => n.kind === 'week1').map((n) => n.position));
+  const needs: DraftNeed[] = [...teamNeedDetails(active).entries()]
+    .sort(
+      ([pa, a], [pb, b]) => Number(weekOne.has(pb)) - Number(weekOne.has(pa)) || b.score - a.score
+    )
     .slice(0, NEEDS_SHOWN)
     .map(([position, { missingStarters, missingBackups, oldStarters }]) => ({
       position,
@@ -105,6 +109,7 @@ export async function loadDraftPage(
       .reverse(),
     coachPicks,
     needs,
+    rosterNeeds: lacking,
     rosterWarning: over && draft.trimmedAt === null ? counts : null,
     rookiePayroll: coachPicks.reduce((sum, pick) => sum + (pick.prospect?.salary ?? 0), 0),
   };

@@ -122,6 +122,20 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       'The coach moved the draft: next pick, to his pick or to the end, with the picks made',
   },
+  renewals_viewed: {
+    source: 'browser',
+    description: 'A player opened the renewals page, with its window: open or closed',
+  },
+  renewal_offered: {
+    source: 'server',
+    description:
+      'A player offered a renewal to one of their players, with the result and the level of interest when refused',
+  },
+  renewal_players_left: {
+    source: 'server',
+    description:
+      "The coach's players whose contract ended without a renewal when the next season started",
+  },
   draft_completed: {
     source: 'server',
     description: "A draft ended, with the rookies the coach's team signed",
