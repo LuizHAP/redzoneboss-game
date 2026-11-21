@@ -36,4 +36,6 @@ export interface BroadcastControlsProps {
   onSpeedChange: (speed: SimulationSpeed) => void;
   /** Absent on a watched game: playing out the rest is for the player's own games. */
   onSimulateInstantly?: () => void;
+  /** Keeps the next snap waiting while the coach replays the last play */
+  onHoldForReplay?: (ms: number) => void;
 }

@@ -3,7 +3,9 @@ import { FieldVisualization } from '../fieldVisualization/fieldVisualization';
 import { BroadcastControls } from './components/broadcastControls/broadcastControls';
 import { GameProgressBar } from './components/gameProgressBar/gameProgressBar';
 import { PlayCaption } from './components/playCaption/playCaption';
+import { ReplayControls } from './components/replayControls/replayControls';
 import type { BroadcastFieldCardProps } from './types';
+import { useSketchReplay } from './useSketchReplay';
 
 import { gameProgress } from '@game/lib/gamePlay/gameProgress';
 
@@ -24,6 +26,7 @@ export function BroadcastFieldCard({
   const clock = gameState?.clock;
   const down = gameState?.downAndDistance;
   const isOver = gameState?.phase === 'game_over';
+  const replay = useSketchReplay(sequence, controls.onHoldForReplay);
 
   return (
     <section
@@ -40,6 +43,9 @@ export function BroadcastFieldCard({
           isHomePossession={gameState?.possession?.isHome ?? true}
           quarter={clock?.quarter ?? 1}
           sequence={sequence}
+          speed={controls.speed}
+          replayRun={replay.run}
+          replayCount={replay.count}
         />
       ) : (
         <CoinTossScene homeTeam={homeTeam} awayTeam={awayTeam} result={coinTossResult} />
@@ -47,6 +53,14 @@ export function BroadcastFieldCard({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <PlayCaption caption={caption} homeTeam={homeTeam} awayTeam={awayTeam} />
         <BroadcastControls {...controls} />
+        {replay.available && !isOver && (
+          <ReplayControls
+            slow={replay.slow}
+            replaying={replay.replaying}
+            onReplay={replay.replay}
+            onToggleSlow={replay.toggleSlow}
+          />
+        )}
       </div>
       <GameProgressBar
         progress={gameProgress(clock?.quarter ?? 1, clock?.timeRemaining ?? 900, isOver)}

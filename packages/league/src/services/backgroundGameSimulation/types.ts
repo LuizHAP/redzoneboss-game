@@ -186,6 +186,8 @@ export interface LivePlayView {
   highlight: PlayHighlight | null;
   /** The ball's path, for the field's replay */
   path: PlayPath | null;
+  /** The 22 players and the ball for the field to draw; null for plays it does not draw */
+  sketch: import('@endzone/shared/types/playSketch').PlaySketch | null;
   playerName?: string;
   teamAbbreviation?: string;
 }

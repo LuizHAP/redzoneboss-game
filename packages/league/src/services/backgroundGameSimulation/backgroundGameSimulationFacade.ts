@@ -46,6 +46,7 @@ import { StaleSnapError } from './liveGameStore/staleSnapError';
 import { startOverWithoutSituation } from './liveGameStore/startOver';
 import type { LiveRosters } from './liveGameStore/types';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
+import { liveSketch } from './liveSketch';
 import {
   continueOvertime,
   endsGameOrPeriod,
@@ -417,6 +418,7 @@ export class BackgroundGameSimulationFacade {
         ...(playResult.returnYards !== undefined ? { returnYards: playResult.returnYards } : {}),
         ...(playResult.sharedOutcome?.result === 'field_goal_blocked' ? { blocked: true } : {}),
       }),
+      sketch: liveSketch(worker, recordedType, playResult),
     };
     rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);
 

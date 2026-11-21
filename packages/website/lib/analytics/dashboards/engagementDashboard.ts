@@ -171,6 +171,15 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'live_replays_by_speed',
+        name: 'Replays do lance por velocidade',
+        description:
+          'Quantas vezes o último lance foi revisto, em velocidade normal ou câmera lenta.',
+      },
+      { series: [{ event: 'live_play_replayed' }], breakdown: 'speed', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
         key: 'live_pauses',
         name: 'Pausas na partida',
         description: 'Pausas por dia e jogadores que pausaram.',

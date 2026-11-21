@@ -25,6 +25,8 @@ export const FEATURES = {
   'central.watch_games': "The week card's button that opens the playoff round to watch",
   'live.player_stats_tab': "A tab of the live game's player stats panel",
   'live.pause_menu_tab': "A tab of the live game's pause menu",
+  'live.replay': "The live field's Replay of the last play",
+  'live.player_hover': 'A player on the live field shown by hover or tap, once per page',
   'header.theme_switch': "The game header's theme switch",
   'header.account_menu': "The game header's account menu opening",
   'header.profile_link': "The account menu's link to the profile",

@@ -59,7 +59,7 @@ export function fieldHighlightsOf(
   const path = pathOf(play);
   if (!play.highlight) {
     const routine = routineReplayOfPlay(play, path, snapOf(play), scores[0]);
-    if (routine) highlights.push(routine);
+    if (routine) highlights.push(play.sketch ? { ...routine, sketch: play.sketch } : routine);
   } else {
     const score = scores[0];
     const decisive = after && score ? decisiveKickOf(play, score, followUps, after) : null;
@@ -75,6 +75,7 @@ export function fieldHighlightsOf(
       offenseIsHome,
       teamIsHome: madeBy === 'home',
       ...(path ? { path } : {}),
+      ...(play.sketch ? { sketch: play.sketch } : {}),
       ...(play.isSack ? { isSack: true } : {}),
       ...(decisive ? { decisive } : {}),
       snap: snapOf(play),

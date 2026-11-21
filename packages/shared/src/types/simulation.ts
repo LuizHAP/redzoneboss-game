@@ -331,6 +331,8 @@ export interface SimulationPlayer {
   lastName: string;
   position: string;
   overallRating: number;
+  /** Jersey number, for the live field */
+  number?: number;
   attributes: PlayerAttributes;
   fatigue: number; // 0-100, affects performance
   injury?: {

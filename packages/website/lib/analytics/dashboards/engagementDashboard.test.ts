@@ -166,6 +166,15 @@ describe('the market charts of the engagement dashboard', () => {
     ]);
   });
 
+  it("counts the live field's replays by speed", () => {
+    expect(seriesOf('live_replays_by_speed')).toEqual([
+      expect.objectContaining({ event: 'live_play_replayed' }),
+    ]);
+    expect(chartOf('live_replays_by_speed')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'speed' }],
+    });
+  });
+
   it('counts the renewal views, the offers by result and the players who left', () => {
     expect(seriesOf('renewal_views_by_state_daily')).toEqual([
       expect.objectContaining({ event: 'renewals_viewed' }),

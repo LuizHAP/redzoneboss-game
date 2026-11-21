@@ -63,6 +63,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         onPause={game.pauseGame}
         onResume={game.resumeGame}
         onSpeedChange={game.setSimulationSpeed}
+        onHoldForReplay={game.holdForReplay}
         {...(spectator
           ? {}
           : {

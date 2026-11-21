@@ -1,3 +1,4 @@
+import { FieldPlayers } from '../fieldPlayers/fieldPlayers';
 import { HighlightReplay } from '../highlightReplay/highlightReplay';
 import { EndZone } from './components/endZone/endZone';
 import { FieldLine } from './components/fieldLine/fieldLine';
@@ -6,7 +7,10 @@ import { RestingBall } from './components/restingBall/restingBall';
 import type { FieldVisualizationProps } from './types';
 
 import { attacksRight, visualYardLine } from '@game/lib/gamePlay/fieldOrientation';
+import { sketchColors, teamName } from '@game/lib/gamePlay/playSketch/sketchColors';
+import { sketchRunOf } from '@game/lib/gamePlay/playSketch/sketchTiming';
 import { replayedField } from '@game/lib/gamePlay/replayedField';
+import { replayMsOf } from '@game/lib/gamePlay/replayLength';
 import { fieldColor } from '@game/lib/teamColor/fieldColor';
 import { cn } from '@game/lib/utils';
 
@@ -22,6 +26,9 @@ export function FieldVisualization({
   isHomePossession,
   quarter,
   sequence,
+  speed = 'fast',
+  replayRun = null,
+  replayCount = 0,
   className,
 }: FieldVisualizationProps) {
   const shown = replayedField(
@@ -53,6 +60,7 @@ export function FieldVisualization({
     (!sequence.resting || attacksRight(true, highlight.quarter) === homeOnLeft);
   // The game is over: FINAL stands on a field with no snap to come
   const isOver = highlight?.kind === 'final';
+  const sketch = replayShown ? highlight.sketch : undefined;
 
   return (
     // The room on top is for the high arcs of kicks and long passes
@@ -75,7 +83,7 @@ export function FieldVisualization({
           {showFirstDown && !isOver && (
             <FieldLine position={firstDownPosition} color="#ffd60a" testId="first-down-line" />
           )}
-          {!isOver && !(replayShown && highlight.path && !sequence.resting) && (
+          {!isOver && !sketch && !(replayShown && highlight.path && !sequence.resting) && (
             <RestingBall
               position={ballPosition}
               color={offenseColor}
@@ -83,7 +91,19 @@ export function FieldVisualization({
             />
           )}
         </div>
-        {replayShown && (
+        {replayShown && sketch && (
+          <FieldPlayers
+            sketch={sketch}
+            attacksRight={attacksRight(highlight.offenseIsHome, highlight.quarter)}
+            run={replayRun ?? sketchRunOf(speed, replayMsOf(highlight))}
+            playKey={replayRun ? `${sequence.replayKey}-replay-${replayCount}` : sequence.replayKey}
+            resting={sequence.resting && !replayRun}
+            colors={sketchColors(highlight.offenseIsHome, homeTeam, awayTeam)}
+            offenseTeamName={teamName(highlight.offenseIsHome ? homeTeam : awayTeam)}
+            defenseTeamName={teamName(highlight.offenseIsHome ? awayTeam : homeTeam)}
+          />
+        )}
+        {replayShown && !sketch && (
           <HighlightReplay sequence={sequence} homeTeam={homeTeam} awayTeam={awayTeam} />
         )}
       </div>

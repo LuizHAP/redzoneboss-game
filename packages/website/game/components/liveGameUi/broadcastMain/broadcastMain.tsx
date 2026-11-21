@@ -51,6 +51,7 @@ export interface BroadcastMainProps {
   onResume: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
   onSimulateInstantly?: () => void;
+  onHoldForReplay?: (ms: number) => void;
 }
 
 const NO_PLAYS: SimulationEvent[] = [];
@@ -79,6 +80,7 @@ export function BroadcastMain({
   onResume,
   onSpeedChange,
   onSimulateInstantly,
+  onHoldForReplay,
 }: BroadcastMainProps) {
   const isFinal = gameState?.phase === 'game_over';
   const inCeremony = ceremonyPhase !== 'none';
@@ -122,6 +124,7 @@ export function BroadcastMain({
           onResume,
           onSpeedChange,
           ...(onSimulateInstantly === undefined ? {} : { onSimulateInstantly }),
+          ...(onHoldForReplay === undefined ? {} : { onHoldForReplay }),
         }}
       />
 

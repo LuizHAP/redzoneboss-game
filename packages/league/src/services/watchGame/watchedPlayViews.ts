@@ -55,6 +55,8 @@ function playView(rows: DecidedPlay[], index: number, homeTeamId: string): LiveP
     result: play.result,
     yardsGained: play.yardsGained ?? 0,
     description: play.description,
+    // A watched game keeps no engine outcome to lay its plays out from
+    sketch: null,
     ...score,
     isFirstDown:
       score.points === 0 &&

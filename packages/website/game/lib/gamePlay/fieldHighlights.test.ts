@@ -418,3 +418,37 @@ describe('fieldHighlightsOf, the caption of each replay', () => {
     ).toEqual({ description: 'Coleman runs for 4', offense: 'home' });
   });
 });
+
+describe("fieldHighlightsOf, the snap's players", () => {
+  const sketch = {
+    formation: 'shotgun' as const,
+    alignment: 'nickel' as const,
+    players: [],
+    ball: [],
+    air: null,
+    hotId: null,
+    named: [],
+    endT: 0.95,
+  };
+
+  it('carries the sketch on the play, routine or highlight', () => {
+    const routine = fieldHighlightsOf(snap({ playType: 'run', yardsGained: 4, sketch }), []);
+    expect(routine[0]?.sketch).toBe(sketch);
+    const big = fieldHighlightsOf(
+      snap({
+        playType: 'pass',
+        yardsGained: 40,
+        sketch,
+        highlight: { kind: 'big_play', label: 'BIG PLAY' },
+      }),
+      []
+    );
+    expect(big[0]?.sketch).toBe(sketch);
+  });
+
+  it('leaves a play without a sketch as it was', () => {
+    expect(
+      fieldHighlightsOf(snap({ playType: 'run', yardsGained: 4 }), [])[0]?.sketch
+    ).toBeUndefined();
+  });
+});

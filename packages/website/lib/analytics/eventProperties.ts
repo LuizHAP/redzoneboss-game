@@ -47,6 +47,7 @@ export interface BrowserEventProperties {
     link_text: string;
   };
   live_speed_changed: { speed: 'instant' | 'fast' | 'normal' | 'detailed' };
+  live_play_replayed: { speed: 'normal' | 'slow'; play_type: string };
   live_paused: NoProperties;
   live_coach_decides_toggled: { enabled: boolean };
   fourth_down_decision: { decision: 'punt' | 'field_goal' | 'go_for_it' | 'auto' };

@@ -12,6 +12,11 @@ export const EVENT_CATALOG: EventCatalog = {
     description: 'The player changed the speed of a live game',
   },
   live_paused: { source: 'browser', description: 'The player paused a live game' },
+  live_play_replayed: {
+    source: 'browser',
+    description:
+      'The player replayed the last play of a live game, at normal speed or in slow motion',
+  },
   live_coach_decides_toggled: {
     source: 'browser',
     description: 'The player let the coach call their 4th downs, or took them back',

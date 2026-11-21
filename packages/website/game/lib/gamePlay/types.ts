@@ -29,6 +29,7 @@
 
 import type { CoinTossResult, KickoffResult, CeremonyPhase } from '@endzone/shared/types/ceremony';
 import type { PlayPath } from '@endzone/shared/types/playPath';
+import type { PlaySketch } from '@endzone/shared/types/playSketch';
 import type {
   SimulationGameState,
   SimulationEvent,
@@ -84,6 +85,8 @@ export interface LivePlay {
   highlight: PlayHighlight | null;
   /** The ball's path, in the offense's own yard lines */
   path?: PlayPath | null;
+  /** The 22 players and the ball as the server laid the snap out; null for plays the field does not draw */
+  sketch?: PlaySketch | null;
   playerName?: string;
   teamAbbreviation?: string;
 }
@@ -115,6 +118,8 @@ export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
   teamIsHome: boolean;
   /** The offense's yard line before the snap (0 its goal line, 100 the other) and the gain */
   path?: PlayPath;
+  /** The snap's players, drawn instead of the ball-only replay */
+  sketch?: PlaySketch;
   /** The quarterback went down behind the line: the replay stars the spot */
   isSack?: boolean;
   /** A field goal that ties the game or takes the lead in its last two minutes, or in overtime */
@@ -276,6 +281,8 @@ export interface GameActionsValue {
   resetGame: () => void;
   simulateInstantly: () => Promise<void>;
   toggleAiDecisionMaker: () => void;
+  /** Keeps the next snap waiting while the coach replays the last play */
+  holdForReplay: (ms: number) => void;
 }
 
 /** What the game page read on the server for the engine to start the game from. */

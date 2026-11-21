@@ -311,3 +311,51 @@ describe('FieldVisualization, at the end of the game', () => {
     expect(screen.queryByTestId('resting-ball')).not.toBeInTheDocument();
   });
 });
+
+describe('FieldVisualization, a play with its players', () => {
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
+  const sketch = {
+    formation: 'shotgun' as const,
+    alignment: 'nickel' as const,
+    players: [],
+    ball: [[0, 40, 26.65] as [number, number, number]],
+    air: null,
+    hotId: null,
+    named: [],
+    endT: 0.95,
+  };
+  const play = (withSketch: boolean): FieldHighlight => ({
+    kind: 'routine',
+    label: '',
+    quarter: 1,
+    offenseIsHome: true,
+    teamIsHome: true,
+    path: { segments: [{ kind: 'ground', from: 40, to: 46, team: 'offense' }] },
+    snap: { lineOfScrimmage: 40, firstDownMarker: 50 },
+    routine: { badge: [], team: null },
+    ...(withSketch ? { sketch } : {}),
+  });
+  const shown = (highlight: FieldHighlight) =>
+    render(
+      <FieldVisualization
+        lineOfScrimmage={46}
+        firstDownMarker={50}
+        homeTeam={HOME}
+        awayTeam={AWAY}
+        isHomePossession
+        quarter={1}
+        sequence={{ highlight, replayKey: 'snap-1', resting: false }}
+      />
+    );
+
+  it('draws the players instead of the ball-only replay', () => {
+    shown(play(true));
+    expect(screen.getByTestId('field-players')).toBeInTheDocument();
+    expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
+  });
+
+  it('keeps the ball-only replay for a play the server did not lay out', () => {
+    shown(play(false));
+    expect(screen.queryByTestId('field-players')).not.toBeInTheDocument();
+  });
+});

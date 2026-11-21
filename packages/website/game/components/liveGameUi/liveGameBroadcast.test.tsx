@@ -97,6 +97,7 @@ const actions: GameActionsValue = {
   resetGame: vi.fn(),
   simulateInstantly: vi.fn().mockResolvedValue(undefined),
   toggleAiDecisionMaker: vi.fn(),
+  holdForReplay: vi.fn(),
 };
 
 let staticSlice: GameStaticState;

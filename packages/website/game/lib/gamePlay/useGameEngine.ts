@@ -72,6 +72,8 @@ export interface GameEngine {
 export function useGameEngine(): GameEngine {
   const [state, setState] = useState<GameEngineState>(initialState);
   const playIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // A replay the coach asked for keeps the next snap waiting until it ends
+  const replayHoldRef = useRef(0);
   const playCountRef = useRef(0);
   // A ref, not state: a snap scheduled before the next render must already send the new number,
   // or the server answers it as a retry of the play before
@@ -411,6 +413,11 @@ export function useGameEngine(): GameEngine {
         replayPause(currentState.speed, lastHighlights ?? currentState.fieldHighlights);
 
       const run = () => {
+        const held = replayHoldRef.current - Date.now();
+        if (held > 0) {
+          playIntervalRef.current = setTimeout(run, held) as unknown as NodeJS.Timeout;
+          return;
+        }
         snap()
           ?.then((highlights) => scheduleNextPlay(highlights))
           .catch((err) => console.error('[GamePlay] executePlayAsync:', err));
@@ -909,6 +916,10 @@ export function useGameEngine(): GameEngine {
   // context value must keep a stable identity so action-only consumers (e.g.
   // control bars, keyboard shortcuts) never re-render when live game state
   // changes. Rebuilding it inline would defeat the entire point of the split.
+  const holdForReplay = useCallback((ms: number) => {
+    replayHoldRef.current = Math.max(replayHoldRef.current, Date.now() + ms);
+  }, []);
+
   const actions = useMemo<GameActionsValue>(
     () => ({
       initializeGame,
@@ -924,6 +935,7 @@ export function useGameEngine(): GameEngine {
       resetGame,
       simulateInstantly,
       toggleAiDecisionMaker,
+      holdForReplay,
     }),
     [
       initializeGame,
@@ -939,6 +951,7 @@ export function useGameEngine(): GameEngine {
       resetGame,
       simulateInstantly,
       toggleAiDecisionMaker,
+      holdForReplay,
     ]
   );
 

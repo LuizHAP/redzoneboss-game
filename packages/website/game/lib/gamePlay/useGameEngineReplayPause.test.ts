@@ -157,6 +157,43 @@ describe('useGameEngine — the replay pause after a highlight', () => {
     expect(snapTimes[1]! - snapTimes[0]!).toBeLessThan(HIGHLIGHT_REPLAY_MS);
   });
 
+  it('holds the next snap while the coach replays the last play', async () => {
+    const { result } = renderHook(() => useGameEngine());
+    await act(async () => {
+      await result.current.actions.initializeGame('user-game', HOME, AWAY, HOME.id, freshGame);
+    });
+    act(() => {
+      result.current.actions.handleCoinTossChoices({
+        userCall: 'heads',
+        actualResult: 'heads',
+        userWonToss: true,
+        decision: 'receive',
+      });
+    });
+    act(() => result.current.actions.proceedToKickoff());
+    await advance(100);
+    act(() => result.current.actions.proceedToGamePlay());
+    const playsBefore = result.current.state.plays.length;
+    for (
+      let elapsed = 0;
+      result.current.state.plays.length === playsBefore && elapsed < 5_000;
+      elapsed += 100
+    ) {
+      await advance(100);
+    }
+    const replayAsked = Date.now();
+    const shownBefore = result.current.state.plays.length;
+    act(() => result.current.actions.holdForReplay(9_000));
+    let nextShown = 0;
+    for (let elapsed = 0; nextShown === 0 && elapsed < 20_000; elapsed += 100) {
+      await advance(100);
+      if (result.current.state.plays.length > shownBefore) nextShown = Date.now();
+    }
+    act(() => result.current.actions.pauseGame());
+
+    expect(nextShown - replayAsked).toBeGreaterThanOrEqual(9_000);
+  });
+
   it("waits for the opening kickoff's replay before the first snap", async () => {
     const { result } = renderHook(() => useGameEngine());
     await act(async () => {

@@ -75,6 +75,7 @@ const mockActions: GameActionsValue = {
   resetGame: vi.fn(),
   simulateInstantly: vi.fn(async () => undefined),
   toggleAiDecisionMaker: vi.fn(),
+  holdForReplay: vi.fn(),
 };
 
 function makeGameState(homeScore: number): SimulationGameState {
