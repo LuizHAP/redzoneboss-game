@@ -6,6 +6,7 @@ import type { HubNewsItem } from '@endzone/shared/types/news';
 import type { PressView } from '@endzone/shared/types/press';
 import type { RenewalsBlock } from '@endzone/shared/types/renewal';
 import type { PlayoffFinish } from '@endzone/shared/types/season';
+import type { TradeProposalsBlock } from '@endzone/shared/types/trade';
 
 import type { DivisionTableInput } from '../buildDivisionTable/types';
 import type { OffseasonRow } from '../buildOffseasonSummary/types';
@@ -52,4 +53,5 @@ export interface HubSnapshotInput {
   market?: MarketBlock | undefined;
   draft?: DraftBlockData | null | undefined;
   renewals?: RenewalsBlock | null | undefined;
+  tradeProposals?: TradeProposalsBlock | null | undefined;
 }

@@ -136,6 +136,15 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       "The coach's players whose contract ended without a renewal when the next season started",
   },
+  trade_proposed: {
+    source: 'server',
+    description:
+      'A player sent a trade to another team, with the result, the reason of an invalid one and how far a refused one was',
+  },
+  trade_proposal_answered: {
+    source: 'server',
+    description: "A player answered another team's trade proposal: accepted, declined or invalid",
+  },
   draft_completed: {
     source: 'server',
     description: "A draft ended, with the rookies the coach's team signed",

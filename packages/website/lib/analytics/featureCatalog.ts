@@ -17,6 +17,8 @@ export const FEATURES = {
   'draft.recommended': "The big board's Recommended chip",
   renewals: 'The renewals page opening',
   'central.renewals': "The Central's renewals block link to the renewals page",
+  'market.trades': "The market page's Trades tab opening",
+  'central.trade_proposals': "The Central's trade offers block link to the Trades tab",
   ranking: 'The public coach ranking page opening',
   press_conference: 'A press conference question answered on the Central',
   'central.simulate_rest': "The week card's button that simulates the rest of the playoffs",

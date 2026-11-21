@@ -5,6 +5,7 @@ import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
 import type { PressKind, PressTone } from '@endzone/shared/types/press';
 import type { RankingBoardKind } from '@endzone/shared/types/ranking';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
+import type { TradeGap, TradeReason } from '@endzone/shared/types/trade';
 
 import type { FeatureName } from './featureCatalog';
 
@@ -33,7 +34,7 @@ export type NewsViewSource = 'central' | 'menu';
 
 export type JobViewSource = 'central' | 'job_page';
 
-export type MarketTab = 'cap' | 'free_agents';
+export type MarketTab = 'cap' | 'free_agents' | 'trades';
 
 export interface BrowserEventProperties {
   $pageview: { $current_url: string };
@@ -113,6 +114,15 @@ export interface ServerEventProperties {
     interest: 'warm' | 'cold' | null;
   };
   renewal_players_left: { count: number };
+  /** `reason`: why an invalid trade was refused; `gap`: how far a refused one was. */
+  trade_proposed: {
+    result: 'accepted' | 'refused' | 'invalid';
+    reason: TradeReason | null;
+    gap: TradeGap | null;
+    players_given: number;
+    players_received: number;
+  };
+  trade_proposal_answered: { answer: 'accepted' | 'declined' | 'invalid' };
   playoff_watch_opened: PlayoffWatch & { joined: 'kickoff' | 'in_progress' | 'final' };
   playoff_watch_ended: PlayoffWatch & { ended_by: 'watched' | 'skipped_to_end' };
   playoffs_started: { year: number; seed: number | null };

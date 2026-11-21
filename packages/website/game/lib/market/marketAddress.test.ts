@@ -24,6 +24,14 @@ describe('the market address', () => {
     expect(readMarketQuery(Object.fromEntries(url.searchParams))).toEqual({
       tab: 'free_agents',
       filters,
+      partner: null,
     });
+  });
+
+  it('carries the partner team only on the Trades tab', () => {
+    expect(marketAddress('trades', undefined, 'team-no')).toBe(
+      '/play/market?tab=trades&team=team-no'
+    );
+    expect(marketAddress('cap', undefined, 'team-no')).toBe('/play/market');
   });
 });

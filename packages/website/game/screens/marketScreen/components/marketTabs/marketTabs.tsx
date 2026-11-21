@@ -10,6 +10,7 @@ import type { MarketTab } from '@/lib/analytics/eventProperties';
 const TABS: Array<{ id: MarketTab; label: string }> = [
   { id: 'cap', label: 'Cap' },
   { id: 'free_agents', label: 'Free agents' },
+  { id: 'trades', label: 'Trades' },
 ];
 
 export function MarketTabs({ tab, filters }: MarketTabsProps) {

@@ -438,6 +438,26 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'trades_by_result',
+        name: 'Trocas propostas pelo técnico por resultado',
+        description: 'Trocas aceitas, recusadas pelo outro time e barradas antes dele responder.',
+      },
+      { series: [{ event: 'trade_proposed' }], breakdown: 'result', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'trade_proposals_by_answer',
+        name: 'Propostas de troca da IA por resposta',
+        description: 'Propostas dos outros times aceitas, recusadas ou barradas ao aceitar.',
+      },
+      {
+        series: [{ event: 'trade_proposal_answered' }],
+        breakdown: 'answer',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
         key: 'seasons_completed_started',
         name: 'Temporadas terminadas e começadas',
         description:

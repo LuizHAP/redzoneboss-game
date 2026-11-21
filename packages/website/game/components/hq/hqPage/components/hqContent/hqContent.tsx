@@ -18,6 +18,7 @@ import { SeasonBracket } from '@game/components/hq/seasonBracket/seasonBracket';
 import { SeasonHonors } from '@game/components/hq/seasonHonors/seasonHonors';
 import { TeamCalendar } from '@game/components/hq/teamCalendar/teamCalendar';
 import { TeamCard } from '@game/components/hq/teamCard/teamCard';
+import { TradeProposalsBlock } from '@game/components/hq/tradeProposalsBlock/tradeProposalsBlock';
 import { WeekGameCard } from '@game/components/hq/weekGameCard/weekGameCard';
 import { useLeagueIdentity } from '@game/lib/leagueIdentity/leagueIdentityContext';
 import { gamePaths } from '@game/navigation/gamePaths';
@@ -75,6 +76,11 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
           <div className="order-4">
             <JobBlock job={snapshot.job} />
           </div>
+          {snapshot.tradeProposals && (
+            <div className="order-3">
+              <TradeProposalsBlock trades={snapshot.tradeProposals} />
+            </div>
+          )}
           {snapshot.renewals && (
             <div className="order-3">
               <RenewalsBlock renewals={snapshot.renewals} year={season.year + 1} />

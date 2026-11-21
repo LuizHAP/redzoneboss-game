@@ -20,6 +20,7 @@ export * from './careerPoints';
 export * from './careerPress';
 export * from './careers';
 export * from './careerPlayers';
+export * from './careerTrades';
 export * from './draftPicks';
 export * from './draftProspects';
 export * from './drafts';

@@ -23,6 +23,7 @@ import { runWeekMarket } from '../market/runWeekMarket';
 import { generateWeekNews } from '../news/generateWeekNews';
 import { recordWeekPress } from '../press/recordWeekPress';
 import { recordWeekPoints } from '../ranking/recordWeekPoints';
+import { runWeekTrades } from '../trade/runWeekTrades';
 
 async function countWeekGames(db: Database, seasonId: string, week: number, unfinished: boolean) {
   const rows = await db
@@ -148,6 +149,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     const press = await recordWeekPress(tx, job);
     await recordWeekPoints(tx, targetSeasonId, currentWeek);
     await runWeekMarket(tx, targetSeasonId, currentWeek);
+    await runWeekTrades(tx, targetSeasonId, currentWeek);
     // Only after every game of the week is finalized: their stats come from these plays.
     if (seasonRow.careerId !== null) {
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);

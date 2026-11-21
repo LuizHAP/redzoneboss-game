@@ -218,6 +218,13 @@
       "when": 1795103544475,
       "tag": "20261119155224_contract_renewals",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795261817970,
+      "tag": "20261121115017_player_trades",
+      "breakpoints": true
     }
   ]
 }

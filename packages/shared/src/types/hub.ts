@@ -5,6 +5,7 @@ import type { HubNewsItem } from './news';
 import type { PressView } from './press';
 import type { RenewalsBlock } from './renewal';
 import type { PlayoffFinish, PlayoffRound } from './season';
+import type { TradeProposalsBlock } from './trade';
 
 export interface HubTeamSummary {
   id: string;
@@ -230,4 +231,6 @@ export interface HubSnapshot {
   draft: DraftBlockData | null;
   /** The contracts of the coach's team that end, while the season is complete; null otherwise */
   renewals: RenewalsBlock | null;
+  /** The AI's trade proposals waiting for the coach, while trades are open; null otherwise */
+  tradeProposals: TradeProposalsBlock | null;
 }

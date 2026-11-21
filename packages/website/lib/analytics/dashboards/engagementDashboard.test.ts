@@ -182,6 +182,21 @@ describe('the market charts of the engagement dashboard', () => {
     ]);
   });
 
+  it("counts the coach's trades by result and the AI's proposals by answer", () => {
+    expect(seriesOf('trades_by_result')).toEqual([
+      expect.objectContaining({ event: 'trade_proposed' }),
+    ]);
+    expect(chartOf('trades_by_result')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'result' }],
+    });
+    expect(seriesOf('trade_proposals_by_answer')).toEqual([
+      expect.objectContaining({ event: 'trade_proposal_answered' }),
+    ]);
+    expect(chartOf('trade_proposals_by_answer')?.query.source.breakdownFilter).toMatchObject({
+      breakdowns: [{ property: 'answer' }],
+    });
+  });
+
   it('counts the draft views by state, the picks by author and the simulations by mode', () => {
     expect(seriesOf('draft_views_by_state_daily')).toEqual([
       expect.objectContaining({ event: 'draft_viewed' }),

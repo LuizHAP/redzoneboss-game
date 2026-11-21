@@ -9,6 +9,7 @@ describe('the market page address', () => {
     ).toEqual({
       tab: 'free_agents',
       filters: { position: 'WR', minOverall: 75, maxAge: 30, view: 'all' },
+      partner: null,
     });
   });
 
@@ -16,6 +17,7 @@ describe('the market page address', () => {
     expect(readMarketQuery({})).toEqual({
       tab: 'cap',
       filters: { position: null, minOverall: 0, maxAge: null, view: 'all' },
+      partner: null,
     });
   });
 
@@ -27,10 +29,18 @@ describe('the market page address', () => {
   });
 
   it.each([
-    [{ tab: 'trades' }, 'cap'],
+    [{ tab: 'draft' }, 'cap'],
     [{ tab: '' }, 'cap'],
   ])('falls back to the Cap tab for %j', (params, tab) => {
     expect(readMarketQuery(params).tab).toBe(tab);
+  });
+
+  it('reads the Trades tab and its partner team', () => {
+    expect(readMarketQuery({ tab: 'trades', team: 'team-no' })).toMatchObject({
+      tab: 'trades',
+      partner: 'team-no',
+    });
+    expect(readMarketQuery({ tab: 'trades', team: "team'; drop" }).partner).toBeNull();
   });
 
   it.each(['XX', 'wr', '', "WR'; drop"])('lists every position for the position %j', (position) => {

@@ -24,6 +24,7 @@ import { loadHubNews, loadWeekHighlights } from '../news/loadHubNews';
 import { loadPressQuestion } from '../press/loadPressQuestion';
 import { loadRenewalsBlock } from '../renewal/loadRenewalsBlock';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
+import { loadTradeProposalsBlock } from '../trade/loadTradeProposalsBlock';
 
 async function loadTeam(db: Database, teamId: string): Promise<HubTeam | null> {
   const rows = await db
@@ -177,6 +178,14 @@ export async function loadHubSnapshot(
       season.careerId === null
         ? null
         : await loadRenewalsBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
+    tradeProposals:
+      season.careerId === null
+        ? null
+        : await loadTradeProposalsBlock(db, {
+            careerId: season.careerId,
+            teamId,
+            seasonId: season.id,
+          }),
     recapHighlights:
       recapWeek === undefined ? [] : await loadWeekHighlights(db, season.id, recapWeek, teamId),
   });
