@@ -156,6 +156,19 @@ describe('sketchPlay', () => {
     }
   });
 
+  it('lines the defense up a yard short of the end line on a goal-line snap', () => {
+    const atThe3 = (i: SketchInput): SketchInput => ({ ...i, los: 97 });
+    const runIn = atThe3(input('run', { ...RUN.outcome, yardsGained: 3, isScoring: true }));
+    const passIn = atThe3(
+      input('pass', { ...PASS.outcome, yardsGained: 3, airYards: 3, isScoring: true })
+    );
+    for (const s of [sketch(runIn), sketch(passIn)]) {
+      for (const p of s.players.filter((p) => p.side === 'defense')) {
+        expect(p.keys[0]![1]).toBeLessThanOrEqual(109);
+      }
+    }
+  });
+
   it('draws the same play the same way from the same seed', () => {
     expect(sketch(PASS, 11)).toEqual(sketch(PASS, 11));
   });

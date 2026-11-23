@@ -20,6 +20,8 @@ const TEXT_ABBREVIATIONS: Record<string, string> = {
     'the team name painted in the end zone, part of the field art',
   'components/liveGameUi/highlightReplay/components/replayStage/replayStage.tsx':
     "the replay's word lines are sentences that name the team",
+  'components/liveGameUi/fieldVisualization/components/sketchBigWord/sketchBigWord.tsx':
+    "the word's line over a play with players is a sentence that names the team",
   'components/hq/weekGameCard/components/strengthBar/strengthBar.tsx':
     'a sentence ("OVR edge: KC +3")',
   'screens/franchiseScreen/franchiseScreen.tsx': 'filters teams by abbreviation, shows nothing',

@@ -94,3 +94,33 @@ describe('the replay of the last play', () => {
     expect(screen.queryByRole('button', { name: '↺ Replay' })).toBeNull();
   });
 });
+
+describe('the replay after a touchdown', () => {
+  it('replays the touchdown with its players while the extra point is on the field', () => {
+    const props = {
+      gameState: null,
+      homeTeam: team('TB'),
+      awayTeam: team('ATL'),
+      caption: null,
+      ceremonyPhase: 'none' as const,
+      controls: controls(),
+    };
+    const { rerender } = render(
+      <BroadcastFieldCard
+        {...props}
+        sequence={{ highlight: highlight(true), replayKey: 'td', resting: true }}
+      />
+    );
+    rerender(
+      <BroadcastFieldCard
+        {...props}
+        sequence={{ highlight: highlight(false), replayKey: 'extra-point', resting: false }}
+      />
+    );
+    expect(screen.queryByTestId('field-players')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '↺ Replay' }));
+
+    expect(screen.getByTestId('field-players')).toBeInTheDocument();
+  });
+});

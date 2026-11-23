@@ -358,4 +358,25 @@ describe('FieldVisualization, a play with its players', () => {
     shown(play(false));
     expect(screen.queryByTestId('field-players')).not.toBeInTheDocument();
   });
+
+  // A touchdown pass drawn with its players lost the TOUCHDOWN across the field, which only the
+  // ball-only replay wrote
+  it('writes TOUCHDOWN across the field over a touchdown drawn with its players', () => {
+    vi.useFakeTimers();
+    const { routine: _routine, ...pass } = play(true);
+    shown({
+      ...pass,
+      kind: 'touchdown',
+      label: '5-YARD TOUCHDOWN',
+      path: { segments: [{ kind: 'air', from: 95, to: 100, team: 'offense' }] },
+      snap: { lineOfScrimmage: 95, firstDownMarker: null },
+    });
+    act(() => {
+      vi.advanceTimersByTime(HIGHLIGHT_REPLAY_MS - 300);
+    });
+
+    expect(screen.getByTestId('field-players')).toBeInTheDocument();
+    expect(screen.getByTestId('big-word')).toHaveTextContent('TOUCHDOWN');
+    vi.useRealTimers();
+  });
 });

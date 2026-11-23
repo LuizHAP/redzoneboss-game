@@ -1,6 +1,6 @@
 import type { SimulationPlayer, SimulationTeamRoster } from '@endzone/shared/types/simulation';
 
-import { MIDDLE } from './sketchConstants';
+import { MAX_X as END_LINE, MIDDLE } from './sketchConstants';
 import type { Placed, Slot } from './types';
 
 /** The positions a slot takes, best first, when its starter is missing. */
@@ -92,10 +92,13 @@ export function placePlayers(
     chosen[at] = { slot: chosen[at]!.slot, player };
     used.add(id);
   }
+  const deepest = Math.max(...slots.map((slot) => slot.dx));
+  const room = END_LINE - los - 1;
+  const depth = deepest > 0 && deepest > room ? Math.max(0, room) / deepest : 1;
   return chosen.map(({ slot, player }) => ({
     slot,
     player,
-    x: los + slot.dx,
+    x: los + (slot.dx > 0 ? slot.dx * depth : slot.dx),
     y: MIDDLE + slot.dy,
   }));
 }

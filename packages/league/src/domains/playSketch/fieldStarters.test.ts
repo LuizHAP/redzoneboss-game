@@ -35,3 +35,16 @@ describe('placePlayers', () => {
     expect(new Set(ids).size).toBe(11);
   });
 });
+
+describe('placePlayers at the goal line', () => {
+  it('lines every defender up at least a yard short of the end line', () => {
+    const placed = placePlayers(sketchTestRoster('atl'), defenseSlots('nickel'), 97, []);
+    expect(Math.max(...placed.map((p) => p.x))).toBeLessThanOrEqual(109);
+    expect(placed.every((p) => p.x > 97)).toBe(true);
+  });
+
+  it('keeps the open-field depth away from the goal line', () => {
+    const placed = placePlayers(sketchTestRoster('atl'), defenseSlots('nickel'), 50, []);
+    expect(placed.find((p) => p.slot.role === 'fs')?.x).toBe(63);
+  });
+});

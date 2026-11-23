@@ -4,6 +4,7 @@ import { EndZone } from './components/endZone/endZone';
 import { FieldLine } from './components/fieldLine/fieldLine';
 import { FieldTurf } from './components/fieldTurf/fieldTurf';
 import { RestingBall } from './components/restingBall/restingBall';
+import { SketchBigWord } from './components/sketchBigWord/sketchBigWord';
 import type { FieldVisualizationProps } from './types';
 
 import { attacksRight, visualYardLine } from '@game/lib/gamePlay/fieldOrientation';
@@ -29,6 +30,7 @@ export function FieldVisualization({
   speed = 'fast',
   replayRun = null,
   replayCount = 0,
+  replayHighlight = null,
   className,
 }: FieldVisualizationProps) {
   const shown = replayedField(
@@ -60,7 +62,14 @@ export function FieldVisualization({
     (!sequence.resting || attacksRight(true, highlight.quarter) === homeOnLeft);
   // The game is over: FINAL stands on a field with no snap to come
   const isOver = highlight?.kind === 'final';
-  const sketch = replayShown ? highlight.sketch : undefined;
+  // A replay draws the last play with players over whatever play is on the field now
+  const drawn =
+    replayRun !== null && replayHighlight?.sketch
+      ? replayHighlight
+      : replayShown && highlight.sketch
+        ? highlight
+        : null;
+  const sketch = drawn?.sketch;
 
   return (
     // The room on top is for the high arcs of kicks and long passes
@@ -91,16 +100,24 @@ export function FieldVisualization({
             />
           )}
         </div>
-        {replayShown && sketch && (
+        {drawn && sketch && (
           <FieldPlayers
             sketch={sketch}
-            attacksRight={attacksRight(highlight.offenseIsHome, highlight.quarter)}
-            run={replayRun ?? sketchRunOf(speed, replayMsOf(highlight))}
-            playKey={replayRun ? `${sequence.replayKey}-replay-${replayCount}` : sequence.replayKey}
+            attacksRight={attacksRight(drawn.offenseIsHome, drawn.quarter)}
+            run={replayRun ?? sketchRunOf(speed, replayMsOf(drawn))}
+            playKey={replayRun ? `replay-${replayCount}` : sequence.replayKey}
             resting={sequence.resting && !replayRun}
-            colors={sketchColors(highlight.offenseIsHome, homeTeam, awayTeam)}
-            offenseTeamName={teamName(highlight.offenseIsHome ? homeTeam : awayTeam)}
-            defenseTeamName={teamName(highlight.offenseIsHome ? awayTeam : homeTeam)}
+            colors={sketchColors(drawn.offenseIsHome, homeTeam, awayTeam)}
+            offenseTeamName={teamName(drawn.offenseIsHome ? homeTeam : awayTeam)}
+            defenseTeamName={teamName(drawn.offenseIsHome ? awayTeam : homeTeam)}
+          />
+        )}
+        {drawn !== null && drawn === highlight && !sequence.resting && replayRun === null && (
+          <SketchBigWord
+            key={sequence.replayKey}
+            highlight={drawn}
+            homeTeam={homeTeam}
+            awayTeam={awayTeam}
           />
         )}
         {replayShown && !sketch && (

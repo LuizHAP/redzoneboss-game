@@ -46,6 +46,7 @@ export function BroadcastFieldCard({
           speed={controls.speed}
           replayRun={replay.run}
           replayCount={replay.count}
+          replayHighlight={replay.highlight}
         />
       ) : (
         <CoinTossScene homeTeam={homeTeam} awayTeam={awayTeam} result={coinTossResult} />
