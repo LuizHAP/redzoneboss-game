@@ -93,7 +93,9 @@ export function executeNFLPunt(
     ? `${puntedBy} punts ${punt.puntDistance} yards into the end zone. Touchback — ${defenseAbbr} start at their ${punt.receivingYardLine}.`
     : punt.isReturnTouchdown
       ? `${puntedBy} punts ${punt.puntDistance} yards, ${defenseAbbr} returns it ${punt.returnYards} yards for a TOUCHDOWN!`
-      : `${puntedBy} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
+      : punt.isFairCatch
+        ? `${puntedBy} punts ${punt.puntDistance} yards, fair catch by ${defenseAbbr} at their ${punt.receivingYardLine}.`
+        : `${puntedBy} punts ${punt.puntDistance} yards, ${defenseAbbr} returns for ${punt.returnYards} yards to their ${punt.receivingYardLine}.`;
   return {
     // Field position the kicking team surrendered (negative net); kept for the
     // box score. The actual handoff spot travels on `nextYardLine`.
