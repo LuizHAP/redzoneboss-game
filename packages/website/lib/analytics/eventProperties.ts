@@ -55,6 +55,7 @@ export interface BrowserEventProperties {
   news_viewed: { source: NewsViewSource; count: number };
   news_filtered: { type: NewsType | 'all' };
   news_item_opened: { type: NewsType; importance: NewsImportance };
+  player_page_viewed: { source: 'news' | 'direct'; position: string };
   job_status_viewed: { source: JobViewSource; status: JobStatus };
   press_question_viewed: { kind: PressKind };
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };

@@ -16,11 +16,18 @@ export interface NewsItem {
   playerIds: string[];
 }
 
+export interface NewsPlayer {
+  id: string;
+  name: string;
+}
+
 /** An item as the Central and the news page draw it */
 export interface HubNewsItem extends NewsItem {
   /** The career's own team is one of the teams the item is about */
   yours: boolean;
   teams: HubTeamSummary[];
+  /** The players the item names, read where a page links them */
+  players?: NewsPlayer[];
 }
 
 export interface NewsPage {

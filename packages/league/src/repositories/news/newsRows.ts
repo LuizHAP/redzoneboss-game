@@ -1,7 +1,7 @@
 import { leagueNews, type LeagueNewsRow } from '@endzone/database/schema/leagueNews';
 import type { Database } from '@endzone/database/types';
 import type { NewsType } from '@endzone/shared/types/news';
-import { and, asc, desc, eq, inArray, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 
 import type { BuiltNews } from '../../domains/news/types';
 
@@ -52,6 +52,25 @@ export function selectNewsRows(db: Database, query: NewsQuery): Promise<LeagueNe
     .orderBy(desc(leagueNews.week), desc(leagueNews.importance), asc(leagueNews.id))
     .limit(query.limit)
     .offset(query.offset);
+}
+
+export function selectPlayerNewsRows(
+  db: Database,
+  seasonId: string,
+  throughWeek: number,
+  playerId: string
+): Promise<LeagueNewsRow[]> {
+  return db
+    .select()
+    .from(leagueNews)
+    .where(
+      and(
+        eq(leagueNews.seasonId, seasonId),
+        lte(leagueNews.week, throughWeek),
+        sql`${leagueNews.playerIds} @> ${JSON.stringify([playerId])}::jsonb`
+      )
+    )
+    .orderBy(desc(leagueNews.week), desc(leagueNews.importance), asc(leagueNews.id));
 }
 
 export function selectTopNewsRows(

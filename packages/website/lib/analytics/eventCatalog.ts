@@ -42,6 +42,11 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player followed a news item of the Central to the news page',
   },
+  player_page_viewed: {
+    source: 'browser',
+    description:
+      "A player's page was opened, from a news story's link or by its address, with the player's position",
+  },
   job_status_viewed: {
     source: 'browser',
     description:

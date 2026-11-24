@@ -1,5 +1,6 @@
 import { games } from '@endzone/database/schema/games';
 import { leagueNews, type NewLeagueNews } from '@endzone/database/schema/leagueNews';
+import { players } from '@endzone/database/schema/players';
 import { seasons } from '@endzone/database/schema/seasons';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
@@ -112,6 +113,26 @@ describe('loadNewsPage', () => {
 
   it('is null when there is no season', async () => {
     expect(await loadNewsPage(db, 'team-gb', { type: null, page: 1 }, 'missing')).toBeNull();
+  });
+
+  it('names the players a story is about, so the page can link them', async () => {
+    const [passer] = await db
+      .select({ id: players.id, firstName: players.firstName, lastName: players.lastName })
+      .from(players)
+      .where(eq(players.teamId, 'team-gb'))
+      .limit(1);
+    await db.update(seasons).set({ currentWeek: 2 }).where(eq(seasons.id, seasonId));
+    await addNews([
+      { id: 'perf', type: 'performance', playerIds: [passer!.id] },
+      { id: 'result', type: 'result' },
+    ]);
+
+    const page = await loadNewsPage(db, 'team-gb', { type: null, page: 1 }, seasonId);
+
+    expect(page!.items.find((item) => item.id === 'perf')?.players).toEqual([
+      { id: passer!.id, name: `${passer!.firstName} ${passer!.lastName}` },
+    ]);
+    expect(page!.items.find((item) => item.id === 'result')?.players).toEqual([]);
   });
 });
 

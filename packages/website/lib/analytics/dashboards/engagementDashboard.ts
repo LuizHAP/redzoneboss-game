@@ -246,6 +246,20 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'player_pages_by_source',
+        name: 'Páginas de jogador abertas',
+        description:
+          'Páginas de jogador abertas por semana, vindas de uma notícia ou pelo endereço direto.',
+      },
+      {
+        series: [{ event: 'player_page_viewed' }],
+        breakdown: 'source',
+        interval: 'week',
+        dateFrom: '-90d',
+      }
+    ),
+    trendsChart(
+      {
         key: 'news_filters_by_type',
         name: 'Tipos de notícia mais filtrados',
         description: 'Qual tipo as pessoas escolhem no filtro da página de notícias.',

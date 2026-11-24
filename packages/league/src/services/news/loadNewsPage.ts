@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { listLeagueNews } from './listLeagueNews';
 import { toHubNewsItem } from './toHubNewsItem';
 import { toHubTeamSummary } from '../../domains/hub/toHubGame/toHubTeamSummary';
+import { loadPlayerNames } from '../../repositories/news/loadNewsNames';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
 
 export const NEWS_PAGE_SIZE = 20;
@@ -33,10 +34,13 @@ export async function loadNewsPage(
     page,
     pageSize: NEWS_PAGE_SIZE,
   });
-  const rows = await db.select().from(teams);
+  const [rows, playerNames] = await Promise.all([
+    db.select().from(teams),
+    loadPlayerNames(db, [...new Set(items.flatMap((row) => row.playerIds as string[]))]),
+  ]);
   const byId = new Map<string, HubTeamSummary>(rows.map((row) => [row.id, toHubTeamSummary(row)]));
   return {
-    items: items.map((row) => toHubNewsItem(row, byId, teamId)),
+    items: items.map((row) => toHubNewsItem(row, byId, teamId, playerNames)),
     page,
     hasMore,
     type: options.type,

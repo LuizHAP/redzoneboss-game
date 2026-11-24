@@ -7,6 +7,7 @@ export const FEATURES = {
   'central.bracket': "The Central's links from the playoffs and the season's honors to the bracket",
   'central.news': "The Central's league news block link to the news page",
   news: 'The league news page opening',
+  'player.page': "A player's page opening",
   'central.job': "The Central's job security block link to the job page",
   job_security: 'The job page opening',
   market: 'The market page opening',

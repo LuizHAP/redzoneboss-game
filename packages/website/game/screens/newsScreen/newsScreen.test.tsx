@@ -128,3 +128,62 @@ describe('the league news page', () => {
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'news' });
   });
 });
+
+describe('a player named in a story', () => {
+  const gibbs = { id: '00-0039139', name: 'Jahmyr Gibbs' };
+
+  it("links only the player's name to his page", () => {
+    render(
+      <NewsScreen
+        news={page({
+          items: [
+            makeNewsItem({
+              id: 'perf',
+              type: 'performance',
+              title: 'Jahmyr Gibbs rushes for 182 yards',
+              playerIds: [gibbs.id],
+              players: [gibbs],
+            }),
+          ],
+        })}
+        source="menu"
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'Jahmyr Gibbs' });
+    expect(link).toHaveAttribute('href', gamePaths.player(gibbs.id, 'news'));
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+      'Jahmyr Gibbs rushes for 182 yards'
+    );
+  });
+
+  it('links the whole title when the name is no longer in it', () => {
+    render(
+      <NewsScreen
+        news={page({
+          items: [
+            makeNewsItem({
+              id: 'perf',
+              type: 'performance',
+              title: 'J. Gibbs rushes for 182 yards',
+              players: [gibbs],
+            }),
+          ],
+        })}
+        source="menu"
+      />
+    );
+
+    expect(screen.getByRole('link', { name: 'J. Gibbs rushes for 182 yards' })).toHaveAttribute(
+      'href',
+      gamePaths.player(gibbs.id, 'news')
+    );
+  });
+
+  it('has no player link on a story that names no player', () => {
+    render(<NewsScreen news={page()} source="menu" />);
+
+    const titles = screen.getAllByRole('heading', { level: 3 });
+    for (const title of titles) expect(within(title).queryByRole('link')).toBeNull();
+  });
+});

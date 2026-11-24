@@ -20,6 +20,9 @@ export const gamePaths = {
   roster: `${ENTRY}/roster`,
   schedule: `${ENTRY}/schedule`,
   standings: `${ENTRY}/standings`,
+  standingsTeam: (teamId: string): string =>
+    `${ENTRY}/standings?${new URLSearchParams({ teamId }).toString()}`,
+  standingsLeaders: `${ENTRY}/standings?tab=players`,
   news: `${ENTRY}/news`,
   job: `${ENTRY}/job`,
   market: `${ENTRY}/market`,
@@ -29,6 +32,8 @@ export const gamePaths = {
   profile: `${ENTRY}/profile`,
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,
+  player: (playerId: string, from?: 'news'): string =>
+    `${ENTRY}/players/${encodeURIComponent(playerId)}${from ? `?from=${from}` : ''}`,
   game: (gameId: string): string => `${ENTRY}/game/${encodeURIComponent(gameId)}`,
   watchRound: `${ENTRY}/watch`,
   watch: (gameId: string): string => `${ENTRY}/watch/${encodeURIComponent(gameId)}`,
