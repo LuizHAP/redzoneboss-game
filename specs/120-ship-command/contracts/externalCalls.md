@@ -30,6 +30,10 @@ left for `gh` to fill from that directory.
 | `remoteBranchSha(b)`  | `git rev-parse origin/<branch>`     | must equal the head SHA, else the head moved                                         |
 | `fetchMain()`         | `git fetch origin main --quiet`     | as `deployWebsite.sh` does                                                           |
 | `mainSha()`           | `git rev-parse origin/main`         | compared with the merge commit before the deploy                                     |
+| `headSha()`           | `git rev-parse HEAD`                | the checkout that runs the deploy must be at the merge commit                        |
+| `currentBranch()`     | `git rev-parse --abbrev-ref HEAD`   | read only when the checkout is not at the merge commit; must be `main`               |
+| `fastForwardToMain()` | `git merge --ff-only origin/main`   | the only write to the checkout; untracked or unrelated changes do not block it       |
+| `changedFiles(a, b)`  | `git diff --name-only <a> <b>`      | after the fast-forward, to see whether the merge changed `yarn.lock`                 |
 
 ## Child processes
 

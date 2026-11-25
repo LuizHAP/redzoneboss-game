@@ -129,6 +129,21 @@ First, `git fetch origin main`; if `origin/main` is not the merge commit: Why `m
 is def5678, not the merge commit abc1234.` Next `That commit has its own Supabase and local-ci state;
 read it, then run yarn deploy:website.` (step "deploy", no deploy call).
 
+Then the checkout that runs the deploy must be at the merge commit, because `yarn deploy:website` and
+`yarn release` run from its working tree (the deploy uploads a clean copy of `origin/main`, but the
+script and tools that run are the checkout's). If `HEAD` is the merge commit, nothing changes.
+Otherwise, on branch `main` it runs `git merge --ff-only origin/main`; every stop below is step
+"deploy", with no deploy call, and Next ends `then yarn ship 123 again (the merge is done and is not
+repeated).`:
+
+- Not on `main`: Why `The checkout is on <branch>, not main, so it does not hold the merged deploy
+scripts.` Next `Switch to main and update it (git switch main && git pull --ff-only), ...`
+- The fast-forward fails (a conflicting local change, local commits): Why `The checkout is behind
+origin/main and could not be fast-forwarded: <git's message>` Next `Update the main checkout (git
+pull --ff-only), ...`
+- The merge changed `yarn.lock`: Why `The checkout is now at the merge commit, and the merge changed
+yarn.lock.` Next `Run yarn install, ...`
+
 Then it runs `yarn deploy:website` with no flag and shows its output live. Exit non-zero: Why `yarn
 deploy:website stopped:` followed by the last 10 lines of its output (its own refusal text). Next
 `Fix what it says, then yarn ship 123 again (the merge is done and is not repeated).`

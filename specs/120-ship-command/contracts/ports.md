@@ -20,6 +20,10 @@ export interface ShipDeps {
     remoteBranchSha(branch: string): Promise<string>;
     fetchMain(): Promise<void>;
     mainSha(): Promise<string>;
+    currentBranch(): Promise<string>;
+    headSha(): Promise<string>;
+    fastForwardToMain(): Promise<void>;
+    changedFiles(from: string, to: string): Promise<string[]>;
   };
   machine: {
     vercelLinked(): boolean;

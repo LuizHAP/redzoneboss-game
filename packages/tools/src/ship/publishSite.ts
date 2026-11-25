@@ -1,8 +1,46 @@
 import { shortSha } from './shortSha';
-import type { ShipDeps, StepResult } from './types';
+import type { ShipDeps, Stop, StepResult } from './types';
 
 const OUTPUT_TAIL_LINES = 10;
 const RELEASE_NOT_RECORDED = 3;
+
+async function updateCheckout(
+  mergeSha: string,
+  pullRequest: number,
+  deps: ShipDeps
+): Promise<Stop | undefined> {
+  const head = await deps.git.headSha();
+  if (head === mergeSha) return undefined;
+  const again = `then yarn ship ${pullRequest} again (the merge is done and is not repeated).`;
+
+  const branch = await deps.git.currentBranch();
+  if (branch !== 'main') {
+    return {
+      step: 'deploy',
+      reason: `The checkout is on ${branch}, not main, so it does not hold the merged deploy scripts.`,
+      next: `Switch to main and update it (git switch main && git pull --ff-only), ${again}`,
+    };
+  }
+  try {
+    await deps.git.fastForwardToMain();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      step: 'deploy',
+      reason: `The checkout is behind origin/main and could not be fast-forwarded: ${message}`,
+      next: `Update the main checkout (git pull --ff-only), ${again}`,
+    };
+  }
+  const changed = await deps.git.changedFiles(head, mergeSha);
+  if (changed.includes('yarn.lock')) {
+    return {
+      step: 'deploy',
+      reason: 'The checkout is now at the merge commit, and the merge changed yarn.lock.',
+      next: `Run yarn install, ${again}`,
+    };
+  }
+  return undefined;
+}
 
 export async function publishSite(
   mergeSha: string,
@@ -21,6 +59,9 @@ export async function publishSite(
       },
     };
   }
+
+  const stale = await updateCheckout(mergeSha, pullRequest, deps);
+  if (stale) return { ok: false, stop: stale };
 
   const result = await deps.machine.runDeploy();
   const tail = result.output.trimEnd().split('\n').slice(-OUTPUT_TAIL_LINES).join('\n');

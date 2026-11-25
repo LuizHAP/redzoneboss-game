@@ -18,6 +18,9 @@ export interface FakeWorld {
   supabase?: Record<string, CheckRun>;
   remoteBranchShas?: Record<string, string>;
   mainSha?: string;
+  checkoutBranch?: string;
+  checkoutSha?: string;
+  changedFiles?: string[];
   runningCiLocal?: RunningCiLocal | null;
   onRunCiLocal?: (sha: string, world: FakeWorld) => { exitCode: number };
   deploy?: DeployResult;
@@ -119,6 +122,22 @@ export function createFakeShipDeps(world: FakeWorld): FakeShipDeps {
       async mainSha() {
         enter('git.mainSha', []);
         return need('git.mainSha', world.mainSha);
+      },
+      async currentBranch() {
+        enter('git.currentBranch', []);
+        return world.checkoutBranch ?? 'main';
+      },
+      async headSha() {
+        enter('git.headSha', []);
+        return world.checkoutSha ?? need('git.headSha', world.mainSha);
+      },
+      async fastForwardToMain() {
+        enter('git.fastForwardToMain', []);
+        world.checkoutSha = need('git.fastForwardToMain', world.mainSha);
+      },
+      async changedFiles(from, to) {
+        enter('git.changedFiles', [from, to]);
+        return world.changedFiles ?? [];
       },
     },
     machine: {

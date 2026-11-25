@@ -38,6 +38,21 @@ describe('createGitClient', () => {
     ]);
   });
 
+  it('reads the branch and head, fast-forwards and lists changed files', async () => {
+    const { exec, calls } = recordingExec('a.ts\nyarn.lock\n');
+    const git = createGitClient(exec, '/repo');
+    await git.currentBranch();
+    await git.headSha();
+    await git.fastForwardToMain();
+    expect(await git.changedFiles('aaa', 'bbb')).toEqual(['a.ts', 'yarn.lock']);
+    expect(calls.map((call) => call[1])).toEqual([
+      ['rev-parse', '--abbrev-ref', 'HEAD'],
+      ['rev-parse', 'HEAD'],
+      ['merge', '--ff-only', 'origin/main'],
+      ['diff', '--name-only', 'aaa', 'bbb'],
+    ]);
+  });
+
   it('throws git’s message when a call fails', async () => {
     const exec: Exec = async () => ({
       exitCode: 128,

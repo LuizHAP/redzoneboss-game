@@ -16,5 +16,14 @@ export function createGitClient(exec: Exec, root: string): ShipDeps['git'] {
       await git(['fetch', 'origin', 'main', '--quiet']);
     },
     mainSha: () => git(['rev-parse', 'origin/main']),
+    currentBranch: () => git(['rev-parse', '--abbrev-ref', 'HEAD']),
+    headSha: () => git(['rev-parse', 'HEAD']),
+    async fastForwardToMain() {
+      await git(['merge', '--ff-only', 'origin/main']);
+    },
+    async changedFiles(from, to) {
+      const names = await git(['diff', '--name-only', from, to]);
+      return names === '' ? [] : names.split('\n');
+    },
   };
 }
