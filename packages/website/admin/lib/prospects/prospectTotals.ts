@@ -18,6 +18,10 @@ export function prospectTotals(rows: ProspectRow[]): Record<ProspectStatus, numb
     accepted: 0,
     declined: 0,
     stalled: 0,
+    qualified: 0,
+    approved: 0,
+    contacted: 0,
+    do_not_contact: 0,
   };
   for (const row of rows) totals[row.status] += 1;
   return totals;

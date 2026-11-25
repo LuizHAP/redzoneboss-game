@@ -11,6 +11,9 @@ export const PROSPECT_KINDS = [
   'fantasy',
   'creator',
   'video',
+  'player',
+  'community',
+  'media',
 ] as const satisfies readonly ProspectKind[];
 
 export const PROSPECT_BANDS = [
@@ -18,6 +21,7 @@ export const PROSPECT_BANDS = [
   '1k-10k',
   '10k-50k',
   '50k+',
+  'unknown',
 ] as const satisfies readonly ProspectBand[];
 
 export const PROSPECT_STATUSES = [
@@ -28,6 +32,10 @@ export const PROSPECT_STATUSES = [
   'accepted',
   'declined',
   'stalled',
+  'qualified',
+  'approved',
+  'contacted',
+  'do_not_contact',
 ] as const satisfies readonly ProspectStatus[];
 
 // One round is at most what the briefing asks for in a week, with room to spare.

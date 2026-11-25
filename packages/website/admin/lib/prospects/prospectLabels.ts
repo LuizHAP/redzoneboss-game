@@ -10,6 +10,10 @@ export const STATUS_LABELS: Record<ProspectStatus, string> = {
   accepted: 'Aceitou',
   declined: 'Recusou',
   stalled: 'Parado',
+  qualified: 'Qualificado',
+  approved: 'Aprovado',
+  contacted: 'Contatado',
+  do_not_contact: 'Não contatar',
 };
 
 export const STATUS_TONES: Record<ProspectStatus, ChipTone> = {
@@ -20,6 +24,10 @@ export const STATUS_TONES: Record<ProspectStatus, ChipTone> = {
   accepted: 'good',
   declined: 'bad',
   stalled: 'neutral',
+  qualified: 'info',
+  approved: 'good',
+  contacted: 'pending',
+  do_not_contact: 'bad',
 };
 
 export const KIND_LABELS: Record<ProspectKind, string> = {
@@ -28,6 +36,9 @@ export const KIND_LABELS: Record<ProspectKind, string> = {
   fantasy: 'Fantasy',
   creator: 'Criador',
   video: 'Vídeo',
+  player: 'Jogador',
+  community: 'Comunidade',
+  media: 'Mídia',
 };
 
 export const BAND_LABELS: Record<ProspectBand, string> = {
@@ -35,4 +46,5 @@ export const BAND_LABELS: Record<ProspectBand, string> = {
   '1k-10k': '1 a 10 mil',
   '10k-50k': '10 a 50 mil',
   '50k+': 'acima de 50 mil',
+  unknown: 'não verificado',
 };

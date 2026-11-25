@@ -28,6 +28,7 @@ export * from './offseasonPlayerChanges';
 export * from './gameInvites';
 export * from './admins';
 export * from './welcomeEmails';
+export * from './partnerProspectContacts';
 export * from './partnerProspects';
 export * from './partnerProspectStatusChanges';
 export * from './simulationCalibration';
