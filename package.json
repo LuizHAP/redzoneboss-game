@@ -27,6 +27,7 @@
     "build:website": "yarn workspace @endzone/website run build",
     "deploy:website": "bash scripts/deployWebsite.sh",
     "ci:local": "bash scripts/ciLocal.sh",
+    "ship": "tsx packages/tools/src/ship/ship.ts",
     "load:live": "tsx scripts/liveGameLoad/liveGameLoad.ts",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

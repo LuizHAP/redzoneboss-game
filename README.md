@@ -134,7 +134,15 @@ live answers on redzoneboss.com (`/`, `/robots.txt` and `/sitemap.xml` answer 20
 its migrations, and publishes only `main`'s newest commit. The run's summary shows the commit, the
 deployment address and the live answers.
 
-The same script is the manual fallback, from a clean copy of `origin/main`:
+While GitHub Actions does not run, `yarn ship <PR>` is how a pull request is merged and published.
+It runs five steps: it checks the pull request (open, ready, no conflicts, not behind `main`, the
+Vercel link present); it reads the head's `local-ci` status, waiting for a pending one and running
+`yarn ci:local` once when there is none, and goes on only when it is green; it squash-merges with
+`gh pr merge --squash --match-head-commit` and deletes the remote branch; it waits for the
+`Supabase Preview` check on the merge commit; and it runs `yarn deploy:website`. Every stop names its
+step and what to do, and running it again on a merged pull request resumes after the merge.
+
+`yarn deploy:website` stays for a publish without a merge, from a clean copy of `origin/main`:
 
 ```bash
 yarn deploy:website            # publishes origin/main (site and game) to redzoneboss.com

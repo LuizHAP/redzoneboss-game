@@ -46,7 +46,8 @@ Run `yarn db:reset` afterwards to apply the whole chain locally.
 Before merging a pull request with a migration, update it with main ("Update branch"), so the rules
 check compares it with the newest main. **Merge only on green**: branch protection is not available
 for this repository, so a failing check does not disable the merge button, and Supabase deploys
-whatever reaches main without waiting for these checks.
+whatever reaches main without waiting for these checks. `yarn ship <PR>` is the merge gate: it merges
+only a head whose `local-ci` is green.
 
 ## How the real project receives migrations
 

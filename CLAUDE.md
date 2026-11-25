@@ -93,8 +93,10 @@ componentName/
   them. `/start-issue` checks this.
 - GitHub Actions does not run for this repository (the account's billing, by the owner's choice).
   After opening or updating a PR, run `yarn ci:local` on its pushed head: it runs every CI job on a
-  clean copy of the commit and posts the `local-ci` status the owner reads before merging. After the
-  merge the owner publishes with `yarn deploy:website`, which accepts the merged PR's `local-ci`.
+  clean copy of the commit and posts the `local-ci` status the owner reads before merging. The owner
+  then runs `yarn ship <PR>`, which merges on a green `local-ci` (running `yarn ci:local` itself when
+  the status is missing), waits for the Supabase check and publishes. `yarn deploy:website` stays for
+  a publish without a merge.
 - Project rules: `.specify/memory/constitution.md`.
 - The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
 - Worktrees live inside the repo at `.worktrees/<issue>`, never next to it:
@@ -145,6 +147,7 @@ yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
 yarn build            # Build all workspaces
+yarn ship <PR>        # Merge the PR on a green local-ci, wait for Supabase, then publish the site
 yarn deploy:website   # Publish origin/main to redzoneboss.com (CI's Publish site does it when Actions runs)
 yarn ci:local [sha]   # Run CI's jobs on a clean copy of a commit and post its `local-ci` status
 yarn typecheck        # Type check all workspaces (the website's covers the game's tests)
@@ -188,8 +191,8 @@ Supabase; the real project is never reached from a developer machine.
 
 ### Monorepo Structure (Yarn workspaces)
 
-- `packages/tools` (@endzone/tools) - Scripts that set up, export and check the database (`yarn db:*`)
-  and the tests of its migrations
+- `packages/tools` (@endzone/tools) - The repository's tools: scripts that set up, export and check
+  the database (`yarn db:*`) and the tests of its migrations, and the ship command (`yarn ship`)
 - `packages/engine` (@endzone/engine) - The simulation engine, with no database access
 - `packages/database` (@endzone/database) - The Drizzle schema, the connection and the PGlite test
   database built from the migrations

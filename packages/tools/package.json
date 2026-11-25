@@ -1,7 +1,7 @@
 {
   "name": "@endzone/tools",
   "version": "1.0.0",
-  "description": "Scripts that set up, export and check the game's database, and the tests of its migrations",
+  "description": "The repository's tools: scripts that set up, export and check the game's database, the tests of its migrations, and the ship command",
   "private": true,
   "type": "module",
   "scripts": {
