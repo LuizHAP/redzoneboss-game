@@ -244,8 +244,14 @@ describe('extraPointPathOf', () => {
   });
 
   it('sends a missed extra point outside the upright it missed', () => {
-    expect(extraPointPathOf('right')).toEqual({
+    expect(extraPointPathOf({ missSide: 'right' })).toEqual({
       segments: [{ kind: 'kick', from: 78, to: 110, team: 'offense', side: 'right' }],
+    });
+  });
+
+  it('stops a blocked extra point at the line of scrimmage, with no side and nothing after it', () => {
+    expect(extraPointPathOf({ blocked: true })).toEqual({
+      segments: [{ kind: 'kick', from: 78, to: 85, team: 'offense', blocked: true }],
     });
   });
 });

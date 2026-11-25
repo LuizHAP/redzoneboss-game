@@ -18,7 +18,7 @@ export interface RoutineReplay {
   /** The badge's color: a team's, or neutral */
   team: TeamSide | null;
   /** An extra point, drawn as a field goal with a shorter flight */
-  posts?: 'good' | 'wide';
+  posts?: 'good' | 'wide' | 'blocked';
 }
 
 /** A spot in the offense's frame: its own yard line, and the lane across, 0 its left sideline, 1 its right. */

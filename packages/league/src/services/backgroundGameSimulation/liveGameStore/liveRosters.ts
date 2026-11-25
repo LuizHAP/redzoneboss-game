@@ -1,3 +1,5 @@
+import { DEFAULT_CALIBRATION } from '@endzone/shared/constants/defaultCalibration';
+
 import type { LiveRosters } from './types';
 import type { BackgroundGameWorker } from '../types';
 
@@ -24,6 +26,8 @@ export function applyRosters(worker: BackgroundGameWorker, rosters: LiveRosters)
   for (const [key, value] of Object.entries(fields)) {
     if (value !== undefined && value !== null) Object.assign(worker, { [key]: value });
   }
+  // A game begun before a group existed has none of it saved
+  if (rosters.calibration) worker.calibration = { ...DEFAULT_CALIBRATION, ...rosters.calibration };
   worker.playerNames = new Map(playerNames);
   worker.playerOVRs = new Map(playerOVRs);
 }

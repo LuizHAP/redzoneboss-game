@@ -20,6 +20,7 @@ import { ovrModifierService } from '@endzone/engine/ovrModifiers/ovrModifiers';
 import { specialTeamsPlayer } from '@endzone/engine/playGenerator/helpers/specialTeamsPlayer';
 import { goesForTwo } from '@endzone/engine/playGenerator/playCalling/twoPoint';
 import { createPlayGenerator } from '@endzone/engine/playGenerator/playGenerator';
+import { extraPointBlockRngOf } from '@endzone/engine/playGenerator/specialTeams/extraPointBlock';
 import { RandomGenerator } from '@endzone/engine/randomGenerator';
 import { OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 import { SCORING } from '@endzone/shared/constants/scoring.constants';
@@ -57,6 +58,7 @@ import {
   scoreEndsOvertime,
   trackOvertimePossession,
 } from './overtimePeriods';
+import { extraPointPlayOf } from './playExecution/extraPointPlay';
 import { fallbackExtraPoint } from './playExecution/fallbackExtraPoint';
 import {
   applySkillOutcome,
@@ -1119,13 +1121,17 @@ export class BackgroundGameSimulationFacade {
     // [GR-ENGINE-0] Decide the extra point through the shared engine (kicker
     // rating), falling back to the flat NFL rate only when rosters aren't wired.
     const xpOutcome = resolveExtraPointViaSharedEngine(worker);
+    const calibration = calibrationOfWorker(worker);
     const fallback =
       xpOutcome === null
-        ? fallbackExtraPoint(worker.rng, calibrationOfWorker(worker).NFL_SCORING)
+        ? fallbackExtraPoint(
+            worker.rng,
+            extraPointBlockRngOf(worker.rng.getSeed()),
+            calibration.NFL_SCORING,
+            calibration.EXTRA_POINT
+          )
         : null;
-    const xpSuccess = xpOutcome?.result === 'extra_point_good' || fallback?.good === true;
-    const missSide = xpOutcome?.missSide ?? fallback?.missSide;
-    if (xpSuccess) {
+    if (xpOutcome?.result === 'extra_point_good' || fallback?.good === true) {
       if (scoringTeam === 'home') {
         worker.homeScore += SCORING.EXTRA_POINT;
       } else {
@@ -1145,9 +1151,7 @@ export class BackgroundGameSimulationFacade {
             'k'
           );
     const kickedBy = kicker?.lastName ?? teamAbbr;
-    const xpDescription = xpSuccess
-      ? `${kickedBy} extra point is GOOD!`
-      : `${kickedBy} extra point is NO GOOD!`;
+    const xp = extraPointPlayOf(xpOutcome, fallback, kickedBy);
 
     await this.insertPlay(dbNonNull, worker, {
       id: uuidv4(),
@@ -1158,23 +1162,23 @@ export class BackgroundGameSimulationFacade {
       distance: 0,
       yardLine: 98,
       playType: 'extra_point',
-      result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
+      result: xp.result,
       yardsGained: 0,
       playerId: kicker?.id ?? null,
-      description: xpDescription,
+      description: xp.description,
       teamId: scoringTeam === 'home' ? worker.homeTeamId : worker.awayTeamId,
-      isScoring: xpSuccess,
+      isScoring: xp.good,
     });
     worker.followUps?.push({
       playType: 'extra_point',
-      result: xpSuccess ? 'extra_point_good' : 'extra_point_missed',
-      description: xpDescription,
+      result: xp.result,
+      description: xp.description,
       team: scoringTeam,
-      points: xpSuccess ? SCORING.EXTRA_POINT : 0,
-      ...(xpSuccess ? { scoringTeam } : {}),
+      points: xp.points,
+      ...(xp.good ? { scoringTeam } : {}),
       highlight: null,
       quarter: worker.quarter,
-      path: extraPointPathOf(xpSuccess ? undefined : missSide),
+      path: extraPointPathOf(xp.good ? {} : { missSide: xp.missSide, blocked: xp.blocked }),
     });
   }
 

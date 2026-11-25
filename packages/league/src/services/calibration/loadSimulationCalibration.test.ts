@@ -84,6 +84,17 @@ describe('loadSimulationCalibration', () => {
     expect(calibration.KICKOFF).toEqual(DEFAULT_CALIBRATION.KICKOFF);
   });
 
+  it('plays a group the migrations have not delivered yet with its default, and keeps the stored ones', async () => {
+    await db.delete(simulationCalibration).where(eq(simulationCalibration.groupKey, 'EXTRA_POINT'));
+    await store('PASS_COMPLETION_RATES', { SHORT: 0.72, MEDIUM: 0.58, DEEP: 0.3 });
+
+    const { calibration, fellBack } = await loadSimulationCalibration(db, report);
+
+    expect(fellBack).toEqual(['EXTRA_POINT']);
+    expect(calibration.EXTRA_POINT).toEqual(DEFAULT_CALIBRATION.EXTRA_POINT);
+    expect(calibration.PASS_COMPLETION_RATES.DEEP).toBe(0.3);
+  });
+
   it('plays every group with the default when the read fails, and starts the game anyway', async () => {
     const broken = {
       select: () => {

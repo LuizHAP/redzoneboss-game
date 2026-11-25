@@ -145,6 +145,18 @@ describe('routineBadgeOfFollowUp', () => {
     expect(wide?.posts).toBe('wide');
   });
 
+  it('writes a blocked extra point in neutral, drawn at the line', () => {
+    const blocked = routineBadgeOfFollowUp(
+      followUp({
+        result: 'extra_point_blocked',
+        points: 0,
+        path: { segments: [{ kind: 'kick', from: 78, to: 85, team: 'offense', blocked: true }] },
+      })
+    );
+    expect(read(blocked)).toEqual({ text: 'XP BLOCKED', team: null });
+    expect(blocked?.posts).toBe('blocked');
+  });
+
   it('writes a failed two-point try in neutral', () => {
     const failed = followUp({
       playType: 'two_point_conversion',

@@ -183,6 +183,25 @@ describe('an extra point replay', () => {
     expect(scene.dimBall).toBe(true);
     expect(scene.badge).toMatchObject({ parts: ['XP NO GOOD · WIDE LEFT'], team: null });
   });
+
+  it('stops a blocked kick at the line with an X, no posts, no light and the badge XP BLOCKED', () => {
+    const scene = replaySceneOf({
+      ...extraPoint('wide'),
+      path: { segments: [{ kind: 'kick', from: 78, to: 85, team: 'offense', blocked: true }] },
+      routine: { badge: ['XP BLOCKED'], team: null, posts: 'blocked' },
+    });
+
+    expect(scene.segments).toMatchObject([
+      { kind: 'ground', from: { yard: 85 }, to: { yard: 78 } },
+      { kind: 'kick', from: { yard: 78 }, to: { yard: 85, lane: 0.5 }, arc: 0.18 },
+    ]);
+    expect(scene.marks.map(({ kind }) => kind)).toEqual(['rays', 'x']);
+    expect(scene.marks[1]!.at).toEqual({ yard: 85, lane: 0.5 });
+    expect(scene.lights).toEqual([]);
+    expect(scene.dimBall).toBe(true);
+    expect(scene.badge).toMatchObject({ parts: ['XP BLOCKED'], team: null });
+    expect(scene.word).toBeNull();
+  });
 });
 
 describe('a blocked field goal replay', () => {

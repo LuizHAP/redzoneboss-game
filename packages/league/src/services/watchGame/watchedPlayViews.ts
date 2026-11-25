@@ -25,7 +25,10 @@ function scoreOf(play: NewPlay, offense: Side): { points: number; scoringTeam?: 
 }
 
 function pathOf(play: NewPlay, points: number) {
-  if (play.playType === 'extra_point') return points > 0 ? extraPointPathOf() : null;
+  if (play.playType === 'extra_point') {
+    if (play.result === 'extra_point_blocked') return extraPointPathOf({ blocked: true });
+    return points > 0 ? extraPointPathOf() : null;
+  }
   if (play.playType === 'two_point_conversion') return twoPointPathOf(points > 0);
   return playPathOf({
     playType: play.playType,

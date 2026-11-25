@@ -48,7 +48,9 @@ describe('a roster with no kicker and no punter', () => {
   });
 
   it('kicks an extra point and punts', () => {
-    expect(resolvePAT(createRandomGenerator(1), roster).description).toContain('extra point');
+    expect(
+      resolvePAT(createRandomGenerator(1), roster, createRandomGenerator(2)).description
+    ).toContain('extra point');
     expect(resolvePunt(createRandomGenerator(1), roster).description).toContain('punts');
   });
 });

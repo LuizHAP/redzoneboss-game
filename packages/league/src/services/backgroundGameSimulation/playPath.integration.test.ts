@@ -121,7 +121,7 @@ describe('the path of every snap of whole games', () => {
     }
   });
 
-  it('kicks every extra point from the hold behind the 15 to the posts, wide to a side when missed', () => {
+  it('kicks every extra point from the hold behind the 15 to the posts, wide to a side when missed, or only to the line when blocked', () => {
     const tries = snaps.flatMap(({ followUps }) =>
       followUps.filter((followUp) => followUp.playType === 'extra_point')
     );
@@ -130,7 +130,13 @@ describe('the path of every snap of whole games', () => {
     for (const kick of tries) {
       const [segment, ...rest] = kick.path!.segments;
       expect(rest).toHaveLength(0);
+      if (kick.result === 'extra_point_blocked') {
+        expect(segment).toMatchObject({ kind: 'kick', from: 78, to: 85, blocked: true });
+        expect(segment!.side).toBeUndefined();
+        continue;
+      }
       expect(segment).toMatchObject({ kind: 'kick', from: 78, to: 110 });
+      expect(segment!.blocked).toBeUndefined();
       if (kick.result === 'extra_point_good') expect(segment!.side).toBeUndefined();
       else expect(['left', 'right']).toContain(segment!.side);
     }

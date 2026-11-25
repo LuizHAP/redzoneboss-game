@@ -137,4 +137,27 @@ describe('savedPlayLog', () => {
     ]);
     expect(log.map((event) => event.details.down)).toEqual([undefined, 1, 2, undefined, 3]);
   });
+
+  it('rebuilds a saved blocked extra point with its text and the tag of a miss', () => {
+    const tries = ['extra_point_good', 'extra_point_missed', 'extra_point_blocked'].map((result) =>
+      saved({
+        time: '9:04',
+        down: 0,
+        distance: 0,
+        yardLine: 98,
+        playType: 'extra_point',
+        result,
+        isScoring: result === 'extra_point_good',
+        description: `Koo extra point ${{ extra_point_good: 'is GOOD!', extra_point_missed: 'is NO GOOD!', extra_point_blocked: 'is BLOCKED' }[result]}`,
+      })
+    );
+
+    const rows = savedPlayLog('g1', tries, CHI, ATL).map((event) => playRowOf(event, CHI, ATL));
+
+    expect(rows.map(({ tag, description }) => [tag, description])).toEqual([
+      ['XP', 'Koo extra point is GOOD!'],
+      ['NO GOOD', 'Koo extra point is NO GOOD!'],
+      ['NO GOOD', 'Koo extra point is BLOCKED'],
+    ]);
+  });
 });

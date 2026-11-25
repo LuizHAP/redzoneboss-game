@@ -202,6 +202,14 @@ export const TWO_POINT: {
 };
 
 /**
+ * Extra point tries
+ */
+export const EXTRA_POINT = {
+  /** Share of attempts blocked: 31 of 3,672 in the 2023-25 regular seasons (nflverse) */
+  BLOCK_RATE: 0.0085,
+};
+
+/**
  * Field goal ranges and success rates
  */
 export const FIELD_GOAL = {

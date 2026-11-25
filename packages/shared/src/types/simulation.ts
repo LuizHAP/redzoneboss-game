@@ -181,6 +181,7 @@ export type PlayResult =
   | 'field_goal_blocked'
   | 'extra_point_good'
   | 'extra_point_miss'
+  | 'extra_point_blocked'
   | 'two_point_good'
   | 'two_point_miss'
   | 'punt'

@@ -89,6 +89,25 @@ describe('the plays of a watched game, as the live broadcast reads them', () => 
     ]);
   });
 
+  it('draws the try of a watched game as the live broadcast does: good, blocked, or not at all', () => {
+    ordinal = 0;
+    const tryAfterTouchdown = (result: string, isScoring: boolean) => [
+      decided(140, { playType: 'pass', result: 'touchdown', isScoring: true }, [6, 0]),
+      decided(140, { playType: 'extra_point', result, isScoring }, [isScoring ? 7 : 6, 0]),
+      decided(140, { playType: 'kickoff', result: 'touchback' }, [isScoring ? 7 : 6, 0]),
+    ];
+    const pathOfTry = (result: string, isScoring: boolean) =>
+      snapViews(tryAfterTouchdown(result, isScoring), 0, 2, HOME).followUps[0]!.path;
+
+    expect(pathOfTry('extra_point_good', true)).toEqual({
+      segments: [{ kind: 'kick', from: 78, to: 110, team: 'offense' }],
+    });
+    expect(pathOfTry('extra_point_blocked', false)).toEqual({
+      segments: [{ kind: 'kick', from: 78, to: 85, team: 'offense', blocked: true }],
+    });
+    expect(pathOfTry('extra_point_missed', false)).toBeNull();
+  });
+
   it('gives a safety its 2 points for the defense, as the engine marks it', () => {
     ordinal = 0;
     const rows = [

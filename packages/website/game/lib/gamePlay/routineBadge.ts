@@ -71,6 +71,9 @@ export function routineBadgeOfFollowUp(followUp: LiveFollowUpPlay): RoutineRepla
   if (followUp.result === 'extra_point_good') {
     return { badge: ['XP GOOD'], team, posts: 'good' };
   }
+  if (followUp.result === 'extra_point_blocked') {
+    return { badge: ['XP BLOCKED'], team: null, posts: 'blocked' };
+  }
   const side = followUp.path?.segments[0]?.side;
   const wide = side === 'left' || side === 'right' ? ` · WIDE ${side.toUpperCase()}` : '';
   return { badge: [`XP NO GOOD${wide}`], team: null, posts: 'wide' };

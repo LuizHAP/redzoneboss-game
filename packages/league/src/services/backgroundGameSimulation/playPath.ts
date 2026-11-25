@@ -144,9 +144,18 @@ export function kickoffPathOf(
   return { segments: [kick, segment('ground', landing, end, { team: 'defense' })] };
 }
 
-/** An extra point, snapped from the 15 as the NFL has since 2015: from the hold to the goalposts */
-export function extraPointPathOf(missSide?: PlayOutcome['missSide']): PlayPath {
+/**
+ * An extra point, snapped from the 15 as the NFL has since 2015: from the hold to the goalposts,
+ * or only to the line when it is blocked
+ */
+export function extraPointPathOf({
+  missSide,
+  blocked,
+}: { missSide?: PlayOutcome['missSide']; blocked?: boolean } = {}): PlayPath {
   const hold = EXTRA_POINT_LINE - HOLD_BACK;
+  if (blocked === true) {
+    return { segments: [segment('kick', hold, EXTRA_POINT_LINE, { blocked: true })] };
+  }
   return { segments: [segment('kick', hold, END_LINE, missSide ? { side: missSide } : {})] };
 }
 

@@ -342,6 +342,34 @@ describe('fieldHighlightsOf, every play on the field', () => {
     });
   });
 
+  it('replays a blocked extra point as a routine highlight on the 85, with the score unchanged', () => {
+    const touchdown = snap({
+      points: 6,
+      scoringTeam: 'home',
+      highlight: { kind: 'touchdown', label: 'TOUCHDOWN' },
+    });
+    const blockedPath = {
+      segments: [
+        { kind: 'kick' as const, from: 78, to: 85, team: 'offense' as const, blocked: true },
+      ],
+    };
+    const extraPoint = followUp({
+      playType: 'extra_point',
+      result: 'extra_point_blocked',
+      points: 0,
+      path: blockedPath,
+    });
+
+    const [, kick] = fieldHighlightsOf(touchdown, [extraPoint]);
+
+    expect(kick).toMatchObject({
+      kind: 'routine',
+      path: blockedPath,
+      snap: { lineOfScrimmage: 85, firstDownMarker: null },
+      routine: { badge: ['XP BLOCKED'], team: null, posts: 'blocked' },
+    });
+  });
+
   it('replays a punt with its kick and return', () => {
     const path = {
       segments: [

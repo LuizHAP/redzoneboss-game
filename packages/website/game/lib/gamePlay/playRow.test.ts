@@ -109,6 +109,10 @@ describe('playRowOf', () => {
       tag: 'XP',
     });
     expect(followUp({ playType: 'extra_point', result: 'extra_point_missed' }).tag).toBe('NO GOOD');
+    expect(followUp({ playType: 'extra_point', result: 'extra_point_blocked' })).toMatchObject({
+      situation: 'EXTRA POINT',
+      tag: 'NO GOOD',
+    });
     expect(
       followUp({ playType: 'two_point_conversion', result: 'two_point_good', isScoring: true })
     ).toMatchObject({
