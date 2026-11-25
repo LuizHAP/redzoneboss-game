@@ -45,6 +45,12 @@ export function determineStarters(playerList: SimulationPlayer[]): {
   const cb1 = findBest(['CB']);
   const cb2 = findSecondBest(['CB'], [cb1]);
 
+  const bestOverall =
+    [...playerList].sort((a, b) => b.overallRating - a.overallRating)[0]?.id ?? '';
+  // The punter kicks when there is no kicker, and the reverse: an NFL emergency kicker.
+  const k = findBest(['K']) || findBest(['P']) || bestOverall;
+  const p = findBest(['P']) || findBest(['K']) || bestOverall;
+
   const rb2 = findSecondBest(['RB', 'FB'], [findBest(['RB', 'FB'])]);
   return {
     offense: {
@@ -75,8 +81,8 @@ export function determineStarters(playerList: SimulationPlayer[]): {
       ss: findBest(['SS']),
     },
     specialTeams: {
-      k: findBest(['K']),
-      p: findBest(['P']),
+      k,
+      p,
       ls: findBest(['LS']),
     },
   };

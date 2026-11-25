@@ -71,3 +71,37 @@ describe('determineStarters', () => {
     expect([offense.rb1, offense.rb2]).toEqual(['rb-90', 'fb-80']);
   });
 });
+
+describe('determineStarters emergency kicker', () => {
+  it('kicks with the punter when the team has no kicker', () => {
+    const { specialTeams } = determineStarters([player('qb', 'QB', 90), player('p-60', 'P', 60)]);
+
+    expect(specialTeams.k).toBe('p-60');
+    expect(specialTeams.p).toBe('p-60');
+  });
+
+  it('punts with the kicker when the team has no punter', () => {
+    const { specialTeams } = determineStarters([player('qb', 'QB', 90), player('k-70', 'K', 70)]);
+
+    expect(specialTeams.k).toBe('k-70');
+    expect(specialTeams.p).toBe('k-70');
+  });
+
+  it('uses the best player when the team has neither', () => {
+    const { specialTeams } = determineStarters([player('wr', 'WR', 70), player('qb', 'QB', 90)]);
+
+    expect(specialTeams.k).toBe('qb');
+    expect(specialTeams.p).toBe('qb');
+  });
+
+  it('keeps the kicker and the punter a team has', () => {
+    const { specialTeams } = determineStarters([
+      player('qb', 'QB', 99),
+      player('k-70', 'K', 70),
+      player('p-60', 'P', 60),
+    ]);
+
+    expect(specialTeams.k).toBe('k-70');
+    expect(specialTeams.p).toBe('p-60');
+  });
+});
