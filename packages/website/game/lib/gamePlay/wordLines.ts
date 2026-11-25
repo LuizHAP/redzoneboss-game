@@ -63,6 +63,12 @@ export function wordLineOf(highlight: FieldHighlight): WordPart[] | undefined {
         ? joined([[{ team: madeBy }], ['RETURN TO ', ...spotParts(end.to, offense, defense)]])
         : undefined;
     }
+    case 'turnover_on_downs': {
+      const spot = segments.at(-1)?.to ?? highlight.snap?.lineOfScrimmage;
+      return spot === undefined
+        ? [{ team: defense }]
+        : joined([[{ team: defense }], ['BALL AT ', ...spotParts(spot, offense, defense)]]);
+    }
     case 'fumble':
       return ['BALL IS LOOSE'];
     case 'safety':

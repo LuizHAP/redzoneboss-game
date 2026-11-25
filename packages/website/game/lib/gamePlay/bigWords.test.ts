@@ -66,6 +66,23 @@ describe('bigWordOf', () => {
     expect(bigWordOf(highlight('missed_field_goal', blocked))?.text).toBe('BLOCKED');
   });
 
+  // A 4th down stopped at the goal line was drawn reaching the end zone with nothing on the field,
+  // so it read as a touchdown
+  it('spells a stopped 4th down TURNOVER ON DOWNS for the defense, with where it takes the ball', () => {
+    const stopped = highlight('turnover_on_downs', {
+      offenseIsHome: true,
+      teamIsHome: true,
+      path: { segments: [{ kind: 'ground', from: 97, to: 98, team: 'offense' }] },
+    });
+
+    expect(bigWordOf(stopped)).toEqual({
+      text: 'TURNOVER ON DOWNS',
+      tone: 'team',
+      team: 'away',
+      line: [{ team: 'away' }, ' · ', 'BALL AT ', { team: 'away' }, ' 2'],
+    });
+  });
+
   it("spells the quarter's end in neutral, and no word for the other highlights", () => {
     expect(bigWordOf(highlight('end_of_quarter', { label: 'HALFTIME' }))).toEqual({
       text: 'HALFTIME',

@@ -379,4 +379,25 @@ describe('FieldVisualization, a play with its players', () => {
     expect(screen.getByTestId('big-word')).toHaveTextContent('TOUCHDOWN');
     vi.useRealTimers();
   });
+
+  // A 4th down stopped at the goal line looked like a touchdown: the players reached the end zone
+  // and nothing on the field said otherwise
+  it('writes TURNOVER ON DOWNS over a 4th down stopped short, drawn with its players', () => {
+    vi.useFakeTimers();
+    const { routine: _routine, ...run } = play(true);
+    shown({
+      ...run,
+      kind: 'turnover_on_downs',
+      label: 'TURNOVER ON DOWNS',
+      path: { segments: [{ kind: 'ground', from: 97, to: 98, team: 'offense' }] },
+      snap: { lineOfScrimmage: 97, firstDownMarker: 100 },
+    });
+    act(() => {
+      vi.advanceTimersByTime(HIGHLIGHT_REPLAY_MS - 300);
+    });
+
+    expect(screen.getByTestId('field-players')).toBeInTheDocument();
+    expect(screen.getByTestId('big-word')).toHaveTextContent('TURNOVER ON DOWNS');
+    vi.useRealTimers();
+  });
 });

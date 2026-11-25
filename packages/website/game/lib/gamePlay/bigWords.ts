@@ -28,6 +28,12 @@ function wordOf(highlight: FieldHighlight): BigWord | null {
       return { text: 'TOUCHDOWN', tone: 'team', team: madeBy };
     case 'interception':
       return { text: 'INTERCEPTED', tone: 'team', team: madeBy };
+    case 'turnover_on_downs':
+      return {
+        text: 'TURNOVER ON DOWNS',
+        tone: 'team',
+        team: highlight.offenseIsHome ? 'away' : 'home',
+      };
     case 'safety':
       return { text: 'SAFETY', tone: 'team', team: madeBy };
     case 'fumble':
