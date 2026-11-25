@@ -133,10 +133,21 @@ describe('edge cases of the draft', () => {
   it(
     'gives the slots of the team a fired coach takes over to him, and the old ones to the AI',
     async () => {
+      const [onClock] = await db
+        .select({ teamId: draftPicks.teamId })
+        .from(draftPicks)
+        .where(
+          and(
+            eq(draftPicks.draftId, fired.draftId),
+            eq(draftPicks.overall, await currentPick(fired))
+          )
+        );
+      // A team already on the clock would make simDraft refuse before it simulates anything.
       const [other] = await db
         .select({ id: teams.id })
         .from(teams)
-        .where(ne(teams.id, TEAM))
+        .where(and(ne(teams.id, TEAM), ne(teams.id, onClock?.teamId ?? TEAM)))
+        .orderBy(asc(teams.id))
         .limit(1);
       await db.update(careers).set({ teamId: other!.id }).where(eq(careers.id, fired.careerId));
       const scope = { ...fired, teamId: other!.id };
