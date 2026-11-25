@@ -1,6 +1,8 @@
 const ENTRY = '/play';
 const RESOLVE_BASE = 'http://game.invalid';
 
+export const WHATS_NEW_ANCHOR = 'whats-new';
+
 export const gamePaths = {
   site: '/',
   maintenance: '/maintenance',
@@ -34,6 +36,7 @@ export const gamePaths = {
   profile: `${ENTRY}/profile`,
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,
+  aboutWhatsNew: `${ENTRY}/about#${WHATS_NEW_ANCHOR}`,
   player: (playerId: string, from?: 'news'): string =>
     `${ENTRY}/players/${encodeURIComponent(playerId)}${from ? `?from=${from}` : ''}`,
   playerFromLeaders: (playerId: string, category: string): string =>

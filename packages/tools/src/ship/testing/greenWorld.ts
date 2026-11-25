@@ -35,8 +35,10 @@ export function greenWorld(): FakeWorld {
     runningCiLocal: null,
     deploy: {
       exitCode: 0,
-      output: 'Published def5678: https://redzone-xxxx.vercel.app\n',
+      output:
+        'Published def5678: https://redzone-xxxx.vercel.app\nReleased v1.5.0: https://github.com/o/r/releases/tag/v1.5.0\nVersion: v1.5.0\n',
       published: { shortSha: 'def5678', url: 'https://redzone-xxxx.vercel.app' },
+      version: 'v1.5.0',
     },
     mergeResult: { mergeCommitSha: MERGE_SHA },
   };

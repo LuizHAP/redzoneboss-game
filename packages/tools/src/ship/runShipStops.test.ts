@@ -68,7 +68,12 @@ describe('runShip stops after the merge', () => {
 
   it('stops at deploy with the output when the deploy exits non-zero', async () => {
     const { report } = await shipWith((world) => {
-      world.deploy = { exitCode: 1, output: 'local-ci is not green\n', published: undefined };
+      world.deploy = {
+        exitCode: 1,
+        output: 'local-ci is not green\n',
+        published: undefined,
+        version: undefined,
+      };
     });
     expect(stopOf(report).step).toBe('deploy');
     expect(stopOf(report).reason).toBe('yarn deploy:website stopped:\nlocal-ci is not green');

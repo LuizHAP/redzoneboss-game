@@ -6,7 +6,12 @@ import type { ShipReport, Stop } from './types';
 const published: ShipReport = {
   pullRequest: 123,
   mergeCommit: 'abc1234def5678',
-  outcome: { kind: 'published', commit: 'abc1234', url: 'https://redzone-xxxx.vercel.app' },
+  outcome: {
+    kind: 'published',
+    commit: 'abc1234',
+    url: 'https://redzone-xxxx.vercel.app',
+    version: 'v1.5.0',
+  },
   resumed: false,
   warnings: [],
 };
@@ -33,9 +38,21 @@ describe('formatShipReport', () => {
         '  Pull request  #123',
         '  Merge commit  abc1234',
         '  Published     abc1234',
+        '  Version       v1.5.0',
         '  Deploy        https://redzone-xxxx.vercel.app',
       ].join('\n')
     );
+  });
+
+  it('leaves the Version row out when the release step printed none', () => {
+    const report: ShipReport = {
+      ...published,
+      outcome: {
+        ...(published.outcome as { kind: 'published'; commit: string; url: string }),
+        version: undefined,
+      },
+    };
+    expect(formatShipReport(report)).not.toContain('Version');
   });
 
   it('prints the Stopped layout', () => {

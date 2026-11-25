@@ -10,18 +10,18 @@ describe('publishSite', () => {
     const result = await publishSite(MERGE_SHA, 123, fake.deps);
     expect(result).toEqual({
       ok: true,
-      value: { commit: 'def5678', url: 'https://redzone-xxxx.vercel.app' },
+      value: { commit: 'def5678', url: 'https://redzone-xxxx.vercel.app', version: 'v1.5.0' },
     });
     expect(fake.calls).toEqual(['git.fetchMain()', 'git.mainSha()', 'machine.runDeploy()']);
   });
 
   it('says see the output above when the deploy printed no Published line', async () => {
     const world = greenWorld();
-    world.deploy = { exitCode: 0, output: 'ok', published: undefined };
+    world.deploy = { exitCode: 0, output: 'ok', published: undefined, version: undefined };
     const fake = createFakeShipDeps(world);
     expect(await publishSite(MERGE_SHA, 123, fake.deps)).toEqual({
       ok: true,
-      value: { commit: 'def5678', url: 'see the output above' },
+      value: { commit: 'def5678', url: 'see the output above', version: undefined },
     });
   });
 
@@ -44,7 +44,12 @@ describe('publishSite', () => {
   it('stops at deploy with the last 10 lines of a refused deploy', async () => {
     const lines = Array.from({ length: 15 }, (_, index) => `line ${index + 1}`);
     const world = greenWorld();
-    world.deploy = { exitCode: 1, output: `${lines.join('\n')}\n`, published: undefined };
+    world.deploy = {
+      exitCode: 1,
+      output: `${lines.join('\n')}\n`,
+      published: undefined,
+      version: undefined,
+    };
     const fake = createFakeShipDeps(world);
     const result = await publishSite(MERGE_SHA, 123, fake.deps);
     expect(result).toEqual({
@@ -55,5 +60,44 @@ describe('publishSite', () => {
         next: 'Fix what it says, then yarn ship 123 again (the merge is done and is not repeated).',
       },
     });
+  });
+
+  it('stops at release, with the finishing command and no second deploy, when the release step failed after the upload', async () => {
+    const world = greenWorld();
+    world.deploy = {
+      exitCode: 3,
+      output:
+        'Published def5678: https://redzone-xxxx.vercel.app\nThe site is published, but the release is not recorded.\n  Step      push\n',
+      published: { shortSha: 'def5678', url: 'https://redzone-xxxx.vercel.app' },
+      version: undefined,
+    };
+    const fake = createFakeShipDeps(world);
+
+    const result = await publishSite(MERGE_SHA, 123, fake.deps);
+
+    expect(result).toEqual({
+      ok: false,
+      stop: {
+        step: 'release',
+        reason: expect.stringContaining('The site is published, but the release is not recorded.'),
+        next: `yarn release --commit ${MERGE_SHA} --url https://redzone-xxxx.vercel.app`,
+      },
+    });
+    expect(fake.callsTo('machine.runDeploy')).toHaveLength(1);
+  });
+
+  it('keeps any other non-zero exit as the deploy stop even after a Published line', async () => {
+    const world = greenWorld();
+    world.deploy = {
+      exitCode: 1,
+      output: 'Published def5678: https://x\n',
+      published: { shortSha: 'def5678', url: 'https://x' },
+      version: undefined,
+    };
+    const fake = createFakeShipDeps(world);
+
+    const result = await publishSite(MERGE_SHA, 123, fake.deps);
+
+    expect(result).toMatchObject({ ok: false, stop: { step: 'deploy' } });
   });
 });

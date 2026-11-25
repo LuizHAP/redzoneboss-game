@@ -28,6 +28,7 @@ export interface DeployResult {
   exitCode: number;
   output: string;
   published: { shortSha: string; url: string } | undefined;
+  version: string | undefined;
 }
 
 export type ShipStep =
@@ -35,7 +36,8 @@ export type ShipStep =
   | 'local-ci'
   | 'merge'
   | 'Supabase check'
-  | 'deploy';
+  | 'deploy'
+  | 'release';
 
 export interface Stop {
   step: ShipStep;
@@ -49,7 +51,9 @@ export type StepResult<T> = { ok: true; value: T } | { ok: false; stop: Stop };
 export interface ShipReport {
   pullRequest: number;
   mergeCommit: string;
-  outcome: { kind: 'published'; commit: string; url: string } | { kind: 'stopped'; stop: Stop };
+  outcome:
+    | { kind: 'published'; commit: string; url: string; version: string | undefined }
+    | { kind: 'stopped'; stop: Stop };
   resumed: boolean;
   warnings: string[];
 }

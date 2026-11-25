@@ -21,9 +21,28 @@ describe('runShip with a green local-ci', () => {
       kind: 'published',
       commit: 'def5678',
       url: 'https://redzone-xxxx.vercel.app',
+      version: 'v1.5.0',
     });
     expect(report.mergeCommit).toBe(MERGE_SHA);
     expect(exitCodeOf(report)).toBe(0);
+  });
+
+  it('exits 1 on a release stop and does not deploy again', async () => {
+    const world = greenWorld();
+    world.deploy = {
+      exitCode: 3,
+      output:
+        'Published def5678: https://redzone-xxxx.vercel.app\nThe site is published, but the release is not recorded.\n',
+      published: { shortSha: 'def5678', url: 'https://redzone-xxxx.vercel.app' },
+      version: undefined,
+    };
+    const fake = createFakeShipDeps(world);
+
+    const report = await runShip(PULL_REQUEST_NUMBER, fake.deps);
+
+    expect(report.outcome).toMatchObject({ kind: 'stopped', stop: { step: 'release' } });
+    expect(exitCodeOf(report)).toBe(1);
+    expect(fake.callsTo('machine.runDeploy')).toHaveLength(1);
   });
 
   it('passes the head it tested to the merge', async () => {

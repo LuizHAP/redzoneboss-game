@@ -1,13 +1,19 @@
 'use client';
 
-import { APP_NAME, APP_VERSION } from '@endzone/shared/constants/app';
+import { APP_NAME } from '@endzone/shared/constants/app';
 import Link from 'next/link';
+
+import { WhatsNewSection } from './components/whatsNewSection/whatsNewSection';
+import type { AboutScreenProps } from './types';
 
 import { Button } from '@game/components/ui/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@game/components/ui/card/card';
 import { gamePaths } from '@game/navigation/gamePaths';
 
-export function AboutScreen() {
+const WHATS_NEW_LIMIT = 5;
+
+export function AboutScreen({ releases }: AboutScreenProps) {
+  const latest = releases[0];
   return (
     <div className="page">
       <header className="page-header">
@@ -34,15 +40,17 @@ export function AboutScreen() {
             </CardContent>
           </Card>
 
-          <Card className="glass">
+          <Card className="glass mb-6">
             <CardHeader>
               <CardTitle className="text-primary">Technical Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-primary font-medium">Version:</span>
-                <span className="text-muted-foreground">{APP_VERSION}</span>
-              </div>
+              {latest !== undefined && (
+                <div className="flex items-center gap-2">
+                  <span className="text-primary font-medium">Version:</span>
+                  <span className="text-muted-foreground">{latest.version}</span>
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-primary font-medium shrink-0">Built with:</span>
                 <div className="flex flex-wrap gap-2">
@@ -58,6 +66,10 @@ export function AboutScreen() {
               </div>
             </CardContent>
           </Card>
+
+          {latest !== undefined && (
+            <WhatsNewSection releases={releases.slice(0, WHATS_NEW_LIMIT)} />
+          )}
 
           <nav className="mt-8">
             <Link href={gamePaths.entry}>

@@ -28,6 +28,18 @@ describe('createRunDeploy', () => {
     expect(result.published).toEqual({ shortSha: 'abc1234', url: 'https://x.vercel.app' });
   });
 
+  it('parses the last Version line', async () => {
+    const { exec } = execReturning(
+      'Published abc1234: https://x.vercel.app\nReleased v1.5.0: https://g/r\nVersion: v1.5.0\n'
+    );
+    expect((await createRunDeploy(exec, '/repo')()).version).toBe('v1.5.0');
+  });
+
+  it('leaves version undefined when the release step printed none', async () => {
+    const { exec } = execReturning('Published abc1234: https://x.vercel.app\n');
+    expect((await createRunDeploy(exec, '/repo')()).version).toBeUndefined();
+  });
+
   it('leaves published undefined when no line is printed', async () => {
     const { exec } = execReturning('done\n');
     expect((await createRunDeploy(exec, '/repo')()).published).toBeUndefined();

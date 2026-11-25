@@ -61,6 +61,21 @@ describe('AccountMenu', () => {
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.account_menu' });
   });
 
+  it("offers What's new after Profile, linking to the About anchor and counting the click", async () => {
+    render(<AccountMenu username="coach_green" />);
+    await userEvent.click(screen.getByTestId('account-menu'));
+
+    const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(items.indexOf("What's new")).toBe(items.indexOf('Profile') + 1);
+    const link = screen.getByRole('menuitem', { name: "What's new" });
+    expect(link).toHaveAttribute('href', '/play/about#whats-new');
+
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.whats_new_link' });
+  });
+
   it('closes on Escape', async () => {
     render(<AccountMenu username="coach_green" />);
     await userEvent.click(screen.getByTestId('account-menu'));

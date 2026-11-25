@@ -141,7 +141,12 @@ if $DRY_RUN; then
   exit 0
 fi
 
-URL="$(yarn dlx -q "$VERCEL_CLI" "${DEPLOY[@]}" | tail -n 1)"
+DEPLOY_OUTPUT="$(yarn dlx -q "$VERCEL_CLI" "${DEPLOY[@]}")"
+# The CLI's output can end in JSON, so the last line is not the address.
+URL="$(grep -Eo 'https://[^"[:space:]]+\.vercel\.app' <<<"$DEPLOY_OUTPUT" | tail -n 1 || true)"
+if [[ -z "$URL" ]]; then
+  refuse "Vercel finished, but its output has no deployment address:" "$DEPLOY_OUTPUT"
+fi
 echo "Published ${SHA:0:7}: $URL"
 if $IN_CI; then
   {
@@ -149,4 +154,7 @@ if $IN_CI; then
     echo "url=$URL"
   } >>"$GITHUB_OUTPUT"
   echo "Published \`${SHA:0:7}\`: $URL" >>"$GITHUB_STEP_SUMMARY"
+fi
+if ! $IN_CI; then
+  (cd "$ROOT" && yarn release --commit "$SHA" --url "$URL") || exit 3
 fi

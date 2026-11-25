@@ -1,4 +1,4 @@
-import { ChevronDown, Loader2, LogOut, User } from 'lucide-react';
+import { ChevronDown, Loader2, LogOut, Sparkles, User } from 'lucide-react';
 import Link from 'next/link';
 
 import type { AccountMenuProps } from './types';
@@ -58,6 +58,15 @@ export function AccountMenu({ username }: AccountMenuProps) {
           >
             <User className="mr-2 h-4 w-4" />
             Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            href={gamePaths.aboutWhatsNew}
+            onClick={() => trackEvent('feature_used', { feature: 'header.whats_new_link' })}
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            What&apos;s new
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem

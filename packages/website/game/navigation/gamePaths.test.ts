@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gamePaths, isGameReturnUrl, loginWithReturnUrl } from './gamePaths';
+import { WHATS_NEW_ANCHOR, gamePaths, isGameReturnUrl, loginWithReturnUrl } from './gamePaths';
 
 describe('isGameReturnUrl', () => {
   it.each(['/play', '/play/roster', '/play/standings?tab=stats&week=3', '/play/game/abc-123'])(
@@ -59,5 +59,12 @@ describe('loginWithReturnUrl', () => {
     expect(new URLSearchParams(href.split('?')[1]).get('returnUrl')).toBe(
       '/play/standings?tab=stats'
     );
+  });
+});
+
+describe("the What's new address", () => {
+  it('points at the About page anchor', () => {
+    expect(WHATS_NEW_ANCHOR).toBe('whats-new');
+    expect(gamePaths.aboutWhatsNew).toBe('/play/about#whats-new');
   });
 });

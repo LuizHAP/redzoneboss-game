@@ -31,6 +31,7 @@ export const FEATURES = {
   'header.theme_switch': "The game header's theme switch",
   'header.account_menu': "The game header's account menu opening",
   'header.profile_link': "The account menu's link to the profile",
+  'header.whats_new_link': "The account menu's link to What's new",
   'header.sign_out': "The account menu's sign out",
 } as const satisfies Record<string, string>;
 

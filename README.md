@@ -209,6 +209,36 @@ holds redzoneboss.com (see [Website](#website)).
   does not go live until promoted (`yarn dlx vercel@60.1.3 promote <deployment address>`, or
   Promote in the dashboard). The address is in the run's summary.
 
+### Releases
+
+Every `yarn deploy:website` that uploads the site ends by recording a release: an annotated tag
+`v<major>.<minor>.<patch>` on the published commit, pushed to GitHub, and a GitHub Release for it.
+Nothing is written to `main`. The Releases are the changelog, and the game's About page shows the
+last five as "What's new" (the account menu links to it).
+
+- **The version** comes from the pull request titles merged since the latest tag; the largest change
+  wins. `feat` (`feat:` or `feat(scope):`) and `RED-n:` titles are a minor, a `!` before the colon
+  or `BREAKING CHANGE` in the message is a major, anything else is a patch. The count started at
+  `1.0.0`: the first release is `v1.0.1` or `v1.1.0`, and it lists only its own change.
+- **What players read** are the English titles of the specs a change adds under `specs/`. A spec for
+  tooling or other work no player sees opts out with a `**Player notes**: none` line in its header
+  (before the first `##` heading); changes with no spec show as "Fixes and improvements".
+- **A release that did not finish** (the site is published, the script exited 3) is finished by
+  `yarn release --commit <sha> --url <deploy address>`, which the failure message prints. It is safe
+  to run again: it never moves, deletes or forces a tag, and says "Already released" when there is
+  nothing to do.
+- **A release whose push failed** leaves its tag only on this machine. The next deploy then counts
+  that tag as the previous release, so its Release lists only the changes after it and the missed
+  one never reaches the changelog. Run the Finish command (`yarn release --commit <sha> --url
+  <address>`, printed by the failure) before the next deploy.
+- **The record states what was published, not what is live.** A Vercel rollback is not recorded.
+- **The site reads the Releases** with `GITHUB_RELEASES_TOKEN`: a fine-grained token for this
+  repository only, resource owner `endzone-manager`, **Contents: Read-only**, with an expiry. Add it
+  to the Vercel project's Production environment (sensitive) before the publish that ships the page;
+  a variable added later reaches only later deployments. Without it, or after it expires, the page
+  shows no "What's new" and no Version line (the server log has a `[releases]` warning), so renew it
+  before the expiry. `GITHUB_RELEASES_REPO` (`owner/name`) points the page at another repository.
+
 ### The game on Vercel
 
 Every publish of the site includes the game. For the game, that project also needs:

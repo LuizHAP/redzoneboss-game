@@ -2,12 +2,13 @@ import { shortSha } from './shortSha';
 import type { ShipDeps, StepResult } from './types';
 
 const OUTPUT_TAIL_LINES = 10;
+const RELEASE_NOT_RECORDED = 3;
 
 export async function publishSite(
   mergeSha: string,
   pullRequest: number,
   deps: ShipDeps
-): Promise<StepResult<{ commit: string; url: string }>> {
+): Promise<StepResult<{ commit: string; url: string; version: string | undefined }>> {
   await deps.git.fetchMain();
   const main = await deps.git.mainSha();
   if (main !== mergeSha) {
@@ -22,8 +23,18 @@ export async function publishSite(
   }
 
   const result = await deps.machine.runDeploy();
+  const tail = result.output.trimEnd().split('\n').slice(-OUTPUT_TAIL_LINES).join('\n');
+  if (result.exitCode === RELEASE_NOT_RECORDED && result.published !== undefined) {
+    return {
+      ok: false,
+      stop: {
+        step: 'release',
+        reason: tail,
+        next: `yarn release --commit ${mergeSha} --url ${result.published.url}`,
+      },
+    };
+  }
   if (result.exitCode !== 0) {
-    const tail = result.output.trimEnd().split('\n').slice(-OUTPUT_TAIL_LINES).join('\n');
     return {
       ok: false,
       stop: {
@@ -38,6 +49,7 @@ export async function publishSite(
     value: {
       commit: result.published?.shortSha ?? shortSha(mergeSha),
       url: result.published?.url ?? 'see the output above',
+      version: result.version,
     },
   };
 }

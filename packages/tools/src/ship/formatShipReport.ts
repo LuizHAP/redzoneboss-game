@@ -19,7 +19,13 @@ export function formatShipReport(report: ShipReport): string {
   const { outcome } = report;
   const body =
     outcome.kind === 'published'
-      ? ['Shipped.', ...common, row('Published', outcome.commit), row('Deploy', outcome.url)]
+      ? [
+          'Shipped.',
+          ...common,
+          row('Published', outcome.commit),
+          ...(outcome.version === undefined ? [] : [row('Version', outcome.version)]),
+          row('Deploy', outcome.url),
+        ]
       : [
           `Stopped at: ${outcome.stop.step}`,
           ...common,

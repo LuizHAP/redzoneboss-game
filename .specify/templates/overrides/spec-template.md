@@ -10,6 +10,8 @@
 
 **Input**: User description: "$ARGUMENTS"
 
+<!-- Optional header line for tooling or other work no player sees: write "**Player notes**: none" here on a line of its own, and the game's What's new leaves this feature out. -->
+
 ## Original Issue
 
 <!--

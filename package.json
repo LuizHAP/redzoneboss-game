@@ -26,6 +26,7 @@
     "build:shared": "yarn workspace @endzone/shared run build",
     "build:website": "yarn workspace @endzone/website run build",
     "deploy:website": "bash scripts/deployWebsite.sh",
+    "release": "tsx packages/tools/src/release/release.ts",
     "ci:local": "bash scripts/ciLocal.sh",
     "ship": "tsx packages/tools/src/ship/ship.ts",
     "load:live": "tsx scripts/liveGameLoad/liveGameLoad.ts",
