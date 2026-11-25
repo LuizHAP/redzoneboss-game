@@ -14,6 +14,7 @@ export default defineConfig({
     },
   },
   test: {
+    ...(process.env.CI === undefined ? { maxWorkers: '50%' } : {}),
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
