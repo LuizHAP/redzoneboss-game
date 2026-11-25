@@ -18,4 +18,8 @@ describe('the game layout metadata', () => {
     expect(metadata.icons).toBeUndefined();
     expect(metadata.openGraph).not.toHaveProperty('images');
   });
+
+  it('keeps every game page out of search results', () => {
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
 });

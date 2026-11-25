@@ -11,15 +11,6 @@ import { isPresent } from '@/lib/isPresent';
 
 // Title, description, Open Graph and Twitter: app/(site)/page.tsx
 export const metadata: Metadata = {
-  keywords: [
-    'redzone boss',
-    'american football',
-    'football simulation',
-    'gridiron strategy',
-    'football manager',
-    'NFL simulation',
-    'football game',
-  ],
   authors: [{ name: SITE_CONFIG.name }],
   creator: SITE_CONFIG.name,
   publisher: SITE_CONFIG.name,

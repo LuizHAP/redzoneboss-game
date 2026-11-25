@@ -8,6 +8,7 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import { assertLocalSupabase } from './lib/assertLocalSupabase';
 import { shortLinkRedirects } from './lib/campaign/shortLinks';
 import { isPresent } from './lib/isPresent';
+import { playNoindexHeaders } from './lib/playNoindexHeaders';
 
 const repositoryRoot = path.resolve(__dirname, '../..');
 const postHogPersonalApiKey = process.env.POSTHOG_PERSONAL_API_KEY;
@@ -25,6 +26,7 @@ function nextConfig(phase: string): NextConfig {
 
   return {
     cacheComponents: true,
+    headers: async () => playNoindexHeaders(),
     images: {
       qualities: [75, 90],
     },

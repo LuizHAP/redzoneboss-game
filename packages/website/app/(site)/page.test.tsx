@@ -51,6 +51,10 @@ describe('the home page metadata', () => {
   it('names the home page as its own canonical address', () => {
     expect(metadata.alternates).toEqual({ canonical: '/' });
   });
+
+  it('carries no keywords meta', () => {
+    expect(metadata).not.toHaveProperty('keywords');
+  });
 });
 
 describe('the home page', () => {
