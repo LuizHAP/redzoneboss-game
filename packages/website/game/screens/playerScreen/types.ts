@@ -1,8 +1,8 @@
 import type { PlayerPage } from '@endzone/shared/types/playerPage';
 
-export type PlayerPageSource = 'news' | 'direct';
+import type { PlayerPageOrigin } from '@game/lib/players/types';
 
 export interface PlayerScreenProps {
   page: PlayerPage;
-  source: PlayerPageSource;
+  origin: PlayerPageOrigin;
 }

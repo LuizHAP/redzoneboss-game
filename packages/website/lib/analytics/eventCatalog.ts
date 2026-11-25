@@ -45,7 +45,7 @@ export const EVENT_CATALOG: EventCatalog = {
   player_page_viewed: {
     source: 'browser',
     description:
-      "A player's page was opened, from a news story's link or by its address, with the player's position",
+      "A player's page was opened, from a news story's link, a league leader on the Standings or by its address, with the player's position",
   },
   job_status_viewed: {
     source: 'browser',

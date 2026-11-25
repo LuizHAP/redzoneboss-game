@@ -7,5 +7,5 @@ export interface LeaderRowProps {
   rank: number;
   category: StatCategoryOption;
   isOwn: boolean;
-  onPlayerClick?: (playerId: string) => void;
+  href: string;
 }

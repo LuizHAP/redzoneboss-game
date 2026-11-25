@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { CareerHub } from '@game/lib/career/careerHub';
+import { playerPageOriginOf } from '@game/lib/players/playerPageOrigin';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { PlayerScreen } from '@game/screens/playerScreen/playerScreen';
 import { getHub } from '@game/server/data/hub/getHub';
@@ -29,7 +30,7 @@ export default async function PlayerPage({
   return (
     <>
       <CareerHub snapshot={hub} />
-      <PlayerScreen page={page} source={query.from === 'news' ? 'news' : 'direct'} />
+      <PlayerScreen page={page} origin={playerPageOriginOf(query)} />
     </>
   );
 }

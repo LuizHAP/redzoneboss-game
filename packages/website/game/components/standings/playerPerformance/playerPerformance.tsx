@@ -7,12 +7,9 @@ import type { PlayerPerformanceProps } from './types';
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
 import { useFranchise } from '@game/lib/franchise';
 import { cn } from '@game/lib/utils';
+import { gamePaths } from '@game/navigation/gamePaths';
 
-export function PlayerPerformance({
-  leaders,
-  isLoading = false,
-  onPlayerClick,
-}: PlayerPerformanceProps) {
+export function PlayerPerformance({ leaders, isLoading = false }: PlayerPerformanceProps) {
   const { selectedFranchise } = useFranchise();
   const [categoryKey, setCategoryKey] = useQueryState(
     'subTab',
@@ -81,7 +78,7 @@ export function PlayerPerformance({
                 rank={index + 1}
                 category={category}
                 isOwn={isOwn(player.teamId)}
-                {...(onPlayerClick !== undefined && { onPlayerClick })}
+                href={gamePaths.playerFromLeaders(player.playerId, category.key)}
               />
             ))}
           </ol>
@@ -97,7 +94,7 @@ export function PlayerPerformance({
                 rank={userPlayer.rank ?? 0}
                 category={category}
                 isOwn
-                {...(onPlayerClick !== undefined && { onPlayerClick })}
+                href={gamePaths.playerFromLeaders(userPlayer.playerId, category.key)}
               />
             </ol>
           </div>

@@ -10,7 +10,7 @@ import type { PlayerScreenProps } from './types';
 import { statBlocksOf, statHeadlineOf } from '@game/lib/players/playerStatBlocks';
 import { gamePaths } from '@game/navigation/gamePaths';
 
-export function PlayerScreen({ page, source }: PlayerScreenProps) {
+export function PlayerScreen({ page, origin }: PlayerScreenProps) {
   const { player, team, stats, ranks, news, seasonYear } = page;
   const headline = stats ? statHeadlineOf(player.position, stats) : [];
   const blocks = stats ? statBlocksOf(player.position, stats) : [];
@@ -18,12 +18,12 @@ export function PlayerScreen({ page, source }: PlayerScreenProps) {
   return (
     <div className="page" data-testid="player-page">
       <main className="page-content mx-auto flex w-full max-w-7xl flex-col gap-4">
-        <PlayerViewTracker source={source} position={player.position} />
+        <PlayerViewTracker source={origin.source} position={player.position} />
         <Link
-          href={gamePaths.news}
+          href={origin.backLink.href}
           className="inline-flex min-h-9 items-center self-start text-sm font-semibold text-primary"
         >
-          ← League news
+          {origin.backLink.label}
         </Link>
         <PlayerHeader player={player} team={team} headline={headline} />
 

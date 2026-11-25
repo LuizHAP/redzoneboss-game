@@ -1,10 +1,12 @@
+import Link from 'next/link';
+
 import type { LeaderRowProps } from './types';
 
 import { YouChip } from '@game/components/standings/youChip/youChip';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { cn } from '@game/lib/utils';
 
-export function LeaderRow({ player, rank, category, isOwn, onPlayerClick }: LeaderRowProps) {
+export function LeaderRow({ player, rank, category, isOwn, href }: LeaderRowProps) {
   const value = Number(player[category.statKey] ?? 0);
   const perGame =
     category.key.includes('Yards') && player.gamesPlayed > 0
@@ -45,27 +47,17 @@ export function LeaderRow({ player, rank, category, isOwn, onPlayerClick }: Lead
       </span>
     </>
   );
-  const rowClass = cn(
-    'flex min-h-[52px] w-full items-center gap-3 px-4 py-1.5 text-left',
-    isOwn && 'bg-primary/10'
-  );
-
   return (
     <li className="border-t">
-      {onPlayerClick ? (
-        <button
-          type="button"
-          onClick={() => onPlayerClick(player.playerId)}
-          className={cn(
-            rowClass,
-            'hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-          )}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className={rowClass}>{content}</div>
-      )}
+      <Link
+        href={href}
+        className={cn(
+          'flex min-h-[52px] w-full items-center gap-3 px-4 py-1.5 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          isOwn && 'bg-primary/10'
+        )}
+      >
+        {content}
+      </Link>
     </li>
   );
 }

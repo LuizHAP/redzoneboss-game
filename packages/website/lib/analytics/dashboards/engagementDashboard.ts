@@ -249,7 +249,7 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
         key: 'player_pages_by_source',
         name: 'Páginas de jogador abertas',
         description:
-          'Páginas de jogador abertas por semana, vindas de uma notícia ou pelo endereço direto.',
+          'Páginas de jogador abertas por semana, vindas de uma notícia, dos líderes da liga no Standings ou pelo endereço direto.',
       },
       {
         series: [{ event: 'player_page_viewed' }],

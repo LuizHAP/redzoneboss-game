@@ -1,4 +1,4 @@
-import type { PlayerPageSource } from '../../types';
+import type { PlayerPageSource } from '@game/lib/players/types';
 
 export interface PlayerViewTrackerProps {
   source: PlayerPageSource;

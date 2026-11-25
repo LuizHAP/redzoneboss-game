@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { PlayerPerformance } from './playerPerformance';
 
+import { gamePaths } from '@game/navigation/gamePaths';
 import type { StatLeadersRead } from '@game/server/data/stats/types';
 
 /**
@@ -164,6 +165,47 @@ describe('category tabs', () => {
     await expect(
       user.click(screen.getByRole('button', { name: /Rushing Yards/i }))
     ).resolves.not.toThrow();
+  });
+});
+
+describe('leader links', () => {
+  const withOwnPlayer: StatLeadersRead = {
+    ...leaders,
+    rushingYards: [{ ...leader('p5', 'Saquon Barkley', 0), rushingYards: 1200 }],
+    userTeamPlayer: {
+      passingYards: { ...leader('p9', 'Jordan Love', 2100), rank: 14 },
+      rushingYards: { ...leader('p8', 'Josh Jacobs', 0), rushingYards: 600, rank: 12 },
+    },
+  };
+
+  it("links every leader and the coach's own player to the player's page", async () => {
+    renderPerformance(withOwnPlayer);
+
+    expect(await screen.findByRole('link', { name: /Aaron Rodgers/ })).toHaveAttribute(
+      'href',
+      gamePaths.playerFromLeaders('p1', 'passingYards')
+    );
+    expect(screen.getByRole('link', { name: /Jordan Love/ })).toHaveAttribute(
+      'href',
+      '/play/players/p9?from=standings&category=passingYards'
+    );
+  });
+
+  it('carries the category on screen after the coach picks another', async () => {
+    const user = userEvent.setup();
+    renderPerformance(withOwnPlayer);
+    await screen.findByText('Aaron Rodgers');
+
+    await user.click(screen.getByRole('button', { name: /Rushing Yards/i }));
+
+    expect(await screen.findByRole('link', { name: /Saquon Barkley/ })).toHaveAttribute(
+      'href',
+      '/play/players/p5?from=standings&category=rushingYards'
+    );
+    expect(screen.getByRole('link', { name: /Josh Jacobs/ })).toHaveAttribute(
+      'href',
+      '/play/players/p8?from=standings&category=rushingYards'
+    );
   });
 });
 
