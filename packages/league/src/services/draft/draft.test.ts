@@ -229,7 +229,10 @@ describe('the coach picks', () => {
       await simDraft(db, { ...coach }, 'to_my_pick');
       const third = (await draftRow(coach)).currentPick;
       const payroll = (await payrolls(coach.careerId)).get(TEAM)!;
-      await db.execute(sql`update league_rules set salary_cap = ${payroll + 100}`);
+      // The cap may not go under the floor, and the payroll the draft left can be under it.
+      await db.execute(
+        sql`update league_rules set salary_floor = least(salary_floor, ${payroll + 100}), salary_cap = ${payroll + 100}`
+      );
       const target = await bestAvailable(coach);
       const needed = slotContract(third).salary - 100;
       await expect(
