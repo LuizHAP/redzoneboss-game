@@ -86,8 +86,10 @@ componentName/
   finished work live in `specs/NNN-slug/`, where NNN is the Linear issue number (`RED-12` →
   `specs/012-slug`).
 - Start with `/start-issue RED-n`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
-  Title the PR `RED-n: <title>`. After the merge into main, `/finish-issue RED-n` deletes the
-  issue from Linear and removes its worktree and local branch.
+  Title the PR `RED-n: <the Linear issue's title, verbatim>` and fill its body from
+  `.github/PULL_REQUEST_TEMPLATE.md` (What changed, How it was tested, Migrations). After the merge
+  into main, `/finish-issue RED-n` deletes the issue from Linear and removes its worktree and local
+  branch.
 - An issue that adds or redesigns a screen gets its artboards drawn first on the Design canvas
   "Redzone Boss Admin" (https://claude.ai/artifact/8RHuzoLMwmMsGKMcNoQbkz), and the build follows
   them. `/start-issue` checks this.

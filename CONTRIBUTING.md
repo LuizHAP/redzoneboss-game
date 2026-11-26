@@ -69,9 +69,11 @@ yarn hooks:install
 1. Ensure your branch is up-to-date with `main` and passes `yarn build`, `yarn lint`, and `yarn test`.
 2. Push your branch to your fork.
 3. Open a Pull Request against `main`.
-4. Choose the appropriate template and fill out all required fields.
+4. Fill in the template: What changed, How it was tested, Migrations. A pull request for a Linear
+   issue is titled `RED-n: <the issue's title, verbatim>`; any other takes a Conventional Commit
+   title (`fix: ...`).
 
-A passing CI and completed checklist are required before merging.
+A green `local-ci` status is required before merging.
 
 ---
 

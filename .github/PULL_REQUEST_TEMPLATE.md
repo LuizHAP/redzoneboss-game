@@ -1,39 +1,21 @@
----
-name: Pull Request
-about: Describe your changes and link related issues
----
+<!--
+Title: "RED-n: <the Linear issue's title, verbatim>"; several issues: "RED-a, RED-b: <title>".
+A change with no issue takes a Conventional Commit title ("fix: ...", "docs: ..."). The title
+becomes the squash commit on main and sets the release's version (README, "Releases").
+The body is in English: what was done, how it was tested, and the migrations it adds.
+-->
 
-## Summary
+## What changed
 
-Clearly describe what changes this PR introduces and why.
+Spec: `specs/NNN-slug/`. What the player or the owner gets, in a short paragraph.
 
-## Related Issues
+- One bullet per change, saying where it lives.
 
-Closes or relates to issues (e.g. `Closes #123`, `Relates to #456`).
+## How it was tested
 
-## Type of Change
+- Suites, revert checks and `yarn ci:local`; the browser check against the artboards.
+- What was not run, and why.
 
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Documentation update
-- [ ] Test update
-- [ ] CI/configuration change
+## Migrations
 
-## How to Test
-
-Describe the steps to verify the changes:
-
-1. Step one
-2. Step two
-3. Step three
-
-## Checklist
-
-- [ ] My code follows the style guidelines
-- [ ] I have performed a self-review of my code
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] I have added necessary documentation (if appropriate)
-
----
-
-A passing CI and completed checklist are required before merging.
+None.

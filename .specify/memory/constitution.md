@@ -1,15 +1,14 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.3 → 1.1.0 (MINOR: principle VI added; the owner asked on 2026-10-25 that
-  "novas coisas que sejam feitas no futuro, já sempre nasçam com eventos novos e alterações nos
-  dashboards", RED-93)
+- Version change: 1.1.0 → 1.1.1 (PATCH: Development Workflow step 7 says where the pull request's
+  title and body come from; the owner asked on 2026-11-26 that the PR "sempre pegar o título da
+  task e o que foi feito", as in synchr core)
 - Modified principles: none
-- Added principles: VI. Measured Features
-- Modified sections: Development Workflow (step 9, `/sync-dashboards` after the merge)
+- Added principles: none
+- Modified sections: Development Workflow (step 7)
 - Sections removed: none
-- Templates: overrides/spec-template.md gains the mandatory Measurement section;
-  overrides/tasks-template.md (new, a copy of the core template) gains the measurement task in the
-  polish phase; plan-template.md reads this file at runtime, no change needed
+- Templates: .github/PULL_REQUEST_TEMPLATE.md rewritten (What changed, How it was tested,
+  Migrations); spec, plan and tasks templates need no change
 - Deferred TODOs: none
 -->
 
@@ -115,7 +114,9 @@ Before a pull request is opened, all of these MUST pass:
 4. `/speckit-plan`, then `/speckit-tasks`.
 5. Optionally, `/speckit-analyze` checks that spec, plan and tasks agree.
 6. `/speckit-implement` builds it.
-7. The pull request is titled `RED-n: <title>`, so the Linear GitHub integration links it.
+7. The pull request is titled `RED-n: <the Linear issue's title, verbatim>`, so the Linear GitHub
+   integration links it, and its body follows `.github/PULL_REQUEST_TEMPLATE.md`: What changed,
+   How it was tested, Migrations.
 8. On merge into `main`, CI applies pending migrations to the real project.
 9. `/finish-issue RED-n` confirms the spec holds the original issue text, then deletes the Linear
    issue; when the merge changed the analytics, it runs `/sync-dashboards`.
@@ -133,4 +134,4 @@ Before a pull request is opened, all of these MUST pass:
 - Every plan's Constitution Check and every review MUST verify compliance. A justified
   deviation is recorded in the plan's Complexity Tracking table.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-10-25
+**Version**: 1.1.1 | **Ratified**: 2026-10-06 | **Last Amended**: 2026-11-26
