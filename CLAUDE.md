@@ -100,7 +100,10 @@ componentName/
   Every publish also records a release (a `v<major>.<minor>.<patch>` tag and a GitHub Release);
   `yarn release --commit <sha> --url <address>` finishes one that failed after the upload
   (`deployWebsite.sh` exits 3). A spec whose work no player sees (tooling) carries a
-  `**Player notes**: none` header line, which keeps it out of the game's "What's new".
+  `**Player notes**: none` header line, which keeps it out of the game's "What's new". A feature
+  worth a headline on the site's home carries `**Home highlight**: <headline> — <sentence>` in
+  Portuguese in its spec header (limits 40 and 140 characters); the Release and the home pick it up
+  with no change to the home's code.
 - Project rules: `.specify/memory/constitution.md`.
 - The old GSD planning is archived in `docs/archive/gsd/`. Don't add to it.
 - Worktrees live inside the repo at `.worktrees/<issue>`, never next to it:

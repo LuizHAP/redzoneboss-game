@@ -6,11 +6,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SitePage } from './sitePage';
 
 import type { GameButtonState } from '@/components/gameButton/types';
+import type { HomeHighlightCard } from '@/components/highlightsSection/types';
 
 let game: GameButtonState | null = null;
+let highlights: HomeHighlightCard[] = [];
 
 vi.mock('@/components/gameButton/readGameButtonState', () => ({
   readGameButtonState: () => Promise.resolve(game),
+}));
+
+vi.mock('@/components/highlightsSection/readHomeHighlights', () => ({
+  readHomeHighlights: () => Promise.resolve(highlights),
 }));
 
 vi.mock('@/components/signupForm/signupForm', () => ({
@@ -24,6 +30,7 @@ vi.mock('posthog-js/react', () => ({ usePostHog: () => undefined }));
 
 afterEach(() => {
   document.body.innerHTML = '';
+  highlights = [];
 });
 
 async function renderSitePage(state: GameButtonState | null = null): Promise<HTMLElement> {
@@ -31,6 +38,15 @@ async function renderSitePage(state: GameButtonState | null = null): Promise<HTM
   const { prelude } = await prerender(<SitePage />);
   document.body.innerHTML = await new Response(prelude).text();
   return document.body;
+}
+
+// jsdom does not run the inline script that moves a streamed boundary into its slot.
+function settleStreamed(container: HTMLElement): void {
+  container.querySelectorAll<HTMLElement>('div[hidden][id^="S:"]').forEach((streamed) => {
+    const slot = container.querySelector(`template#B\\:${streamed.id.slice(2)}`);
+    slot?.replaceWith(...streamed.childNodes);
+    streamed.remove();
+  });
 }
 
 function hrefOf(name: string): string | null {
@@ -201,5 +217,54 @@ describe('SitePage', () => {
 
     expect(screen.getAllByRole('link', { name: 'Continuar' })).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'VER O JOGO' })).toBeNull();
+  });
+
+  describe('the highlights area', () => {
+    const three: HomeHighlightCard[] = ['Um', 'Dois', 'Três'].map((headline) => ({
+      headline,
+      sentence: `Frase de ${headline}.`,
+      version: '1.5.0',
+      deployedAt: '2026-11-25T14:03:00Z',
+    }));
+
+    it('sits between the features and the FAQ and shows the highlights', async () => {
+      highlights = three;
+      const container = await renderSitePage();
+
+      settleStreamed(container);
+      const sections = [...container.querySelectorAll('main > section')];
+
+      expect(sections.map((section) => section.id)).toEqual([
+        'top',
+        'preview',
+        '',
+        'features',
+        'novidades',
+        'faq',
+        '',
+      ]);
+      expect(container.querySelector('#novidades')?.textContent).toContain('Frase de Três.');
+    });
+
+    it('is today’s page with none: six sections and no NOVIDADES in the header', async () => {
+      const container = await renderSitePage();
+
+      expect(
+        [...container.querySelectorAll('main > section')].map((section) => section.id)
+      ).toEqual(['top', 'preview', '', 'features', 'faq', '']);
+      expect(screen.queryByRole('link', { name: 'NOVIDADES' })).toBeNull();
+    });
+
+    it('adds NOVIDADES to the header, before FAQ, pointing at the area', async () => {
+      highlights = three;
+      const container = await renderSitePage();
+
+      const header = container.querySelector('header') as HTMLElement;
+      const links = [...header.querySelectorAll('nav a')].map((link) => link.textContent);
+
+      expect(links.slice(0, 4)).toEqual(['PRÉVIA', 'RECURSOS', 'NOVIDADES', 'FAQ']);
+      expect(hrefOf('NOVIDADES')).toBe('/#novidades');
+      expect(container.querySelector(`#${hrefOf('NOVIDADES')!.slice(2)}`)).not.toBeNull();
+    });
   });
 });

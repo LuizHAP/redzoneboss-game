@@ -72,4 +72,13 @@ describe('createFakeReleaseDeps', () => {
 
     expect(deps.clock.now()).toBe(Date.parse('2026-11-25T14:03:00Z'));
   });
+
+  it('keeps the lines passed to log, in order', () => {
+    const { deps, lines } = createFakeReleaseDeps({ history });
+
+    deps.log('first');
+    deps.log('second');
+
+    expect(lines()).toEqual(['first', 'second']);
+  });
 });

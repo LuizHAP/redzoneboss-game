@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 
 import { GameButtonSlot } from '@/components/gameButtonSlot/gameButtonSlot';
+import { HighlightsNavLink } from '@/components/highlightsNavLink/highlightsNavLink';
 import { siteButtonVariants } from '@/components/siteButton/siteButtonVariants';
 import { Wordmark } from '@/components/wordmark/wordmark';
 import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
@@ -25,6 +26,9 @@ export function SiteHeader() {
             <a href="/#features" className={NAV_LINK}>
               {t.navFeatures}
             </a>
+            <Suspense>
+              <HighlightsNavLink className={NAV_LINK} />
+            </Suspense>
             <a href="/#faq" className={NAV_LINK}>
               {t.faqTitle}
             </a>

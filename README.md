@@ -223,6 +223,13 @@ last five as "What's new" (the account menu links to it).
 - **What players read** are the English titles of the specs a change adds under `specs/`. A spec for
   tooling or other work no player sees opts out with a `**Player notes**: none` line in its header
   (before the first `##` heading); changes with no spec show as "Fixes and improvements".
+- **Home highlights** are the features the site's home shows. A spec carries one
+  `**Home highlight**: <headline> — <sentence>` line in its header (before the first `##` heading),
+  in Portuguese, the headline up to 40 and the sentence up to 140 characters. For each spec the
+  change adds with that line, the Release gets a `## Home highlights` section. The home shows up to
+  3 highlights from the last 5 releases, newest first, within the 5 minute cache time of the
+  deploy. A line the step refuses is printed (`Release: Home highlight skipped in <path>: <reason>`)
+  and skipped; the release goes on. A new highlight needs no change to the home's code.
 - **A release that did not finish** (the site is published, the script exited 3) is finished by
   `yarn release --commit <sha> --url <deploy address>`, which the failure message prints. It is safe
   to run again: it never moves, deletes or forces a tag, and says "Already released" when there is
@@ -236,7 +243,8 @@ last five as "What's new" (the account menu links to it).
   repository only, resource owner `endzone-manager`, **Contents: Read-only**, with an expiry. Add it
   to the Vercel project's Production environment (sensitive) before the publish that ships the page;
   a variable added later reaches only later deployments. Without it, or after it expires, the page
-  shows no "What's new" and no Version line (the server log has a `[releases]` warning), so renew it
+  shows no "What's new" and no Version line, and the home shows no highlights area and no
+  "NOVIDADES" item in its header (the server log has a `[releases]` warning), so renew it
   before the expiry. `GITHUB_RELEASES_REPO` (`owner/name`) points the page at another repository.
 
 ### The game on Vercel

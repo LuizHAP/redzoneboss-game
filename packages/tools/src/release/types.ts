@@ -1,4 +1,4 @@
-import type { VersionParts } from '@endzone/shared/types/releaseNotes';
+import type { HomeHighlight, VersionParts } from '@endzone/shared/types/releaseNotes';
 
 export type BumpLevel = 'major' | 'minor' | 'patch';
 
@@ -25,6 +25,21 @@ export interface Change {
 export interface PlayerItems {
   titles: string[];
   fixes: boolean;
+}
+
+export type SpecHighlightResult =
+  | { kind: 'none' }
+  | { kind: 'highlight'; highlight: HomeHighlight }
+  | { kind: 'invalid'; reason: string };
+
+export interface SkippedHighlight {
+  path: string;
+  reason: string;
+}
+
+export interface SpecHighlights {
+  highlights: HomeHighlight[];
+  skipped: SkippedHighlight[];
 }
 
 export type Plan =

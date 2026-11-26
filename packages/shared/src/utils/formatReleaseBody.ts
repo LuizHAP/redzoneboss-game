@@ -1,3 +1,4 @@
+import { HOME_HIGHLIGHTS_HEADING, HOME_HIGHLIGHT_SEPARATOR } from '../constants/homeHighlights';
 import { EARLIER_HISTORY_NOTE, PLAYER_NOTES_HEADING } from '../constants/releaseNotes';
 import type { ChangeLine, ReleaseBodyInput } from '../types/releaseNotes';
 
@@ -26,5 +27,16 @@ export function formatReleaseBody(input: ReleaseBodyInput): string {
     '',
     ...input.playerItems.map((item) => `- ${item}`),
   ];
-  return [...deploy, '', ...changes, '', ...players, ''].join('\n');
+  const highlights =
+    input.homeHighlights === undefined || input.homeHighlights.length === 0
+      ? []
+      : [
+          '',
+          `## ${HOME_HIGHLIGHTS_HEADING}`,
+          '',
+          ...input.homeHighlights.map(
+            ({ headline, sentence }) => `- ${headline}${HOME_HIGHLIGHT_SEPARATOR}${sentence}`
+          ),
+        ];
+  return [...deploy, '', ...changes, '', ...players, ...highlights, ''].join('\n');
 }

@@ -9,6 +9,9 @@ import Home, { metadata } from './page';
 vi.mock('@/components/gameButton/readGameButtonState', () => ({
   readGameButtonState: () => new Promise(() => undefined),
 }));
+vi.mock('@/components/highlightsSection/readHomeHighlights', () => ({
+  readHomeHighlights: () => new Promise(() => undefined),
+}));
 vi.mock('@/components/signupForm/signupForm', () => ({
   SignupForm: () => <form aria-label="signup form" />,
 }));
@@ -67,5 +70,13 @@ describe('the home page', () => {
     expect(html).toContain('Do escritório à beira do campo');
     expect(html).toMatch(/href="#preview"[^>]*>VER O JOGO</);
     expect(html).not.toContain('href="/play"');
+  });
+
+  it('serves its content without waiting for the highlights, and shows no NOVIDADES', () => {
+    const html = renderToString(<Home />);
+
+    expect(html).toContain('Do escritório à beira do campo');
+    expect(html).toContain('FAQ');
+    expect(html).not.toContain('/#novidades');
   });
 });

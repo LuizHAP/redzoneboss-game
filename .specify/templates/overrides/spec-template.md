@@ -12,6 +12,8 @@
 
 <!-- Optional header line for tooling or other work no player sees: write "**Player notes**: none" here on a line of its own, and the game's What's new leaves this feature out. -->
 
+<!-- Optional header line, only for a feature worth a headline on the site's home: "**Home highlight**: <headline, up to 40 characters> — <one sentence, up to 140 characters>", in Portuguese, on a line of its own here, before the first "##" heading. The Release gets a "## Home highlights" section from it and the home shows it within 5 minutes of the deploy. -->
+
 ## Original Issue
 
 <!--

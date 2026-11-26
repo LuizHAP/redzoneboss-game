@@ -4,6 +4,11 @@ export interface ChangeLine {
   title: string;
 }
 
+export interface HomeHighlight {
+  headline: string;
+  sentence: string;
+}
+
 export interface ReleaseBodyInput {
   version: string;
   tag: string;
@@ -15,6 +20,7 @@ export interface ReleaseBodyInput {
   changes: ChangeLine[];
   earlierHistoryNotCovered: boolean;
   playerItems: string[];
+  homeHighlights?: HomeHighlight[];
 }
 
 export interface ReleaseSummary {

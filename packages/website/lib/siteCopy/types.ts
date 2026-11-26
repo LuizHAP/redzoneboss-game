@@ -12,6 +12,7 @@ export interface SiteQuestion {
 export interface SiteCopy {
   navPreview: string;
   navFeatures: string;
+  navNews: string;
   navCta: string;
   playGame: string;
   continueGame: string;
@@ -45,6 +46,8 @@ export interface SiteCopy {
   ftEyebrow: string;
   ftTitle: string;
   features: readonly SiteFeature[];
+  newsEyebrow: string;
+  newsTitle: string;
   faqTitle: string;
   faq: readonly SiteQuestion[];
   joEyebrow: string;

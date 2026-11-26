@@ -2,6 +2,7 @@ import { buildReleaseRecord } from './buildReleaseRecord';
 import { planRelease } from './planRelease';
 import { PublishStop, publishRecord } from './publishRecord';
 import { readPlayerItems } from './readPlayerItems';
+import { readSpecHighlights } from './readSpecHighlights';
 import type { NotRecordedStep, Plan, ReleaseDeps, ReleaseOutcome, ReleaseRequest } from './types';
 
 const short = (sha: string) => sha.slice(0, 7);
@@ -65,7 +66,13 @@ export async function recordRelease(
     version = record.tag;
     if (plan.kind === 'new') deps.log(progress(plan));
     const items = await readPlayerItems(deps, record.changes);
-    const result = await publishRecord(deps, record, items, address);
+    const { highlights, skipped } = await readSpecHighlights(deps, record.changes);
+    const result = await publishRecord(deps, record, items, address, highlights);
+    if (result.kind === 'recorded') {
+      for (const { path, reason } of skipped) {
+        deps.log(`Release: Home highlight skipped in ${path}: ${reason}`);
+      }
+    }
     return { ...result, version: record.tag };
   } catch (error) {
     if (error instanceof PublishStop) return stop(error.step, error.message, error.localTagKept);

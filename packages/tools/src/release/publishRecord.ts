@@ -1,4 +1,5 @@
 import { FIXES_AND_IMPROVEMENTS } from '@endzone/shared/constants/releaseNotes';
+import type { HomeHighlight } from '@endzone/shared/types/releaseNotes';
 import { formatReleaseBody } from '@endzone/shared/utils/formatReleaseBody';
 
 import type { NotRecordedStep, PlayerItems, ReleaseDeps, ReleaseRecord } from './types';
@@ -41,7 +42,8 @@ function bodyOf(
   items: PlayerItems,
   repository: string,
   address: string | undefined,
-  now: number
+  now: number,
+  homeHighlights: HomeHighlight[]
 ): string {
   const deployedAt = new Date(record.deployedAt ?? now).toISOString().replace(/\.\d{3}Z$/, 'Z');
   return formatReleaseBody({
@@ -59,6 +61,7 @@ function bodyOf(
     })),
     earlierHistoryNotCovered: record.previous === undefined,
     playerItems: [...items.titles, ...(items.fixes ? [FIXES_AND_IMPROVEMENTS] : [])],
+    homeHighlights,
   });
 }
 
@@ -66,7 +69,8 @@ export async function publishRecord(
   deps: ReleaseDeps,
   record: ReleaseRecord,
   items: PlayerItems,
-  address: string | undefined
+  address: string | undefined,
+  homeHighlights: HomeHighlight[] = []
 ): Promise<PublishResult> {
   const { tag, commit } = record;
   const repository = await attempt('release', () => deps.github.repository());
@@ -103,7 +107,10 @@ export async function publishRecord(
   }
   deps.log('Release: creating the GitHub Release');
   const releaseUrl = await attempt('release', () =>
-    deps.github.createRelease(tag, bodyOf(record, items, repository, address, deps.clock.now()))
+    deps.github.createRelease(
+      tag,
+      bodyOf(record, items, repository, address, deps.clock.now(), homeHighlights)
+    )
   );
   return { kind: 'recorded', releaseUrl, completed: record.tagExists };
 }

@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchGithubReleases } from './fetchGithubReleases';
 
-const body = (items: string[], deployedAt = '2026-11-25T14:03:00Z') =>
+const body = (
+  items: string[],
+  deployedAt = '2026-11-25T14:03:00Z',
+  homeHighlights: { headline: string; sentence: string }[] = []
+) =>
   formatReleaseBody({
     version: '1.5.0',
     tag: 'v1.5.0',
@@ -15,6 +19,7 @@ const body = (items: string[], deployedAt = '2026-11-25T14:03:00Z') =>
     changes: [],
     earlierHistoryNotCovered: false,
     playerItems: items,
+    homeHighlights,
   });
 
 const release = (tag: string, overrides: Record<string, unknown> = {}) => ({
@@ -79,6 +84,11 @@ describe('fetchGithubReleases', () => {
 
     expect(read).toEqual({
       releases: [{ version: '1.5.0', deployedAt: '2026-11-25T14:03:00Z', items: ['A feature'] }],
+      highlights: [
+        { version: '1.5.0', deployedAt: '2026-11-25T14:03:00Z', highlights: [] },
+        { version: '1.2.0', deployedAt: undefined, highlights: [] },
+        { version: '1.1.0', deployedAt: undefined, highlights: [] },
+      ],
       failed: false,
     });
   });
@@ -99,7 +109,7 @@ describe('fetchGithubReleases', () => {
 
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(console.warn).not.toHaveBeenCalled();
-    expect(read).toEqual({ releases: [], failed: true });
+    expect(read).toEqual({ releases: [], highlights: [], failed: true });
   });
 
   it.each([
@@ -110,9 +120,91 @@ describe('fetchGithubReleases', () => {
   ])('gives none and one warning for %s', async (_name, makeFetch) => {
     const read = await fetchGithubReleases(makeFetch());
 
-    expect(read).toEqual({ releases: [], failed: true });
+    expect(read).toEqual({ releases: [], highlights: [], failed: true });
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(vi.mocked(console.warn).mock.calls[0]![0]).toMatch(/^\[releases\] /);
     expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain('secret-token');
+  });
+
+  describe('highlights', () => {
+    const pair = (headline: string, sentence: string) => ({ headline, sentence });
+
+    it('gives each usable release its version, date and highlights in bullet order', async () => {
+      const fetchImpl = answer([
+        release('v1.5.0', {
+          body: body(['A'], '2026-11-25T14:03:00Z', [
+            pair('Um', 'Primeiro.'),
+            pair('Dois', 'Segundo.'),
+          ]),
+        }),
+      ]);
+
+      const { highlights } = await fetchGithubReleases(fetchImpl);
+
+      expect(highlights).toEqual([
+        {
+          version: '1.5.0',
+          deployedAt: '2026-11-25T14:03:00Z',
+          highlights: [pair('Um', 'Primeiro.'), pair('Dois', 'Segundo.')],
+        },
+      ]);
+    });
+
+    it('gives an empty entry for a usable release with none, and no date for a bad Deployed line', async () => {
+      const fetchImpl = answer([
+        release('v1.5.0'),
+        release('v1.4.0', { body: body(['A'], '2026-13-45T14:03:00Z') }),
+        release('v1.3.0', { body: null }),
+      ]);
+
+      const { highlights } = await fetchGithubReleases(fetchImpl);
+
+      expect(highlights).toEqual([
+        { version: '1.5.0', deployedAt: '2026-11-25T14:03:00Z', highlights: [] },
+        { version: '1.4.0', deployedAt: undefined, highlights: [] },
+        { version: '1.3.0', deployedAt: undefined, highlights: [] },
+      ]);
+    });
+
+    it('gives no entry for a draft or a tag that is not v<int>.<int>.<int>', async () => {
+      const fetchImpl = answer([
+        release('v1.4.0', { draft: true }),
+        release('nightly'),
+        release('v1.3', {}),
+      ]);
+
+      expect((await fetchGithubReleases(fetchImpl)).highlights).toEqual([]);
+    });
+
+    it('keeps markup as text', async () => {
+      const fetchImpl = answer([
+        release('v1.5.0', { body: body(['A'], undefined, [pair('<script>x</script>', '**x**')]) }),
+      ]);
+
+      const { highlights } = await fetchGithubReleases(fetchImpl);
+
+      expect(highlights[0]?.highlights).toEqual([pair('<script>x</script>', '**x**')]);
+    });
+
+    it('keeps the highlights of a release whose For players is unreadable, while releases skips it', async () => {
+      const unreadable =
+        '## Deploy\n\n- Deployed: 2026-11-25T14:03:00Z\n\n## Home highlights\n\n- A — B\n';
+      const fetchImpl = answer([release('v1.5.0', { body: unreadable })]);
+
+      const read = await fetchGithubReleases(fetchImpl);
+
+      expect(read.releases).toEqual([]);
+      expect(read.highlights[0]?.highlights).toEqual([pair('A', 'B')]);
+    });
+
+    it('reads a section added by hand to an old body and skips a malformed bullet', async () => {
+      const old = `${body(['A'])}\n## Home highlights\n\n- sem separador\n- Bom — Frase\n`;
+      const fetchImpl = answer([release('v1.1.0', { body: old })]);
+
+      const read = await fetchGithubReleases(fetchImpl);
+
+      expect(read.highlights[0]?.highlights).toEqual([pair('Bom', 'Frase')]);
+      expect(read.releases[0]?.items).toEqual(['A']);
+    });
   });
 });

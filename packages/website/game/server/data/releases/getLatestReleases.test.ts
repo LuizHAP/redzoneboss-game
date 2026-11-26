@@ -11,7 +11,11 @@ const summary = (version: string): ReleaseSummary => ({
   deployedAt: '2026-11-25T14:03:00Z',
   items: ['x'],
 });
-const good = (...versions: string[]) => ({ releases: versions.map(summary), failed: false });
+const good = (...versions: string[]) => ({
+  releases: versions.map(summary),
+  highlights: [],
+  failed: false,
+});
 const read = vi.mocked(fetchGithubReleases);
 
 beforeEach(() => {
@@ -40,7 +44,7 @@ describe('getLatestReleases', () => {
   });
 
   it('gives none for a failed read and does not retry for 60 seconds', async () => {
-    read.mockResolvedValue({ releases: [], failed: true });
+    read.mockResolvedValue({ releases: [], highlights: [], failed: true });
 
     expect(await getLatestReleases(0)).toEqual([]);
     await getLatestReleases(59_999);

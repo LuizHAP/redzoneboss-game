@@ -70,4 +70,37 @@ describe('formatReleaseBody', () => {
       '- #5 one\n\nEarlier history is not covered by this release.\n\n## For players'
     );
   });
+
+  describe('home highlights', () => {
+    const base = formatReleaseBody(input());
+
+    it.each([
+      ['absent', {}],
+      ['empty', { homeHighlights: [] }],
+    ])('writes the same body as before when the list is %s', (_name, overrides) => {
+      const body = formatReleaseBody(input(overrides));
+
+      expect(body).toBe(base);
+      expect(body).not.toContain('Home highlights');
+      expect(body.endsWith('- Fixes and improvements\n')).toBe(true);
+    });
+
+    it('appends the section after For players, one bullet per highlight, in order', () => {
+      const body = formatReleaseBody(
+        input({
+          homeHighlights: [
+            { headline: 'Líderes da liga abrem o jogador', sentence: 'Clique em um nome.' },
+            { headline: 'Extra point bloqueado', sentence: 'O chute pode ser bloqueado.' },
+          ],
+        })
+      );
+
+      expect(body).toBe(
+        `${base}\n## Home highlights\n\n- Líderes da liga abrem o jogador — Clique em um nome.\n- Extra point bloqueado — O chute pode ser bloqueado.\n`
+      );
+      expect(body.indexOf('## Deploy')).toBeLessThan(body.indexOf('## Changes'));
+      expect(body.indexOf('## Changes')).toBeLessThan(body.indexOf('## For players'));
+      expect(body.indexOf('## For players')).toBeLessThan(body.indexOf('## Home highlights'));
+    });
+  });
 });

@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '@/lib/constants';
 export const siteCopyPtBr: SiteCopy = {
   navPreview: 'PRÉVIA',
   navFeatures: 'RECURSOS',
+  navNews: 'NOVIDADES',
   navCta: 'RECEBER NOVIDADES',
   playGame: 'Jogar',
   continueGame: 'Continuar',
@@ -56,6 +57,8 @@ export const siteCopyPtBr: SiteCopy = {
       body: 'Atributos, OVR e estatísticas por jogador. Os resultados saem do elenco que você montou.',
     },
   ],
+  newsEyebrow: 'NOVIDADES NO JOGO',
+  newsTitle: 'O que chegou ao jogo',
   faqTitle: 'FAQ',
   faq: [
     {

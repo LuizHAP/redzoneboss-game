@@ -31,6 +31,7 @@ export function createFakeReleaseDeps(world: FakeWorld) {
   const remote = new Map(Object.entries(world.remoteTags ?? {}));
   const releases = new Map(Object.entries(world.releases ?? {}));
   const log: string[] = [];
+  const printed: string[] = [];
   const counts = new Map<string, number>();
   const failures = new Map<string, string[]>();
   const index = (sha: string) => world.history.findIndex((commit) => commit.sha === sha);
@@ -151,12 +152,15 @@ export function createFakeReleaseDeps(world: FakeWorld) {
       ),
     },
     clock: { now: () => world.now ?? 0 },
-    log: () => undefined,
+    log: (line) => {
+      printed.push(line);
+    },
   };
 
   return {
     deps,
     calls: () => [...log],
+    lines: () => [...printed],
     writes: () =>
       log.filter((line) => /^(git\.createTag|git\.pushTag|github\.createRelease) /.test(line)),
     failNext: (name: string, message: string) =>
