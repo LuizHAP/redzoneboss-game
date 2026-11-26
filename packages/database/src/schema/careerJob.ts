@@ -55,6 +55,7 @@ export const careerJobStandings = pgTable(
   },
   (table) => [
     uniqueIndex('career_job_standings_game_unique').on(table.careerId, table.gameId),
+    index('career_job_standings_game_id_idx').on(table.gameId),
     index('career_job_standings_week_idx').on(table.careerId, table.week),
     check(
       'career_job_standings_range_check',

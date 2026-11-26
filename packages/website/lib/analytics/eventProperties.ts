@@ -143,4 +143,12 @@ export interface ServerEventProperties {
     to_year: number;
     to_week: number;
   };
+  admin_career_restarted: {
+    tool: 'restart' | 'change_team' | 'reset_season';
+    career_id: string;
+    team_id: string;
+    careers_deleted: number;
+    from_year: number;
+    from_week: number;
+  };
 }

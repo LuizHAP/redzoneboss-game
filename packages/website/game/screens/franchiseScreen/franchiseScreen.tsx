@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useMemo, useTransition } from 'react';
 
+import { CareerDeletedNotice } from './components/careerDeletedNotice/careerDeletedNotice';
+
 import {
   FranchiseFilters,
   type Conference,
@@ -13,29 +15,24 @@ import { TeamCard } from '@game/components/franchise/teamCard';
 import { TeamDetailsModal, type TeamDetails } from '@game/components/franchise/teamDetailsModal';
 import { Button } from '@game/components/ui/button/button';
 import { useFranchise } from '@game/lib/franchise';
-import { useTeamTextColor } from '@game/lib/teamColor/useTeamTextColor';
 import { gamePaths } from '@game/navigation/gamePaths';
 import type { Franchise } from '@game/server/data/league/types';
-
-// The page header's bg-black/20 over each theme's page
-const PAGE_HEADER = { light: '#cccccc', dark: '#0a0a0a' };
 
 interface FranchiseScreenProps {
   franchises: Franchise[];
   /** The team the address opens in the details modal (`?team=`), read on the server */
   teamDetails: TeamDetails | null;
-  isChangingFranchise: boolean;
+  careerDeleted: boolean;
 }
 
 export function FranchiseScreen({
   franchises: teams,
   teamDetails,
-  isChangingFranchise,
+  careerDeleted,
 }: FranchiseScreenProps) {
-  const teamText = useTeamTextColor();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { selectFranchise, selectedFranchise } = useFranchise();
+  const { selectFranchise } = useFranchise();
   const [isLoadingDetails, startLoadingDetails] = useTransition();
 
   // Filter state
@@ -151,19 +148,11 @@ export function FranchiseScreen({
 
   return (
     <div className="page" data-testid="franchise-page">
+      {careerDeleted && <CareerDeletedNotice />}
       <header className="page-header">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="page-title">
-            {isChangingFranchise ? 'Change Your Franchise' : 'Select Your Franchise'}
-          </h1>
+          <h1 className="page-title">Select Your Franchise</h1>
           <div className="flex gap-2">
-            {isChangingFranchise && (
-              <Link href={gamePaths.dashboard}>
-                <Button variant="ghost" size="sm">
-                  Cancel
-                </Button>
-              </Link>
-            )}
             <Link href={gamePaths.entry}>
               <Button variant="outline" size="sm">
                 Back to Home
@@ -172,22 +161,7 @@ export function FranchiseScreen({
           </div>
         </div>
         <p className="text-sm sm:text-base text-muted-foreground mt-2">
-          {isChangingFranchise && selectedFranchise ? (
-            <>
-              Currently managing the{' '}
-              <span
-                style={{
-                  color: teamText(selectedFranchise.primaryColor, PAGE_HEADER),
-                  fontWeight: 600,
-                }}
-              >
-                {selectedFranchise.city} {selectedFranchise.name}
-              </span>
-              . Select a new team below.
-            </>
-          ) : (
-            'Choose your NFL team and begin your journey to the Super Bowl.'
-          )}
+          Choose your NFL team and begin your journey to the Super Bowl.
         </p>
       </header>
 

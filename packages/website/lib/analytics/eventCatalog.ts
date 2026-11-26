@@ -195,4 +195,11 @@ export const EVENT_CATALOG: EventCatalog = {
     offDashboard:
       'An admin tool: the dashboards filter admin accounts out, so it is read in the event list',
   },
+  admin_career_restarted: {
+    source: 'server',
+    description:
+      'An admin deleted their career from the Central: restart, change team or reset season',
+    offDashboard:
+      'An admin tool: the dashboards filter admin accounts out, so it is read in the event list',
+  },
 };

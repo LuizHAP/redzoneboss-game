@@ -24,7 +24,11 @@ const emptyBracket = {
 const noSeeding = { afc: [], nfc: [] };
 
 function AsAdmin({ children }: { children: ReactNode }) {
-  return <DevelopmentToolsProvider isAdmin>{children}</DevelopmentToolsProvider>;
+  return (
+    <DevelopmentToolsProvider isAdmin username="coach">
+      {children}
+    </DevelopmentToolsProvider>
+  );
 }
 
 function renderBracket(seasonId?: string, bracket = emptyBracket, isAdmin = true) {

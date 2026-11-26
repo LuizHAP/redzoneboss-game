@@ -1,32 +1,39 @@
 'use server';
 
-import { resetSeason as resetLeagueSeason } from '@endzone/league/services/season/resetSeason';
+import { restartCareerWithTeam } from '@endzone/league/services/career/restartCareerWithTeam';
 import { z } from 'zod';
 
-import { ActionRefusal } from '../actionRefusal';
+import { requireAdminWithCareer } from '../me/deleteOwnCareers';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
-import { developmentToolsEnabled } from '@game/lib/developmentTools';
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { getDatabase } from '@game/server/db/database';
 
 const run = playerAction(
   z.undefined(),
   async (player) => {
-    if (!developmentToolsEnabled(player.admin)) {
-      throw new ActionRefusal('not_allowed', 'Resetting the season is a development tool');
+    requireAdminWithCareer(player);
+    const { deleted, career } = await restartCareerWithTeam(
+      getDatabase(),
+      player.userId,
+      player.career.teamId
+    );
+    if (deleted.active !== null) {
+      captureServerEvent(player, 'admin_career_restarted', {
+        tool: 'reset_season',
+        career_id: deleted.active.careerId,
+        team_id: career.teamId,
+        careers_deleted: deleted.careersDeleted,
+        from_year: deleted.active.year,
+        from_week: deleted.active.week,
+      });
     }
-    if (player.career === null) {
-      throw new ActionRefusal('not_allowed', 'Choose a team first');
-    }
-    const reset = await resetLeagueSeason(getDatabase(), { seasonId: player.career.seasonId });
-    return { seasonId: reset.seasonId, gamesGenerated: reset.gamesGenerated };
+    return { seasonId: career.seasonId };
   },
-  { name: 'resetSeason' }
+  { name: 'resetSeason', allowDismissed: true, refreshes: false }
 );
 
-export async function resetSeason(): Promise<
-  ActionResult<{ seasonId: string; gamesGenerated: number }>
-> {
+export async function resetSeason(): Promise<ActionResult<{ seasonId: string }>> {
   return run(undefined);
 }

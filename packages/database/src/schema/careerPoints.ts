@@ -41,6 +41,7 @@ export const careerGamePoints = pgTable(
   },
   (table) => [
     uniqueIndex('career_game_points_game_unique').on(table.careerId, table.gameId),
+    index('career_game_points_game_id_idx').on(table.gameId),
     index('career_game_points_recorded_idx').on(table.recordedAt),
     index('career_game_points_user_idx').on(table.userId),
   ]

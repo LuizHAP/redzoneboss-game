@@ -19,7 +19,6 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 const franchise = {
   selectedFranchise: { id: 'team-gb' },
   isLoading: false,
-  clearFranchise: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 

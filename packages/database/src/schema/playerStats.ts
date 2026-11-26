@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, primaryKey, index } from 'drizzle-orm/pg-core';
 
 import { players } from './players';
 import { seasons } from './seasons';
@@ -51,6 +51,7 @@ export const playerStats = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.playerId, table.seasonId] }),
+    seasonIndex: index('player_stats_season_id_idx').on(table.seasonId),
   })
 ).enableRLS();
 

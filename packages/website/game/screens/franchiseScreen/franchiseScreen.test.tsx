@@ -30,12 +30,7 @@ const PACKERS_DETAILS = { ...PACKERS, stadium: null, roster: [] };
 
 function renderScreen(props: Partial<Parameters<typeof FranchiseScreen>[0]> = {}) {
   return render(
-    <FranchiseScreen
-      franchises={[PACKERS]}
-      teamDetails={null}
-      isChangingFranchise={false}
-      {...props}
-    />
+    <FranchiseScreen franchises={[PACKERS]} teamDetails={null} careerDeleted={false} {...props} />
   );
 }
 
@@ -54,13 +49,30 @@ describe('team list', () => {
     expect(screen.getAllByText(/Packers/).length).toBeGreaterThan(0);
   });
 
-  it('says it is changing the franchise when the address asks to', () => {
+  it('always asks to select a franchise, with no way to cancel into a team', () => {
     franchise.selectedFranchise = { city: 'Chicago', name: 'Bears', primaryColor: '#0B162A' };
 
-    renderScreen({ isChangingFranchise: true });
+    renderScreen();
 
-    expect(screen.getByRole('heading', { name: 'Change Your Franchise' })).toBeInTheDocument();
-    expect(screen.getByText('Chicago Bears')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Select Your Franchise' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Chicago Bears')).not.toBeInTheDocument();
+  });
+});
+
+describe('after the career was deleted', () => {
+  it('says so and tells the admin to choose a team', () => {
+    renderScreen({ careerDeleted: true });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your career was deleted. Choose a team to start again.'
+    );
+  });
+
+  it('shows no such line otherwise', () => {
+    renderScreen();
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 
@@ -75,14 +87,14 @@ describe('the team details', () => {
     expect(router.replace).toHaveBeenCalledWith('/play/franchise?team=team-1', { scroll: false });
   });
 
-  it('keeps the change in the address', async () => {
-    setSearchParams('change=true');
+  it('keeps the restart notice in the address', async () => {
+    setSearchParams('restarted=true');
     const user = userEvent.setup();
-    renderScreen({ isChangingFranchise: true });
+    renderScreen({ careerDeleted: true });
 
     await user.click(screen.getAllByText(/Packers/)[0]!);
 
-    expect(router.replace).toHaveBeenCalledWith('/play/franchise?change=true&team=team-1', {
+    expect(router.replace).toHaveBeenCalledWith('/play/franchise?restarted=true&team=team-1', {
       scroll: false,
     });
   });

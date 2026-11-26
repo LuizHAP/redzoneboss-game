@@ -1,6 +1,7 @@
 import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
 import { BadRequestError, ConflictError } from '@endzone/league/errors/apiError';
+import { CareerBusyError } from '@endzone/league/errors/careerBusyError';
 import { sql } from 'drizzle-orm';
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -125,6 +126,21 @@ describe('a player action', () => {
       message: expect.stringMatching(/int/i),
     });
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it('answers career_busy when the change finds the career held by a fast-forward', async () => {
+    signInForTest(PLAYER);
+
+    const result = await playerAction(schema, async () => {
+      throw new CareerBusyError();
+    })({ amount: 3 });
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'career_busy',
+      message: 'Your career is being updated, try again in a few minutes',
+    });
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('answers a refusal the change throws, and failed for anything else, refreshing nothing', async () => {

@@ -32,6 +32,19 @@ describe('Dialog Component', () => {
     expect(screen.getByText('Dialog Content')).toBeInTheDocument();
   });
 
+  it('gives the close button a 44px touch area around its 16px icon', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Test Dialog</DialogTitle>
+          <DialogDescription>Test Description</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    );
+
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('after:-inset-3.5');
+  });
+
   it('should not render dialog when closed', () => {
     render(
       <Dialog open={false}>

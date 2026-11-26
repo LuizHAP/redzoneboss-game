@@ -50,7 +50,7 @@ export function GameShell({
         <OnboardingProvider>
           <NuqsAdapter>
             <GameHeader isAdmin={isAdmin} username={username} />
-            <DevelopmentToolsProvider isAdmin={isAdmin}>
+            <DevelopmentToolsProvider isAdmin={isAdmin} username={username ?? ''}>
               <CareerProvider>
                 <CareerBar />
                 <GameSessionGuard>{children}</GameSessionGuard>

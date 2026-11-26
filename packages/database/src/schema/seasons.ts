@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   pgTable,
   text,
+  index,
   integer,
   primaryKey,
   unique,
@@ -80,6 +81,7 @@ export const teamStats = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.teamId, table.seasonId] }),
+    seasonIndex: index('team_stats_season_id_idx').on(table.seasonId),
     playoffFinishCheck: enumCheck(
       'team_stats_playoff_finish_check',
       table.playoffFinish,

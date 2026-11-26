@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { ApiError } from '@endzone/league/errors/apiError';
+import { CareerBusyError } from '@endzone/league/errors/careerBusyError';
 import { refresh } from 'next/cache';
 import type { z } from 'zod';
 
@@ -75,6 +76,9 @@ function answerOf<Schema extends z.ZodType, Data>(
         return error.toFailure();
       }
       // The league's rules answer a request they turn down with a 4xx ApiError.
+      if (error instanceof CareerBusyError) {
+        return { ok: false, error: 'career_busy', message: CAREER_BUSY };
+      }
       if (error instanceof ApiError && error.statusCode < 500) {
         const refusal = error.statusCode === 400 ? 'invalid_input' : 'not_allowed';
         return new ActionRefusal(refusal, error.message).toFailure();

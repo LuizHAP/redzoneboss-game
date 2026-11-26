@@ -14,3 +14,9 @@ export interface BaseSeason {
   name: string;
   totalWeeks: number;
 }
+
+export interface DeletedCareers {
+  careersDeleted: number;
+  /** The active career as it was before the delete; null when the user had only ended ones */
+  active: { careerId: string; teamId: string; year: number; week: number } | null;
+}

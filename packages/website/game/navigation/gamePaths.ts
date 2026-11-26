@@ -18,7 +18,7 @@ export const gamePaths = {
     `${ENTRY}/dashboard?${new URLSearchParams({ recap: String(week), ...(from && { from }) }).toString()}`,
   updating: `${ENTRY}/updating`,
   franchise: `${ENTRY}/franchise`,
-  franchiseChange: `${ENTRY}/franchise?change=true`,
+  franchiseRestarted: `${ENTRY}/franchise?restarted=true`,
   roster: `${ENTRY}/roster`,
   schedule: `${ENTRY}/schedule`,
   standings: `${ENTRY}/standings`,

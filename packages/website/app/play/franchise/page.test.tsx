@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import FranchisePage from './page';
 
@@ -31,54 +31,25 @@ describe('the franchise page', () => {
     });
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('sends a visitor without a session to sign in, back to the franchise page after', async () => {
     verifyPlayer.mockResolvedValue(null);
 
-    await expect(open({ change: 'true' })).rejects.toEqual(
-      redirectTo('/play/login?returnUrl=%2Fplay%2Ffranchise%3Fchange%3Dtrue')
-    );
+    await expect(open()).rejects.toEqual(redirectTo('/play/login?returnUrl=%2Fplay%2Ffranchise'));
   });
 
-  it('sends a player who has a team to the Central unless they are changing it', async () => {
-    verifyPlayer.mockResolvedValue({
-      authUserId: 'u',
-      userId: 'u',
-      teamId: 'GB',
-      invited: true,
-      admin: true,
-    });
+  it('sends a player who has a team to the Central, whatever the address asks', async () => {
+    for (const admin of [true, false]) {
+      verifyPlayer.mockResolvedValue({
+        authUserId: 'u',
+        userId: 'u',
+        teamId: 'GB',
+        invited: true,
+        admin,
+      });
 
-    await expect(open()).rejects.toEqual(redirectTo('/play/dashboard'));
-    expect((await open({ change: 'true' })).props).toMatchObject({ isChangingFranchise: true });
-  });
-
-  it('never lets a player who is not an admin change team', async () => {
-    verifyPlayer.mockResolvedValue({
-      authUserId: 'u',
-      userId: 'u',
-      teamId: 'GB',
-      invited: true,
-      admin: false,
-    });
-
-    await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
-  });
-
-  it('never lets a player change team in production', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    verifyPlayer.mockResolvedValue({
-      authUserId: 'u',
-      userId: 'u',
-      teamId: 'GB',
-      invited: true,
-      admin: true,
-    });
-
-    await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
+      await expect(open()).rejects.toEqual(redirectTo('/play/dashboard'));
+      await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
+    }
   });
 
   it('hands the screen the franchises and the team the address opens, with its roster', async () => {
@@ -87,8 +58,40 @@ describe('the franchise page', () => {
     expect(page.props).toEqual({
       franchises: [{ id: 'GB' }, { id: 'CHI' }],
       teamDetails: { id: 'GB', stadium: null, roster: [{ id: 'player-1' }] },
-      isChangingFranchise: false,
+      careerDeleted: false,
     });
+  });
+
+  it('tells the screen the career was deleted when an admin without a team follows the restart address', async () => {
+    expect((await open({ restarted: 'true' })).props).toMatchObject({ careerDeleted: true });
+  });
+
+  it('shows no deleted-career line to a player who is not an admin', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: null,
+      invited: true,
+      admin: false,
+    });
+
+    expect((await open({ restarted: 'true' })).props).toMatchObject({ careerDeleted: false });
+  });
+
+  it('shows no deleted-career line without the restart address', async () => {
+    expect((await open()).props).toMatchObject({ careerDeleted: false });
+  });
+
+  it('sends an admin who has a team to the Central even with the restart address', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      invited: true,
+      admin: true,
+    });
+
+    await expect(open({ restarted: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
   });
 
   it('opens no team for one that does not exist', async () => {

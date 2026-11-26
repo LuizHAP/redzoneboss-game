@@ -1,8 +1,8 @@
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
+import { HqAdminTools } from './components/hqAdminTools/hqAdminTools';
 import { HqContent } from './components/hqContent/hqContent';
-import { HqDevTools } from './components/hqDevTools/hqDevTools';
 import { HqError } from './components/hqError/hqError';
 import { HqNoSeason } from './components/hqNoSeason/hqNoSeason';
 import { HqSkeleton } from './components/hqSkeleton/hqSkeleton';
@@ -79,7 +79,7 @@ export function HqPage({ bracket }: HqPageProps) {
     <div className="page" data-testid="dashboard-page">
       <main className="page-content">
         {renderState()}
-        {!isLoading && <HqDevTools />}
+        {!isLoading && <HqAdminTools />}
         {recap.recap && snapshot && (
           <WeekRecap
             recap={recap.recap}

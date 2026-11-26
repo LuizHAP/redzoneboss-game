@@ -58,7 +58,10 @@ export const careerTradePlayers = pgTable(
       .notNull()
       .references(() => teams.id),
   },
-  (table) => [primaryKey({ columns: [table.tradeId, table.playerId] })]
+  (table) => [
+    primaryKey({ columns: [table.tradeId, table.playerId] }),
+    index('career_trade_players_player_id_idx').on(table.playerId),
+  ]
 ).enableRLS();
 
 export type CareerTrade = typeof careerTrades.$inferSelect;

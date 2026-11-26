@@ -16,7 +16,11 @@ const createSeason = vi.fn();
 vi.mock('@game/server/actions/season/createSeason', () => ({ createSeason: () => createSeason() }));
 
 function AsAdmin({ children }: { children: ReactNode }) {
-  return <DevelopmentToolsProvider isAdmin>{children}</DevelopmentToolsProvider>;
+  return (
+    <DevelopmentToolsProvider isAdmin username="coach">
+      {children}
+    </DevelopmentToolsProvider>
+  );
 }
 
 const packers = scheduleTeam('team-gb', 'Packers');

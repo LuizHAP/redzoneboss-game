@@ -27,6 +27,8 @@ export const offseasonPlayerChanges = pgTable(
       table.seasonId,
       table.teamId
     ),
+    playerIndex: index('offseason_player_changes_player_id_idx').on(table.playerId),
+    replacedByIndex: index('offseason_player_changes_replaced_by_idx').on(table.replacedBy),
   })
 ).enableRLS();
 

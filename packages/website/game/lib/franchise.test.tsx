@@ -11,11 +11,9 @@ vi.mock('./auth', () => ({
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 const chooseTeam = vi.fn();
-const leaveTeam = vi.fn();
 vi.mock('@game/server/actions/me/chooseTeam', () => ({
   chooseTeam: (input: unknown) => chooseTeam(input),
 }));
-vi.mock('@game/server/actions/me/leaveTeam', () => ({ leaveTeam: () => leaveTeam() }));
 
 const GB = {
   id: 'GB',
@@ -46,7 +44,6 @@ describe("the player's franchise in the browser", () => {
     auth.user = { id: 'user-1' };
     auth.isLoading = false;
     chooseTeam.mockResolvedValue({ ok: true, data: CHI });
-    leaveTeam.mockResolvedValue({ ok: true, data: null });
   });
 
   it('starts from the team the server read for the page', () => {
@@ -67,16 +64,12 @@ describe("the player's franchise in the browser", () => {
     expect(result.current.selectedFranchise?.id).toBe('CHI');
   });
 
-  it('chooses and leaves the team through the Server Actions, never naming the player', async () => {
+  it('chooses the team through the Server Action, never naming the player', async () => {
     const { result } = renderFranchise(GB);
 
     await act(() => result.current.selectFranchise(CHI));
     expect(chooseTeam).toHaveBeenCalledWith({ teamId: 'CHI' });
     expect(result.current.selectedFranchise?.id).toBe('CHI');
-
-    await act(() => result.current.clearFranchise());
-    expect(leaveTeam).toHaveBeenCalledOnce();
-    expect(result.current.selectedFranchise).toBeNull();
   });
 
   it('says so and keeps the saved team when the server refuses the choice', async () => {

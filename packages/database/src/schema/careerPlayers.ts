@@ -45,6 +45,7 @@ export const careerPlayers = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.careerId, table.playerId] }),
     teamIndex: index('career_players_career_team_idx').on(table.careerId, table.teamId),
+    playerIndex: index('career_players_player_id_idx').on(table.playerId),
     statusCheck: enumCheck('career_players_status_check', table.status, playerStatuses),
     renewalPairCheck: check(
       'career_players_renewal_pair_check',

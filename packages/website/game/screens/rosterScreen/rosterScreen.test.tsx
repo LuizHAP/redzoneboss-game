@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 const franchise = {
   selectedFranchise: null as Record<string, string> | null,
   isLoading: false,
-  clearFranchise: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
@@ -99,7 +98,6 @@ beforeEach(() => {
   resetNavigation();
   selectFranchise();
   franchise.isLoading = false;
-  franchise.clearFranchise.mockResolvedValue(undefined);
   setPlayerStatus.mockResolvedValue({ ok: true, data: { id: 'p1', status: 'inactive' } });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });

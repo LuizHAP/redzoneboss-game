@@ -11,7 +11,6 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 import { useAuth } from './auth';
 
 import { chooseTeam } from '@game/server/actions/me/chooseTeam';
-import { leaveTeam } from '@game/server/actions/me/leaveTeam';
 import type { TeamSummary } from '@game/server/data/league/types';
 
 export type SelectedFranchise = TeamSummary;
@@ -38,8 +37,6 @@ export interface FranchiseState {
 export interface FranchiseContextValue extends FranchiseState {
   /** Select a franchise */
   selectFranchise: (franchise: SelectedFranchise) => Promise<void>;
-  /** Clear the selected franchise */
-  clearFranchise: () => Promise<void>;
   /** Refresh franchise from database */
   refreshFranchise: () => Promise<void>;
 }
@@ -54,7 +51,6 @@ const defaultFranchiseContext: FranchiseContextValue = {
   error: null,
   isAuthenticated: false,
   selectFranchise: async () => {},
-  clearFranchise: async () => {},
   refreshFranchise: async () => {},
 };
 
@@ -98,16 +94,6 @@ export function FranchiseProvider({ team, children }: FranchiseProviderProps) {
     [serverTeam]
   );
 
-  const clearFranchise = useCallback(async () => {
-    setSelected(null);
-    setError(null);
-    const result = await leaveTeam();
-    if (!result.ok) {
-      console.error('[Franchise] Error clearing franchise selection:', result.error);
-      setError('Failed to clear franchise selection');
-    }
-  }, []);
-
   const refreshFranchise = useCallback(async () => {
     router.refresh();
   }, [router]);
@@ -120,7 +106,6 @@ export function FranchiseProvider({ team, children }: FranchiseProviderProps) {
     error,
     isAuthenticated,
     selectFranchise,
-    clearFranchise,
     refreshFranchise,
   };
 

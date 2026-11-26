@@ -97,6 +97,7 @@ export const plays = pgTable(
   },
   (table) => ({
     playTypeCheck: enumCheck('plays_play_type_check', table.playType, playTypes),
+    gameIndex: index('plays_game_id_idx').on(table.gameId),
   })
 ).enableRLS();
 
