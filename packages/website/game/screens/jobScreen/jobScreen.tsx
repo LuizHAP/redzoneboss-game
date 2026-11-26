@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { JobGoalCard } from './components/jobGoalCard/jobGoalCard';
 import { JobHistoryTable } from './components/jobHistoryTable/jobHistoryTable';
+import { LatestPress } from './components/latestPress/latestPress';
 import { TrustChart } from './components/trustChart/trustChart';
 import type { JobScreenProps } from './types';
 
@@ -19,7 +20,7 @@ function percent(weight: number): string {
   return `${Math.round(weight * 100)}%`;
 }
 
-export function JobScreen({ page }: JobScreenProps) {
+export function JobScreen({ page, press }: JobScreenProps) {
   const { standing, strengthRank, history } = page;
   return (
     <div className="page" data-testid="job-page">
@@ -49,7 +50,6 @@ export function JobScreen({ page }: JobScreenProps) {
                 label={METER_LABELS[meter]}
                 value={standing[meter]}
                 delta={standing.deltas[meter]}
-                size="large"
                 note={METER_NOTES[meter]}
               />
             </div>
@@ -60,6 +60,8 @@ export function JobScreen({ page }: JobScreenProps) {
           <JobGoalCard standing={standing} strengthRank={strengthRank} />
           <TrustChart history={history} />
         </div>
+
+        {press !== null && <LatestPress press={press} />}
 
         <JobHistoryTable history={history} />
       </main>

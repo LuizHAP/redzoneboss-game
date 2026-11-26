@@ -48,10 +48,10 @@ describe('the market page', () => {
   it("reads the player's market with the filters of the address, and the Central", async () => {
     const player = { authUserId: 'u', userId: 'u', teamId: 't', career, invited: true };
     verifyPlayer.mockResolvedValue(player);
-    getHub.mockResolvedValue({ team: 't' });
+    getHub.mockResolvedValue({ team: 't', market: { freeAgentCount: 37 } });
     getMarketPage.mockResolvedValue({ cap: {} });
 
-    await MarketPage({
+    const result = await MarketPage({
       searchParams: Promise.resolve({ tab: 'free_agents', position: 'WR', minOverall: '75' }),
     });
 
@@ -62,5 +62,6 @@ describe('the market page', () => {
       view: 'all',
     });
     expect(getHub).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't' }));
+    expect(JSON.stringify(result)).toContain('"poolCount":37');
   });
 });

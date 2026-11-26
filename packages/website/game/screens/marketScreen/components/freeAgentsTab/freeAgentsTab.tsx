@@ -14,7 +14,7 @@ function emptyText(filtered: boolean, recommended: boolean): string {
     : 'No free agents yet. The players you release, and the ones the other teams let go, show up here.';
 }
 
-export function FreeAgentsTab({ page, onOffer }: FreeAgentsTabProps) {
+export function FreeAgentsTab({ page, poolCount, onOffer }: FreeAgentsTabProps) {
   const { filters, freeAgents, cap, window, needs } = page;
   const recommended = filters.view === 'recommended';
   const filtered = filters.position !== null || filters.minOverall > 0 || filters.maxAge !== null;
@@ -29,6 +29,7 @@ export function FreeAgentsTab({ page, onOffer }: FreeAgentsTabProps) {
           Free agents
         </h2>
         <span className="text-[13px] text-muted-foreground">
+          {poolCount !== null && <span className="mr-3">{poolCount} in the pool</span>}
           Your cap space:{' '}
           <strong className={cap.space < 0 ? 'text-red-500' : 'text-green-600 dark:text-green-400'}>
             {formatMoney(cap.space)}

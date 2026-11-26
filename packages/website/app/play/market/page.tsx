@@ -23,7 +23,12 @@ export default async function MarketPage({ searchParams }: { searchParams: Searc
     <>
       <CareerHub snapshot={hub} />
       <Suspense>
-        <MarketScreen page={market} tab={tab} trades={trades} />
+        <MarketScreen
+          page={market}
+          tab={tab}
+          trades={trades}
+          poolCount={hub?.market.freeAgentCount ?? null}
+        />
       </Suspense>
     </>
   );

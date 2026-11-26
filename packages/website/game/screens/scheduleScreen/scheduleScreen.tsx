@@ -14,7 +14,14 @@ import {
 } from '@game/components/ui/underlineTabs/underlineTabs';
 import { useFranchise } from '@game/lib/franchise';
 
-export function ScheduleScreen({ season, week, games, seeding, bracket }: ScheduleScreenProps) {
+export function ScheduleScreen({
+  season,
+  week,
+  games,
+  seeding,
+  bracket,
+  calendar,
+}: ScheduleScreenProps) {
   const { selectedFranchise, isLoading: isFranchiseLoading } = useFranchise();
   const [activeTab, setActiveTab] = useState<ScheduleTab>(
     season?.status === 'playoffs' || season?.status === 'completed' ? 'playoffs' : 'schedule'
@@ -51,6 +58,7 @@ export function ScheduleScreen({ season, week, games, seeding, bracket }: Schedu
               selectedWeek={week}
               games={games}
               teamId={selectedFranchise.id}
+              calendar={calendar}
             />
           </TabsContent>
 

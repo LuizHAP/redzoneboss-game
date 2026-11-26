@@ -12,6 +12,7 @@ import { PlayerGrid } from '@game/components/roster/playerGrid/playerGrid';
 import { PlayerTable } from '@game/components/roster/playerTable/playerTable';
 import { ReleaseDialog } from '@game/components/roster/releaseDialog/releaseDialog';
 import { RosterFilters } from '@game/components/roster/rosterFilters/rosterFilters';
+import { RosterHighlights } from '@game/components/roster/rosterHighlights/rosterHighlights';
 import { RosterSummary } from '@game/components/roster/rosterSummary/rosterSummary';
 import { Tabs } from '@game/components/ui/tabs/tabs';
 import {
@@ -45,7 +46,7 @@ async function updatePlayerStatus(playerId: string, newStatus: Player['status'])
 const VIEW_BUTTON =
   'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold';
 
-export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProps) {
+export function RosterScreen({ roster, rosterCounts, hubRoster }: RosterScreenProps) {
   const { selectedFranchise, isLoading } = useFranchise();
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [releasing, setReleasing] = useState<Player | null>(null);
@@ -100,10 +101,13 @@ export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProp
     <div className="page" data-testid="roster-page">
       <main className="page-content mx-auto flex w-full max-w-7xl flex-col gap-4">
         {rosterCounts && <RosterSummary counts={rosterCounts} />}
-        {payroll && (
-          <HqBlock title="Payroll">
-            <PayrollBar {...payroll} />
-          </HqBlock>
+        {hubRoster && (
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            <HqBlock title="Payroll">
+              <PayrollBar {...hubRoster} />
+            </HqBlock>
+            <RosterHighlights roster={hubRoster} />
+          </div>
         )}
         <HqBlock title="Players" bodyClassName="p-0" headerAction={viewSwitch}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as RosterTab)}>
@@ -157,7 +161,7 @@ export function RosterScreen({ roster, rosterCounts, payroll }: RosterScreenProp
       </div>
       <ReleaseDialog
         player={releasing}
-        payroll={payroll}
+        payroll={hubRoster}
         rosterCount={rosterCounts?.total ?? null}
         onClose={() => setReleasing(null)}
       />

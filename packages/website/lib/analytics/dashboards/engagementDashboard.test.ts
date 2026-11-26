@@ -33,14 +33,8 @@ describe('the playoff charts of the engagement dashboard', () => {
 });
 
 describe('the news charts of the engagement dashboard', () => {
-  it('counts the Central visits against the items followed', () => {
-    expect(seriesOf('news_central_follow')).toEqual([
-      expect.objectContaining({
-        event: 'news_viewed',
-        properties: [filter('source', 'central')],
-      }),
-      expect.objectContaining({ event: 'news_item_opened' }),
-    ]);
+  it('no longer charts the Central news follow, whose block is gone', () => {
+    expect(seriesOf('news_central_follow')).toBeUndefined();
   });
 
   it('breaks the filter use down by type', () => {
@@ -225,5 +219,31 @@ describe('the market charts of the engagement dashboard', () => {
     expect(seriesOf('drafts_completed_daily')).toEqual([
       expect.objectContaining({ event: 'draft_completed' }),
     ]);
+  });
+});
+
+describe('the Central decisions strip chart of the engagement dashboard', () => {
+  it('counts the clicks of each strip destination as a bar per feature', () => {
+    const features = [
+      ['central.trade_proposals', 'Ofertas de troca'],
+      ['central.renewals', 'Renovações'],
+      ['central.draft', 'Draft'],
+      ['central.roster_cut', 'Corte do elenco'],
+      ['central.job', 'Cargo'],
+    ];
+    expect(seriesOf('central_clicks_by_destination')).toEqual(
+      features.map(([feature, label]) =>
+        expect.objectContaining({
+          event: 'feature_used',
+          custom_name: label,
+          math: 'total',
+          properties: [filter('feature', feature!)],
+        })
+      )
+    );
+    expect(
+      ENGAGEMENT_DASHBOARD.charts.find((chart) => chart.key === 'central_clicks_by_destination')
+        ?.query.source.trendsFilter
+    ).toMatchObject({ display: 'ActionsBarValue' });
   });
 });

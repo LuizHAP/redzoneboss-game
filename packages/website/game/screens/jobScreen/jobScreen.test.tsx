@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobScreen } from './jobScreen';
 
 import { makeJobHistoryRow, makeJobPage, makeJobStanding } from '@game/__tests__/mocks/jobStanding';
+import { makeAnsweredPressView, makePressView } from '@game/__tests__/mocks/pressView';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const trackEvent = vi.fn();
@@ -17,7 +18,9 @@ beforeEach(() => {
 
 describe('the job page', () => {
   it('shows the status, the job score and its weights', () => {
-    render(<JobScreen page={makeJobPage({ standing: makeJobStanding({ score: 72 }) })} />);
+    render(
+      <JobScreen press={null} page={makeJobPage({ standing: makeJobStanding({ score: 72 }) })} />
+    );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Job security' })).toBeInTheDocument();
     expect(screen.getByText('Secure')).toBeInTheDocument();
@@ -27,7 +30,7 @@ describe('the job page', () => {
   });
 
   it('shows the three meters with the change of the last game and why each moves', () => {
-    render(<JobScreen page={makeJobPage()} />);
+    render(<JobScreen press={null} page={makeJobPage()} />);
 
     expect(screen.getByRole('meter', { name: 'Owner' })).toHaveAttribute('aria-valuenow', '73');
     expect(screen.getByRole('meter', { name: 'Fans' })).toHaveAttribute('aria-valuenow', '77');
@@ -44,7 +47,7 @@ describe('the job page', () => {
   });
 
   it('shows the goal, its position, the lineup rank and both dismissal lines', () => {
-    render(<JobScreen page={makeJobPage({ strengthRank: 11 })} />);
+    render(<JobScreen press={null} page={makeJobPage({ strengthRank: 11 })} />);
 
     const goal = within(screen.getByRole('region', { name: 'Season goal' }));
     expect(goal.getByText('Make the playoffs')).toBeInTheDocument();
@@ -60,7 +63,7 @@ describe('the job page', () => {
   });
 
   it('draws a line for each meter across the games played, labelled by week', () => {
-    const { container } = render(<JobScreen page={makeJobPage()} />);
+    const { container } = render(<JobScreen press={null} page={makeJobPage()} />);
 
     const chart = within(screen.getByRole('region', { name: 'Trust by game' }));
     expect(chart.getByRole('img')).toHaveAccessibleName(
@@ -72,7 +75,7 @@ describe('the job page', () => {
   });
 
   it('says the chart and the table start after the first game', () => {
-    render(<JobScreen page={makeJobPage({ history: [] })} />);
+    render(<JobScreen press={null} page={makeJobPage({ history: [] })} />);
 
     expect(
       screen.getByText('The chart starts after the first game of your team.')
@@ -82,7 +85,7 @@ describe('the job page', () => {
   });
 
   it('lists what moved the numbers, the newest game first', () => {
-    render(<JobScreen page={makeJobPage()} />);
+    render(<JobScreen press={null} page={makeJobPage()} />);
 
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
@@ -96,6 +99,7 @@ describe('the job page', () => {
   it('joins the factors of a game in its why column', () => {
     render(
       <JobScreen
+        press={null}
         page={makeJobPage({
           history: [
             makeJobHistoryRow({
@@ -115,17 +119,23 @@ describe('the job page', () => {
   });
 
   it('links back to the HQ', () => {
-    render(<JobScreen page={makeJobPage()} />);
+    render(<JobScreen press={null} page={makeJobPage()} />);
 
     expect(screen.getByRole('link', { name: '← HQ' })).toHaveAttribute('href', gamePaths.dashboard);
   });
 
   it('counts the visit once, with the status', () => {
     const { rerender } = render(
-      <JobScreen page={makeJobPage({ standing: makeJobStanding({ status: 'hot_seat' }) })} />
+      <JobScreen
+        press={null}
+        page={makeJobPage({ standing: makeJobStanding({ status: 'hot_seat' }) })}
+      />
     );
     rerender(
-      <JobScreen page={makeJobPage({ standing: makeJobStanding({ status: 'hot_seat' }) })} />
+      <JobScreen
+        press={null}
+        page={makeJobPage({ standing: makeJobStanding({ status: 'hot_seat' }) })}
+      />
     );
 
     expect(trackEvent).toHaveBeenCalledWith('job_status_viewed', {
@@ -137,8 +147,26 @@ describe('the job page', () => {
   });
 
   it('sets the history text in the body font', () => {
-    render(<JobScreen page={makeJobPage()} />);
+    render(<JobScreen press={null} page={makeJobPage()} />);
 
     expect(screen.getByText('Owner: won at CHI').className).not.toContain('font-display');
+  });
+
+  it('records the latest answered press conference between the goal and the history', () => {
+    render(<JobScreen page={makeJobPage()} press={makeAnsweredPressView()} />);
+
+    const press = screen.getByRole('heading', { name: 'Press conference' });
+    const goal = screen.getByRole('region', { name: 'Season goal' });
+    const table = screen.getByRole('table');
+    expect(goal.compareDocumentPosition(press) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(press.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no press block while the latest question is pending or there is none', () => {
+    const { rerender } = render(<JobScreen page={makeJobPage()} press={makePressView()} />);
+    expect(screen.queryByRole('heading', { name: 'Press conference' })).not.toBeInTheDocument();
+
+    rerender(<JobScreen page={makeJobPage()} press={null} />);
+    expect(screen.queryByRole('heading', { name: 'Press conference' })).not.toBeInTheDocument();
   });
 });

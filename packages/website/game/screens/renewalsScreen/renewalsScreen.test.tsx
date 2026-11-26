@@ -40,6 +40,32 @@ describe('the renewals page', () => {
     expect(trackEvent).toHaveBeenCalledWith('renewals_viewed', { state: 'open' });
   });
 
+  it('shows how many were renewed, how many will leave and each ask with its years', () => {
+    render(
+      <RenewalsScreen
+        page={makeRenewalsPage({
+          renewedCount: 1,
+          leavingCount: 1,
+          rows: [
+            makeRenewalRow({ status: 'renewed', renewedSalary: 3_400_000, renewedYears: 3 }),
+            makeRenewalRow({
+              playerId: 'p2',
+              name: 'Tyrell Ames',
+              askSalary: 5_000_000,
+              askYears: 2,
+            }),
+          ],
+        })}
+      />
+    );
+
+    const strip = screen.getByRole('region', { name: "Next season's cap" });
+    expect(within(strip).getByText('1 of 2')).toBeInTheDocument();
+    expect(within(strip).getByText('1 will leave if you do nothing')).toBeInTheDocument();
+    const list = screen.getByRole('region', { name: 'Contracts ending' });
+    expect(within(list).getByText(/asks \$5\.00M · 2 yrs/)).toBeInTheDocument();
+  });
+
   it('sends the offer and shows the refusal with the interest and the reasons', async () => {
     offerRenewal.mockResolvedValue({
       ok: true,

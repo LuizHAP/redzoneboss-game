@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generatePlayoffs } from './generatePlayoffs';
 
 import { getPlayoffBracket } from '@game/server/data/season/getPlayoffBracket';
+import { makeAdminForTest } from '@game/server/testing/adminForTest';
 import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
@@ -13,6 +14,7 @@ import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
 async function leagueInSeason(): Promise<{ db: Database; seasonId: string }> {
   const db = await openServerTestDatabase();
   const player = await teamPlayerForTest(db);
+  await makeAdminForTest(db, player.userId);
   return { db, seasonId: player.career.seasonId };
 }
 
@@ -58,6 +60,18 @@ describe("the schedule's Generate playoffs", () => {
         .from(games)
         .where(and(eq(games.seasonId, other.seasonId), gte(games.week, 18)))
     ).toEqual([]);
+  });
+
+  it('is refused for a player who is not an admin, and schedules nothing', async () => {
+    const db = await openServerTestDatabase();
+    const player = await teamPlayerForTest(db);
+
+    expect(await generatePlayoffs({ seasonId: player.career.seasonId })).toEqual({
+      ok: false,
+      error: 'not_allowed',
+      message: 'Generating the playoffs is a development tool',
+    });
+    expect(await db.select().from(games).where(gte(games.week, 18))).toEqual([]);
   });
 
   it('is refused in production, and schedules nothing', async () => {

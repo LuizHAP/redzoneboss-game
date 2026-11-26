@@ -1,13 +1,14 @@
 import { games } from '@endzone/database/schema/games';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSeason } from './createSeason';
 import { resetSeason } from './resetSeason';
 
 import type { TeamPlayer } from '@game/server/session/types';
+import { makeAdminForTest } from '@game/server/testing/adminForTest';
 import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
@@ -21,6 +22,7 @@ describe("the Central's development tools", () => {
   beforeEach(async () => {
     db = await openServerTestDatabase();
     player = await teamPlayerForTest(db);
+    await makeAdminForTest(db, player.userId);
   });
 
   afterEach(() => {
@@ -58,7 +60,16 @@ describe("the Central's development tools", () => {
     expect(await gamesOf(other.seasonId)).toEqual(otherGames);
   });
 
-  it('are refused in production, and change nothing', async () => {
+  it('are refused for a player who is not an admin, and change nothing', async () => {
+    await db.execute(sql`delete from public.admins`);
+    const before = await gamesOf(player.career.seasonId);
+
+    expect(await createSeason()).toMatchObject({ ok: false, error: 'not_allowed' });
+    expect(await resetSeason()).toMatchObject({ ok: false, error: 'not_allowed' });
+    expect(await gamesOf(player.career.seasonId)).toEqual(before);
+  });
+
+  it('are refused in production even for an admin, and change nothing', async () => {
     const before = await gamesOf(player.career.seasonId);
     vi.stubEnv('NODE_ENV', 'production');
 

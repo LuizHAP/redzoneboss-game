@@ -20,8 +20,9 @@ async function readTeamDetails(teamId: string | string[] | undefined) {
 
 export default async function FranchisePage({ searchParams }: { searchParams: SearchParams }) {
   const { change, team } = await searchParams;
-  const isChanging = change === 'true' && developmentToolsEnabled();
-  const player = await requirePlayer(isChanging ? gamePaths.franchiseChange : gamePaths.franchise);
+  const wantsChange = change === 'true';
+  const player = await requirePlayer(wantsChange ? gamePaths.franchiseChange : gamePaths.franchise);
+  const isChanging = wantsChange && developmentToolsEnabled(player.admin);
   if (player.teamId !== null && !isChanging) {
     redirect(gamePaths.dashboard);
   }

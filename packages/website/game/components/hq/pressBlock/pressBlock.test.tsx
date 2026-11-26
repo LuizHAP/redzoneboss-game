@@ -21,11 +21,11 @@ beforeEach(() => {
 });
 
 describe('the Central press block, pending', () => {
-  it('shows the decision, the kind, the week and the question', () => {
+  it('shows the kind, the week and the question without a card of its own', () => {
     render(<PressBlock press={makePressView()} />);
 
-    expect(screen.getByText('Press conference')).toBeInTheDocument();
-    expect(screen.getByText('Decision')).toBeInTheDocument();
+    expect(screen.queryByText('Press conference')).not.toBeInTheDocument();
+    expect(screen.queryByText('Decision')).not.toBeInTheDocument();
     expect(screen.getByText('After a win')).toBeInTheDocument();
     expect(screen.getByText('After Week 8')).toBeInTheDocument();
     expect(screen.getByText(/You beat the Chiefs/)).toBeInTheDocument();
@@ -52,18 +52,11 @@ describe('the Central press block, pending', () => {
     expect(screen.getByText(/You beat the Chiefs/).className).not.toContain('font-display');
   });
 
-  it('counts the question as shown once', () => {
-    const { rerender } = render(<PressBlock press={makePressView()} />);
-    rerender(<PressBlock press={makePressView()} />);
-
-    const calls = trackEvent.mock.calls.filter(([name]) => name === 'press_question_viewed');
-    expect(calls).toEqual([['press_question_viewed', { kind: 'after_win' }]]);
-  });
-
   it('sends the tone chosen, locks the buttons meanwhile and shows the effect', async () => {
     let finish: (value: unknown) => void = () => {};
     answerPress.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    render(<PressBlock press={makePressView()} />);
+    const onAnswered = vi.fn();
+    render(<PressBlock press={makePressView()} onAnswered={onAnswered} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Demanding/ }));
 
@@ -74,13 +67,14 @@ describe('the Central press block, pending', () => {
 
     finish({ ok: true, data: makeAnsweredPressView({ repeats: 1, factor: 0.6 }) });
 
-    expect(await screen.findByText('Answered')).toBeInTheDocument();
+    expect(await screen.findByText('+2')).toBeInTheDocument();
     expect(screen.getByText('+2')).toBeInTheDocument();
     expect(screen.getByText('-1')).toBeInTheDocument();
     expect(screen.getByText('-2')).toBeInTheDocument();
     expect(screen.getByText(/cut to 60%/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'press_conference' });
+    expect(onAnswered).toHaveBeenCalledWith('press-1');
   });
 
   it('shows a short error and keeps the question open when the answer fails', async () => {
@@ -90,7 +84,6 @@ describe('the Central press block, pending', () => {
     fireEvent.click(screen.getByRole('button', { name: /Humble/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The answer could not be sent');
-    expect(screen.getByText('Decision')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(4);
     expect(trackEvent).not.toHaveBeenCalledWith('feature_used', expect.anything());
   });
@@ -113,17 +106,11 @@ describe('the Central press block, answered', () => {
   it('shows the answer chosen and its effect instead of the buttons', () => {
     render(<PressBlock press={makeAnsweredPressView()} />);
 
-    expect(screen.getByText('Answered')).toBeInTheDocument();
+    expect(screen.getByText(/A win is not enough/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText(/A win is not enough/)).toBeInTheDocument();
     expect(screen.getByText('Locker room')).toBeInTheDocument();
     expect(screen.queryByText(/Unanswered, it expires/)).not.toBeInTheDocument();
-  });
-
-  it('counts no view of an answered question', () => {
-    render(<PressBlock press={makeAnsweredPressView()} />);
-
-    expect(trackEvent).not.toHaveBeenCalledWith('press_question_viewed', expect.anything());
   });
 
   it('names the week before the first game', () => {

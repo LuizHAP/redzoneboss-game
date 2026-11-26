@@ -12,7 +12,7 @@ import { developmentToolsEnabled } from '@game/lib/developmentTools';
 const run = playerAction(
   z.undefined(),
   async (player) => {
-    if (!developmentToolsEnabled()) {
+    if (!developmentToolsEnabled(player.admin)) {
       throw new ActionRefusal('not_allowed', 'Starting a season is a development tool');
     }
     if (player.career === null) {

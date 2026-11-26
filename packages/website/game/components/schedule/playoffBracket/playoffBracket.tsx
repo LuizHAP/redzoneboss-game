@@ -8,10 +8,11 @@ import { BracketGrid } from '@game/components/schedule/bracketGrid/bracketGrid';
 import { SeedingCard } from '@game/components/schedule/seedingCard/seedingCard';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
-import { developmentToolsEnabled } from '@game/lib/developmentTools';
+import { useDevelopmentToolsEnabled } from '@game/lib/developmentToolsProvider';
 import { generatePlayoffs } from '@game/server/actions/season/generatePlayoffs';
 
 export function PlayoffBracket({ seeding, bracket, seasonId, userTeamId }: PlayoffBracketProps) {
+  const developmentTools = useDevelopmentToolsEnabled();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const afcSeeding = seeding?.afc ?? [];
@@ -59,7 +60,7 @@ export function PlayoffBracket({ seeding, bracket, seasonId, userTeamId }: Playo
         </div>
       )}
 
-      {!hasPlayoffGames && seasonId !== undefined && developmentToolsEnabled() && (
+      {!hasPlayoffGames && seasonId !== undefined && developmentTools && (
         <HqBlock title="Playoff bracket">
           <div className="flex flex-col items-center gap-1.5 py-6 text-center">
             <Trophy className="mb-2 h-10 w-10 text-muted-foreground" aria-hidden="true" />

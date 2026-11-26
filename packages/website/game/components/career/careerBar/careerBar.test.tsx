@@ -169,10 +169,10 @@ describe('CareerBar', () => {
       within(bar).getByText(`${new Date().getFullYear()} Season · Not started`)
     ).toBeInTheDocument();
     expect(within(bar).queryByText(/^Week /)).not.toBeInTheDocument();
-    expect(within(bar).getAllByRole('link')).toHaveLength(5);
+    expect(within(bar).getAllByRole('link')).toHaveLength(7);
   });
 
-  it('has exactly the HQ, Roster, Schedule, Standings and Market tabs', () => {
+  it('has exactly the HQ, Roster, Schedule, Standings, News, Job and Market tabs', () => {
     renderAt('/play/schedule');
 
     const links = within(screen.getByTestId('career-bar')).getAllByRole('link');
@@ -181,6 +181,8 @@ describe('CareerBar', () => {
       'Roster',
       'Schedule',
       'Standings',
+      'News',
+      'Job',
       'Market',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -188,14 +190,16 @@ describe('CareerBar', () => {
       '/play/roster',
       '/play/schedule',
       '/play/standings',
+      '/play/news',
+      '/play/job',
       '/play/market',
     ]);
   });
 
   it.each([
     ['/play/dashboard', 'HQ'],
-    ['/play/news', 'HQ'],
-    ['/play/job', 'HQ'],
+    ['/play/news', 'News'],
+    ['/play/job', 'Job'],
     ['/play/roster', 'Roster'],
     ['/play/schedule', 'Schedule'],
     ['/play/standings', 'Standings'],
@@ -242,7 +246,7 @@ describe('CareerBar', () => {
     renderAt('/play/roster');
 
     const bar = screen.getByTestId('career-bar');
-    expect(within(bar).getAllByRole('link')).toHaveLength(5);
+    expect(within(bar).getAllByRole('link')).toHaveLength(7);
     expect(within(bar).queryByText('Green Bay Packers')).not.toBeInTheDocument();
     expect(within(bar).queryByText(/^Week /)).not.toBeInTheDocument();
   });

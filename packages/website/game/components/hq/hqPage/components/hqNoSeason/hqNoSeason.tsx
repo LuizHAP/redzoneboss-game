@@ -5,9 +5,10 @@ import type { HqNoSeasonProps } from './types';
 
 import { Button } from '@game/components/ui/button/button';
 import { Card } from '@game/components/ui/card/card';
-import { developmentToolsEnabled } from '@game/lib/developmentTools';
+import { useDevelopmentToolsEnabled } from '@game/lib/developmentToolsProvider';
 
 export function HqNoSeason({ onStarted }: HqNoSeasonProps) {
+  const developmentTools = useDevelopmentToolsEnabled();
   const [isStarting, setIsStarting] = useState(false);
 
   const handleStart = async () => {
@@ -34,7 +35,7 @@ export function HqNoSeason({ onStarted }: HqNoSeasonProps) {
           Your franchise is ready. Starting the season generates the 17-week schedule for all 32
           teams.
         </p>
-        {developmentToolsEnabled() && (
+        {developmentTools && (
           <Button
             onClick={() => void handleStart()}
             disabled={isStarting}

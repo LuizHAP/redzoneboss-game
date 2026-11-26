@@ -4,20 +4,21 @@ import { useRouter } from 'next/navigation';
 import { resetSeason } from './resetSeason';
 
 import { Button } from '@game/components/ui/button/button';
-import { developmentToolsEnabled } from '@game/lib/developmentTools';
+import { useDevelopmentToolsEnabled } from '@game/lib/developmentToolsProvider';
 import { useFranchise } from '@game/lib/franchise';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 export function HqDevTools() {
   const router = useRouter();
   const { clearFranchise } = useFranchise();
+  const developmentTools = useDevelopmentToolsEnabled();
 
   const handleChangeFranchise = async () => {
     await clearFranchise();
     router.push(gamePaths.franchiseChange);
   };
 
-  if (!developmentToolsEnabled()) {
+  if (!developmentTools) {
     return null;
   }
 

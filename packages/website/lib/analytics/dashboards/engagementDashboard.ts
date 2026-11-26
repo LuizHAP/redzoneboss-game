@@ -230,17 +230,32 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
-        key: 'news_central_follow',
-        name: 'Notícias da Central seguidas',
+        key: 'central_clicks_by_destination',
+        name: 'Cliques da Central por destino',
         description:
-          'Visitas à página de notícias vindas da Central contra itens do bloco seguidos, por semana.',
+          'Cliques de cada linha da faixa Your decisions da Central, para ver qual os técnicos seguem e comparar com as semanas antes da versão.',
       },
       {
         series: [
-          { event: 'news_viewed', properties: { source: 'central' }, label: 'Visitas da Central' },
-          { event: 'news_item_opened', label: 'Itens seguidos' },
+          {
+            event: 'feature_used',
+            properties: { feature: 'central.trade_proposals' },
+            label: 'Ofertas de troca',
+          },
+          {
+            event: 'feature_used',
+            properties: { feature: 'central.renewals' },
+            label: 'Renovações',
+          },
+          { event: 'feature_used', properties: { feature: 'central.draft' }, label: 'Draft' },
+          {
+            event: 'feature_used',
+            properties: { feature: 'central.roster_cut' },
+            label: 'Corte do elenco',
+          },
+          { event: 'feature_used', properties: { feature: 'central.job' }, label: 'Cargo' },
         ],
-        interval: 'week',
+        display: 'ActionsBarValue',
         dateFrom: '-90d',
       }
     ),

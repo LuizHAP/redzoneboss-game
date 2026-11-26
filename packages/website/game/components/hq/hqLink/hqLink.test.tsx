@@ -18,4 +18,23 @@ describe("a Central block's link", () => {
 
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'central.division_table' });
   });
+
+  it('keeps its default classes and applies the one it is given', () => {
+    const { rerender } = render(
+      <HqLink to={gamePaths.standings} label="Standings" feature="central.division_table" />
+    );
+    expect(screen.getByRole('link', { name: /Standings/ }).className).toContain('text-primary');
+
+    rerender(
+      <HqLink
+        to={gamePaths.standings}
+        label="Standings"
+        feature="central.division_table"
+        className="min-h-11"
+      />
+    );
+    const link = screen.getByRole('link', { name: /Standings/ });
+    expect(link).toHaveClass('min-h-11');
+    expect(link.className).toContain('text-primary');
+  });
 });

@@ -32,15 +32,11 @@ export const EVENT_CATALOG: EventCatalog = {
   news_viewed: {
     source: 'browser',
     description:
-      'The league news page was opened, from the Central or from elsewhere, with the number of items shown',
+      'The league news page was opened, from the career bar or from an old Central link, with the number of items shown',
   },
   news_filtered: {
     source: 'browser',
     description: 'The player chose a type on the league news page, or went back to all',
-  },
-  news_item_opened: {
-    source: 'browser',
-    description: 'The player followed a news item of the Central to the news page',
   },
   player_page_viewed: {
     source: 'browser',
@@ -49,12 +45,12 @@ export const EVENT_CATALOG: EventCatalog = {
   },
   job_status_viewed: {
     source: 'browser',
-    description:
-      "The player's job security was shown, on the Central or on the job page, with the job status",
+    description: "The player's job security was shown on the job page, with the job status",
   },
   press_question_viewed: {
     source: 'browser',
-    description: 'A pending press conference question was shown on the Central, with its kind',
+    description:
+      "A pending press conference question was shown on the Central's decisions strip, with its kind",
     offDashboard:
       'The answered against expired chart already shows how many questions the players act on',
   },

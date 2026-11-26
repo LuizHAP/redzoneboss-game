@@ -15,7 +15,7 @@ const generatePlayoffsInput = z.object({ seasonId: z.string().min(1) });
 const run = playerAction(
   generatePlayoffsInput,
   async (player, { seasonId }) => {
-    if (!developmentToolsEnabled()) {
+    if (!developmentToolsEnabled(player.admin)) {
       throw new ActionRefusal('not_allowed', 'Generating the playoffs is a development tool');
     }
     if (player.career?.seasonId !== seasonId) {

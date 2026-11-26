@@ -41,7 +41,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
     <>
       <CareerHub snapshot={hub} />
       <Suspense>
-        <ScheduleScreen season={season} {...schedule} />
+        <ScheduleScreen
+          season={season}
+          {...schedule}
+          calendar={hub === null ? null : { upcoming: hub.upcoming, results: hub.results }}
+        />
       </Suspense>
     </>
   );

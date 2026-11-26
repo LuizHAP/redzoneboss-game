@@ -293,4 +293,24 @@ describe('the draft screen when complete', () => {
     );
     expect(screen.getAllByText(/cut down before week 1/).length).toBeGreaterThan(0);
   });
+
+  it('puts the coach best pick, with his slot and name, in the rookie class', () => {
+    render(
+      <DraftScreen
+        page={makePage({
+          state: 'complete',
+          currentPick: null,
+          picksMade: 224,
+          coachPicks: [pick(14, true, { outcome: 'drafted', prospect: rookie })],
+          rookiePayroll: 3_620_000,
+        })}
+        year={2027}
+      />
+    );
+
+    const rookies = screen.getByText('Your rookie class').closest<HTMLElement>('.overflow-hidden')!;
+    expect(within(rookies).getByText('1.14')).toBeInTheDocument();
+    expect(within(rookies).getByText('Tre Whitfield')).toBeInTheDocument();
+    expect(screen.getAllByText(/\$3\.62M/).length).toBeGreaterThan(0);
+  });
 });

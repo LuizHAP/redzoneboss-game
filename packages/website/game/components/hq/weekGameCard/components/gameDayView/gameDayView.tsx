@@ -6,6 +6,7 @@ import { StrengthBar } from '../strengthBar/strengthBar';
 
 import { Button } from '@game/components/ui/button/button';
 import { liveLabel } from '@game/lib/career/liveLabel';
+import { cn } from '@game/lib/utils';
 
 export function GameDayView({
   game,
@@ -17,7 +18,7 @@ export function GameDayView({
   const Icon = actionLabel === 'Resume' ? Circle : Play;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-3">
       <MatchupRow
         game={game}
         center={
@@ -41,19 +42,34 @@ export function GameDayView({
         />
       )}
 
-      {game.matchup.division !== null && (
-        <p className="text-xs font-semibold text-muted-foreground">
-          {`In division · ${game.matchup.division}`}
-        </p>
-      )}
-
-      {divisionLabel !== null && (
-        <p className="border-t pt-3 text-xs font-semibold text-muted-foreground">{divisionLabel}</p>
+      {(game.matchup.division !== null || divisionLabel !== null) && (
+        <div
+          className={cn(
+            'contents lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-1.5',
+            divisionLabel !== null && 'lg:border-t lg:pt-3'
+          )}
+        >
+          {game.matchup.division !== null && (
+            <p className="text-xs font-semibold text-muted-foreground">
+              {`In division · ${game.matchup.division}`}
+            </p>
+          )}
+          {game.matchup.division !== null && divisionLabel !== null && (
+            <span aria-hidden="true" className="hidden text-xs text-muted-foreground lg:inline">
+              ·
+            </span>
+          )}
+          {divisionLabel !== null && (
+            <p className="border-t pt-3 text-xs font-semibold text-muted-foreground lg:border-t-0 lg:pt-0">
+              {divisionLabel}
+            </p>
+          )}
+        </div>
       )}
 
       <Button
         size="lg"
-        className="h-14 w-full font-display text-xl font-bold uppercase tracking-widest"
+        className="h-14 w-full lg:h-12 font-display text-xl font-bold uppercase tracking-widest"
         onClick={() => onOpenGame(game.id)}
       >
         <Icon

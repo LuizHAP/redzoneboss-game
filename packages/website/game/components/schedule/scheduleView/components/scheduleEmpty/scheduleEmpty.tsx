@@ -6,10 +6,11 @@ import type { ScheduleEmptyProps } from './types';
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
-import { developmentToolsEnabled } from '@game/lib/developmentTools';
+import { useDevelopmentToolsEnabled } from '@game/lib/developmentToolsProvider';
 import { createSeason } from '@game/server/actions/season/createSeason';
 
 export function ScheduleEmpty({ hasSeason }: ScheduleEmptyProps) {
+  const developmentTools = useDevelopmentToolsEnabled();
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -47,7 +48,7 @@ export function ScheduleEmpty({ hasSeason }: ScheduleEmptyProps) {
               ? 'Generate the schedule to start the season with games for all teams.'
               : 'Start a new season to generate a 16-game schedule for all teams.'}
           </p>
-          {developmentToolsEnabled() && (
+          {developmentTools && (
             <Button
               className="mt-4"
               onClick={() => {

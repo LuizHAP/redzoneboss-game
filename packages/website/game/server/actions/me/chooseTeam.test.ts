@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { chooseTeam } from './chooseTeam';
 import { leaveTeam } from './leaveTeam';
 
+import { makeAdminForTest } from '@game/server/testing/adminForTest';
 import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 import { signInForTest } from '@game/server/testing/testSession';
 import {
@@ -23,6 +24,7 @@ describe('choosing a team', () => {
 
   beforeEach(async () => {
     ({ db, teamIds } = await twoPlayersForTest());
+    await makeAdminForTest(db, PLAYER_A);
   });
 
   it("starts the signed-in player's career with the team, whatever player the request names", async () => {

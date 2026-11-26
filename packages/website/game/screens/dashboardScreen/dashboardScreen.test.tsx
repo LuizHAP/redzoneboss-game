@@ -8,6 +8,7 @@ import { DashboardScreen } from './dashboardScreen';
 import { makeSeasonResult } from '@game/__tests__/mocks/hubSeasonResult';
 import { makeHubSnapshot, weekEightGame, weekSevenGame } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, router, setPathname } from '@game/__tests__/mocks/nextNavigation';
+import { makeDraftBlock, makeTradeProposals } from '@game/__tests__/mocks/pendingDecisions';
 import { scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames';
 import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
@@ -79,11 +80,23 @@ describe("the week's game", () => {
     expect(router.push).toHaveBeenCalledWith(`/play/game/${weekSevenGame.id}`);
   });
 
-  it('links the blocks to their screens', async () => {
-    renderHq(makeHubSnapshot());
+  it("links the strip's rows to their screens", async () => {
+    renderHq(
+      makeHubSnapshot({
+        draft: makeDraftBlock({
+          state: 'complete',
+          rosterOver: { active: 56, limit: 53 },
+        }),
+        tradeProposals: makeTradeProposals(),
+      })
+    );
 
     await screen.findByTestId('week-game-card');
-    expect(screen.getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/play/roster');
+    expect(screen.getByRole('link', { name: /Roster/ })).toHaveAttribute('href', '/play/roster');
+    expect(screen.getByRole('link', { name: /Market/ })).toHaveAttribute(
+      'href',
+      '/play/market?tab=trades'
+    );
     expect(screen.getByText('Lambeau Field')).toBeInTheDocument();
   });
 });

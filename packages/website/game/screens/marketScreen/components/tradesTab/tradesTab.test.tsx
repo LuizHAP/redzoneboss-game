@@ -215,6 +215,15 @@ describe('the Trades tab', () => {
     });
   });
 
+  it('lists each offer with what the coach gives and gets and when it expires', () => {
+    render(<TradesTab page={makePage()} />);
+
+    const offer = screen.getByRole('article', { name: 'Offer from the New Orleans Saints' });
+    expect(within(offer).getByText(/Donte Jackson/)).toBeInTheDocument();
+    expect(within(offer).getByText(/Bucky Irving/)).toBeInTheDocument();
+    expect(within(offer).getByText('Expires after week 6')).toBeInTheDocument();
+  });
+
   it('accepts and declines an offer from another team', async () => {
     const user = userEvent.setup();
     answerTradeProposal.mockResolvedValue({ ok: true, data: { answer: 'accepted' } });

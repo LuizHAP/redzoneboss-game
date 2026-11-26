@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { RosterScreen } from './rosterScreen';
 
+import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
 import type { Player } from '@game/lib/roster/types';
 
@@ -80,7 +81,12 @@ function rosterOf(players = [player('p1', 'Aaron')]) {
       maxActive: 53,
       maxPracticeSquad: 16,
     },
-    payroll: { payroll: 125_900_000, salaryCap: 301_100_000, salaryFloor: 253_050_000 },
+    hubRoster: {
+      ...makeHubSnapshot().roster,
+      payroll: 125_900_000,
+      salaryCap: 301_100_000,
+      salaryFloor: 253_050_000,
+    },
   };
 }
 
@@ -99,7 +105,25 @@ beforeEach(() => {
 });
 
 describe('roster', () => {
-  it('shows the same payroll block as the Central, with the floor warning', async () => {
+  it('shows the team rating and the top players beside the payroll, which stays', async () => {
+    renderRoster();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Team OVR and top players' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Team OVR')).toBeInTheDocument();
+    expect(screen.getByText('M. Hill')).toBeInTheDocument();
+    expect(screen.getByText('$125.9M')).toBeInTheDocument();
+  });
+
+  it('shows neither block without the hub', () => {
+    render(<RosterScreen {...rosterOf()} hubRoster={null} />);
+
+    expect(screen.queryByText('Team OVR and top players')).not.toBeInTheDocument();
+    expect(screen.queryByText('Payroll')).not.toBeInTheDocument();
+  });
+
+  it('shows the payroll block with the floor warning', async () => {
     renderRoster();
 
     expect(await screen.findByText('$125.9M')).toBeInTheDocument();

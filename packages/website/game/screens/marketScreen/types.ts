@@ -8,4 +8,5 @@ export interface MarketScreenProps {
   tab: MarketTab;
   /** Loaded only for the Trades tab */
   trades?: TradesPage | null;
+  poolCount: number | null;
 }

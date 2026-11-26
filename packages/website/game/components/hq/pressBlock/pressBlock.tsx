@@ -5,11 +5,8 @@ import { useState, useTransition } from 'react';
 
 import { PressAnsweredPanel } from './components/pressAnsweredPanel/pressAnsweredPanel';
 import { PressAnswerList } from './components/pressAnswerList/pressAnswerList';
-import { PressViewTracker } from './components/pressViewTracker/pressViewTracker';
 import type { PressBlockProps } from './types';
 
-import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
-import { JobPill } from '@game/components/job/jobPill/jobPill';
 import { KIND_LABELS, weekLabel } from '@game/lib/press/pressLabels';
 import { answerPress } from '@game/server/actions/answerPress';
 
@@ -17,12 +14,11 @@ import { trackEvent } from '@/lib/analytics/trackEvent';
 
 const FAILED = 'The answer could not be sent. Try again.';
 
-export function PressBlock({ press }: PressBlockProps) {
+export function PressBlock({ press, onAnswered }: PressBlockProps) {
   const [pending, startTransition] = useTransition();
   const [answeredView, setAnsweredView] = useState<PressView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const view = answeredView?.id === press.id ? answeredView : press;
-  const open = view.status === 'pending';
 
   const answer = (tone: PressTone) => {
     setError(null);
@@ -33,26 +29,20 @@ export function PressBlock({ press }: PressBlockProps) {
         return;
       }
       setAnsweredView(result.data);
+      onAnswered?.(view.id);
       trackEvent('feature_used', { feature: 'press_conference' });
     });
   };
 
   return (
-    <HqBlock
-      title="Press conference"
-      bodyClassName="p-0"
-      headerAction={
-        <div className="flex items-center gap-3">
-          <JobPill tone={open ? 'bad' : 'good'}>{open ? 'Decision' : 'Answered'}</JobPill>
+    <div>
+      <div className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            {KIND_LABELS[view.kind]}
+          </p>
           <span className="text-[13px] text-muted-foreground">{weekLabel(view.week)}</span>
         </div>
-      }
-    >
-      {open && <PressViewTracker questionId={view.id} kind={view.kind} />}
-      <div className="p-4">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-          {KIND_LABELS[view.kind]}
-        </p>
         <p className="mt-1.5 text-[17px] font-semibold leading-snug">{view.question}</p>
       </div>
       {view.answered === null ? (
@@ -70,6 +60,6 @@ export function PressBlock({ press }: PressBlockProps) {
       ) : (
         <PressAnsweredPanel answered={view.answered} />
       )}
-    </HqBlock>
+    </div>
   );
 }

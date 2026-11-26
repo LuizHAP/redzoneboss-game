@@ -1,10 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { PlayoffBracket } from './playoffBracket';
 
 import { scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames';
+import { DevelopmentToolsProvider } from '@game/lib/developmentToolsProvider';
 
 const generatePlayoffs = vi.fn();
 vi.mock('@game/server/actions/season/generatePlayoffs', () => ({
@@ -21,13 +23,18 @@ const emptyBracket = {
 };
 const noSeeding = { afc: [], nfc: [] };
 
-function renderBracket(seasonId?: string, bracket = emptyBracket) {
+function AsAdmin({ children }: { children: ReactNode }) {
+  return <DevelopmentToolsProvider isAdmin>{children}</DevelopmentToolsProvider>;
+}
+
+function renderBracket(seasonId?: string, bracket = emptyBracket, isAdmin = true) {
   return render(
     <PlayoffBracket
       seeding={noSeeding}
       bracket={bracket}
       {...(seasonId !== undefined ? { seasonId } : {})}
-    />
+    />,
+    { wrapper: isAdmin ? AsAdmin : undefined }
   );
 }
 
@@ -52,6 +59,14 @@ describe('generate playoffs button', () => {
     renderBracket();
 
     expect(screen.getByTestId('playoff-bracket')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('is not offered to a player who is not an admin', () => {
+    renderBracket('season-1', emptyBracket, false);
+
     expect(
       screen.queryByRole('button', { name: /Generate Playoff Bracket/i })
     ).not.toBeInTheDocument();

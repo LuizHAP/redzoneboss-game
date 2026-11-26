@@ -1,6 +1,5 @@
 import type { TeamCalendarProps } from './types';
 
-import { HqLink } from '@game/components/hq/hqLink/hqLink';
 import { ResultRow } from '@game/components/hq/recentResults/components/resultRow/resultRow';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { Card } from '@game/components/ui/card/card';
@@ -11,13 +10,12 @@ import {
 } from '@game/components/ui/underlineTabs/underlineTabs';
 import { kickoffDateTime } from '@game/lib/career/kickoffLabel';
 import { matchupSides } from '@game/lib/career/matchupSides';
-import { gamePaths } from '@game/navigation/gamePaths';
 
 const EMPTY = 'p-6 text-center text-sm text-muted-foreground';
 
 export function TeamCalendar({ upcoming, results, teamId }: TeamCalendarProps) {
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden" role="region" aria-label="Your season">
       <Tabs defaultValue="upcoming">
         <UnderlineTabsList className="grid grid-cols-2 gap-0">
           <UnderlineTabsTrigger value="upcoming">Upcoming</UnderlineTabsTrigger>
@@ -56,9 +54,6 @@ export function TeamCalendar({ upcoming, results, teamId }: TeamCalendarProps) {
           </ul>
         </TabsContent>
       </Tabs>
-      <div className="flex justify-end border-t px-4 py-3">
-        <HqLink to={gamePaths.schedule} label="Full schedule" feature="central.team_calendar" />
-      </div>
     </Card>
   );
 }

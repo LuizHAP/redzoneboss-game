@@ -10,7 +10,7 @@ import { teamCityLine } from '@game/lib/teamNames/teamNames';
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
-export function TeamCard({ team, record }: TeamCardProps) {
+export function TeamCard({ team, record, roster }: TeamCardProps) {
   const position = record.divisionPosition;
   const conference = useLeagueIdentity().conferenceNames[team.conference];
   const cityLine = teamCityLine(team);
@@ -34,7 +34,9 @@ export function TeamCard({ team, record }: TeamCardProps) {
           <p className="mt-1 text-xs text-muted-foreground">{`${conference} · ${team.division} Division`}</p>
         </div>
       </div>
-      <div className="grid grid-cols-2 divide-x border-b">
+      <div
+        className={`grid divide-x border-b ${position === null ? 'grid-cols-2' : 'grid-cols-3'}`}
+      >
         <div className="p-4">
           <p className={LABEL}>Record</p>
           <p className="font-display text-3xl font-bold">{recordLabel(record)}</p>
@@ -46,6 +48,11 @@ export function TeamCard({ team, record }: TeamCardProps) {
             <p className="text-xs text-muted-foreground">{`in ${conference} ${team.division}`}</p>
           </div>
         )}
+        <div className="p-4">
+          <p className={LABEL}>Team OVR</p>
+          <p className="font-display text-3xl font-bold text-primary">{roster.averageOverall}</p>
+          <p className="text-xs text-muted-foreground">{`${roster.count} players`}</p>
+        </div>
       </div>
       {team.stadium && (
         <div className="flex items-start justify-between gap-3 p-4">

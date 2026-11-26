@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('the Cap tab', () => {
   it('shows the cap, the payroll, the space and how far the payroll is above the floor', () => {
-    render(<MarketScreen page={makeMarketPage()} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="cap" />);
 
     const summary = screen.getByRole('region', { name: 'Salary cap summary' });
     expect(within(summary).getByText('$301.10M')).toBeInTheDocument();
@@ -42,6 +42,7 @@ describe('the Cap tab', () => {
     const page = makeMarketPage();
     render(
       <MarketScreen
+        poolCount={null}
         page={{
           ...page,
           cap: { ...page.cap, payroll: 250_000_000, space: 51_100_000, belowFloorBy: 3_050_000 },
@@ -58,6 +59,7 @@ describe('the Cap tab', () => {
     const page = makeMarketPage();
     render(
       <MarketScreen
+        poolCount={null}
         page={{ ...page, cap: { ...page.cap, payroll: 303_000_000, space: -1_900_000 } }}
         tab="cap"
       />
@@ -68,7 +70,7 @@ describe('the Cap tab', () => {
   });
 
   it('lists the expiring contracts with their total, and the top salaries with their years', () => {
-    render(<MarketScreen page={makeMarketPage()} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="cap" />);
 
     const expiring = screen.getByRole('region', { name: 'Contracts expiring' });
     expect(within(expiring).getByText('Tyrod Taylor')).toBeInTheDocument();
@@ -88,7 +90,13 @@ describe('the Cap tab', () => {
 
   it('says so when no contract ends this season', () => {
     const page = makeMarketPage();
-    render(<MarketScreen page={{ ...page, cap: { ...page.cap, expiring: [] } }} tab="cap" />);
+    render(
+      <MarketScreen
+        poolCount={null}
+        page={{ ...page, cap: { ...page.cap, expiring: [] } }}
+        tab="cap"
+      />
+    );
 
     expect(screen.getByText('No contract ends this season.')).toBeInTheDocument();
     expect(screen.getByText('0 contracts')).toBeInTheDocument();
@@ -97,7 +105,7 @@ describe('the Cap tab', () => {
 
 describe('the page frame', () => {
   it('links the two tabs and marks the open one', () => {
-    render(<MarketScreen page={makeMarketPage()} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="free_agents" />);
 
     const tabs = screen.getByRole('navigation', { name: 'Market' });
     expect(within(tabs).getByRole('link', { name: 'Cap' })).toHaveAttribute('href', '/play/market');
@@ -116,7 +124,7 @@ describe('the page frame', () => {
     const page = makeMarketPage({
       filters: { position: 'WR', minOverall: 75, maxAge: 30, view: 'all' },
     });
-    render(<MarketScreen page={page} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={page} tab="cap" />);
 
     expect(screen.getByRole('link', { name: 'Free agents' })).toHaveAttribute(
       'href',
@@ -125,25 +133,27 @@ describe('the page frame', () => {
   });
 
   it('says whether free agency is open or closed', () => {
-    const { unmount } = render(<MarketScreen page={makeMarketPage()} tab="cap" />);
+    const { unmount } = render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="cap" />);
     expect(screen.getByText('Free agency open')).toBeInTheDocument();
     unmount();
 
-    render(<MarketScreen page={makeMarketPage({ window: 'closed' })} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage({ window: 'closed' })} tab="cap" />);
     expect(screen.getByText('Window closed')).toBeInTheDocument();
     expect(screen.getByText('Reopens when the season ends')).toBeInTheDocument();
   });
 
   it('counts the view of the tab and the feature once, and a switch of tab again', () => {
-    const { rerender } = render(<MarketScreen page={makeMarketPage()} tab="cap" />);
-    rerender(<MarketScreen page={makeMarketPage()} tab="cap" />);
+    const { rerender } = render(
+      <MarketScreen poolCount={null} page={makeMarketPage()} tab="cap" />
+    );
+    rerender(<MarketScreen poolCount={null} page={makeMarketPage()} tab="cap" />);
 
     expect(trackEvent.mock.calls).toEqual([
       ['feature_used', { feature: 'market' }],
       ['market_viewed', { tab: 'cap' }],
     ]);
 
-    rerender(<MarketScreen page={makeMarketPage()} tab="free_agents" />);
+    rerender(<MarketScreen poolCount={null} page={makeMarketPage()} tab="free_agents" />);
 
     expect(trackEvent).toHaveBeenLastCalledWith('market_viewed', { tab: 'free_agents' });
     expect(trackEvent).toHaveBeenCalledTimes(3);
@@ -152,7 +162,7 @@ describe('the page frame', () => {
 
 describe('the Free agents tab', () => {
   it('lists each free agent with the ask and the years', () => {
-    render(<MarketScreen page={makeMarketPage()} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="free_agents" />);
 
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
@@ -167,7 +177,7 @@ describe('the Free agents tab', () => {
     const page = makeMarketPage({
       filters: { position: null, minOverall: 0, maxAge: null, view: 'all' },
     });
-    render(<MarketScreen page={page} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={page} tab="free_agents" />);
 
     await user.selectOptions(screen.getByLabelText('Position'), 'CB');
     expect(router.push).toHaveBeenLastCalledWith('/play/market?tab=free_agents&position=CB', {
@@ -188,7 +198,7 @@ describe('the Free agents tab', () => {
     const page = makeMarketPage({
       filters: { position: 'WR', minOverall: 75, maxAge: null, view: 'all' },
     });
-    render(<MarketScreen page={page} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={page} tab="free_agents" />);
 
     expect(screen.getByLabelText('Position')).toHaveValue('WR');
     expect(screen.getByLabelText('Minimum OVR')).toHaveValue('75');
@@ -211,7 +221,7 @@ describe('the Free agents tab', () => {
         makeFreeAgent({ playerId: 'lt', name: 'Orlando Brown', position: 'LT' }),
       ],
     });
-    render(<MarketScreen page={page} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={page} tab="free_agents" />);
 
     expect(screen.getByText('Fills K')).toBeInTheDocument();
     expect(screen.getByText('Starter LT')).toBeInTheDocument();
@@ -224,7 +234,7 @@ describe('the Free agents tab', () => {
 
   it('switches between the recommended free agents and all of them through the address', async () => {
     const user = userEvent.setup();
-    render(<MarketScreen page={makeMarketPage()} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="free_agents" />);
 
     await user.click(screen.getByRole('button', { name: 'Recommended' }));
     expect(router.push).toHaveBeenLastCalledWith('/play/market?tab=free_agents&view=recommended', {
@@ -245,7 +255,7 @@ describe('the Free agents tab', () => {
         { position: 'P', kind: 'week1' },
       ],
     });
-    render(<MarketScreen page={page} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={page} tab="cap" />);
 
     const box = screen.getByTestId('week-one-roster');
     expect(
@@ -261,20 +271,21 @@ describe('the Free agents tab', () => {
   });
 
   it('shows no week 1 box when the roster is ready', () => {
-    render(<MarketScreen page={makeMarketPage({ weekOne: null })} tab="cap" />);
+    render(<MarketScreen poolCount={null} page={makeMarketPage({ weekOne: null })} tab="cap" />);
 
     expect(screen.queryByTestId('week-one-roster')).not.toBeInTheDocument();
   });
 
   it('explains an empty pool, and an empty answer to the filters', () => {
     const { unmount } = render(
-      <MarketScreen page={makeMarketPage({ freeAgents: [] })} tab="free_agents" />
+      <MarketScreen poolCount={null} page={makeMarketPage({ freeAgents: [] })} tab="free_agents" />
     );
     expect(screen.getByText(/No free agents yet/)).toBeInTheDocument();
     unmount();
 
     render(
       <MarketScreen
+        poolCount={null}
         page={makeMarketPage({
           freeAgents: [],
           filters: { position: 'K', minOverall: 0, maxAge: null, view: 'all' },
@@ -285,8 +296,34 @@ describe('the Free agents tab', () => {
     expect(screen.getByText(/No free agent matches these filters/)).toBeInTheDocument();
   });
 
+  it('shows how many players are in the pool next to the cap space', () => {
+    render(<MarketScreen poolCount={37} page={makeMarketPage()} tab="free_agents" />);
+
+    expect(screen.getByText('37 in the pool')).toBeInTheDocument();
+    expect(screen.getByText('Your cap space:')).toBeInTheDocument();
+  });
+
+  it('shows no pool size when the hub has none', () => {
+    render(<MarketScreen poolCount={null} page={makeMarketPage()} tab="free_agents" />);
+
+    expect(screen.queryByText(/^\d+ in the pool$/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the cap space, the payroll and the floor on the Cap tab', () => {
+    render(<MarketScreen poolCount={37} page={makeMarketPage()} tab="cap" />);
+
+    expect(screen.queryByText(/^\d+ in the pool$/)).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Salary cap summary' })).toBeInTheDocument();
+  });
+
   it('disables every offer button while the window is closed', () => {
-    render(<MarketScreen page={makeMarketPage({ window: 'closed' })} tab="free_agents" />);
+    render(
+      <MarketScreen
+        poolCount={null}
+        page={makeMarketPage({ window: 'closed' })}
+        tab="free_agents"
+      />
+    );
 
     for (const button of screen.getAllByRole('button', { name: /Make offer/ })) {
       expect(button).toBeDisabled();
@@ -296,7 +333,7 @@ describe('the Free agents tab', () => {
 
 describe('the offer panel', () => {
   async function openOffer(user: ReturnType<typeof userEvent.setup>, page = makeMarketPage()) {
-    render(<MarketScreen page={page} tab="free_agents" />);
+    render(<MarketScreen poolCount={null} page={page} tab="free_agents" />);
     await user.click(screen.getByRole('button', { name: 'Make offer to Darius Webb' }));
     return screen.getByTestId('offer-panel');
   }

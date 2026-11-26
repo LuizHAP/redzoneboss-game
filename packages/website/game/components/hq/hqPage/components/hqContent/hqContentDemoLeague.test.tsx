@@ -6,6 +6,9 @@ import { HqContent } from './hqContent';
 import type { HqContentProps } from './types';
 
 import { hubTeams, makeHubGame, makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
+import { makeJobStanding } from '@game/__tests__/mocks/jobStanding';
+import { makeRenewalsBlock, makeTradeProposals } from '@game/__tests__/mocks/pendingDecisions';
+import { makePressView } from '@game/__tests__/mocks/pressView';
 import { renderInDemoLeague, withCityOnlyTeams } from '@game/__tests__/utils/renderInDemoLeague';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
@@ -13,7 +16,13 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 const REAL_NICKNAMES = Object.values(hubTeams).map((team) => team.name);
 
 function renderDemoHq(weekCard?: HubWeekCard) {
-  const real = makeHubSnapshot(weekCard ? { weekCard } : {});
+  const real = makeHubSnapshot({
+    ...(weekCard ? { weekCard } : {}),
+    press: makePressView({ question: 'You beat Kansas City 22-14. What do you tell the fans?' }),
+    tradeProposals: makeTradeProposals(),
+    renewals: makeRenewalsBlock(),
+    job: makeJobStanding({ status: 'hot_seat' }),
+  });
   const snapshot = withCityOnlyTeams({
     ...real,
     team: { ...real.team, stadium: { name: 'Fox River Field', capacity: 81441 } },
@@ -51,6 +60,14 @@ describe('HQ with the demo league', () => {
     expect(screen.getByText('2nd in Blue North')).toBeInTheDocument();
     expect(screen.getByText('Blue North')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Green Bay' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows the decisions strip without real nicknames or conference names', () => {
+    const text = renderDemoHq();
+
+    expect(screen.getByRole('region', { name: 'Your decisions' })).toBeInTheDocument();
+    expect(text).toContain('2 trade offers waiting');
+    expectNoRealMarks(text);
   });
 
   it('tells the week result and the next game without nicknames', () => {

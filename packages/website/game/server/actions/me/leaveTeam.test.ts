@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseTeam } from './chooseTeam';
 import { leaveTeam } from './leaveTeam';
 
+import { makeAdminForTest } from '@game/server/testing/adminForTest';
 import { signInForTest } from '@game/server/testing/testSession';
 import { PLAYER_A, PLAYER_B, twoPlayersForTest } from '@game/server/testing/twoPlayersForTest';
 
@@ -17,6 +18,7 @@ describe('leaving the team', () => {
 
   beforeEach(async () => {
     ({ db, teamIds } = await twoPlayersForTest());
+    await makeAdminForTest(db, PLAYER_A);
   });
 
   afterEach(() => {
@@ -30,6 +32,14 @@ describe('leaving the team', () => {
 
     expect(await leaveTeam()).toMatchObject({ ok: false, error: 'not_allowed' });
     expect(await readActiveCareer(db, PLAYER_A)).toEqual(career);
+  });
+
+  it('is refused for a player who is not an admin, keeping the career', async () => {
+    signInForTest(PLAYER_B);
+    const career = await readActiveCareer(db, PLAYER_B);
+
+    expect(await leaveTeam()).toMatchObject({ ok: false, error: 'not_allowed' });
+    expect(await readActiveCareer(db, PLAYER_B)).toEqual(career);
   });
 
   it("archives only the signed-in player's career, with its data", async () => {

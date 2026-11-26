@@ -14,7 +14,7 @@ export default async function JobPage() {
     <>
       <CareerHub snapshot={hub} />
       <Suspense>
-        <JobScreen page={job} />
+        <JobScreen page={job} press={hub?.press ?? null} />
       </Suspense>
     </>
   );

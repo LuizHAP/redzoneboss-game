@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { ScheduleScreen } from './scheduleScreen';
+import type { ScheduleScreenProps } from './types';
 
 import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
 
@@ -10,7 +11,9 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 
 // The two tab panels are covered by their own suites.
 vi.mock('@game/components/schedule/scheduleView/scheduleView', () => ({
-  ScheduleView: () => <div data-testid="schedule-view" />,
+  ScheduleView: ({ calendar }: { calendar?: unknown }) => (
+    <div data-testid="schedule-view" data-calendar={calendar === null ? 'no' : 'yes'} />
+  ),
 }));
 vi.mock('@game/components/schedule/playoffBracket/playoffBracket', () => ({
   PlayoffBracket: () => <div data-testid="playoff-bracket" />,
@@ -42,8 +45,17 @@ beforeEach(() => {
   franchise.isLoading = false;
 });
 
-function renderScreen() {
-  return render(<ScheduleScreen season={null} week={1} games={[]} seeding={null} bracket={null} />);
+function renderScreen(calendar: ScheduleScreenProps['calendar'] = null) {
+  return render(
+    <ScheduleScreen
+      season={null}
+      week={1}
+      games={[]}
+      seeding={null}
+      bracket={null}
+      calendar={calendar}
+    />
+  );
 }
 
 describe('page', () => {
@@ -78,6 +90,22 @@ describe('tabs', () => {
     renderScreen();
 
     expect(screen.getByTestId('schedule-view')).toBeInTheDocument();
+  });
+
+  it('hands the calendar to the regular season view', () => {
+    selectFranchise();
+
+    renderScreen({ upcoming: [], results: [] });
+
+    expect(screen.getByTestId('schedule-view')).toHaveAttribute('data-calendar', 'yes');
+  });
+
+  it('hands over no calendar when the page has none', () => {
+    selectFranchise();
+
+    renderScreen(null);
+
+    expect(screen.getByTestId('schedule-view')).toHaveAttribute('data-calendar', 'no');
   });
 
   it('switches to the playoff bracket', async () => {

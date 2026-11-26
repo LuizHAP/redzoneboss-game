@@ -22,7 +22,13 @@ const redirectTo = (path: string) =>
 
 describe('the franchise page', () => {
   beforeEach(() => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: null, invited: true });
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: null,
+      invited: true,
+      admin: true,
+    });
   });
 
   afterEach(() => {
@@ -38,15 +44,39 @@ describe('the franchise page', () => {
   });
 
   it('sends a player who has a team to the Central unless they are changing it', async () => {
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB', invited: true });
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      invited: true,
+      admin: true,
+    });
 
     await expect(open()).rejects.toEqual(redirectTo('/play/dashboard'));
     expect((await open({ change: 'true' })).props).toMatchObject({ isChangingFranchise: true });
   });
 
+  it('never lets a player who is not an admin change team', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      invited: true,
+      admin: false,
+    });
+
+    await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
+  });
+
   it('never lets a player change team in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    verifyPlayer.mockResolvedValue({ authUserId: 'u', userId: 'u', teamId: 'GB', invited: true });
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      teamId: 'GB',
+      invited: true,
+      admin: true,
+    });
 
     await expect(open({ change: 'true' })).rejects.toEqual(redirectTo('/play/dashboard'));
   });

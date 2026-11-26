@@ -14,7 +14,7 @@ import { TradesTab } from './components/tradesTab/tradesTab';
 import { WeekOneRosterBox } from './components/weekOneRosterBox/weekOneRosterBox';
 import type { MarketScreenProps } from './types';
 
-export function MarketScreen({ page, tab, trades }: MarketScreenProps) {
+export function MarketScreen({ page, tab, trades, poolCount }: MarketScreenProps) {
   const [target, setTarget] = useState<OfferTarget | null>(null);
   const { cap, window, filters } = page;
 
@@ -38,7 +38,9 @@ export function MarketScreen({ page, tab, trades }: MarketScreenProps) {
         )}
         <MarketTabs tab={tab} filters={filters} />
         {tab === 'cap' && <CapTab cap={cap} />}
-        {tab === 'free_agents' && <FreeAgentsTab page={page} onOffer={openOffer} />}
+        {tab === 'free_agents' && (
+          <FreeAgentsTab page={page} poolCount={poolCount} onOffer={openOffer} />
+        )}
         {tab === 'trades' && trades != null && <TradesTab page={trades} />}
         <OfferPanel target={target} onClose={() => setTarget(null)} />
       </main>

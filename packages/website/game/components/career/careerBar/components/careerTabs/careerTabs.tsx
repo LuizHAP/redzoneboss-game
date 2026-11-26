@@ -4,10 +4,12 @@ import { usePathname } from 'next/navigation';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 const TABS = [
-  { to: gamePaths.dashboard, label: 'HQ', alsoActiveOn: [gamePaths.news, gamePaths.job] },
+  { to: gamePaths.dashboard, label: 'HQ' },
   { to: gamePaths.roster, label: 'Roster' },
   { to: gamePaths.schedule, label: 'Schedule' },
   { to: gamePaths.standings, label: 'Standings' },
+  { to: gamePaths.news, label: 'News' },
+  { to: gamePaths.job, label: 'Job' },
   { to: gamePaths.market, label: 'Market' },
 ] as const;
 
@@ -19,15 +21,6 @@ const TAB_CLASS =
 
 function isUnder(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
-}
-
-function isActiveTab(
-  pathname: string,
-  tab: { to: string; alsoActiveOn?: readonly string[] }
-): boolean {
-  return (
-    isUnder(pathname, tab.to) || tab.alsoActiveOn?.some((path) => isUnder(pathname, path)) === true
-  );
 }
 
 export function CareerTabs({
@@ -47,7 +40,7 @@ export function CareerTabs({
       <ul className="flex h-full w-max gap-1">
         {[...TABS, ...(showRenewals ? [RENEWALS_TAB] : []), ...(showDraft ? [DRAFT_TAB] : [])].map(
           (tab) => {
-            const active = isActiveTab(pathname, tab);
+            const active = isUnder(pathname, tab.to);
             return (
               <li key={tab.to}>
                 <Link

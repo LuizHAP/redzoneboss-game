@@ -54,12 +54,14 @@ describe('TeamCalendar', () => {
     expect(screen.getByText('No games played yet')).toBeInTheDocument();
   });
 
-  it('links to the schedule', () => {
+  it('is a region named Your season with Upcoming first and Results, and no link out', () => {
     render(<TeamCalendar upcoming={upcoming} results={results} teamId="team-gb" />);
 
-    expect(screen.getByRole('link', { name: 'Full schedule' })).toHaveAttribute(
-      'href',
-      '/play/schedule'
-    );
+    const card = screen.getByRole('region', { name: 'Your season' });
+    const tabs = within(card).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Upcoming', 'Results']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: 'Full schedule' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

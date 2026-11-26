@@ -1,7 +1,7 @@
 import type { DraftState } from '@endzone/shared/types/draft';
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { OfferReason } from '@endzone/shared/types/market';
-import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
+import type { NewsType } from '@endzone/shared/types/news';
 import type { PressKind, PressTone } from '@endzone/shared/types/press';
 import type { RankingBoardKind } from '@endzone/shared/types/ranking';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
@@ -32,7 +32,7 @@ interface PlayoffWatch {
 
 export type NewsViewSource = 'central' | 'menu';
 
-export type JobViewSource = 'central' | 'job_page';
+export type JobViewSource = 'job_page';
 
 export type MarketTab = 'cap' | 'free_agents' | 'trades';
 
@@ -54,7 +54,6 @@ export interface BrowserEventProperties {
   feature_used: { feature: FeatureName };
   news_viewed: { source: NewsViewSource; count: number };
   news_filtered: { type: NewsType | 'all' };
-  news_item_opened: { type: NewsType; importance: NewsImportance };
   player_page_viewed: { source: 'news' | 'standings' | 'direct'; position: string };
   job_status_viewed: { source: JobViewSource; status: JobStatus };
   press_question_viewed: { kind: PressKind };

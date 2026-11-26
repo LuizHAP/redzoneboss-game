@@ -34,7 +34,7 @@ export function WeekGameCard({
   return (
     <Card data-testid="week-game-card" data-state={state} className="overflow-hidden">
       <WeekCardHeader {...weekCardHeaderFor(weekCard, season, seasonResult)} />
-      <div className="space-y-5 p-4 sm:p-6">
+      <div className="space-y-5 p-4 sm:p-6 lg:space-y-3 lg:p-4">
         {(state === 'gameDay' || state === 'inProgress') && game && (
           <GameDayView
             game={game}
