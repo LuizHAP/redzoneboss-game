@@ -5,7 +5,12 @@ import { useState, useTransition } from 'react';
 import { ProspectMessages } from '../prospectMessages/prospectMessages';
 import { StatusAuthor } from './components/statusAuthor/statusAuthor';
 
-import { BAND_LABELS, KIND_LABELS, STATUS_LABELS } from '@admin/lib/prospects/prospectLabels';
+import {
+  BAND_LABELS,
+  CHANNEL_LABELS,
+  KIND_LABELS,
+  STATUS_LABELS,
+} from '@admin/lib/prospects/prospectLabels';
 import { PROSPECT_STATUSES } from '@admin/lib/prospects/prospectValues';
 import type { ProspectRow as Row, ProspectStatus } from '@admin/lib/prospects/types';
 import { setProspectStatus } from '@admin/server/actions/setProspectStatus';
@@ -55,15 +60,16 @@ export function ProspectRow({ row }: { row: Row }) {
         <td className="px-[22px] py-3.5">
           <div className="flex flex-col gap-0.5">
             <a
-              href={`https://x.com/${row.handle}`}
+              href={row.channel === 'x' ? `https://x.com/${row.handle}` : (row.url ?? undefined)}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-site-amber hover:text-[#fde68a]"
             >
-              @{row.handle}
+              {row.channel === 'x' ? `@${row.handle}` : row.name}
             </a>
             <span className="text-admin-soft">{row.name}</span>
             <span className="text-xs text-admin-muted">
+              {row.channel !== 'x' && `${CHANNEL_LABELS[row.channel]} · `}
               {KIND_LABELS[row.kind]}
               {row.review && ' · avaliar com o Luiz'}
             </span>

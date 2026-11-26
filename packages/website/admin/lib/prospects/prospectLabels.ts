@@ -1,4 +1,4 @@
-import type { ProspectBand, ProspectKind, ProspectStatus } from './types';
+import type { ProspectBand, ProspectChannel, ProspectKind, ProspectStatus } from './types';
 
 import type { ChipTone } from '@admin/components/stateChip/types';
 
@@ -47,4 +47,18 @@ export const BAND_LABELS: Record<ProspectBand, string> = {
   '10k-50k': '10 a 50 mil',
   '50k+': 'acima de 50 mil',
   unknown: 'não verificado',
+};
+
+export const CHANNEL_LABELS: Record<ProspectChannel, string> = {
+  x: 'X',
+  discord: 'Discord',
+  reddit: 'Reddit',
+  forum: 'Fórum',
+  steam: 'Steam',
+  podcast: 'Podcast',
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  site: 'Site',
+  other: 'Outro',
 };

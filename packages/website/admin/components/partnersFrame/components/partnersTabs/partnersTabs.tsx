@@ -11,6 +11,7 @@ export function PartnersTabs({ counts }: Pick<PartnersFrameProps, 'counts'>) {
   const pathname = usePathname();
   const tabs = [
     { href: ADMIN_PATHS.partners, label: 'Prospectos', count: counts.prospects },
+    { href: ADMIN_PATHS.partnersQueue, label: 'Fila semanal', count: null },
     { href: ADMIN_PATHS.partnerApplications, label: 'Candidaturas', count: counts.applications },
     { href: ADMIN_PATHS.partnerLinks, label: 'Cadastros por link', count: null },
   ];

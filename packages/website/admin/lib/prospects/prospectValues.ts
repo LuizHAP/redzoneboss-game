@@ -1,5 +1,6 @@
 import type {
   ProspectBand,
+  ProspectChannel,
   ProspectKind,
   ProspectStatus,
 } from '@endzone/database/schema/partnerProspects';
@@ -15,6 +16,22 @@ export const PROSPECT_KINDS = [
   'community',
   'media',
 ] as const satisfies readonly ProspectKind[];
+
+export const PROSPECT_CHANNELS = [
+  'x',
+  'discord',
+  'reddit',
+  'forum',
+  'steam',
+  'podcast',
+  'youtube',
+  'instagram',
+  'tiktok',
+  'site',
+  'other',
+] as const satisfies readonly ProspectChannel[];
+
+export const PROSPECT_LANGUAGES = ['pt', 'en', 'other'] as const;
 
 export const PROSPECT_BANDS = [
   '0-1k',

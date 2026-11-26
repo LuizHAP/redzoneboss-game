@@ -107,3 +107,89 @@ describe('reviewing a round', () => {
     expect(review).toMatchObject({ ok: true, round: null, entries: [{ kind: 'new' }] });
   });
 });
+
+function elsewhere(overrides: Record<string, unknown> = {}) {
+  return {
+    channel: 'discord',
+    name: 'GM Games',
+    kind: 'community',
+    url: 'https://discord.com/servers/general-manager-games-665602768400023563',
+    language: 'en',
+    sourceUrl: 'https://discord.com/servers',
+    why: 'Público de Football GM',
+    score: 4,
+    ...overrides,
+  };
+}
+
+describe('reviewing a prospect found off X', () => {
+  it('makes a slug handle and a link key, with an unknown band when none is given', () => {
+    const review = reviewProspectRound(roundOf(elsewhere()), NOBODY);
+
+    const [entry] = review.ok ? review.entries : [];
+    expect(entry).toMatchObject({
+      kind: 'new',
+      handle: 'discord-gm-games',
+      prospect: {
+        channel: 'discord',
+        band: 'unknown',
+        language: 'en',
+        urlKey: 'discord.com/servers/general-manager-games-665602768400023563',
+        ref: null,
+      },
+    });
+  });
+
+  it('keeps taking an X account with no channel, as the bot posts it', () => {
+    const review = reviewProspectRound(roundOf(account()), NOBODY);
+
+    const [entry] = review.ok ? review.entries : [];
+    expect(entry).toMatchObject({ kind: 'new', prospect: { channel: 'x', url: null } });
+  });
+
+  it('marks a stored link key or slug as existing, even with another spelling of the link', () => {
+    const known = {
+      handles: new Set<string>(),
+      urlKeys: new Set(['discord.com/servers/general-manager-games-665602768400023563']),
+      refs: new Map<string, string>(),
+    };
+
+    const review = reviewProspectRound(
+      roundOf(
+        elsewhere({
+          url: 'http://www.discord.com/servers/general-manager-games-665602768400023563/?utm_source=x',
+        })
+      ),
+      known
+    );
+
+    expect(review.ok && review.entries).toEqual([{ kind: 'existing', handle: 'discord-gm-games' }]);
+  });
+
+  it('refuses the same link twice in a round, and bad fields with the reason', () => {
+    const review = reviewProspectRound(
+      roundOf(
+        elsewhere(),
+        elsewhere({ name: 'Outro nome' }),
+        elsewhere({ name: 'Sem link', url: 'não é link' }),
+        elsewhere({ name: 'Canal ruim', channel: 'telegram' }),
+        elsewhere({ name: 'Nota ruim', url: 'https://example.com/a', score: 9 })
+      ),
+      NOBODY
+    );
+
+    expect(review.ok && review.entries.map((entry) => entry.kind)).toEqual([
+      'new',
+      'invalid',
+      'invalid',
+      'invalid',
+      'invalid',
+    ]);
+    expect(review.ok && review.entries[1]).toMatchObject({ reason: 'Repetido na rodada' });
+    expect(review.ok && review.entries[2]).toMatchObject({
+      handle: 'Sem link',
+      reason: 'Link inválido',
+    });
+    expect(review.ok && review.entries[3]).toMatchObject({ reason: 'Canal desconhecido' });
+  });
+});

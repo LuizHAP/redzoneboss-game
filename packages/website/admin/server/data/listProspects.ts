@@ -7,6 +7,7 @@ import { iso, queryRows } from './queryRows';
 
 import type {
   ProspectBand,
+  ProspectChannel,
   ProspectKind,
   ProspectRow,
   ProspectStatus,
@@ -17,6 +18,11 @@ interface ProspectQueryRow {
   handle: string;
   name: string;
   kind: ProspectKind;
+  channel: ProspectChannel;
+  url: string | null;
+  source_url: string | null;
+  language: string | null;
+  last_contact_at: Date | string | null;
   followers: number | null;
   followers_verified: boolean;
   band: ProspectBand;
@@ -37,7 +43,8 @@ interface ProspectQueryRow {
 
 // A partner's link lands in newsletter_signups.source (lib/campaign/signupOrigin).
 const PROSPECTS = sql`
-  select p.id, p.handle, p.name, p.kind, p.followers, p.followers_verified, p.band, p.score, p.ref,
+  select p.id, p.handle, p.name, p.kind, p.channel, p.url, p.source_url, p.language,
+    p.last_contact_at, p.followers, p.followers_verified, p.band, p.score, p.ref,
     p.review, p.why, p.notes, p.dm, p.follow_up, p.status, p.status_at,
     latest.source as status_by, latest.username as status_admin, latest.note as status_note,
     (select count(*) from public.newsletter_signups s where s.source = p.ref)::int as signups
@@ -61,6 +68,11 @@ export async function listProspects(db: Database): Promise<ProspectRow[]> {
     handle: row.handle,
     name: row.name,
     kind: row.kind,
+    channel: row.channel,
+    url: row.url,
+    sourceUrl: row.source_url,
+    language: row.language,
+    lastContactAt: row.last_contact_at === null ? null : iso(row.last_contact_at),
     followers: row.followers,
     followersVerified: row.followers_verified,
     band: row.band,

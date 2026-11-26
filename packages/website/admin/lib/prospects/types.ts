@@ -1,14 +1,20 @@
 import type { z } from 'zod';
 
-import type { prospectSchema } from './prospectRoundSchema';
-import type { PROSPECT_BANDS, PROSPECT_KINDS, PROSPECT_STATUSES } from './prospectValues';
+import type { otherProspectSchema, prospectSchema } from './prospectRoundSchema';
+import type {
+  PROSPECT_BANDS,
+  PROSPECT_CHANNELS,
+  PROSPECT_KINDS,
+  PROSPECT_STATUSES,
+} from './prospectValues';
 
+export type ProspectChannel = (typeof PROSPECT_CHANNELS)[number];
 export type ProspectKind = (typeof PROSPECT_KINDS)[number];
 export type ProspectBand = (typeof PROSPECT_BANDS)[number];
 export type ProspectStatus = (typeof PROSPECT_STATUSES)[number];
 
 /** One account of a round, checked and cleaned. */
-export type ProspectInput = z.output<typeof prospectSchema>;
+export type ProspectInput = z.output<typeof prospectSchema> | z.output<typeof otherProspectSchema>;
 
 /** What storing a round does with one of its accounts. */
 export type RoundEntry =
@@ -23,6 +29,8 @@ export type RoundReview =
 /** The pipeline as stored, to review a round against. */
 export interface KnownProspects {
   handles: ReadonlySet<string>;
+  /** The normalized link of each prospect stored with one (absent where only X is reviewed) */
+  urlKeys?: ReadonlySet<string>;
   /** Each partner link in use, by the handle that holds it */
   refs: ReadonlyMap<string, string>;
 }
@@ -39,6 +47,12 @@ export interface ProspectRow {
   handle: string;
   name: string;
   kind: ProspectKind;
+  channel: ProspectChannel;
+  url: string | null;
+  sourceUrl: string | null;
+  language: string | null;
+  /** ISO time of the last contact, null when none */
+  lastContactAt: string | null;
   followers: number | null;
   followersVerified: boolean;
   band: ProspectBand;

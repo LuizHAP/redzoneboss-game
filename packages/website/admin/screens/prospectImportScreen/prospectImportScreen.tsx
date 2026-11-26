@@ -49,7 +49,8 @@ export function ProspectImportScreen({ known }: ProspectImportScreenProps) {
           Colar rodada
         </h1>
         <p className="text-[15px] text-admin-muted">
-          Cole o bloco JSON do fim da rodada do Grok. Quem já está na pipeline fica como está.
+          Cole o bloco JSON do fim da rodada do Grok, ou a tabela (Markdown) ou o CSV de prospectos
+          de outros canais. Quem já está na pipeline fica como está.
         </p>
       </div>
       <div className="flex flex-col gap-2.5">

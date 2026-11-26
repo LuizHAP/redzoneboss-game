@@ -11,7 +11,7 @@ import { addProspectRound } from '@admin/server/prospects/addProspectRound';
 import { getDatabase } from '@game/server/db/database';
 
 const REFUSALS = {
-  not_json: 'Isto não é JSON. Cole só o bloco do fim da rodada.',
+  not_json: 'Isto não é JSON, tabela nem CSV de prospectos. Cole o bloco do fim da rodada.',
   not_a_round: 'O JSON não tem a lista "prospects" da rodada.',
   too_many: 'Mais de 100 contas numa rodada.',
 } as const;
