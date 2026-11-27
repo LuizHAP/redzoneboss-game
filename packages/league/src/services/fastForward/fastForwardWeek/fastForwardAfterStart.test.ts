@@ -9,6 +9,7 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fastForwardWeek } from './fastForwardWeek';
+import { readLeaguePlayers } from '../../../repositories/market/marketRows';
 import { DrizzlePlayerRepository } from '../../../repositories/player/drizzlePlayerRepository';
 import { accountForTest } from '../../../testing/accountForTest';
 import { BackgroundGameSimulationFacade } from '../../backgroundGameSimulation/backgroundGameSimulationFacade';
@@ -83,6 +84,17 @@ describe('the fast forward after the coach started the next season', () => {
       expect(step.closed).toMatchObject({ kind: 'week', week: 1 });
       const [draft] = await db.select().from(drafts).where(eq(drafts.seasonId, next.seasonId));
       expect(draft?.status).toBe('complete');
+      const active = (await readLeaguePlayers(db, career.id)).filter(
+        (player) => player.status === 'active' && player.teamId !== TEAM
+      );
+      for (const teamId of new Set(active.map((player) => player.teamId))) {
+        for (const position of ['K', 'P']) {
+          expect(
+            active.some((p) => p.teamId === teamId && p.position === position),
+            `${teamId} has no active ${position}`
+          ).toBe(true);
+        }
+      }
     },
     LONG
   );

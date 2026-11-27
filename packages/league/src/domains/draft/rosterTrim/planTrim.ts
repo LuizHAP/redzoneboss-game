@@ -13,7 +13,7 @@ export interface RosterLimits {
 
 const CEILING_SHARE = 0.5;
 
-function value(player: TrimPlayer): number {
+export function trimValue(player: TrimPlayer): number {
   return player.overall + Math.max(0, player.ceiling - player.overall) * CEILING_SHARE;
 }
 
@@ -28,7 +28,7 @@ export function planTrim(players: readonly TrimPlayer[], limits: RosterLimits): 
     if (excess <= 0) continue;
     const candidates = inSquad
       .filter((player) => !player.isStarter)
-      .sort((a, b) => value(a) - value(b) || a.playerId.localeCompare(b.playerId));
+      .sort((a, b) => trimValue(a) - trimValue(b) || a.playerId.localeCompare(b.playerId));
     release.push(...candidates.slice(0, excess).map((player) => player.playerId));
   }
   return release;

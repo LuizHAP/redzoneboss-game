@@ -54,3 +54,5 @@ export const STARTERS_BY_POSITION: Record<string, number> = {
 
 export const AI_ACTS_CHANCE = 0.5;
 export const AI_MAX_SIGNINGS_PER_RUN = 2;
+
+export const AI_REQUIRED_POSITIONS = ['K', 'P'] as const;
