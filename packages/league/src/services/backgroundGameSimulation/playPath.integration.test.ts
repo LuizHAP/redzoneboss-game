@@ -13,7 +13,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 const GAMES = 6;
 const onField = (yardLine: number) => Math.min(110, Math.max(-10, yardLine));
 
-const snaps: { play: LivePlayView; followUps: FollowUpPlayView[]; quarterAfter: number }[] = [];
+const snaps: {
+  play: LivePlayView;
+  followUps: FollowUpPlayView[];
+  quarterAfter: number;
+  gameOver: boolean;
+}[] = [];
 const openings: { kickoff: LiveKickoff; firstSnap: LivePlayView }[] = [];
 
 beforeAll(async () => {
@@ -32,6 +37,7 @@ beforeAll(async () => {
         play: response.play,
         followUps: response.followUps,
         quarterAfter: response.gameState.quarter,
+        gameOver: response.gameState.isCompleted,
       });
       if (response.gameState.isCompleted) break;
     }
@@ -157,9 +163,9 @@ describe('the path of every snap of whole games', () => {
   });
 
   it('runs every kickoff return to the line the receiving team snaps from', () => {
-    const returned = snaps.flatMap(({ followUps }, i) => {
+    const returned = snaps.flatMap(({ followUps, gameOver }, i) => {
       const kickoff = followUps.at(-1);
-      const next = snaps[i + 1]?.play;
+      const next = gameOver ? undefined : snaps[i + 1]?.play;
       return kickoff?.playType === 'kickoff' && kickoff.result === 'kickoff' && next
         ? [{ kickoff, next }]
         : [];

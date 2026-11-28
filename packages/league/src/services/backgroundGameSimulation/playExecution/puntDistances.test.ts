@@ -35,4 +35,23 @@ describe("a punt's distances", () => {
     expect(touchbacks.length).toBeGreaterThan(0);
     for (const punt of touchbacks) expect(punt.returnYards).toBe(0);
   });
+
+  it('roll a deep punt into the end zone as a touchback at the 20', () => {
+    const touchbacks = Array.from({ length: 200 }, (_, seed) => puntFrom(30, seed + 1)).filter(
+      (punt) => punt.description.includes('Touchback')
+    );
+
+    expect(touchbacks.length).toBeGreaterThan(0);
+    for (const punt of touchbacks) {
+      expect(punt).toMatchObject({
+        result: 'punt',
+        points: 0,
+        kickYards: 70,
+        returnYards: 0,
+        nextYardLine: 20,
+        yards: -50,
+        description: 'GB punts 70 yards into the end zone. Touchback — NO start at their 20.',
+      });
+    }
+  });
 });
