@@ -20,3 +20,11 @@ export type EventCatalog = { [E in BrowserEventName]: EventEntry<'browser'> } & 
 
 // An event without properties is sent without the argument.
 export type PropertiesArgument<P> = keyof P extends never ? [] : [properties: P];
+
+export interface TrackOptions {
+  sendInstantly: true;
+}
+
+export type TrackArguments<P> = keyof P extends never
+  ? []
+  : [properties: P, options?: TrackOptions];

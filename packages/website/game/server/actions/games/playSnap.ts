@@ -9,6 +9,7 @@ import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
 import { sendGameFinished } from './sendGameFinished';
 
+import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
 
 const playSnapInput = z.object({
@@ -30,15 +31,26 @@ const playSnapInput = z.object({
   snap: z.number().int().min(0).optional(),
 });
 
-type PlayedSnap = Awaited<ReturnType<BackgroundGameSimulationFacade['executeLivePlay']>>;
+type PlayedSnap = Omit<
+  Awaited<ReturnType<BackgroundGameSimulationFacade['executeLivePlay']>>,
+  'firstOfGame'
+>;
 
 const run = playerAction(
   playSnapInput,
   async (player, { gameId, playType, tacticalDecision, snap }) => {
     const game = await currentWeekGame(player, gameId);
-    const played = await liveChange(() =>
+    const { firstOfGame, ...played } = await liveChange(() =>
       liveGameFacade().executeLivePlay(gameId, playType, tacticalDecision, snap)
     );
+    if (!played.replayed) {
+      captureServerEvent(player, 'play_called', {
+        game_id: game.id,
+        week: game.week,
+        play_type: played.play.playType,
+        first_of_game: firstOfGame,
+      });
+    }
     if (played.gameState.isCompleted && !played.replayed) {
       sendGameFinished(player, game, played.gameState, 'snap');
     }

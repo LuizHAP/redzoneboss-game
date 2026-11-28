@@ -7,6 +7,15 @@ const getMyTeam = vi.fn();
 vi.mock('@game/server/session/verifyPlayer', () => ({ verifyPlayer: () => verifyPlayer() }));
 vi.mock('@game/server/data/me/getMyTeam', () => ({ getMyTeam: (p: unknown) => getMyTeam(p) }));
 vi.mock('@game/components/gameShell/gameShell', () => ({ GameShell: () => null }));
+vi.mock('@/components/accountOriginCapture/accountOriginCapture', () => ({
+  AccountOriginCapture: () => null,
+}));
+
+async function rendered() {
+  const element = await PlayerGameShell({ children: 'screen' });
+  const [capture, shell] = element.props.children;
+  return { capture, shell };
+}
 
 const TEAM = { id: 'GB', name: 'Packers', city: 'Green Bay' };
 
@@ -25,7 +34,7 @@ describe('the game shell the server reads for the player', () => {
     verifyPlayer.mockResolvedValue(player);
     getMyTeam.mockResolvedValue(TEAM);
 
-    const shell = await PlayerGameShell({ children: 'screen' });
+    const { shell } = await rendered();
 
     expect(getMyTeam).toHaveBeenCalledWith(player);
     expect(shell.props).toEqual({
@@ -40,7 +49,7 @@ describe('the game shell the server reads for the player', () => {
     verifyPlayer.mockResolvedValue({ authUserId: 'user-1', userId: 'user-1', admin: true });
     getMyTeam.mockResolvedValue(TEAM);
 
-    const shell = await PlayerGameShell({ children: 'screen' });
+    const { shell } = await rendered();
 
     expect(shell.props.isAdmin).toBe(true);
   });
@@ -48,9 +57,22 @@ describe('the game shell the server reads for the player', () => {
   it('hands it no team without a session', async () => {
     verifyPlayer.mockResolvedValue(null);
 
-    const shell = await PlayerGameShell({ children: 'screen' });
+    const { shell } = await rendered();
 
     expect(shell.props).toMatchObject({ team: null, isAdmin: false, username: null });
     expect(getMyTeam).not.toHaveBeenCalled();
+  });
+
+  it("forgets the first visit's origin kept in the browser once the account exists", async () => {
+    verifyPlayer.mockResolvedValue({ authUserId: 'user-1', userId: 'user-1' });
+    getMyTeam.mockResolvedValue(TEAM);
+
+    expect((await rendered()).capture.props).toEqual({ forget: true });
+  });
+
+  it('keeps the origin in the browser for a visitor without an account', async () => {
+    verifyPlayer.mockResolvedValue(null);
+
+    expect((await rendered()).capture.props).toEqual({ forget: false });
   });
 });

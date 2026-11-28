@@ -13,9 +13,12 @@ import { cache } from 'react';
 import { readSessionUserId } from './readSessionUserId';
 import type { VerifiedPlayer } from './types';
 
+import { readRequestAccountOrigin } from '@game/server/accountOrigin/readRequestAccountOrigin';
 import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { countNewAccount } from '@game/server/analytics/countNewAccount';
 import { getDatabase } from '@game/server/db/database';
+
+import { accountOriginProperties } from '@/lib/analytics/accountOriginProperties';
 
 export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   const authUserId = await readSessionUserId();
@@ -77,8 +80,14 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   };
   // Every way into the game, email or a provider, passes here once the account exists.
   if (row.signupCountedAt === null) {
-    const method = await countNewAccount(db, authUserId);
-    if (method !== null) captureServerEvent(player, 'account_created', { method });
+    const origin = await readRequestAccountOrigin();
+    const method = await countNewAccount(db, authUserId, origin);
+    if (method !== null) {
+      captureServerEvent(player, 'account_created', {
+        method,
+        ...accountOriginProperties(origin),
+      });
+    }
   }
   return player;
 });

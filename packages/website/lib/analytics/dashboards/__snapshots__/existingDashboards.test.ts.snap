@@ -1,0 +1,2144 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the dashboards declared before the retention funnel > keeps the queries of 'acquisition' 1`] = `
+[
+  {
+    "events": [
+      "account_created",
+    ],
+    "key": "accounts_created_by_method",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "method",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "account_created",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "account_created",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBar",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "account_created",
+      "franchise_chosen",
+      "game_started",
+      "game_finished",
+      "week_advanced",
+    ],
+    "key": "first_week_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 14,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "account_created",
+            "kind": "EventsNode",
+            "name": "account_created",
+          },
+          {
+            "event": "franchise_chosen",
+            "kind": "EventsNode",
+            "name": "franchise_chosen",
+          },
+          {
+            "event": "game_started",
+            "kind": "EventsNode",
+            "name": "game_started",
+          },
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "name": "game_finished",
+          },
+          {
+            "event": "week_advanced",
+            "kind": "EventsNode",
+            "name": "week_advanced",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "game_login",
+    ],
+    "key": "logins_by_method",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "method",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "game_login",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "game_login",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "username_chosen",
+    ],
+    "key": "usernames_chosen",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "username_chosen",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "username_chosen",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBar",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "$pageview",
+      "newsletter_signup",
+    ],
+    "key": "site_visitors_and_waitlist",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Visitantes",
+            "event": "$pageview",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "$pageview",
+          },
+          {
+            "custom_name": "Cadastros na lista",
+            "event": "newsletter_signup",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "newsletter_signup",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "link_clicked",
+    ],
+    "key": "site_links_clicked",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "link_url",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "link_clicked",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "link_clicked",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+]
+`;
+
+exports[`the dashboards declared before the retention funnel > keeps the queries of 'engagement' 1`] = `
+[
+  {
+    "events": [],
+    "key": "active_players_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": null,
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "All events",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [],
+    "key": "active_players_weekly",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": null,
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "All events",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "game_started",
+      "game_finished",
+    ],
+    "key": "games_started_and_finished",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Começados",
+            "event": "game_started",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "game_started",
+          },
+          {
+            "custom_name": "Terminados",
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "game_finished",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "game_finished",
+    ],
+    "key": "games_finished_by_how",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "finished_by",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "game_finished",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "game_finished",
+    ],
+    "key": "game_results",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "result",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "game_finished",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "week_advanced",
+    ],
+    "key": "season_depth",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "week",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "week_advanced",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "week_advanced",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "week_recap_viewed",
+      "week_advanced",
+    ],
+    "key": "week_recaps_viewed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Resumos vistos",
+            "event": "week_recap_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "week_recap_viewed",
+          },
+          {
+            "custom_name": "Semanas avançadas",
+            "event": "week_advanced",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "week_advanced",
+            "properties": [
+              {
+                "key": "via",
+                "operator": "exact",
+                "type": "event",
+                "value": "card",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "week_advanced",
+    ],
+    "key": "playoff_advances_by_how",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "via",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "week_advanced",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "week_advanced",
+            "properties": [
+              {
+                "key": "playoff",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+              {
+                "key": "out_of_playoffs",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "playoff_watch_opened",
+    ],
+    "key": "playoff_watches_by_round",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "playoff_round",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Rodadas",
+            "event": "playoff_watch_opened",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "playoff_watch_opened",
+            "properties": [
+              {
+                "key": "view",
+                "operator": "exact",
+                "type": "event",
+                "value": "round",
+              },
+            ],
+          },
+          {
+            "custom_name": "Jogos abertos",
+            "event": "playoff_watch_opened",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "playoff_watch_opened",
+            "properties": [
+              {
+                "key": "view",
+                "operator": "exact",
+                "type": "event",
+                "value": "game",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "playoff_watch_ended",
+    ],
+    "key": "playoff_watches_ended_by_how",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "ended_by",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "playoff_watch_ended",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "playoff_watch_ended",
+            "properties": [
+              {
+                "key": "view",
+                "operator": "exact",
+                "type": "event",
+                "value": "round",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "franchise_chosen",
+    ],
+    "key": "franchises_chosen",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "team",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "franchise_chosen",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "franchise_chosen",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "feature_used",
+    ],
+    "key": "features_used",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "feature",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "feature_used",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "fourth_down_decision",
+    ],
+    "key": "fourth_down_decisions",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "decision",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "fourth_down_decision",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "fourth_down_decision",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "live_coach_decides_toggled",
+    ],
+    "key": "coach_decides",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "enabled",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_coach_decides_toggled",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_coach_decides_toggled",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "live_speed_changed",
+    ],
+    "key": "live_speed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "speed",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_speed_changed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_speed_changed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "live_play_replayed",
+    ],
+    "key": "live_replays_by_speed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "speed",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_play_replayed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_play_replayed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "live_paused",
+    ],
+    "key": "live_pauses",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Pausas",
+            "event": "live_paused",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_paused",
+          },
+          {
+            "custom_name": "Jogadores",
+            "event": "live_paused",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "live_paused",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "roster_status_changed",
+    ],
+    "key": "roster_changes",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "status",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "roster_status_changed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "roster_status_changed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "settings_changed",
+    ],
+    "key": "settings_changed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "settings",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "settings_changed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "settings_changed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "news_viewed",
+    ],
+    "key": "news_views_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Visitas",
+            "event": "news_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "news_viewed",
+          },
+          {
+            "custom_name": "Jogadores",
+            "event": "news_viewed",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "news_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "feature_used",
+    ],
+    "key": "central_clicks_by_destination",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Ofertas de troca",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.trade_proposals",
+              },
+            ],
+          },
+          {
+            "custom_name": "Renovações",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.renewals",
+              },
+            ],
+          },
+          {
+            "custom_name": "Draft",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.draft",
+              },
+            ],
+          },
+          {
+            "custom_name": "Corte do elenco",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.roster_cut",
+              },
+            ],
+          },
+          {
+            "custom_name": "Cargo",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.job",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "player_page_viewed",
+    ],
+    "key": "player_pages_by_source",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "source",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "player_page_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "player_page_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "news_filtered",
+    ],
+    "key": "news_filters_by_type",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "type",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "news_filtered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "news_filtered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "job_status_viewed",
+    ],
+    "key": "job_status_viewed_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "status",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "job_status_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "job_status_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "coach_dismissed",
+    ],
+    "key": "coach_dismissals_by_reason",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "reason",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "coach_dismissed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "coach_dismissed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "coach_dismissed",
+    ],
+    "key": "coach_dismissals_by_week",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "week",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "coach_dismissed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "coach_dismissed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "job_offer_accepted",
+    ],
+    "key": "job_offers_by_strength_rank",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "offer_strength_rank",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "job_offer_accepted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "job_offer_accepted",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "press_answered",
+    ],
+    "key": "press_answers_by_tone",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "tone",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "press_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "press_answered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "press_answered",
+      "press_question_expired",
+    ],
+    "key": "press_answered_expired_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Respondidas",
+            "event": "press_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "press_answered",
+          },
+          {
+            "custom_name": "Expiradas",
+            "event": "press_question_expired",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "press_question_expired",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "press_answered",
+    ],
+    "key": "press_answers_by_repeats",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "repeats",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "press_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "press_answered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "ranking_viewed",
+    ],
+    "key": "ranking_views_by_board_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "board",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "ranking_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "ranking_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "ranking_visibility_changed",
+    ],
+    "key": "ranking_visibility_changes",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "visible",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "ranking_visibility_changed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "ranking_visibility_changed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "market_viewed",
+    ],
+    "key": "market_views_by_tab_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "tab",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "market_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "market_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "free_agent_offer_made",
+    ],
+    "key": "free_agent_offers_by_result",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "result",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "free_agent_offer_made",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "free_agent_offer_made",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "free_agent_offer_made",
+    ],
+    "key": "free_agent_refusals_by_reason",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "reason",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "free_agent_offer_made",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "free_agent_offer_made",
+            "properties": [
+              {
+                "key": "result",
+                "operator": "exact",
+                "type": "event",
+                "value": "refused",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "player_released",
+    ],
+    "key": "player_releases_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "player_released",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "player_released",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "draft_viewed",
+    ],
+    "key": "draft_views_by_state_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "state",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "draft_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "draft_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "draft_pick_made",
+    ],
+    "key": "draft_picks_by_maker",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "by",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "draft_pick_made",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "draft_pick_made",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "draft_simulated",
+    ],
+    "key": "draft_simulations_by_mode",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "mode",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "draft_simulated",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "draft_simulated",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "draft_pick_passed",
+    ],
+    "key": "draft_passes_by_reason",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "reason",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "draft_pick_passed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "draft_pick_passed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "draft_completed",
+    ],
+    "key": "drafts_completed_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "draft_completed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "draft_completed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "renewals_viewed",
+    ],
+    "key": "renewal_views_by_state_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "state",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "renewals_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "renewals_viewed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "renewal_offered",
+    ],
+    "key": "renewal_offers_by_result",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "result",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "renewal_offered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "renewal_offered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "renewal_players_left",
+    ],
+    "key": "renewal_players_left_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "renewal_players_left",
+            "kind": "EventsNode",
+            "math": "sum",
+            "math_property": "count",
+            "name": "renewal_players_left",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "trade_proposed",
+    ],
+    "key": "trades_by_result",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "result",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "trade_proposed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "trade_proposed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "trade_proposal_answered",
+    ],
+    "key": "trade_proposals_by_answer",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "answer",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "trade_proposal_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "trade_proposal_answered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "season_completed",
+      "season_started",
+    ],
+    "key": "seasons_completed_started",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Terminadas",
+            "event": "season_completed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "season_completed",
+          },
+          {
+            "custom_name": "Começadas",
+            "event": "season_started",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "season_started",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+]
+`;
+
+exports[`the dashboards declared before the retention funnel > keeps the queries of 'retention' 1`] = `
+[
+  {
+    "events": [
+      "account_created",
+      "game_finished",
+    ],
+    "key": "weekly_retention",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "filterTestAccounts": true,
+        "kind": "RetentionQuery",
+        "retentionFilter": {
+          "cumulative": false,
+          "period": "Week",
+          "retentionReference": "total",
+          "retentionType": "retention_first_time",
+          "returningEntity": {
+            "id": "game_finished",
+            "name": "game_finished",
+            "type": "events",
+          },
+          "targetEntity": {
+            "id": "account_created",
+            "name": "account_created",
+            "type": "events",
+          },
+          "totalIntervals": 8,
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "game_started",
+    ],
+    "key": "players_lifecycle",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-60d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "LifecycleQuery",
+        "series": [
+          {
+            "event": "game_started",
+            "kind": "EventsNode",
+            "name": "game_started",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "game_finished",
+    ],
+    "key": "days_playing",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "StickinessQuery",
+        "series": [
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "name": "game_finished",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "game_finished",
+      "playoffs_started",
+      "season_completed",
+      "season_started",
+    ],
+    "key": "season_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 30,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "name": "game_finished",
+          },
+          {
+            "event": "playoffs_started",
+            "kind": "EventsNode",
+            "name": "playoffs_started",
+          },
+          {
+            "event": "season_completed",
+            "kind": "EventsNode",
+            "name": "season_completed",
+          },
+          {
+            "event": "season_started",
+            "kind": "EventsNode",
+            "name": "season_started",
+          },
+        ],
+      },
+    },
+  },
+]
+`;

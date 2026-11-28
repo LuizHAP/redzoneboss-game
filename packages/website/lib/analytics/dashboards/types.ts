@@ -28,15 +28,27 @@ export interface ChartText {
   description: string;
 }
 
+export type ChartPropertyValue = string | boolean | { regex: string };
+
+export interface ChartStep {
+  event: EventName;
+  properties?: Record<string, ChartPropertyValue>;
+}
+
+export interface ChartBreakdown {
+  property: string;
+  type: 'event' | 'person';
+}
+
 export interface TrendSeries {
   /** `null` counts every event, for "anyone active". */
   event: EventName | null;
-  math?: 'total' | 'dau' | 'sum';
-  /** The numeric property `sum` adds up. */
+  math?: 'total' | 'dau' | 'sum' | 'median';
+  /** The numeric property `sum` adds up or `median` takes the middle of. */
   mathProperty?: string;
   label?: string;
   /** Only the events whose properties have these values. */
-  properties?: Record<string, string | boolean>;
+  properties?: Record<string, ChartPropertyValue>;
 }
 
 export type TrendsDisplay =

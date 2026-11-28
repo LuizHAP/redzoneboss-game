@@ -299,6 +299,7 @@ export class BackgroundGameSimulationFacade {
     ReturnType<BackgroundGameSimulationFacade['formatLivePlayResponse']> & {
       nextSnap: number;
       replayed: boolean;
+      firstOfGame: boolean;
     }
   > {
     const { worker, answer, nextSnap, week, replayed } = await this.runLiveChange(
@@ -310,6 +311,7 @@ export class BackgroundGameSimulationFacade {
       ...this.formatLivePlayResponse(worker, answer.play, answer.followUps, week),
       nextSnap,
       replayed,
+      firstOfGame: worker.playCount === 1,
     };
   }
 

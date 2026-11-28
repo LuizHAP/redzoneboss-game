@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 
 import { RankingHeader } from '@game/components/rankingHeader/rankingHeader';
 
+import { AccountOriginCapture } from '@/components/accountOriginCapture/accountOriginCapture';
 import { GameLeagueIdentity } from '@/components/gameLeagueIdentity/gameLeagueIdentity';
 import { PostHogPageView, PostHogProvider } from '@/components/postHogProvider/postHogProvider';
 
@@ -32,6 +33,7 @@ export default function RankingLayout({
 }>) {
   return (
     <div className={`game-shell ${barlow.variable} ${oswald.variable}`}>
+      <AccountOriginCapture />
       <PostHogProvider>
         <Suspense>
           <PostHogPageView />

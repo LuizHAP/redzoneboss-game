@@ -8,6 +8,7 @@ import type { GameEngineState } from './engineState';
 import { openingReplayOf } from './openingReplay';
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
 
+import { noteGameStarted } from '@game/lib/analytics/playSession/playSessionStore';
 import { kickoff } from '@game/server/actions/games/kickoff';
 
 type Side = 'home' | 'away';
@@ -48,7 +49,9 @@ export async function executeBackendKickoff(
     const result = await callGameAction(() =>
       kickoff({ gameId, receivingTeam, ...(snap === null ? {} : { snap }) })
     );
-    return result.ok ? result.data : null;
+    if (!result.ok) return null;
+    noteGameStarted(gameId);
+    return result.data;
   } catch (error) {
     console.error('[GamePlay] Opening kickoff failed:', error);
     return null;

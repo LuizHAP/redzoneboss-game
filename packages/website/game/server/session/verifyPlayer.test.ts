@@ -34,6 +34,7 @@ vi.mock('next/headers', () => ({
 }));
 
 const PLAYER = '7a1c2b3a-0000-4000-8000-000000000001';
+const NO_ORIGIN = { utm_source: null, utm_medium: null, utm_campaign: null, referrer_domain: null };
 
 function redirectTo(path: string) {
   return expect.objectContaining({ digest: expect.stringContaining(`;${path};`) });
@@ -134,12 +135,12 @@ describe('the verified player', () => {
       {
         person: expect.objectContaining({ authUserId: PLAYER }),
         event: 'account_created',
-        properties: { method: 'email' },
+        properties: { method: 'email', ...NO_ORIGIN },
       },
       {
         person: expect.objectContaining({ authUserId: PROVIDER_PLAYER }),
         event: 'account_created',
-        properties: { method: 'google' },
+        properties: { method: 'google', ...NO_ORIGIN },
       },
     ]);
   });

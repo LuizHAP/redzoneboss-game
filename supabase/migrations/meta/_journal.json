@@ -239,6 +239,13 @@
       "when": 1795726610142,
       "tag": "20261126205650_career_delete_foreign_key_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795874053010,
+      "tag": "20261128135413_account_signup_origin",
+      "breakpoints": true
     }
   ]
 }

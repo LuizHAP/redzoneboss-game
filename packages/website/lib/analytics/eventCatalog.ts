@@ -1,5 +1,8 @@
 import type { EventCatalog } from './types';
 
+const TUTORIAL_OFF_DASHBOARD =
+  'The tutorial is disabled; RED-129 sends this event and adds its chart';
+
 export const EVENT_CATALOG: EventCatalog = {
   $pageview: { source: 'browser', description: 'A page of the site or the game was opened' },
   newsletter_signup: {
@@ -68,7 +71,30 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       "The Central opened the recap of the week a player just closed, from the card or the live game, with their team's outcome",
   },
-  account_created: { source: 'server', description: 'A game account was created' },
+  session_ended: {
+    source: 'browser',
+    description:
+      'A visit to the game ended, by leaving or after 30 minutes idle: how long it lasted, the games started and finished, the last screen',
+  },
+  tutorial_shown: {
+    source: 'browser',
+    description: 'A tutorial was shown to the player',
+    offDashboard: TUTORIAL_OFF_DASHBOARD,
+  },
+  tutorial_step_completed: {
+    source: 'browser',
+    description: 'The player finished a step of a tutorial, with its place among the steps',
+    offDashboard: TUTORIAL_OFF_DASHBOARD,
+  },
+  tutorial_skipped: {
+    source: 'browser',
+    description: 'The player skipped a tutorial, with the step they left it on',
+    offDashboard: TUTORIAL_OFF_DASHBOARD,
+  },
+  account_created: {
+    source: 'server',
+    description: "A game account was created, with the first visit's origin when one was kept",
+  },
   game_login: { source: 'server', description: 'A player signed in to the game' },
   username_chosen: {
     source: 'server',
@@ -76,6 +102,10 @@ export const EVENT_CATALOG: EventCatalog = {
   },
   franchise_chosen: { source: 'server', description: 'A player chose their franchise' },
   game_started: { source: 'server', description: "A player's live game kicked off" },
+  play_called: {
+    source: 'server',
+    description: "A play ran in the player's own live game, the first one of the game marked",
+  },
   game_finished: { source: 'server', description: "A player's game ended" },
   week_advanced: {
     source: 'server',

@@ -2,6 +2,7 @@ import { callGameAction } from './callGameAction';
 import type { ServerScore } from './scoreFromServer';
 import type { FinishedGame as FinishedGameSummary } from './types';
 
+import { noteGameFinished } from '@game/lib/analytics/playSession/playSessionStore';
 import { finishGame } from '@game/server/actions/games/finishGame';
 
 /** How a live game ended, as the server played it out. */
@@ -24,6 +25,7 @@ export async function finishLiveGame(gameId: string): Promise<FinishResult> {
   try {
     const result = await callGameAction(() => finishGame({ gameId }));
     if (result.ok) {
+      if (result.data.finishedNow) noteGameFinished(gameId);
       return {
         kind: 'finished',
         game: result.data.gameState,

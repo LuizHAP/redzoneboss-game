@@ -12,3 +12,10 @@ export interface SignupOrigin {
   utmCampaign: string | null;
   utmContent: string | null;
 }
+
+export interface AccountOrigin {
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  referrerDomain: string | null;
+}

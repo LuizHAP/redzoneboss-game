@@ -8,6 +8,8 @@ import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
 import type { TradeGap, TradeReason } from '@endzone/shared/types/trade';
 
 import type { FeatureName } from './featureCatalog';
+import type { PlayScreen } from './playScreens';
+import type { TutorialEventProperties } from './tutorialEventProperties';
 
 type NoProperties = Record<never, never>;
 
@@ -36,7 +38,7 @@ export type JobViewSource = 'job_page';
 
 export type MarketTab = 'cap' | 'free_agents' | 'trades';
 
-export interface BrowserEventProperties {
+export interface BrowserEventProperties extends TutorialEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
   link_clicked: {
@@ -67,14 +69,28 @@ export interface BrowserEventProperties {
     via: 'card' | 'live_game';
     outcome: RecapOutcome;
   };
+  session_ended: {
+    duration_seconds: number;
+    games_started: number;
+    games_finished: number;
+    last_screen: PlayScreen;
+  };
+}
+
+export interface AccountOriginProperties {
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  referrer_domain: string | null;
 }
 
 export interface ServerEventProperties {
-  account_created: { method: SignInMethod };
+  account_created: { method: SignInMethod } & AccountOriginProperties;
   game_login: { method: SignInMethod };
   username_chosen: NoProperties;
   franchise_chosen: { team_id: string; team: string };
   game_started: { game_id: string; week: number };
+  play_called: { game_id: string; week: number; play_type: string; first_of_game: boolean };
   game_finished: {
     game_id: string;
     week: number;

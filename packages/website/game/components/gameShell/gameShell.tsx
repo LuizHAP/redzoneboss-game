@@ -6,6 +6,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { GameAnalyticsIdentity } from './components/gameAnalyticsIdentity/gameAnalyticsIdentity';
 import { GameHeader } from './components/gameHeader/gameHeader';
 import { GameSessionGuard } from './components/gameSessionGuard/gameSessionGuard';
+import { PlaySessionTracker } from './components/playSessionTracker/playSessionTracker';
 
 import { CareerBar } from '@game/components/career/careerBar/careerBar';
 import { AuthProvider } from '@game/lib/auth';
@@ -46,6 +47,7 @@ export function GameShell({
   return (
     <AuthProvider>
       <GameAnalyticsIdentity />
+      <PlaySessionTracker />
       <FranchiseProvider team={team}>
         <OnboardingProvider>
           <NuqsAdapter>

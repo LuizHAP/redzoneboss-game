@@ -1,6 +1,9 @@
+import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { metadata } from './layout';
+import SiteLayout, { metadata } from './layout';
+
+import { AccountOriginCapture } from '@/components/accountOriginCapture/accountOriginCapture';
 
 vi.mock('@next/third-parties/google', () => ({
   GoogleAnalytics: () => null,
@@ -13,6 +16,16 @@ vi.mock('@/components/postHogProvider/postHogProvider', () => ({
 vi.mock('@/components/siteShell/siteShell', () => ({ SiteShell: () => null }));
 vi.mock('@/components/structuredData/structuredData', () => ({ StructuredData: () => null }));
 vi.mock('@/components/campaignCapture/campaignCapture', () => ({ CampaignCapture: () => null }));
+vi.mock('@/components/accountOriginCapture/accountOriginCapture', () => ({
+  AccountOriginCapture: () => null,
+}));
+
+function elementsOf(node: ReactNode): ReactElement[] {
+  if (Array.isArray(node)) return node.flatMap(elementsOf);
+  if (node === null || typeof node !== 'object' || !('props' in node)) return [];
+  const element = node as ReactElement<{ children?: ReactNode }>;
+  return [element, ...elementsOf(element.props.children)];
+}
 
 describe('the site layout metadata', () => {
   it('carries no keywords meta', () => {
@@ -39,5 +52,13 @@ describe('the site layout metadata', () => {
       },
     });
     expect(metadata.other).toHaveProperty('contact:email');
+  });
+});
+
+describe('the site layout', () => {
+  it("keeps the first visit's origin from every page of the site", () => {
+    const tree = elementsOf(SiteLayout({ children: null }));
+
+    expect(tree.filter((element) => element.type === AccountOriginCapture)).toHaveLength(1);
   });
 });

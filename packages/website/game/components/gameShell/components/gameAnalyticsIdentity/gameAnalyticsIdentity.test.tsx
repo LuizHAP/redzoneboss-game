@@ -6,8 +6,12 @@ import { GameAnalyticsIdentity } from './gameAnalyticsIdentity';
 const auth = { user: null as { id: string } | null };
 vi.mock('@game/lib/auth', () => ({ useAuth: () => auth }));
 
+const calls: string[] = [];
 const identifyPlayer = vi.fn();
-const forgetPlayer = vi.fn();
+const forgetPlayer = vi.fn(() => calls.push('forgetPlayer'));
+vi.mock('@game/lib/analytics/playSession/playSessionStore', () => ({
+  endPlaySession: (how: string) => calls.push(`endPlaySession:${how}`),
+}));
 vi.mock('@game/lib/analytics/gameAnalytics', () => ({
   identifyPlayer: (id: string) => identifyPlayer(id),
   forgetPlayer: () => forgetPlayer(),
@@ -16,7 +20,8 @@ vi.mock('@game/lib/analytics/gameAnalytics', () => ({
 beforeEach(() => {
   auth.user = null;
   identifyPlayer.mockReset();
-  forgetPlayer.mockReset();
+  forgetPlayer.mockClear();
+  calls.length = 0;
 });
 
 describe("the game's analytics identity", () => {
@@ -33,5 +38,15 @@ describe("the game's analytics identity", () => {
     auth.user = null;
     rerender(<GameAnalyticsIdentity />);
     expect(forgetPlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the visit as the account's before letting go of it on sign-out", () => {
+    auth.user = { id: 'auth-user-1' };
+    const { rerender } = render(<GameAnalyticsIdentity />);
+
+    auth.user = null;
+    rerender(<GameAnalyticsIdentity />);
+
+    expect(calls).toEqual(['endPlaySession:leave', 'forgetPlayer']);
   });
 });

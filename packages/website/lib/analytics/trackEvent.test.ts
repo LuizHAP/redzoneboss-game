@@ -21,6 +21,39 @@ describe('sending an event from the browser', () => {
     expect(posthog.capture).toHaveBeenCalledWith('live_paused', undefined);
   });
 
+  it('sends at once, past the batch queue, when asked, for a page about to close', () => {
+    posthog.__loaded = true;
+    const properties = {
+      duration_seconds: 95,
+      games_started: 1,
+      games_finished: 0,
+      last_screen: 'roster',
+    } as const;
+
+    trackEvent('session_ended', properties, { sendInstantly: true });
+
+    expect(posthog.capture).toHaveBeenCalledWith('session_ended', properties, {
+      send_instantly: true,
+    });
+  });
+
+  it('takes the option only after the properties of an event that has them', () => {
+    const properties = {
+      duration_seconds: 1,
+      games_started: 0,
+      games_finished: 0,
+      last_screen: 'entry',
+    } as const;
+    // @ts-expect-error an event without properties takes no option
+    trackEvent('live_paused', { sendInstantly: true });
+    // @ts-expect-error an option trackEvent does not have
+    trackEvent('session_ended', properties, { transport: 'sendBeacon' });
+    // @ts-expect-error the option in place of the properties
+    trackEvent('session_ended', { sendInstantly: true });
+
+    expect(posthog.capture).not.toHaveBeenCalled();
+  });
+
   it('does nothing where PostHog has no key and never loaded', () => {
     trackEvent('feature_used', { feature: 'header.theme_switch' });
 

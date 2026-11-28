@@ -4,8 +4,10 @@ import { initialState, type GameEngineState } from './engineState';
 import { applyServedKickoff, executeBackendKickoff, type ServedKickoff } from './openingKickoff';
 
 import { kickoff, served } from '@game/__tests__/mocks/gameActions';
+import { noteGameStarted } from '@game/lib/analytics/playSession/playSessionStore';
 
 vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
+vi.mock('@game/lib/analytics/playSession/playSessionStore', () => ({ noteGameStarted: vi.fn() }));
 
 const prev: GameEngineState = {
   ...initialState,
@@ -168,6 +170,7 @@ describe('executeBackendKickoff', () => {
   beforeEach(() => {
     kickoff.mockReset();
     kickoff.mockResolvedValue(served({ ...returnedForTouchdown, nextSnap: 1 }));
+    vi.mocked(noteGameStarted).mockReset();
   });
 
   it('kicks off a fresh game as snap 0 and keeps the next number', async () => {
@@ -187,5 +190,20 @@ describe('executeBackendKickoff', () => {
     kickoff.mockResolvedValue({ ok: false, error: 'not_allowed' });
 
     expect(await executeBackendKickoff('g1', 'home', 0)).toBeNull();
+  });
+
+  it('counts a game started in the visit for a served kickoff, a retried one too', async () => {
+    await executeBackendKickoff('g1', 'away', 0);
+    kickoff.mockResolvedValue(served({ ...returnedForTouchdown, nextSnap: 1, replayed: true }));
+    await executeBackendKickoff('g1', 'away', 0);
+    expect(vi.mocked(noteGameStarted).mock.calls).toEqual([['g1'], ['g1']]);
+
+    kickoff.mockResolvedValue({ ok: false, error: 'not_allowed' });
+    await executeBackendKickoff('g1', 'away', 0);
+    kickoff.mockRejectedValue(new Error('offline'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await executeBackendKickoff('g1', 'away', 0);
+
+    expect(noteGameStarted).toHaveBeenCalledTimes(2);
   });
 });

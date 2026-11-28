@@ -1,0 +1,28 @@
+export const PLAY_SCREENS = [
+  'about',
+  'auth',
+  'dashboard',
+  'draft',
+  'fired',
+  'forgot-password',
+  'franchise',
+  'game',
+  'help',
+  'job',
+  'login',
+  'market',
+  'news',
+  'players',
+  'profile',
+  'renewals',
+  'reset-password',
+  'roster',
+  'schedule',
+  'signup',
+  'standings',
+  'updating',
+  'username',
+  'watch',
+] as const;
+
+export type PlayScreen = (typeof PLAY_SCREENS)[number] | 'entry' | 'other';
