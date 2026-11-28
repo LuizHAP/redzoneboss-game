@@ -65,8 +65,24 @@ async function bestAvailable(open: OpenDraft) {
 
 async function payrolls(careerId: string) {
   const totals = new Map<string, number>();
+  const holders = new Map<string, string>();
   for (const p of await readLeaguePlayers(db, careerId)) {
     totals.set(p.teamId!, (totals.get(p.teamId!) ?? 0) + p.salary);
+    holders.set(p.playerId, p.teamId!);
+  }
+  return { totals, holders };
+}
+
+// AI teams may go over the cap only with newcomers at the veteran minimum, to reach 46 active.
+async function payrollsBeyondMinimumNewcomers(
+  careerId: string,
+  holdersBefore: Map<string, string>,
+  minimumSalary: number
+) {
+  const totals = new Map<string, number>();
+  for (const p of await readLeaguePlayers(db, careerId)) {
+    const newcomer = holdersBefore.get(p.playerId) !== p.teamId && p.salary === minimumSalary;
+    totals.set(p.teamId!, (totals.get(p.teamId!) ?? 0) + (newcomer ? 0 : p.salary));
   }
   return totals;
 }
@@ -100,10 +116,14 @@ describe('the full draft', () => {
       const ids = picks.filter((p) => p.prospectId !== null).map((p) => p.prospectId);
       expect(new Set(ids).size).toBe(ids.length);
 
-      const after = await payrolls(full.careerId);
+      const after = await payrollsBeyondMinimumNewcomers(
+        full.careerId,
+        before.holders,
+        rules.veteranMinimumSalary
+      );
       const cap = rules.salaryCap;
       for (const [team, total] of after) {
-        expect(total).toBeLessThanOrEqual(Math.max(cap, before.get(team) ?? 0) + 1);
+        expect(total).toBeLessThanOrEqual(Math.max(cap, before.totals.get(team) ?? 0) + 1);
       }
 
       const roster = rosterOf(db, { careerId: full.careerId });
@@ -228,7 +248,7 @@ describe('the coach picks', () => {
 
       await simDraft(db, { ...coach }, 'to_my_pick');
       const third = (await draftRow(coach)).currentPick;
-      const payroll = (await payrolls(coach.careerId)).get(TEAM)!;
+      const payroll = (await payrolls(coach.careerId)).totals.get(TEAM)!;
       // The cap may not go under the floor, and the payroll the draft left can be under it.
       await db.execute(
         sql`update league_rules set salary_floor = least(salary_floor, ${payroll + 100}), salary_cap = ${payroll + 100}`
