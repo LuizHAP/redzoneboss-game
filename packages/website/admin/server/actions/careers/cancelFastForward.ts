@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { adminAction } from '../adminAction';
 import { AdminRefusal } from '../adminRefusal';
 import type { AdminActionResult } from '../types';
+import { finishTeamGame } from './finishTeamGame';
 import { sendRunEnded } from './sendRunEnded';
 
 import { getDatabase } from '@game/server/db/database';
@@ -21,6 +22,8 @@ const run = adminAction(cancelFastForwardInput, async (admin, { careerId }) => {
     throw new AdminRefusal('not_allowed', 'Carreira não encontrada.');
   }
   const cleared = await clearMark(db, careerId, admin.userId);
+  // A scenario run can stop between the attempts of a game, which would leave it in progress.
+  if (cleared?.steering !== undefined) await finishTeamGame(db, career);
   if (cleared !== null) {
     sendRunEnded(career, cleared, 'cancelled', career.position);
   }

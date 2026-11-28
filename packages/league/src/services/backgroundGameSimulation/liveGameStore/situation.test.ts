@@ -66,6 +66,21 @@ describe('a saved situation', () => {
     expect(actual).toEqual(expected);
   });
 
+  it('brings back the seed variation a game is played with, and writes none for variation 0', () => {
+    const steered = midGameWorker();
+    steered.seedVariation = 3;
+    const saved = JSON.parse(JSON.stringify(toSituation(steered))) as unknown;
+
+    const after = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    applySituation(after, parseSituation(saved));
+
+    expect(after.seedVariation).toBe(3);
+    expect(toSituation(midGameWorker())).not.toHaveProperty('seedVariation');
+    const plain = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    plain.seedVariation = 0;
+    expect(toSituation(plain)).not.toHaveProperty('seedVariation');
+  });
+
   it('refuses a row that lacks a field', () => {
     const { playCount: _missing, ...partial } = toSituation(midGameWorker());
 

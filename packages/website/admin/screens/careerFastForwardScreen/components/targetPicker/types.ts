@@ -5,5 +5,7 @@ export interface TargetPickerProps {
   /** The last regular-season week a run may stop after */
   lastWeek: number;
   disabled: boolean;
+  /** Scenarios run only on careers whose owner is an admin */
+  scenariosAllowed: boolean;
   onChange: (target: FastForwardTarget) => void;
 }

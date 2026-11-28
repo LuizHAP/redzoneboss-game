@@ -8,6 +8,6 @@ export function seedFromGameId(id: string): number {
   return hash >>> 0;
 }
 
-export function seedOf(gameId: string, snap: number): number {
-  return seedFromGameId(`${gameId}#${snap}`);
+export function seedOf(gameId: string, snap: number, variation = 0): number {
+  return seedFromGameId(variation === 0 ? `${gameId}#${snap}` : `${gameId}#${snap}~${variation}`);
 }

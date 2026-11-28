@@ -17,6 +17,7 @@ export function targetReached(
   position: CareerPosition,
   fromYear: number
 ): boolean {
+  if (target.kind === 'scenario') return false;
   if (position.year > fromYear) return true;
   switch (target.kind) {
     case 'week':

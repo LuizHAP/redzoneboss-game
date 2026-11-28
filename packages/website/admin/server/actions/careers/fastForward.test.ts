@@ -170,6 +170,9 @@ describe('a fast-forward step', () => {
           from_week: 1,
           to_year: 2026,
           to_week: 3,
+          scenario: null,
+          steered_games: null,
+          attempts: null,
         },
       ]);
 

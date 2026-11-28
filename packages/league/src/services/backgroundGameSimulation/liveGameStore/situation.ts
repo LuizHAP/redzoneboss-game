@@ -32,6 +32,9 @@ export function toSituation(worker: BackgroundGameWorker): Situation {
     awayStats: worker.awayStats,
     playersWithStats: [...worker.playersWithStats],
     modifiers: worker.sharedModifiers,
+    ...(worker.seedVariation !== undefined && worker.seedVariation > 0
+      ? { seedVariation: worker.seedVariation }
+      : {}),
   };
 }
 
@@ -40,9 +43,11 @@ export function parseSituation(value: unknown): Situation {
 }
 
 export function applySituation(worker: BackgroundGameWorker, situation: Situation): void {
-  const { playersWithStats, modifiers, ...fields } = situation;
+  const { playersWithStats, modifiers, seedVariation, ...fields } = situation;
   Object.assign(worker, fields);
   worker.playersWithStats = new Set(playersWithStats);
   if (modifiers === undefined) delete worker.sharedModifiers;
   else worker.sharedModifiers = modifiers;
+  if (seedVariation === undefined) delete worker.seedVariation;
+  else worker.seedVariation = seedVariation;
 }

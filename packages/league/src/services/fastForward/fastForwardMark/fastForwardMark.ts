@@ -2,7 +2,7 @@ import { careers } from '@endzone/database/schema/careers';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
 
-import { FAST_FORWARD_LAPSE_MS, type FastForwardMark } from '../types';
+import { FAST_FORWARD_LAPSE_MS, type FastForwardMark, type MarkProgress } from '../types';
 
 export type TakeMarkResult =
   | { taken: true; replaced: FastForwardMark | null }
@@ -47,14 +47,17 @@ export async function touchMark(
   db: Database,
   careerId: string,
   adminUserId: string,
-  now: Date
+  now: Date,
+  progress?: MarkProgress
 ): Promise<boolean> {
   const current = await readMark(db, careerId);
   if (current?.adminUserId !== adminUserId) return false;
-  await db
-    .update(careers)
-    .set({ fastForward: { ...current, touchedAt: now.toISOString() } })
-    .where(eq(careers.id, careerId));
+  const touched: FastForwardMark = { ...current, touchedAt: now.toISOString() };
+  if (progress !== undefined) {
+    delete touched.steering;
+    Object.assign(touched, progress);
+  }
+  await db.update(careers).set({ fastForward: touched }).where(eq(careers.id, careerId));
   return true;
 }
 

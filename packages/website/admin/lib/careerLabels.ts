@@ -4,6 +4,8 @@ import type {
   TeamWeek,
 } from '@endzone/league/services/fastForward/types';
 
+import { scenarioLabel } from './scenarioLabels';
+
 export function positionLabel(position: CareerPosition): string {
   if (position.stage === 'completed') return `${position.year} · temporada encerrada`;
   if (position.stage === 'playoffs') return `${position.year} · playoffs, semana ${position.week}`;
@@ -20,6 +22,8 @@ export function targetLabel(target: FastForwardTarget): string {
       return 'Fim do Super Bowl';
     case 'nextSeason':
       return 'Início da próxima temporada';
+    case 'scenario':
+      return `Cenário: ${scenarioLabel(target.scenario)}`;
   }
 }
 

@@ -33,8 +33,10 @@ export function useFastForwardRun(careerId: string, alreadyRunning: boolean) {
         setState('failed');
         return;
       }
-      setSteps((done) => [...done, result.data]);
-      if (result.data.done) {
+      const step = result.data;
+      // A week whose team game still needs attempts is called again; it is listed once closed.
+      if (step.closed.kind !== 'pending') setSteps((done) => [...done, step]);
+      if (step.done) {
         setState('done');
         return;
       }

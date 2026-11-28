@@ -75,6 +75,8 @@ import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } fr
 import { revealWeekGames } from './revealWeekGames/revealWeekGames';
 import { seedOf } from './snapSeed/snapSeed';
 import { createSnapSink, flushSnapSink } from './snapSink/snapSink';
+import { RejectedAttemptError } from './steer/rejectedAttemptError';
+import type { SteerOptions } from './steer/types';
 import { recordPossession, trackTeamStats } from './teamStatsTracker';
 import type {
   BackgroundGameWorker,
@@ -101,8 +103,8 @@ const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver
 const MAX_PLAYS_TO_FINISH = 600;
 
 export class BackgroundGameSimulationFacade {
-  private liveRandom = (gameId: string, change: number): RandomGenerator =>
-    new RandomGenerator(seedOf(gameId, change));
+  private liveRandom = (gameId: string, change: number, variation: number): RandomGenerator =>
+    new RandomGenerator(seedOf(gameId, change, variation));
 
   readonly weekGamePlayer: WeekGamePlayer = {
     prepare: (game, rosters, calibration) => this.prepareWeekGame(game, rosters, calibration),
@@ -219,48 +221,77 @@ export class BackgroundGameSimulationFacade {
    * request instead of one per play.
    */
   async finishLiveGame(
-    gameId: string
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
+    gameId: string,
+    steer?: SteerOptions
+  ): Promise<{
+    gameState: LiveGameStateView;
+    nextSnap: number;
+    finishedNow: boolean;
+    kept: boolean;
+  }> {
     const db = this.db;
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
-    if (saved !== undefined) return this.finishInOneChange(db, worker);
-    return this.finishSnapBySnap(gameId);
+    if (saved !== undefined) return this.finishInOneChange(db, worker, steer);
+    return { ...(await this.finishSnapBySnap(gameId)), kept: true };
   }
 
   // Each play takes the seed of the snap it would have been, so the game ends as snap by snap,
-  // with one load, one transaction and the writes in batches.
+  // with one load, one transaction and the writes in batches. A steered attempt whose result is
+  // not kept rolls the whole transaction back, so it leaves nothing behind.
   private async finishInOneChange(
     db: Database,
-    worker: BackgroundGameWorker
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
+    worker: BackgroundGameWorker,
+    steer?: SteerOptions
+  ): Promise<{
+    gameState: LiveGameStateView;
+    nextSnap: number;
+    finishedNow: boolean;
+    kept: boolean;
+  }> {
     const { gameId } = worker;
     const week = { seasonId: worker.seasonId, week: worker.week };
     let finishedNow = false;
-    const nextSnap = await db.transaction(async (tx) => {
-      const record = await lockLiveGame(tx, gameId);
-      if (record === null) throw new Error('Game is over');
-      applySituation(worker, record.situation);
-      finishedNow = !worker.isCompleted;
-      worker.sink = createSnapSink(gameId);
-      let snap = record.snap;
-      let answer: unknown = record.answer;
-      for (let play = 0; play < MAX_PLAYS_TO_FINISH && !worker.isCompleted; play++) {
-        this.seedForChange(worker, snap);
-        try {
-          answer = await this.playLivePlay(worker, 'auto');
-        } catch (error) {
-          if (!(error instanceof Error) || error.message !== 'Game is over') throw error;
-          break;
+    let nextSnap = 0;
+    try {
+      nextSnap = await db.transaction(async (tx) => {
+        const record = await lockLiveGame(tx, gameId);
+        if (record === null) throw new Error('Game is over');
+        applySituation(worker, record.situation);
+        if (steer !== undefined) worker.seedVariation = steer.seedVariation;
+        finishedNow = !worker.isCompleted;
+        worker.sink = createSnapSink(gameId);
+        let snap = record.snap;
+        let answer: unknown = record.answer;
+        for (let play = 0; play < MAX_PLAYS_TO_FINISH && !worker.isCompleted; play++) {
+          this.seedForChange(worker, snap);
+          try {
+            answer = await this.playLivePlay(worker, 'auto');
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== 'Game is over') throw error;
+            break;
+          }
+          snap++;
         }
-        snap++;
-      }
-      await flushSnapSink(tx, worker.sink);
-      delete worker.sink;
-      await revealWeekGames(tx, week, Infinity);
-      await saveLiveGame(tx, gameId, snap, toSituation(worker), answer);
-      return snap;
-    });
-    return { gameState: this.formatLiveGameState(worker), nextSnap, finishedNow };
+        await flushSnapSink(tx, worker.sink);
+        delete worker.sink;
+        await revealWeekGames(tx, week, Infinity);
+        await saveLiveGame(tx, gameId, snap, toSituation(worker), answer);
+        const finalScore = { home: worker.homeScore, away: worker.awayScore };
+        if (steer !== undefined && !(await steer.keep(tx, finalScore))) {
+          throw new RejectedAttemptError();
+        }
+        return snap;
+      });
+    } catch (error) {
+      if (!(error instanceof RejectedAttemptError)) throw error;
+      return {
+        gameState: this.formatLiveGameState(worker),
+        nextSnap,
+        finishedNow: false,
+        kept: false,
+      };
+    }
+    return { gameState: this.formatLiveGameState(worker), nextSnap, finishedNow, kept: true };
   }
 
   private async finishSnapBySnap(
@@ -716,7 +747,7 @@ export class BackgroundGameSimulationFacade {
   }
 
   private seedForChange(worker: BackgroundGameWorker, change: number): void {
-    worker.rng = this.liveRandom(worker.gameId, change);
+    worker.rng = this.liveRandom(worker.gameId, change, worker.seedVariation ?? 0);
     worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService, worker.calibration);
     worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
   }

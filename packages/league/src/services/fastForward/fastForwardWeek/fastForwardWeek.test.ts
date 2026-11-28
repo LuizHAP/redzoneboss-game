@@ -80,6 +80,24 @@ describe('one fast-forward step', () => {
       const own = week.find((game) => game.homeTeamId === TEAM || game.awayTeamId === TEAM)!;
       expect(step.closed).toMatchObject({ team: { gameId: own.id } });
       expect(await playsOf(own.id)).toBeGreaterThan(100);
+      expect(step.dismissal).toBeNull();
+    },
+    LONG
+  );
+
+  it(
+    "leaves the week open while the team's game is still being attempted",
+    async () => {
+      const step = await fastForwardWeek(db, career.id, facade, {
+        playTeamGame: () => Promise.resolve('pending'),
+      });
+
+      expect(step.closed).toEqual({ kind: 'pending', week: 1 });
+      expect(step.position).toMatchObject({ year: 2026, week: 1, stage: 'regular' });
+      const own = (await weekGames(1)).find(
+        (game) => game.homeTeamId === TEAM || game.awayTeamId === TEAM
+      )!;
+      expect(own.status).toBe('in_progress');
     },
     LONG
   );

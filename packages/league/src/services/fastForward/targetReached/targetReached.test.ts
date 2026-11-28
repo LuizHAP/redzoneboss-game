@@ -57,6 +57,14 @@ describe('a fast-forward target', () => {
     );
   });
 
+  it('leaves a scenario to the scenario rules, never reached nor refused by the calendar', () => {
+    const target = { kind: 'scenario', scenario: { kind: 'champion' } } as const;
+
+    expect(targetReached(target, at('completed', 22), 2026)).toBe(false);
+    expect(targetReached(target, at('regular', 1, 2027), 2026)).toBe(false);
+    expect(targetRefusal(target, at('completed', 22))).toBeNull();
+  });
+
   it('is accepted when it lies ahead', () => {
     expect(targetRefusal({ kind: 'week', week: 3 }, at('regular', 2))).toBeNull();
     expect(targetRefusal({ kind: 'nextSeason' }, at('completed', 22))).toBeNull();

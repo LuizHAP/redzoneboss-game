@@ -14,4 +14,16 @@ describe('snap seeds', () => {
     expect(seedOf('game-1', 7)).not.toBe(seedOf('game-2', 7));
     expect(seedOf('game-1', 0)).not.toBe(seedFromGameId('game-1'));
   });
+
+  it("keeps today's seed for variation 0 and gives each other variation its own", () => {
+    expect(seedOf('game-1', 7)).toBe(337079863);
+    expect(seedOf('game-1', 7, 0)).toBe(seedFromGameId('game-1#7'));
+    expect(seedOf('game-1', 7, 0)).toBe(seedOf('game-1', 7));
+
+    const first = seedOf('game-1', 7, 1);
+    const second = seedOf('game-1', 7, 2);
+    expect(first).not.toBe(seedOf('game-1', 7));
+    expect(second).not.toBe(seedOf('game-1', 7));
+    expect(first).not.toBe(second);
+  });
 });

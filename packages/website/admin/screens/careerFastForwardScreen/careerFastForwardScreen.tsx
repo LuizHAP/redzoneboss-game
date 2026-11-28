@@ -4,6 +4,7 @@ import type { FastForwardTarget } from '@endzone/league/services/fastForward/typ
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { RunEnd } from './components/runEnd/runEnd';
 import { TargetPicker } from './components/targetPicker/targetPicker';
 import type { CareerFastForwardScreenProps } from './types';
 import { useFastForwardRun } from './useFastForwardRun';
@@ -11,6 +12,7 @@ import { useFastForwardRun } from './useFastForwardRun';
 import { StateChip } from '@admin/components/stateChip/stateChip';
 import { ADMIN_PATHS } from '@admin/lib/adminPaths';
 import { positionLabel, teamWeekLabel } from '@admin/lib/careerLabels';
+import { scenarioReachedMessage, scenarioStopLine } from '@admin/lib/scenarioLabels';
 
 export function CareerFastForwardScreen({
   career,
@@ -23,6 +25,12 @@ export function CareerFastForwardScreen({
   const busy = run.state === 'running' || run.state === 'stopping';
   const heldElsewhere = career.held && !runningHere && run.state === 'idle';
   const current = run.steps.at(-1)?.position ?? career.position;
+  const scenario = target.kind === 'scenario' ? target.scenario : null;
+  const scenarioFailed = scenario !== null && run.state === 'failed';
+  const steeredWeeks = run.steps.filter(
+    ({ closed }) =>
+      closed.kind === 'week' && closed.team.kind === 'played' && closed.team.steered === true
+  ).length;
 
   return (
     <main className="mx-auto flex max-w-[960px] flex-col gap-7 px-4 py-8 md:px-8">
@@ -53,6 +61,7 @@ export function CareerFastForwardScreen({
           target={target}
           lastWeek={career.position.totalWeeks - 1}
           disabled={busy || heldElsewhere}
+          scenariosAllowed={career.ownerIsAdmin}
           onChange={setTarget}
         />
         {run.needsConfirmation && (
@@ -88,10 +97,22 @@ export function CareerFastForwardScreen({
               {run.state === 'stopping' ? 'Parando depois desta semana…' : 'Parar'}
             </button>
           )}
-          {run.state === 'done' && <StateChip tone="good">Chegou ao alvo</StateChip>}
+          {scenario !== null && (run.state === 'idle' || busy) && (
+            <span className="text-sm text-admin-muted">{scenarioStopLine(scenario)}</span>
+          )}
+          {run.state === 'done' && scenario === null && (
+            <StateChip tone="good">Chegou ao alvo</StateChip>
+          )}
+          {run.state === 'done' && scenario !== null && (
+            <RunEnd
+              kind="reached"
+              message={scenarioReachedMessage(scenario, run.steps.at(-1)?.steeredGames ?? 0)}
+            />
+          )}
+          {scenarioFailed && <RunEnd kind="failed" message={run.message ?? ''} />}
           {run.state === 'cancelled' && <StateChip tone="neutral">Parado</StateChip>}
         </div>
-        {run.message !== null && !run.needsConfirmation && (
+        {run.message !== null && !run.needsConfirmation && !scenarioFailed && (
           <p role="alert" className="text-sm text-[#fca5a5]">
             {run.message}
           </p>
@@ -109,15 +130,26 @@ export function CareerFastForwardScreen({
                 key={index}
                 className="flex flex-wrap justify-between gap-2 px-[22px] py-3 text-sm"
               >
-                <span>
-                  {step.closed.kind === 'offseason'
-                    ? `Offseason → ${step.position.year}`
-                    : `Semana ${step.closed.week} · ${teamWeekLabel(step.closed.team, teamNames)}`}
+                <span className="flex flex-wrap items-center gap-2">
+                  {step.closed.kind === 'week'
+                    ? `Semana ${step.closed.week} · ${teamWeekLabel(step.closed.team, teamNames)}`
+                    : `Offseason → ${step.position.year}`}
+                  {step.closed.kind === 'week' &&
+                    step.closed.team.kind === 'played' &&
+                    step.closed.team.steered === true && (
+                      <StateChip tone="pending">resultado escolhido</StateChip>
+                    )}
                 </span>
                 <span className="text-admin-muted">{(step.ms / 1000).toFixed(1)} s</span>
               </li>
             ))}
           </ol>
+          {steeredWeeks > 0 && (
+            <span className="text-[13px] text-admin-muted">
+              Cada jogo marcado com &quot;resultado escolhido&quot; foi jogado pelo motor, com
+              play-by-play e estatísticas completos; só a variação da semente foi escolhida.
+            </span>
+          )}
         </section>
       )}
     </main>

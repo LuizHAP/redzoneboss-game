@@ -8,4 +8,5 @@ export interface CareerFastForwardScreenProps {
   teamNames: Record<string, string>;
 }
 
-export type DoneStep = FastForwardStep & { done: boolean };
+/** `steeredGames`: set on the step that ends a scenario run */
+export type DoneStep = FastForwardStep & { done: boolean; steeredGames?: number };

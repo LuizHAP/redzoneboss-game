@@ -52,4 +52,5 @@ export const situationSchema = z.object({
   awayStats: teamGameStats,
   playersWithStats: z.array(z.string()),
   modifiers: z.custom<GameModifiers>(isObject).optional(),
+  seedVariation: z.number().int().positive().optional(),
 });

@@ -1,3 +1,4 @@
+import type { ScenarioKey } from '@endzone/league/services/fastForward/scenario/scenarioKey';
 import type { DraftState } from '@endzone/shared/types/draft';
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { OfferReason } from '@endzone/shared/types/market';
@@ -181,13 +182,19 @@ export interface ServerEventProperties {
     career_id: string;
     team_id: string;
     owner_is_admin: boolean;
-    target: 'week' | 'regular_season_end' | 'super_bowl' | 'next_season';
+    target: 'week' | 'regular_season_end' | 'super_bowl' | 'next_season' | 'scenario';
     target_week: number | null;
     outcome: 'reached' | 'failed' | 'cancelled' | 'abandoned';
     from_year: number;
     from_week: number;
     to_year: number;
     to_week: number;
+    /** The scenario and its round, null for a calendar target */
+    scenario: ScenarioKey | null;
+    /** Team games whose result a scenario run chose, null for a calendar target */
+    steered_games: number | null;
+    /** Seed variations a scenario run tried in all, null for a calendar target */
+    attempts: number | null;
   };
   admin_career_restarted: {
     tool: 'restart' | 'change_team' | 'reset_season';

@@ -42,6 +42,11 @@ async function teamWeekOf(
   };
 }
 
+export interface FastForwardWeekOptions {
+  /** Plays out the kicked-off team game; 'pending' leaves the week open for the next call */
+  playTeamGame?: (game: Game) => Promise<'played' | 'pending'>;
+}
+
 /**
  * Plays one step of a career through what a player reaches: the team's game kicked off and played
  * out (the week's other games are decided with it), the week advanced, or the offseason.
@@ -49,7 +54,8 @@ async function teamWeekOf(
 export async function fastForwardWeek(
   db: Database,
   careerId: string,
-  facade: BackgroundGameSimulationFacade
+  facade: BackgroundGameSimulationFacade,
+  options: FastForwardWeekOptions = {}
 ): Promise<FastForwardStep> {
   const started = performance.now();
   const before = await careerPosition(db, careerId);
@@ -62,7 +68,8 @@ export async function fastForwardWeek(
       await autoCompleteDraft(tx, careerId, next.seasonId);
     });
     const position = await careerPosition(db, careerId);
-    return { closed: { kind: 'offseason' }, position, ms: Math.round(performance.now() - started) };
+    const ms = Math.round(performance.now() - started);
+    return { closed: { kind: 'offseason' }, position, ms, dismissal: null };
   }
 
   if (before.stage === 'regular' && before.week <= 1) {
@@ -76,7 +83,13 @@ export async function fastForwardWeek(
     await facade.executeLiveOpeningKickoff(game.id, 'away');
   }
   if (game !== undefined && game.status !== 'completed') {
-    await facade.finishLiveGame(game.id);
+    if (options.playTeamGame === undefined) {
+      await facade.finishLiveGame(game.id);
+    } else if ((await options.playTeamGame(game)) === 'pending') {
+      const position = await careerPosition(db, careerId);
+      const ms = Math.round(performance.now() - started);
+      return { closed: { kind: 'pending', week }, position, ms, dismissal: null };
+    }
   }
   if (game === undefined && before.stage === 'regular') {
     // A bye week has no kickoff to decide the other games, so they are decided here.
@@ -87,7 +100,7 @@ export async function fastForwardWeek(
     );
     await db.transaction((tx) => saveDecidedPlays(tx, decided));
   }
-  await advanceSeasonWeek(db, {
+  const advanced = await advanceSeasonWeek(db, {
     seasonId: before.seasonId,
     week,
     weekPlayer: facade.weekGamePlayer,
@@ -99,5 +112,6 @@ export async function fastForwardWeek(
     closed: { kind: 'week', week, team: await teamWeekOf(db, played, before) },
     position,
     ms: Math.round(performance.now() - started),
+    dismissal: advanced.dismissal?.reason ?? null,
   };
 }

@@ -16,6 +16,7 @@ import { adminAction } from '../adminAction';
 import { AdminRefusal } from '../adminRefusal';
 import type { AdminActionResult } from '../types';
 import { finishTeamGame } from './finishTeamGame';
+import { runScenarioStep, type ScenarioStepAnswer } from './runScenarioStep';
 import { sendRunEnded } from './sendRunEnded';
 
 import { getDatabase } from '@game/server/db/database';
@@ -33,8 +34,12 @@ const run = adminAction(fastForwardStepInput, async (admin, { careerId }) => {
 
   let step: FastForwardStep;
   try {
+    if (mark.target.kind === 'scenario') {
+      return await runScenarioStep(db, admin.userId, career, mark, mark.target.scenario);
+    }
     step = await fastForwardWeek(db, careerId, liveGameFacade());
   } catch (error) {
+    if (error instanceof AdminRefusal) throw error;
     // The week closes in one transaction, but the team's game is kicked off and played out before
     // it: a game the run left half-played is played out, so the owner finds none in progress.
     await finishTeamGame(db, career).catch((finishError: unknown) =>
@@ -63,6 +68,6 @@ const run = adminAction(fastForwardStepInput, async (admin, { careerId }) => {
 
 export async function fastForwardStep(
   input: z.input<typeof fastForwardStepInput>
-): Promise<AdminActionResult<FastForwardStep & { done: boolean }>> {
+): Promise<AdminActionResult<ScenarioStepAnswer>> {
   return run(input);
 }

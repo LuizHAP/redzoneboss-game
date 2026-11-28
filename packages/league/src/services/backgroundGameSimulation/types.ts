@@ -107,6 +107,8 @@ export interface BackgroundGameWorker {
   overtimeConfig?: OvertimeConfig | undefined;
   /** Collects the request's writes, so they reach the database together or not at all */
   sink?: SnapSink;
+  /** Chosen by an admin's scenario run; absent means the game's own seed */
+  seedVariation?: number;
 }
 
 export interface TeamGameStats {

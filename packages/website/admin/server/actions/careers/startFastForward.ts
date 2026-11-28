@@ -1,6 +1,10 @@
 'use server';
 
-import { takeMark } from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
+import {
+  isMarkHeld,
+  readMark,
+  takeMark,
+} from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
 import { teamGameOfWeek } from '@endzone/league/services/fastForward/fastForwardWeek/careerPosition';
 import { readAdminCareer } from '@endzone/league/services/fastForward/listCareers/listCareers';
 import { targetRefusal } from '@endzone/league/services/fastForward/targetReached/targetReached';
@@ -11,6 +15,8 @@ import { adminAction } from '../adminAction';
 import { AdminRefusal } from '../adminRefusal';
 import type { AdminActionResult } from '../types';
 import { fastForwardTargetSchema } from './fastForwardTargetSchema';
+import { finishTeamGame } from './finishTeamGame';
+import { refuseScenarioStart } from './refuseScenarioStart';
 import { sendRunEnded } from './sendRunEnded';
 
 import { getDatabase } from '@game/server/db/database';
@@ -30,6 +36,7 @@ const run = adminAction(
     if (career === null) {
       throw new AdminRefusal('not_allowed', 'Carreira não encontrada.');
     }
+    if (target.kind === 'scenario') await refuseScenarioStart(db, career, target.scenario);
     const refusal = targetRefusal(target, career.position);
     if (refusal !== null) {
       throw new AdminRefusal('invalid_input', refusal);
@@ -41,6 +48,11 @@ const run = adminAction(
       );
     }
     const { seasonId, week } = career.position;
+    const lapsed = await readMark(db, careerId);
+    // A scenario run closed between the calls of a week leaves the game in progress.
+    if (lapsed?.steering !== undefined && !isMarkHeld(lapsed, now)) {
+      await finishTeamGame(db, career);
+    }
     const game = await teamGameOfWeek(db, seasonId, career.teamId, week);
     if (game?.status === 'in_progress') {
       throw new AdminRefusal(

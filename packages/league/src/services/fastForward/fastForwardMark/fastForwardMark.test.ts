@@ -76,6 +76,39 @@ describe('the fast-forward mark on a career', () => {
     expect(isMarkHeld(mark, later(120_000 + FAST_FORWARD_LAPSE_MS - 1))).toBe(true);
   });
 
+  it("keeps a scenario run's progress with each step, and drops a game no longer attempted", async () => {
+    await takeMark(db, careerId, markOf(ADMIN, START), START);
+
+    await touchMark(db, careerId, ADMIN, later(1000), {
+      steering: { gameId: 'game-1', tried: 10 },
+      steeredGames: 2,
+      attempts: 14,
+    });
+    expect(await readMark(db, careerId)).toEqual({
+      ...markOf(ADMIN, START),
+      touchedAt: later(1000).toISOString(),
+      steering: { gameId: 'game-1', tried: 10 },
+      steeredGames: 2,
+      attempts: 14,
+    });
+
+    await touchMark(db, careerId, ADMIN, later(2000), { steeredGames: 3, attempts: 15 });
+    expect(await readMark(db, careerId)).toEqual({
+      ...markOf(ADMIN, START),
+      touchedAt: later(2000).toISOString(),
+      steeredGames: 3,
+      attempts: 15,
+    });
+
+    await touchMark(db, careerId, ADMIN, later(3000));
+    expect(await readMark(db, careerId)).toEqual({
+      ...markOf(ADMIN, START),
+      touchedAt: later(3000).toISOString(),
+      steeredGames: 3,
+      attempts: 15,
+    });
+  });
+
   it('is cleared by its holder, answering what it was', async () => {
     await takeMark(db, careerId, markOf(ADMIN, START), START);
 
