@@ -44,6 +44,17 @@ describe('planMinimumActive: the weakest positions first', () => {
   });
 });
 
+describe('planMinimumActive: specialists', () => {
+  it.each(['K', 'P'])(
+    'never signs a second %s, so the free-agent specialists stay for a team that has none',
+    (position) => {
+      const short = team('a', depthWithout('a', [position, 'TE', 'LT', 'LG']));
+      const pool = [free('spec', position, 90), free('wr', 'WR', 50)];
+      expect(signed([short], pool)).toEqual(['wr']);
+    }
+  );
+});
+
 describe('planMinimumActive: the cap', () => {
   const shortByThree = (space: number) =>
     team('a', depthWithout('a', [...NO_QB, 'RB', 'FB']), space);

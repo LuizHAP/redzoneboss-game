@@ -1,4 +1,5 @@
 import { teamNeedDetails, type NeedDetail, type NeedPlayer } from '../../draft/teamNeeds/teamNeeds';
+import { AI_REQUIRED_POSITIONS } from '../marketThresholds/marketThresholds';
 import { positionsWeakestFirst } from '../planAiSignings/planAiSignings';
 
 function missing(needs: Map<string, NeedDetail>, count: (detail: NeedDetail) => number): string[] {
@@ -18,5 +19,9 @@ export function positionsByNeed(active: NeedPlayer[], poolPositions: readonly st
     ...positionsWeakestFirst({ overallsByPosition }),
     ...[...poolPositions].sort(),
   ];
-  return [...new Set(ordered)];
+  // A second K or P would drain the few free-agent specialists another AI team may need to have one at all.
+  const held = new Set<string>(
+    AI_REQUIRED_POSITIONS.filter((position) => active.some((p) => p.position === position))
+  );
+  return [...new Set(ordered)].filter((position) => !held.has(position));
 }
