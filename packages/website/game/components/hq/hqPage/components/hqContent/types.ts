@@ -1,10 +1,13 @@
 import type { HubSeason, HubSnapshot, HubWeekCard } from '@endzone/shared/types/hub';
 
 import type { WeekGameCardProps } from '@game/components/hq/weekGameCard/types';
+import type { Agenda } from '@game/server/data/hub/agenda/types';
 import type { PlayoffBracketRead } from '@game/server/data/season/types';
 
 export interface HqContentProps {
   snapshot: HubSnapshot & { season: HubSeason; weekCard: HubWeekCard };
+  agenda: Agenda;
+  readId: string;
   bracket?: PlayoffBracketRead | null;
   cardActions: Pick<
     WeekGameCardProps,

@@ -66,6 +66,15 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The market page was shown on its Cap tab or its Free agents tab',
   },
+  agenda_shown: {
+    source: 'browser',
+    description:
+      "The Central's This week agenda was shown: once per visit and once more when the week advances, with how many items show and how many were pending before the cut of five",
+  },
+  agenda_item_opened: {
+    source: 'browser',
+    description: "An item of the Central's This week agenda was opened, with its type and position",
+  },
   week_recap_viewed: {
     source: 'browser',
     description:

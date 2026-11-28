@@ -2,7 +2,7 @@ import { useRouter } from 'next/navigation';
 
 import type { HqContentProps } from './types';
 
-import { DecisionsStrip } from '@game/components/hq/decisionsStrip/decisionsStrip';
+import { AgendaCard } from '@game/components/hq/agendaCard/agendaCard';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
 import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
@@ -16,7 +16,13 @@ import { gamePaths } from '@game/navigation/gamePaths';
 export const HQ_COLUMN = 'contents lg:flex lg:flex-col lg:gap-4';
 
 /** Two columns from lg up; below lg the columns dissolve into one flex column ordered for a phone. */
-export function HqContent({ snapshot, bracket = null, cardActions }: HqContentProps) {
+export function HqContent({
+  snapshot,
+  agenda,
+  readId,
+  bracket = null,
+  cardActions,
+}: HqContentProps) {
   const { team, season, record, weekCard } = snapshot;
   const { conferenceNames } = useLeagueIdentity();
   const router = useRouter();
@@ -27,6 +33,9 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.5fr_1fr] lg:items-start">
         <div className={HQ_COLUMN}>
           <div data-testid="hq-block" className="order-1">
+            <AgendaCard agenda={agenda} week={season.currentWeek} readId={readId} />
+          </div>
+          <div data-testid="hq-block" className="order-2">
             <WeekGameCard
               weekCard={weekCard}
               team={team}
@@ -39,9 +48,6 @@ export function HqContent({ snapshot, bracket = null, cardActions }: HqContentPr
               renewalsLeaving={snapshot.renewals?.leavingPlayers ?? []}
               onOpenGame={draftOpen ? () => router.push(gamePaths.draft) : cardActions.onOpenGame}
             />
-          </div>
-          <div data-testid="hq-block" className="order-2">
-            <DecisionsStrip source={snapshot} />
           </div>
         </div>
         <div className={HQ_COLUMN}>

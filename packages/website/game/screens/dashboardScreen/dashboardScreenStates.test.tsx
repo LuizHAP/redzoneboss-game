@@ -7,6 +7,7 @@ import { DashboardScreen } from './dashboardScreen';
 
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation, router, setPathname } from '@game/__tests__/mocks/nextNavigation';
+import { markShown } from '@game/hooks/useFreshCentral/shownReads';
 import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
 import { DevelopmentToolsProvider } from '@game/lib/developmentToolsProvider';
@@ -25,12 +26,16 @@ vi.mock('@game/server/actions/season/resetSeason', () => ({ resetSeason: vi.fn()
 vi.mock('@game/server/actions/me/restartCareer', () => ({ restartCareer: vi.fn() }));
 vi.mock('@game/server/actions/me/leaveTeam', () => ({ leaveTeam: vi.fn() }));
 
-function renderHq(snapshot: HubSnapshot | null | undefined, isAdmin = true) {
+function renderHq(
+  snapshot: HubSnapshot | null | undefined,
+  isAdmin = true,
+  readId: string = crypto.randomUUID()
+) {
   return render(
     <DevelopmentToolsProvider isAdmin={isAdmin} username="coach">
       <CareerProvider>
         {snapshot !== undefined && <CareerHub snapshot={snapshot} />}
-        <DashboardScreen />
+        <DashboardScreen agenda={null} readId={readId} />
       </CareerProvider>
     </DevelopmentToolsProvider>
   );
@@ -97,6 +102,27 @@ describe('HQ page states', () => {
       'href',
       '/play/schedule'
     );
+  });
+});
+
+describe('the Central brought back from history', () => {
+  it('shows the placeholder and reads the page again for a read already shown', async () => {
+    const readId = crypto.randomUUID();
+    markShown(readId);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    renderHq(makeHubSnapshot(), true, readId);
+
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+    expect(screen.getByTestId('hq-skeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('week-game-card')).not.toBeInTheDocument();
+  });
+
+  it('shows the Central for a fresh read', async () => {
+    renderHq(makeHubSnapshot());
+
+    expect(await screen.findByTestId('week-game-card')).toBeInTheDocument();
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 });
 

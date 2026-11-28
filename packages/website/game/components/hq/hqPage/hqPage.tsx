@@ -10,13 +10,18 @@ import type { HqPageProps } from './types';
 
 import { WeekRecap } from '@game/components/hq/weekRecap/weekRecap';
 import { useAdvanceToNextWeek } from '@game/hooks/useAdvanceToNextWeek/useAdvanceToNextWeek';
+import { useFreshCentral } from '@game/hooks/useFreshCentral/useFreshCentral';
 import { useSimulateRest } from '@game/hooks/useSimulateRest/useSimulateRest';
 import { useWeekRecap } from '@game/hooks/useWeekRecap/useWeekRecap';
 import { useCareer } from '@game/lib/career/careerProvider';
 import { gamePaths } from '@game/navigation/gamePaths';
+import type { Agenda } from '@game/server/data/hub/agenda/types';
 
-export function HqPage({ bracket }: HqPageProps) {
+const NO_AGENDA: Agenda = { items: [], pendingCount: 0 };
+
+export function HqPage({ bracket, agenda, readId }: HqPageProps) {
   const router = useRouter();
+  const { restored } = useFreshCentral(readId);
   const { snapshot, status, reload } = useCareer();
   const { advance, isAdvancing, advanceMessage, failure } = useAdvanceToNextWeek();
   const recap = useWeekRecap(snapshot?.recap ?? null, snapshot?.team.id ?? '');
@@ -49,12 +54,14 @@ export function HqPage({ bracket }: HqPageProps) {
   const isLoading = status === 'loading' || status === 'idle';
 
   function renderState() {
-    if (isLoading) return <HqSkeleton />;
+    if (isLoading || restored) return <HqSkeleton />;
     if (status === 'error') return <HqError onRetry={() => void reload()} />;
     if (!snapshot || !season || !weekCard) return <HqNoSeason onStarted={reload} />;
     return (
       <HqContent
         snapshot={{ ...snapshot, season, weekCard }}
+        agenda={agenda ?? NO_AGENDA}
+        readId={readId}
         bracket={bracket}
         cardActions={{
           onOpenGame: openGame,

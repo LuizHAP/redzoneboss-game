@@ -38,6 +38,16 @@ export type JobViewSource = 'job_page';
 
 export type MarketTab = 'cap' | 'free_agents' | 'trades';
 
+export type AgendaItemType =
+  | 'first_game'
+  | 'game'
+  | 'press'
+  | 'trades'
+  | 'renewals'
+  | 'draft'
+  | 'roster_cut'
+  | 'job';
+
 export interface BrowserEventProperties extends TutorialEventProperties {
   $pageview: { $current_url: string };
   newsletter_signup: { email: string; name: string; language: 'pt-BR'; timestamp: string };
@@ -61,6 +71,14 @@ export interface BrowserEventProperties extends TutorialEventProperties {
   press_question_viewed: { kind: PressKind };
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };
   market_viewed: { tab: MarketTab };
+  agenda_shown: {
+    item_count: number;
+    pending_count: number;
+    top_item: AgendaItemType | null;
+    first_game: boolean;
+    week: number;
+  };
+  agenda_item_opened: { item: AgendaItemType; position: number; item_count: number };
   draft_viewed: { state: DraftState };
   renewals_viewed: { state: 'open' | 'closed' };
   week_recap_viewed: {

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HqContent } from './hqContent';
 import type { HqContentProps } from './types';
 
+import { makeAgenda, makeLinkItem } from '@game/__tests__/mocks/agenda';
 import { makeSeasonResult } from '@game/__tests__/mocks/hubSeasonResult';
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { renderInDemoLeague } from '@game/__tests__/utils/renderInDemoLeague';
@@ -43,6 +44,8 @@ function renderCentral(
   renderInDemoLeague(
     <HqContent
       snapshot={makeHubSnapshot(overrides) as HqContentProps['snapshot']}
+      agenda={makeAgenda([makeLinkItem()])}
+      readId={crypto.randomUUID()}
       bracket={withBracket}
       cardActions={{
         onOpenGame: vi.fn(),
@@ -98,7 +101,7 @@ describe('the Central season phase blocks', () => {
 
     expect(screen.getAllByTestId('hq-block')).toHaveLength(8);
     const division = screen.getByRole('heading', { name: 'Blue North' });
-    const strip = screen.getByRole('region', { name: 'Your decisions' });
+    const agenda = screen.getByRole('region', { name: 'This week' });
     for (const phase of [offseasonHeading(), honorsHeading(), pictureHeading(), bracketBlock()]) {
       expect(
         Boolean(division.compareDocumentPosition(phase!) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -106,7 +109,7 @@ describe('the Central season phase blocks', () => {
     }
     expect(
       Boolean(
-        screen.getByTestId('week-game-card').compareDocumentPosition(strip) &
+        agenda.compareDocumentPosition(screen.getByTestId('week-game-card')) &
         Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true);

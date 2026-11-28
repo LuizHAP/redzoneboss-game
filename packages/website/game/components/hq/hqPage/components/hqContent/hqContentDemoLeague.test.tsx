@@ -10,6 +10,7 @@ import { makeJobStanding } from '@game/__tests__/mocks/jobStanding';
 import { makeRenewalsBlock, makeTradeProposals } from '@game/__tests__/mocks/pendingDecisions';
 import { makePressView } from '@game/__tests__/mocks/pressView';
 import { renderInDemoLeague, withCityOnlyTeams } from '@game/__tests__/utils/renderInDemoLeague';
+import { buildAgenda } from '@game/server/data/hub/agenda/buildAgenda';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
@@ -30,6 +31,8 @@ function renderDemoHq(weekCard?: HubWeekCard) {
   renderInDemoLeague(
     <HqContent
       snapshot={snapshot}
+      agenda={buildAgenda({ ...snapshot, firstGamePending: false })}
+      readId={crypto.randomUUID()}
       cardActions={{
         onOpenGame: vi.fn(),
         onAdvance: vi.fn(),
@@ -62,11 +65,14 @@ describe('HQ with the demo league', () => {
     expect(screen.getAllByRole('img', { name: 'Green Bay' }).length).toBeGreaterThan(0);
   });
 
-  it('shows the decisions strip without real nicknames or conference names', () => {
+  it('shows the agenda without real nicknames or conference names', () => {
     const text = renderDemoHq();
 
-    expect(screen.getByRole('region', { name: 'Your decisions' })).toBeInTheDocument();
+    const agenda = screen.getByRole('region', { name: 'This week' });
+    expect(agenda).toHaveTextContent('Week 7 game');
+    expect(agenda).toHaveTextContent('New Orleans, 1:00 PM');
     expect(text).toContain('2 trade offers waiting');
+    expectNoRealMarks(agenda.textContent ?? '');
     expectNoRealMarks(text);
   });
 

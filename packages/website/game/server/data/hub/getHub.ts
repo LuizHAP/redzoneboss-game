@@ -1,11 +1,16 @@
 import 'server-only';
 
 import { loadHubSnapshot } from '@endzone/league/services/hub/hubSnapshotService';
-import type { HubSnapshot } from '@endzone/shared/types/hub';
+
+import { readAgenda } from './agenda/readAgenda';
+import type { HubRead } from './types';
 
 import { getDatabase } from '@game/server/db/database';
 import type { TeamPlayer } from '@game/server/session/types';
 
-export async function getHub(player: TeamPlayer, recapWeek?: number): Promise<HubSnapshot | null> {
-  return loadHubSnapshot(getDatabase(), player.teamId, player.career.seasonId, recapWeek);
+export async function getHub(player: TeamPlayer, recapWeek?: number): Promise<HubRead | null> {
+  const db = getDatabase();
+  const snapshot = await loadHubSnapshot(db, player.teamId, player.career.seasonId, recapWeek);
+  if (snapshot === null) return null;
+  return { ...snapshot, agenda: await readAgenda(db, player.userId, snapshot) };
 }

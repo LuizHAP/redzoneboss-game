@@ -1088,6 +1088,172 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "agenda_shown",
+      "agenda_item_opened",
+    ],
+    "key": "agenda_seen_and_followed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Viram",
+            "event": "agenda_shown",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "agenda_shown",
+          },
+          {
+            "custom_name": "Abriram um item",
+            "event": "agenda_item_opened",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "agenda_item_opened",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "agenda_item_opened",
+    ],
+    "key": "agenda_items_opened",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "item",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "agenda_item_opened",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "agenda_item_opened",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "agenda_shown",
+      "agenda_item_opened",
+      "game_finished",
+    ],
+    "key": "agenda_first_game_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 7,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "agenda_shown",
+            "kind": "EventsNode",
+            "name": "agenda_shown",
+            "properties": [
+              {
+                "key": "first_game",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+            ],
+          },
+          {
+            "event": "agenda_item_opened",
+            "kind": "EventsNode",
+            "name": "agenda_item_opened",
+            "properties": [
+              {
+                "key": "item",
+                "operator": "exact",
+                "type": "event",
+                "value": "first_game",
+              },
+            ],
+          },
+          {
+            "event": "game_finished",
+            "kind": "EventsNode",
+            "name": "game_finished",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "agenda_shown",
+    ],
+    "key": "agenda_by_pending_count",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "pending_count",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "agenda_shown",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "agenda_shown",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

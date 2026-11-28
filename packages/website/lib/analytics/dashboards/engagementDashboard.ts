@@ -1,3 +1,4 @@
+import { AGENDA_CHARTS } from './agendaCharts';
 import { trendsChart } from './chartQueries';
 import type { DashboardDefinition } from './types';
 
@@ -233,7 +234,7 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
         key: 'central_clicks_by_destination',
         name: 'Cliques da Central por destino',
         description:
-          'Cliques de cada linha da faixa Your decisions da Central, para ver qual os técnicos seguem e comparar com as semanas antes da versão.',
+          'Cliques de cada linha da pauta da semana da Central (antes, a faixa Your decisions), para ver qual os técnicos seguem e comparar com as semanas antes da versão.',
       },
       {
         series: [
@@ -259,6 +260,7 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
         dateFrom: '-90d',
       }
     ),
+    ...AGENDA_CHARTS,
     trendsChart(
       {
         key: 'player_pages_by_source',

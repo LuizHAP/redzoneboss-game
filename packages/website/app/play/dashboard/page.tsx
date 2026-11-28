@@ -14,13 +14,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const player = await requireTeamPlayer(gamePaths.dashboard);
   const { recap } = await searchParams;
   const hub = await getHub(player, readRecapWeek(recap));
+  const readId = crypto.randomUUID();
   const bracket =
     hub?.season?.status === 'completed' ? await getPlayoffBracket(hub.season.id) : null;
   return (
     <>
       <CareerHub snapshot={hub} />
       <Suspense>
-        <DashboardScreen bracket={bracket} />
+        <DashboardScreen bracket={bracket} agenda={hub?.agenda ?? null} readId={readId} />
       </Suspense>
     </>
   );

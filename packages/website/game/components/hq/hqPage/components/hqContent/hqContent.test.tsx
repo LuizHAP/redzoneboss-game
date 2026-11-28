@@ -14,6 +14,7 @@ import {
 } from '@game/__tests__/mocks/pendingDecisions';
 import { makePressView } from '@game/__tests__/mocks/pressView';
 import { renderInDemoLeague } from '@game/__tests__/utils/renderInDemoLeague';
+import { buildAgenda } from '@game/server/data/hub/agenda/buildAgenda';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
@@ -33,7 +34,10 @@ const MOVED_HEADINGS = [
   /Draft$/,
 ];
 
-function renderCentral(overrides: Partial<HqContentProps['snapshot']> = {}) {
+function renderCentral(
+  overrides: Partial<HqContentProps['snapshot']> = {},
+  agenda?: HqContentProps['agenda']
+) {
   const snapshot = makeHubSnapshot({
     press: makePressView(),
     tradeProposals: makeTradeProposals(),
@@ -43,6 +47,8 @@ function renderCentral(overrides: Partial<HqContentProps['snapshot']> = {}) {
   return renderInDemoLeague(
     <HqContent
       snapshot={snapshot}
+      agenda={agenda ?? buildAgenda({ ...snapshot, firstGamePending: false })}
+      readId={crypto.randomUUID()}
       cardActions={{
         onOpenGame: vi.fn(),
         onAdvance: vi.fn(),
@@ -59,25 +65,38 @@ function before(first: HTMLElement, second: HTMLElement) {
 }
 
 describe('the Central in a regular-season week', () => {
-  it('has the week card, the decisions strip, the team card and the division table', () => {
+  it('has the agenda, the week card, the team card and the division table', () => {
     renderCentral();
 
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument();
     expect(screen.getByTestId('week-game-card')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your decisions' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your decisions' })).not.toBeInTheDocument();
     expect(screen.getByText('Team OVR')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Blue North' })).toBeInTheDocument();
   });
 
-  it('keeps the order week card, strip, team card, division table in the page', () => {
+  it('keeps the order agenda, week card, team card, division table in the page', () => {
     renderCentral();
+    const agenda = screen.getByRole('region', { name: 'This week' });
     const card = screen.getByTestId('week-game-card');
-    const strip = screen.getByRole('region', { name: 'Your decisions' });
     const team = screen.getByText('Team OVR');
     const division = screen.getByRole('heading', { name: 'Blue North' });
 
-    expect(before(card, strip)).toBe(true);
-    expect(before(strip, team)).toBe(true);
+    expect(before(agenda, card)).toBe(true);
+    expect(before(card, team)).toBe(true);
     expect(before(team, division)).toBe(true);
+    const [first] = screen.getAllByTestId('hq-block');
+    expect(first).toHaveClass('order-1');
+    expect(first).toContainElement(agenda);
+  });
+
+  it('keeps an empty agenda as the first block, above the week card', () => {
+    renderCentral({}, { items: [], pendingCount: 0 });
+
+    const agenda = screen.getByRole('region', { name: 'This week' });
+    expect(agenda).toHaveTextContent('Nothing pending. Advance the week.');
+    expect(screen.getAllByTestId('hq-block')[0]).toContainElement(agenda);
+    expect(before(agenda, screen.getByTestId('week-game-card'))).toBe(true);
   });
 
   it('has four top-level blocks and no tabs', () => {
