@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import type { Database } from '@endzone/database/types';
 import { sql } from 'drizzle-orm';
 
@@ -97,6 +99,9 @@ async function fill(db: Database, career: Written): Promise<string> {
   await db.execute(sql`
     insert into league_news (id, season_id, week, type, importance, title, body, dedupe_key)
     values (${`news-${id}`}, ${seasonId}, 1, 'result', 1, 'A result', 'Body', ${`news-${id}`})`);
+  await db.execute(sql`
+    insert into season_cards (id, user_id, career_id, season_id, username, year, wins, losses, ties, points_for, points_against, finish, city)
+    values (${randomBytes(16).toString('base64url')}, ${userId}, ${id}, ${seasonId}, 'coach', 2026, 10, 7, 0, 300, 280, 'missed', 'Green Bay')`);
   return rookieId;
 }
 

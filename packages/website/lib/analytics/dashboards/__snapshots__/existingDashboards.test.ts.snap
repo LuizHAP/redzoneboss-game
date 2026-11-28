@@ -228,6 +228,146 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
       },
     },
   },
+  {
+    "events": [
+      "card_generated",
+      "card_shared",
+      "card_deleted",
+      "card_link_opened",
+    ],
+    "key": "season_cards",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Criados",
+            "event": "card_generated",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "card_generated",
+          },
+          {
+            "custom_name": "Compartilhados",
+            "event": "card_shared",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "card_shared",
+          },
+          {
+            "custom_name": "Apagados",
+            "event": "card_deleted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "card_deleted",
+          },
+          {
+            "custom_name": "Visitantes do link",
+            "event": "card_link_opened",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "card_link_opened",
+            "properties": [
+              {
+                "key": "is_owner",
+                "operator": "exact",
+                "type": "event",
+                "value": false,
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "card_shared",
+    ],
+    "key": "season_cards_shared_by_method",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "method",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "card_shared",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "card_shared",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBar",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "card_link_opened",
+      "account_created",
+    ],
+    "key": "season_card_to_account",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 7,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "card_link_opened",
+            "kind": "EventsNode",
+            "name": "card_link_opened",
+            "properties": [
+              {
+                "key": "is_owner",
+                "operator": "exact",
+                "type": "event",
+                "value": false,
+              },
+            ],
+          },
+          {
+            "event": "account_created",
+            "kind": "EventsNode",
+            "name": "account_created",
+          },
+        ],
+      },
+    },
+  },
 ]
 `;
 

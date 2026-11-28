@@ -10,6 +10,8 @@ import type { RenewalLeaving } from '@endzone/shared/types/renewal';
 
 import type { PlayoffCardActions } from './components/playoffChoicesAction/types';
 
+import type { OwnSeasonCard } from '@game/server/data/seasonCard/types';
+
 export interface WeekGameCardProps {
   weekCard: HubWeekCard;
   team: HubTeam;
@@ -25,4 +27,5 @@ export interface WeekGameCardProps {
   playoff?: PlayoffCardActions;
   draftOpen?: boolean;
   renewalsLeaving?: RenewalLeaving[];
+  seasonCard?: OwnSeasonCard | null | undefined;
 }

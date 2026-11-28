@@ -3,12 +3,14 @@ import type { HubSeason, HubSnapshot, HubWeekCard } from '@endzone/shared/types/
 import type { WeekGameCardProps } from '@game/components/hq/weekGameCard/types';
 import type { Agenda } from '@game/server/data/hub/agenda/types';
 import type { PlayoffBracketRead } from '@game/server/data/season/types';
+import type { OwnSeasonCard } from '@game/server/data/seasonCard/types';
 
 export interface HqContentProps {
   snapshot: HubSnapshot & { season: HubSeason; weekCard: HubWeekCard };
   agenda: Agenda;
   readId: string;
   bracket?: PlayoffBracketRead | null;
+  seasonCard?: OwnSeasonCard | null | undefined;
   cardActions: Pick<
     WeekGameCardProps,
     'onOpenGame' | 'onAdvance' | 'isAdvancing' | 'advanceMessage' | 'failure' | 'playoff'

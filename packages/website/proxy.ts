@@ -1,6 +1,8 @@
+import { isSeasonCardId } from '@endzone/shared/utils/seasonCardId';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { gamePaths } from '@game/navigation/gamePaths';
+import { seasonCardExists } from '@game/server/data/seasonCard/seasonCardExists';
 
 import { isGameOpen } from '@/lib/gameAvailability';
 import { hasSessionCookie } from '@/lib/hasSessionCookie';
@@ -19,7 +21,23 @@ async function passes(request: NextRequest): Promise<boolean> {
   return opensWhileClosed(request) || (await isGameOpen());
 }
 
+// Streamed pages send their robots tag late, and some crawlers only read the header.
+const CARD_HEADERS = { 'X-Robots-Tag': 'noindex, nofollow' };
+
+// A card's page is public whatever the game's flag. Like /admin, an unknown or deleted card answers
+// a true 404 here, since the page's own not-found would stream after a 200. A read that does not
+// answer in time leaves it to the page.
+async function cardPasses(pathname: string): Promise<boolean> {
+  const cardId = pathname.slice('/card/'.length);
+  return isSeasonCardId(cardId) && (await seasonCardExists(cardId)) !== false;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  if (request.nextUrl.pathname.startsWith('/card/')) {
+    return (await cardPasses(request.nextUrl.pathname))
+      ? NextResponse.next({ headers: CARD_HEADERS })
+      : NextResponse.rewrite(new URL('/404', request.url), { status: 404 });
+  }
   if (await passes(request)) {
     return NextResponse.next();
   }
@@ -39,5 +57,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/play', '/play/:path*', '/admin', '/admin/:path*'],
+  matcher: ['/play', '/play/:path*', '/admin', '/admin/:path*', '/card/:cardId'],
 };

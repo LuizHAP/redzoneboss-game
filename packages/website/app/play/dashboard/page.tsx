@@ -6,6 +6,7 @@ import { DashboardScreen } from '@game/screens/dashboardScreen/dashboardScreen';
 import { getHub } from '@game/server/data/hub/getHub';
 import { readRecapWeek } from '@game/server/data/hub/readRecapWeek';
 import { getPlayoffBracket } from '@game/server/data/season/getPlayoffBracket';
+import { getOwnSeasonCard } from '@game/server/data/seasonCard/getOwnSeasonCard';
 import { requireTeamPlayer } from '@game/server/session/requirePlayer';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -15,13 +16,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const { recap } = await searchParams;
   const hub = await getHub(player, readRecapWeek(recap));
   const readId = crypto.randomUUID();
-  const bracket =
-    hub?.season?.status === 'completed' ? await getPlayoffBracket(hub.season.id) : null;
+  const completed = hub?.season?.status === 'completed';
+  const [bracket, seasonCard] = completed
+    ? await Promise.all([getPlayoffBracket(hub.season!.id), getOwnSeasonCard(player)])
+    : [null, undefined];
   return (
     <>
       <CareerHub snapshot={hub} />
       <Suspense>
-        <DashboardScreen bracket={bracket} agenda={hub?.agenda ?? null} readId={readId} />
+        <DashboardScreen
+          bracket={bracket}
+          agenda={hub?.agenda ?? null}
+          readId={readId}
+          seasonCard={seasonCard}
+        />
       </Suspense>
     </>
   );

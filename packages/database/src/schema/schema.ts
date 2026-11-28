@@ -33,3 +33,4 @@ export * from './partnerProspects';
 export * from './partnerProspectStatusChanges';
 export * from './simulationCalibration';
 export * from './leagueNews';
+export * from './seasonCards';

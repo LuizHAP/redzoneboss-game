@@ -12,6 +12,7 @@ import { scheduleGame, scheduleTeam } from '@game/__tests__/mocks/scheduleGames'
 import { CareerHub } from '@game/lib/career/careerHub';
 import { CareerProvider } from '@game/lib/career/careerProvider';
 import type { PlayoffBracketRead } from '@game/server/data/season/types';
+import type { OwnSeasonCard } from '@game/server/data/seasonCard/types';
 
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
@@ -29,12 +30,24 @@ vi.mock('@game/server/actions/games/simulateGame', () => ({
 vi.mock('@game/server/actions/season/advanceWeek', () => ({
   advanceWeek: (input: unknown) => advanceWeek(input),
 }));
+vi.mock('@game/server/actions/seasonCard/createSeasonCard', () => ({
+  createSeasonCard: vi.fn(),
+}));
 
-function renderHq(snapshot: HubSnapshot, bracket: PlayoffBracketRead | null = null) {
+function renderHq(
+  snapshot: HubSnapshot,
+  bracket: PlayoffBracketRead | null = null,
+  seasonCard?: OwnSeasonCard | null
+) {
   return render(
     <CareerProvider>
       <CareerHub snapshot={snapshot} />
-      <DashboardScreen bracket={bracket} agenda={null} readId={crypto.randomUUID()} />
+      <DashboardScreen
+        bracket={bracket}
+        agenda={null}
+        readId={crypto.randomUUID()}
+        seasonCard={seasonCard}
+      />
     </CareerProvider>
   );
 }
@@ -220,5 +233,31 @@ describe('the season over', () => {
 
     await screen.findByTestId('week-game-card');
     expect(screen.queryByTestId('bracket-grid')).not.toBeInTheDocument();
+  });
+
+  it("shows the season's card the page read in the week card", async () => {
+    renderHq(completed(), null, { id: 'k3Vx9_aB-0zQwErTyUiq2L', year: 2026 });
+
+    const card = await screen.findByTestId('week-game-card');
+    expect(within(card).getByRole('img', { name: 'Your 2026 season card' })).toHaveAttribute(
+      'src',
+      '/card/k3Vx9_aB-0zQwErTyUiq2L/image/square'
+    );
+    expect(within(card).queryByRole('button', { name: 'Create card' })).not.toBeInTheDocument();
+  });
+
+  it('offers to create the card when the season has none', async () => {
+    renderHq(completed(), null, null);
+
+    const card = await screen.findByTestId('week-game-card');
+    expect(within(card).getByRole('button', { name: 'Create card' })).toBeInTheDocument();
+  });
+
+  it('offers no card before the season is over', async () => {
+    renderHq(makeHubSnapshot(), null, null);
+
+    await screen.findByTestId('week-game-card');
+    expect(screen.queryByRole('button', { name: 'Create card' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Share your season')).not.toBeInTheDocument();
   });
 });

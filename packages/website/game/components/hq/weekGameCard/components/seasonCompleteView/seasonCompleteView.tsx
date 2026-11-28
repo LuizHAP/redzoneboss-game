@@ -1,6 +1,7 @@
 import { ROUND_NAMES } from '@endzone/shared/constants/roundNames';
 import { Trophy } from 'lucide-react';
 
+import { SeasonShareSection } from './components/seasonShareSection/seasonShareSection';
 import { StartSeasonAction } from './components/startSeasonAction/startSeasonAction';
 import type { SeasonCompleteViewProps } from './types';
 
@@ -17,6 +18,7 @@ export function SeasonCompleteView({
   team,
   record,
   leaving = [],
+  seasonCard,
 }: SeasonCompleteViewProps) {
   const conference = useLeagueIdentity().conferenceNames[team.conference];
   const { superBowl, champion } = result;
@@ -75,6 +77,7 @@ export function SeasonCompleteView({
           </ul>
         )}
       </div>
+      {seasonCard !== undefined && <SeasonShareSection card={seasonCard} />}
       <StartSeasonAction year={result.nextYear} leaving={leaving} />
     </div>
   );

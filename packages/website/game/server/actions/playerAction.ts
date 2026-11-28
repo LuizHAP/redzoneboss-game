@@ -49,13 +49,14 @@ function answerOf<Schema extends z.ZodType, Data>(
 ): (input: z.input<Schema>) => Promise<ActionResult<Data>> {
   return async (input) => {
     const [open, player] = await Promise.all([isGameOpen(), verifyPlayer()]);
-    if (!open && player?.invited !== true && player?.admin !== true) {
+    const gated = options.ungated !== true;
+    if (gated && !open && player?.invited !== true && player?.admin !== true) {
       return { ok: false, error: 'game_closed' };
     }
     if (player === null) {
       return { ok: false, error: 'not_signed_in' };
     }
-    if (player.career?.fastForwarding === true) {
+    if (gated && player.career?.fastForwarding === true) {
       return { ok: false, error: 'career_busy', message: CAREER_BUSY };
     }
     if (player.career?.dismissed === true && options.allowDismissed !== true) {

@@ -39,6 +39,7 @@ const CAREER_TABLES = [
   'player_stats',
   'players',
   'plays',
+  'season_cards',
   'seasons',
   'team_game_stats',
   'team_stats',

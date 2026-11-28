@@ -241,4 +241,24 @@ export const EVENT_CATALOG: EventCatalog = {
     offDashboard:
       'An admin tool: the dashboards filter admin accounts out, so it is read in the event list',
   },
+  card_generated: {
+    source: 'server',
+    description:
+      'A coach created the share card of a completed season, with its finish and whether it shows a ranking position',
+  },
+  card_shared: {
+    source: 'browser',
+    description:
+      "A coach downloaded their season card or copied its link, from the Central or the card's page",
+  },
+  card_link_opened: {
+    source: 'browser',
+    description:
+      "A season card's public page was opened, by its own coach or by anyone else with the link",
+  },
+  card_deleted: {
+    source: 'server',
+    description:
+      "A coach deleted their season card, from the Central or the card's page; its link answers not-found",
+  },
 };

@@ -32,6 +32,11 @@ export interface PlayerActionOptions {
   name?: string;
   /** False for a change made many times in a row, whose last step refreshes the page. */
   refreshes?: boolean;
-  /** True for the one action a dismissed coach may take: accepting a job offer. */
+  /** True for an action a dismissed coach may take: accepting a job offer, deleting a season card. */
   allowDismissed?: boolean;
+  /**
+   * True for an action on the player's own data that neither the game's flag nor an admin's
+   * fast-forward holds back: deleting a season card. It still needs a session.
+   */
+  ungated?: boolean;
 }

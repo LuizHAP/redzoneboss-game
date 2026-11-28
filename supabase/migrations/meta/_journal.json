@@ -246,6 +246,13 @@
       "when": 1795874053010,
       "tag": "20261128135413_account_signup_origin",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795891864075,
+      "tag": "20261128185104_season_cards",
+      "breakpoints": true
     }
   ]
 }

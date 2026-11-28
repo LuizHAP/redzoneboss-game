@@ -26,6 +26,7 @@ export function WeekGameCard({
   playoff,
   draftOpen = false,
   renewalsLeaving = [],
+  seasonCard,
   ...advance
 }: WeekGameCardProps) {
   const { state, game, nextGame, strength, offWeek } = weekCard;
@@ -88,6 +89,7 @@ export function WeekGameCard({
             team={team}
             record={record}
             leaving={renewalsLeaving}
+            seasonCard={seasonCard}
           />
         )}
         {(state === 'noGames' || (state === 'seasonComplete' && !seasonResult)) && (

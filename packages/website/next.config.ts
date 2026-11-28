@@ -30,6 +30,7 @@ function nextConfig(phase: string): NextConfig {
     images: {
       qualities: [75, 90],
     },
+    outputFileTracingIncludes: { '/card/[cardId]/image/[format]': ['./assets/fonts/**/*'] },
     outputFileTracingRoot: repositoryRoot,
     redirects: async () => shortLinkRedirects(),
     transpilePackages: [

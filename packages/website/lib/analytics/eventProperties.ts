@@ -5,6 +5,7 @@ import type { NewsType } from '@endzone/shared/types/news';
 import type { PressKind, PressTone } from '@endzone/shared/types/press';
 import type { RankingBoardKind } from '@endzone/shared/types/ranking';
 import type { PlayoffFinish, PlayoffRound } from '@endzone/shared/types/season';
+import type { SeasonCardFinish, SeasonCardFormat } from '@endzone/shared/types/seasonCard';
 import type { TradeGap, TradeReason } from '@endzone/shared/types/trade';
 
 import type { FeatureName } from './featureCatalog';
@@ -47,6 +48,10 @@ export type AgendaItemType =
   | 'draft'
   | 'roster_cut'
   | 'job';
+
+export type SeasonCardShareMethod = 'download' | 'copy_link';
+
+export type SeasonCardPlace = 'central' | 'card_page';
 
 export interface BrowserEventProperties extends TutorialEventProperties {
   $pageview: { $current_url: string };
@@ -93,6 +98,13 @@ export interface BrowserEventProperties extends TutorialEventProperties {
     games_finished: number;
     last_screen: PlayScreen;
   };
+  card_shared: {
+    card_id: string;
+    method: SeasonCardShareMethod;
+    format: SeasonCardFormat | null;
+    place: SeasonCardPlace;
+  };
+  card_link_opened: { card_id: string; is_owner: boolean; signed_in: boolean };
 }
 
 export interface AccountOriginProperties {
@@ -185,4 +197,6 @@ export interface ServerEventProperties {
     from_year: number;
     from_week: number;
   };
+  card_generated: { card_id: string; year: number; finish: SeasonCardFinish; ranked: boolean };
+  card_deleted: { card_id: string; place: SeasonCardPlace };
 }
