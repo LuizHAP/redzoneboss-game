@@ -14,40 +14,17 @@
 
 import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import type { GamePhase } from '@endzone/shared/types/simulation';
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import { yardsToEndzone } from '../yardsToEndzone';
+import { catchUpLiveGame } from './catchUpLiveGame';
+import type { EnginePlayContext } from './enginePlayContext';
 import type { GameEngineState } from './engineState';
-import {
-  executeBackendPlay as defaultExecuteBackendPlay,
-  type BackendPlayResult,
-} from './executeBackendPlay';
+import { executeBackendPlay as defaultExecuteBackendPlay } from './executeBackendPlay';
 import { mergeWeek } from './mergeLiveStatus';
-import { readLiveGame } from './readLiveGame';
-import { reopenedGameState } from './reopenedGame';
 import type { FieldHighlight, TacticalPrompt } from './types';
 
 const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
   yardsToEndzone + 17 <= FIELD_GOAL.MAX_ATTEMPT_DISTANCE;
-
-const STALE_GAME_MESSAGE = 'This game moved on in another window. Reload the page to continue.';
-
-// The next snap, asked for while the previous one still replays (contracts/prefetch.md).
-export interface PrefetchedSnap {
-  snap: number | null;
-  result: Promise<BackendPlayResult>;
-}
-
-export interface EnginePlayContext {
-  setState: Dispatch<SetStateAction<GameEngineState>>;
-  stateRef: MutableRefObject<GameEngineState>;
-  playIntervalRef: MutableRefObject<NodeJS.Timeout | null>;
-  playCountRef: MutableRefObject<number>;
-  snapRef: MutableRefObject<number | null>;
-  prefetchRef?: MutableRefObject<PrefetchedSnap | null>;
-  /** Test seam only. Defaults to the real backend call. */
-  executeBackendPlay?: typeof defaultExecuteBackendPlay;
-}
 
 // Resolves to the highlights of the play it ran, which the next snap waits for: state set here
 // only reaches stateRef on the next render, after the caller has already scheduled that snap.
@@ -217,18 +194,14 @@ export async function executePlayAsync(
     return;
   }
   if (result.kind === 'stale') {
-    const { gameId } = currentState.gameState;
     const { homeTeam, awayTeam } = currentState;
-    const saved = await readLiveGame(gameId);
-    if (saved === null) {
-      setState((prev) => ({ ...prev, isPaused: true, playError: STALE_GAME_MESSAGE }));
-      return;
-    }
-    snapRef.current = saved.nextSnap;
-    setState((prev) => ({
-      ...prev,
-      ...reopenedGameState(gameId, homeTeam, awayTeam, saved, prev.backgroundGames),
-    }));
+    await catchUpLiveGame(
+      ctx,
+      { gameId: currentState.gameState.gameId, homeTeam, awayTeam },
+      'paused'
+    );
+    // The loop schedules from stateRef before React renders this pause
+    stateRef.current = { ...stateRef.current, isPaused: true };
     return;
   }
 

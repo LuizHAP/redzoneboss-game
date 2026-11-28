@@ -20,8 +20,9 @@ import type {
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { buildInitialTeamStats } from './engineActions';
+import type { EnginePlayContext } from './enginePlayContext';
 import { initialState, type GameEngineState } from './engineState';
-import { executePlayAsync, type EnginePlayContext } from './executePlayAsync';
+import { executePlayAsync } from './executePlayAsync';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { FieldHighlight, TeamInfo } from './types';
 

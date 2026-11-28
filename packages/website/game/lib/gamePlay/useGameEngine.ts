@@ -44,9 +44,11 @@ import type {
 } from '@endzone/shared/types/simulation';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 
+import { catchUpLiveGame } from './catchUpLiveGame';
 import { buildInitialTeamStats } from './engineActions';
+import type { PrefetchedSnap } from './enginePlayContext';
 import { initialState, type GameEngineState } from './engineState';
-import { executePlayAsync as runPlayAsync, type PrefetchedSnap } from './executePlayAsync';
+import { executePlayAsync as runPlayAsync } from './executePlayAsync';
 import { finishedGameState, teamStatsFromBoxScore } from './finishedGame';
 import { finishLiveGame } from './finishLiveGame';
 import { isFourthDownDecision } from './fourthDownDecision';
@@ -81,6 +83,10 @@ export function useGameEngine(): GameEngine {
   // The play the server is running, so nothing else drives the live game at the same time
   const playInFlightRef = useRef<Promise<void>>(Promise.resolve());
   const prefetchRef = useRef<PrefetchedSnap | null>(null);
+  const resyncRef = useRef(false);
+  const resyncReadRef = useRef<Promise<boolean> | null>(null);
+  // When the wait for the next snap began and the replay it covers, so a speed change keeps it
+  const waitRef = useRef<{ startedAt: number; highlights: FieldHighlight[] } | null>(null);
   const playRunningRef = useRef(false);
   // Track current state for async access in executePlayAsync
   const stateRef = useRef(state);
@@ -232,6 +238,7 @@ export function useGameEngine(): GameEngine {
         playCountRef.current = 0;
         snapRef.current = liveGame?.nextSnap ?? 0;
         prefetchRef.current = null;
+        resyncRef.current = false;
         console.log('[GamePlay] Game initialized, waiting for coin toss', {
           gameId,
           ceremonyPhase: 'coin_toss',
@@ -374,6 +381,7 @@ export function useGameEngine(): GameEngine {
       playCountRef,
       snapRef,
       prefetchRef,
+      resyncRef,
     });
     playInFlightRef.current = play.then(
       () => undefined,
@@ -396,11 +404,13 @@ export function useGameEngine(): GameEngine {
    * Schedule next play (recursive scheduling for async execution)
    */
   const scheduleNextPlay = useCallback(
-    (lastHighlights?: FieldHighlight[]) => {
+    (lastHighlights?: FieldHighlight[], waitStartedAt = Date.now()) => {
       const currentState = stateRef.current;
 
-      // Don't schedule if game is paused, awaiting decision, or over
+      // Only a started game that is not paused, waiting on a decision or over waits for a snap
       if (
+        !currentState.isPlaying ||
+        currentState.ceremonyPhase !== 'none' ||
         currentState.isPaused ||
         currentState.isAwaitingDecision ||
         currentState.gameState?.phase === 'game_over'
@@ -408,9 +418,30 @@ export function useGameEngine(): GameEngine {
         return;
       }
 
-      const delay =
-        getPlayDelay(currentState.speed) +
-        replayPause(currentState.speed, lastHighlights ?? currentState.fieldHighlights);
+      const { gameId, homeTeam, awayTeam } = currentState;
+      if (resyncRef.current && gameId !== null && homeTeam && awayTeam) {
+        // The refused game is read before the wait, so its continue waits once; a second continue
+        // during the read joins it, since an older answer arriving last would rewind the game
+        resyncReadRef.current ??= catchUpLiveGame(
+          { setState, snapRef, prefetchRef, resyncRef },
+          { gameId, homeTeam, awayTeam },
+          'playing'
+        ).finally(() => {
+          resyncReadRef.current = null;
+        });
+        void resyncReadRef.current.then((caughtUp) => caughtUp && scheduleNextPlay(lastHighlights));
+        return;
+      }
+
+      const highlights = lastHighlights ?? currentState.fieldHighlights;
+      waitRef.current = { startedAt: waitStartedAt, highlights };
+      const delay = Math.max(
+        0,
+        waitStartedAt +
+          getPlayDelay(currentState.speed) +
+          replayPause(currentState.speed, highlights) -
+          Date.now()
+      );
 
       const run = () => {
         const held = replayHoldRef.current - Date.now();
@@ -427,7 +458,7 @@ export function useGameEngine(): GameEngine {
       if (delay > 0) {
         playIntervalRef.current = setTimeout(run, delay) as unknown as NodeJS.Timeout;
       } else {
-        // Instant mode - execute plays as fast as possible
+        // Instant mode, or a speed change after the new wait already ran out
         run();
       }
     },
@@ -603,6 +634,15 @@ export function useGameEngine(): GameEngine {
    */
   const proceedToGamePlay = useCallback(() => {
     console.log('[GamePlay] proceedToGamePlay called - starting actual game');
+    // The first snap is scheduled below, before React renders the started game
+    if (stateRef.current.gameState) {
+      stateRef.current = {
+        ...stateRef.current,
+        ceremonyPhase: 'none',
+        isPlaying: true,
+        isPaused: false,
+      };
+    }
     setState((prev) => {
       if (!prev.gameState) {
         return prev;
@@ -649,6 +689,9 @@ export function useGameEngine(): GameEngine {
    * Resume the game
    */
   const resumeGame = useCallback(() => {
+    // Only the decision itself resumes a 4th down: resuming would just meet it again and pause
+    const { isAwaitingDecision, tacticalPrompt, playError } = stateRef.current;
+    if (isAwaitingDecision && tacticalPrompt !== null && playError === null) return;
     setState((prev) => {
       const newState = {
         ...prev,
@@ -682,6 +725,7 @@ export function useGameEngine(): GameEngine {
   const setSimulationSpeed = useCallback(
     (speed: SimulationSpeed) => {
       trackEvent('live_speed_changed', { speed });
+      stateRef.current = { ...stateRef.current, speed };
       setState((prev) => {
         return { ...prev, speed };
       });
@@ -691,7 +735,7 @@ export function useGameEngine(): GameEngine {
         clearTimeout(playIntervalRef.current);
         playIntervalRef.current = null;
       }
-      scheduleNextPlay();
+      scheduleNextPlay(waitRef.current?.highlights, waitRef.current?.startedAt);
     },
     [scheduleNextPlay]
   );
@@ -806,6 +850,7 @@ export function useGameEngine(): GameEngine {
     stateRef.current = paused;
     setState(paused);
     await playInFlightRef.current;
+    await resyncReadRef.current;
     // A snap asked for ahead is played on the server already; Sim to End goes on after it.
     const ahead = prefetchRef.current;
     prefetchRef.current = null;
