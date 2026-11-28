@@ -6,6 +6,7 @@ import { players } from '@endzone/database/schema/players';
 import type { Database } from '@endzone/database/types';
 import { and, count, eq } from 'drizzle-orm';
 
+import { fillMinimumActive } from './fillMinimumActive';
 import { fillRequiredPositions } from './fillRequiredPositions';
 import { inBatches } from './insertInBatches';
 import { trimTeams } from './trimTeams';
@@ -61,6 +62,7 @@ export async function completeDraft(
   await runAiMarket(tx, draft.careerId, coachTeamId, `draft:${draft.id}`);
   await trimTeams(tx, draft.careerId, rules, { except: coachTeamId });
   await fillRequiredPositions(tx, draft.careerId, rules, coachTeamId);
+  await fillMinimumActive(tx, draft.careerId, rules, coachTeamId);
   await tx
     .update(drafts)
     .set({ status: 'complete', currentPick: draft.totalPicks + 1 })

@@ -42,7 +42,7 @@ function weakestStarter(overalls: number[], starters: number): number {
   return top.length < starters ? 0 : (top[starters - 1] ?? 0);
 }
 
-function positionsWeakestFirst(team: AiTeam): string[] {
+export function positionsWeakestFirst(team: Pick<AiTeam, 'overallsByPosition'>): string[] {
   return Object.keys(STARTERS_BY_POSITION).sort(
     (a, b) =>
       strengthAt(team.overallsByPosition[a] ?? [], STARTERS_BY_POSITION[a] ?? 1) -

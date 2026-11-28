@@ -1,9 +1,8 @@
 import type { LeagueRules } from '@endzone/database/schema/leagueRules';
 import type { Database } from '@endzone/database/types';
 
+import { askingPool } from './askingPool';
 import { playerCeiling } from './playerCeiling';
-import { askingContract } from '../../domains/market/askingContract/askingContract';
-import type { PoolPlayer } from '../../domains/market/planAiSignings/planAiSignings';
 import { planRequiredPositions } from '../../domains/market/planRequiredPositions/planRequiredPositions';
 import type { RequiredPositionTeam } from '../../domains/market/planRequiredPositions/types';
 import { activatePlayers } from '../../repositories/market/activatePlayers';
@@ -48,23 +47,7 @@ export async function fillRequiredPositions(
     byTeam.set(teamId, team);
   }
 
-  const pool: PoolPlayer[] = free.map((player) => {
-    const ask = askingContract({
-      position: player.position,
-      overall: player.overall,
-      age: player.age,
-      unsignedWeeks: player.unsignedWeeks,
-      minimumSalary: rules.veteranMinimumSalary,
-    });
-    return {
-      playerId: player.playerId,
-      position: player.position,
-      overall: player.overall,
-      askSalary: ask.salary,
-      askYears: ask.years,
-    };
-  });
-
+  const pool = askingPool(free, rules.veteranMinimumSalary);
   const plan = planRequiredPositions([...byTeam.values()], pool, {
     active: rules.activeRosterLimit,
     practiceSquad: rules.practiceSquadLimit,
