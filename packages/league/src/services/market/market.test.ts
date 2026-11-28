@@ -23,6 +23,8 @@ beforeEach(async () => {
   scope = { careerId: career.id, teamId: 'team-gb', seasonId: career.seasonId };
 });
 
+const news = (week: number) => ({ seasonId: scope.seasonId, week });
+
 async function teamPlayers(teamId = scope.teamId) {
   return (await readLeaguePlayers(db, scope.careerId)).filter((p) => p.teamId === teamId);
 }
@@ -232,7 +234,7 @@ describe('runAiMarket', () => {
     let outcome: string[] = [];
     await db
       .transaction(async (tx) => {
-        await runAiMarket(tx, scope.careerId, scope.teamId, key);
+        await runAiMarket(tx, scope.careerId, scope.teamId, key, news(2));
         outcome = (await readLeaguePlayers(tx, scope.careerId))
           .map((p) => `${p.playerId}:${p.teamId}:${p.salary}:${p.status}`)
           .sort();
@@ -270,7 +272,7 @@ describe('runAiMarket', () => {
     const cap = (await readTeamCap(db, scope)).rules.salaryCap;
     for (let week = 1; week <= 8; week += 1) {
       const before = await summarize();
-      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`);
+      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`, news(week));
       for (const [teamId, row] of await summarize()) {
         const was = before.get(teamId)!;
         expect(row.salary).toBeLessThanOrEqual(Math.max(cap, was.salary));
@@ -292,15 +294,15 @@ describe('runAiMarket', () => {
       );
     const before = (await teamPlayers()).map((p) => p.playerId).sort();
     for (let week = 1; week <= 8; week += 1)
-      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`);
+      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`, news(week));
     expect((await teamPlayers()).map((p) => p.playerId).sort()).toEqual(before);
     expect((await loadMarketPage(db, scope)).freeAgents).toHaveLength(5);
   });
 
   it('puts the free agents nobody wants one week further on every run', async () => {
     const { player } = await releaseOne('LS');
-    await runAiMarket(db, scope.careerId, scope.teamId, 'a');
-    await runAiMarket(db, scope.careerId, scope.teamId, 'b');
+    await runAiMarket(db, scope.careerId, scope.teamId, 'a', news(2));
+    await runAiMarket(db, scope.careerId, scope.teamId, 'b', news(3));
     const [row] = await db
       .select()
       .from(careerPlayers)
@@ -313,7 +315,7 @@ describe('runAiMarket', () => {
   it('signs some free agents over the weeks', async () => {
     await poolOfFive();
     for (let week = 1; week <= 8; week += 1)
-      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`);
+      await runAiMarket(db, scope.careerId, scope.teamId, `w${week}`, news(week));
     const left = (await loadMarketPage(db, scope)).freeAgents.length;
     expect(left).toBeLessThan(5);
   });

@@ -3,6 +3,7 @@ import type { PlayerNewsProps } from './types';
 import { NewsLogos } from '@game/components/news/newsLogos/newsLogos';
 import { Card } from '@game/components/ui/card/card';
 import { NEWS_TYPE_LABELS } from '@game/lib/news/newsTypeLabels';
+import { weekLabel } from '@game/lib/news/weekLabel';
 
 export function PlayerNews({ news }: PlayerNewsProps) {
   if (news.length === 0) return null;
@@ -27,7 +28,7 @@ export function PlayerNews({ news }: PlayerNewsProps) {
                 <p className="text-sm leading-snug text-muted-foreground">{item.body}</p>
               </div>
               <span className="whitespace-nowrap pt-0.5 text-xs text-muted-foreground">
-                Week {item.week}
+                {weekLabel(item.week)}
               </span>
             </Card>
           </li>

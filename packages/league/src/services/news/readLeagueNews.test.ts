@@ -11,6 +11,7 @@ import { listLeagueNews } from './listLeagueNews';
 import { loadNewsPage, NEWS_PAGE_SIZE } from './loadNewsPage';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
 import { loadHubSnapshot } from '../hub/hubSnapshotService';
+import { loadPlayerPage } from '../playerPage/loadPlayerPage';
 
 let db: Database;
 let seasonId: string;
@@ -174,5 +175,53 @@ describe('the Central news', () => {
     const hub = await loadHubSnapshot(db, 'team-gb', seasonId, 2);
 
     expect(hub!.recap?.highlights.map((item) => item.id)).toEqual(['b']);
+  });
+});
+
+describe('market news on the pages', () => {
+  it('lists only market rows for the market type, newest first', async () => {
+    await addNews([
+      { id: 'a', week: 1, type: 'market' },
+      { id: 'b', week: 2, type: 'market' },
+      { id: 'c', week: 2, type: 'result' },
+    ]);
+
+    const { items } = await listLeagueNews(db, {
+      seasonId,
+      throughWeek: 3,
+      type: 'market',
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(items.map((item) => item.id)).toEqual(['b', 'a']);
+  });
+
+  it('lists a week 0 market row at stored week 1 and none of the stored week', async () => {
+    await db.update(seasons).set({ currentWeek: 1 }).where(eq(seasons.id, seasonId));
+    await addNews([
+      { id: 'offseason', week: 0, type: 'market' },
+      { id: 'open', week: 1, type: 'market' },
+    ]);
+
+    const page = await loadNewsPage(db, 'team-gb', { type: 'market', page: 1 }, seasonId);
+
+    expect(page!.items.map((item) => [item.id, item.week])).toEqual([['offseason', 0]]);
+  });
+
+  it('shows on the page of the player it names, with its week 0', async () => {
+    const [player] = await db
+      .select({ id: players.id })
+      .from(players)
+      .where(eq(players.teamId, 'team-gb'))
+      .limit(1);
+    await db.update(seasons).set({ currentWeek: 1 }).where(eq(seasons.id, seasonId));
+    await addNews([{ id: 'signing', week: 0, type: 'market', playerIds: [player!.id] }]);
+
+    const page = await loadPlayerPage(db, player!.id, seasonId);
+
+    expect(page!.news.map((item) => [item.id, item.type, item.week])).toEqual([
+      ['signing', 'market', 0],
+    ]);
   });
 });

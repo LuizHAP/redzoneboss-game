@@ -7,6 +7,7 @@ import {
   type AiTeam,
   type PoolPlayer,
 } from '../../domains/market/planAiSignings/planAiSignings';
+import type { ActiveRatings } from '../../domains/news/marketNews/types';
 import { offseasonSeed } from '../../domains/offseason/offseasonSeed';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
 import {
@@ -15,6 +16,7 @@ import {
   readLeaguePlayers,
   signPlayers,
 } from '../../repositories/market/marketRows';
+import { recordSigningNews } from '../news/recordSigningNews';
 
 // The other teams sign free agents within their cap and roster limits. The coach's team is never
 // touched, and the same career and week always plan the same market.
@@ -22,7 +24,8 @@ export async function runAiMarket(
   tx: Database,
   careerId: string,
   coachTeamId: string,
-  key: string
+  key: string,
+  news: { seasonId: string; week: number }
 ): Promise<number> {
   const rules = await new DrizzleLeagueRulesRepository(tx).getRules();
   const [league, free] = await Promise.all([
@@ -68,12 +71,28 @@ export async function runAiMarket(
       askYears: ask.years,
     };
   });
+  const activeBefore: ActiveRatings = new Map(
+    [...byTeam].map(([teamId, team]) => [teamId, structuredClone(team.overallsByPosition)])
+  );
   const signings = planAiSignings(
     [...byTeam.values()],
     pool,
     createRandomGenerator(offseasonSeed(`market:${careerId}:${key}`))
   );
   await signPlayers(tx, careerId, signings);
+  const poolById = new Map(pool.map((player) => [player.playerId, player]));
+  await recordSigningNews(tx, {
+    ...news,
+    activeBefore,
+    moves: signings.map((signing) => ({
+      playerId: signing.playerId,
+      teamId: signing.teamId,
+      position: poolById.get(signing.playerId)!.position,
+      overall: poolById.get(signing.playerId)!.overall,
+      years: signing.years,
+      squad: signing.squad,
+    })),
+  });
   await ageFreeAgents(tx, careerId);
   return signings.length;
 }

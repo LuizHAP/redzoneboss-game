@@ -22,6 +22,8 @@ import { freePlayers } from '../../repositories/market/marketRows';
 import { clearRenewals } from '../../repositories/renewal/renewalRows';
 import { createDraft } from '../draft/createDraft';
 import { releaseExpiring } from '../market/releaseExpiring';
+import { carryHeldMarketNews } from '../news/carryHeldMarketNews';
+import { recordRenewalNews } from '../news/recordRenewalNews';
 import { PlayerDevelopmentService } from '../playerDevelopment/playerDevelopment';
 import { scheduleSeason } from '../schedule/scheduleSeason';
 
@@ -96,6 +98,8 @@ export async function runOffseason(
     seasonId: next.id,
     year: next.year,
   });
+  await recordRenewalNews(tx, { seasonId: next.id, changes, freed });
+  await carryHeldMarketNews(tx, completed, next.id);
   return {
     seasonId: next.id,
     year: next.year,

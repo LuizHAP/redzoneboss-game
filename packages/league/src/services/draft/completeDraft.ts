@@ -59,7 +59,10 @@ export async function completeDraft(
       }))
     )
   );
-  await runAiMarket(tx, draft.careerId, coachTeamId, `draft:${draft.id}`);
+  await runAiMarket(tx, draft.careerId, coachTeamId, `draft:${draft.id}`, {
+    seasonId: draft.seasonId,
+    week: 0,
+  });
   await trimTeams(tx, draft.careerId, rules, { except: coachTeamId });
   await fillRequiredPositions(tx, draft.careerId, rules, coachTeamId);
   await fillMinimumActive(tx, draft.careerId, rules, coachTeamId);

@@ -11,6 +11,10 @@ describe('the news page address', () => {
     });
   });
 
+  it('reads market as a type', () => {
+    expect(readNewsQuery({ type: 'market' }).type).toBe('market');
+  });
+
   it('shows all, the first page and the menu as the source by default', () => {
     expect(readNewsQuery({})).toEqual({ type: null, page: 1, source: 'menu' });
   });

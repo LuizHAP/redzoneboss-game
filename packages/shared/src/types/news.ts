@@ -1,6 +1,6 @@
 import type { HubTeamSummary } from './hub';
 
-export const NEWS_TYPES = ['result', 'performance', 'record', 'playoffs'] as const;
+export const NEWS_TYPES = ['result', 'performance', 'record', 'playoffs', 'market'] as const;
 export type NewsType = (typeof NEWS_TYPES)[number];
 
 export type NewsImportance = 1 | 2 | 3;

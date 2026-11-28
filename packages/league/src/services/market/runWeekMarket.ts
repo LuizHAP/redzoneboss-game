@@ -11,5 +11,8 @@ export async function runWeekMarket(tx: Database, seasonId: string, week: number
   if (!season || season.careerId === null) return 0;
   const [career] = await tx.select().from(careers).where(eq(careers.id, season.careerId)).limit(1);
   if (!career || career.status !== 'active') return 0;
-  return runAiMarket(tx, career.id, career.teamId, `${seasonId}:${week}`);
+  return runAiMarket(tx, career.id, career.teamId, `${seasonId}:${week}`, {
+    seasonId,
+    week,
+  });
 }

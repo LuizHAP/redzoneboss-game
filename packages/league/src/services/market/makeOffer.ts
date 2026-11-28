@@ -8,6 +8,7 @@ import { interest } from '../../domains/market/interest/interest';
 import { marketWindow } from '../../domains/market/marketWindow/marketWindow';
 import { startsAtPosition } from '../../domains/market/startsAtPosition/startsAtPosition';
 import { validateOffer } from '../../domains/market/validateOffer/validateOffer';
+import { weekOfMove } from '../../domains/news/marketNews/weekOfMove/weekOfMove';
 import {
   lockCareer,
   readFreeAgents,
@@ -15,6 +16,8 @@ import {
   readWinPercentage,
   signPlayer,
 } from '../../repositories/market/marketRows';
+import { readSeasonClock } from '../../repositories/market/readSeasonClock';
+import { recordSigningNews } from '../news/recordSigningNews';
 
 export interface Offer {
   playerId: string;
@@ -60,19 +63,16 @@ export async function makeOffer(
       unsignedWeeks: target.unsignedWeeks,
       minimumSalary,
     });
+    const sameSpot = players
+      .filter((p) => p.position === target.position && p.status === 'active')
+      .map((p) => p.overall);
     const answer = interest({
       salary: offer.salary,
       years: offer.years,
       askSalary: ask.salary,
       askYears: ask.years,
       winPercentage: await readWinPercentage(tx, scope.seasonId, scope.teamId),
-      startsAtPosition: startsAtPosition(
-        target.position,
-        target.overall,
-        players
-          .filter((p) => p.position === target.position && p.status === 'active')
-          .map((p) => p.overall)
-      ),
+      startsAtPosition: startsAtPosition(target.position, target.overall, sameSpot),
     });
     if (!answer.accepts) return { accepted: false, reason: 'interest_low' };
     const active = players.filter((p) => p.status === 'active').length;
@@ -83,6 +83,23 @@ export async function makeOffer(
       salary: offer.salary,
       years: offer.years,
     });
+    if (squad === 'active') {
+      await recordSigningNews(tx, {
+        seasonId: scope.seasonId,
+        week: weekOfMove(await readSeasonClock(tx, scope.seasonId)),
+        activeBefore: new Map([[scope.teamId, { [target.position]: sameSpot }]]),
+        moves: [
+          {
+            playerId: target.playerId,
+            teamId: scope.teamId,
+            position: target.position,
+            overall: target.overall,
+            years: offer.years,
+            squad,
+          },
+        ],
+      });
+    }
     return { accepted: true, salary: offer.salary, years: offer.years, squad };
   });
 }

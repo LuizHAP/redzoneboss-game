@@ -7,6 +7,7 @@ import type { NewsScreenProps } from './types';
 
 import { groupNewsByWeek } from '@game/lib/news/groupNewsByWeek';
 import { newsAddress } from '@game/lib/news/newsAddress';
+import { weekLabel } from '@game/lib/news/weekLabel';
 import { gamePaths } from '@game/navigation/gamePaths';
 
 function emptyText(type: NonNullable<NewsScreenProps['news']>['type']): string {
@@ -45,11 +46,11 @@ export function NewsScreen({ news, source }: NewsScreenProps) {
         {groups.map((group) => (
           <section
             key={group.week}
-            aria-label={`Week ${group.week}`}
+            aria-label={weekLabel(group.week)}
             className="flex flex-col gap-2"
           >
             <h2 className="mt-2 font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Week {group.week}
+              {weekLabel(group.week)}
             </h2>
             <ul className="flex flex-col gap-2">
               {group.items.map((item) => (

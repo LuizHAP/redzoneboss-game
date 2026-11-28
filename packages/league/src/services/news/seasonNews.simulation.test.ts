@@ -1,5 +1,6 @@
 import { games } from '@endzone/database/schema/games';
 import { leagueNews, type LeagueNewsRow } from '@endzone/database/schema/leagueNews';
+import { seasons } from '@endzone/database/schema/seasons';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
@@ -16,6 +17,7 @@ import type { FastForwardStep } from '../fastForward/types';
 let rows: LeagueNewsRow[];
 let seasonGames: Array<typeof games.$inferSelect>;
 let seasonId: string;
+let completedWeek: number | null;
 
 beforeAll(async () => {
   const db: Database = await createTestDatabase();
@@ -35,6 +37,8 @@ beforeAll(async () => {
     steps.push(await fastForwardWeek(db, career.id, facade));
   }
   rows = await db.select().from(leagueNews).where(eq(leagueNews.seasonId, seasonId));
+  const [season] = await db.select().from(seasons).where(eq(seasons.id, seasonId));
+  completedWeek = season!.currentWeek;
   seasonGames = await db.select().from(games).where(eq(games.seasonId, seasonId));
 }, 600_000);
 
@@ -108,5 +112,10 @@ describe('the news of a simulated season', () => {
     expect(playoffs.filter((row) => row.importance === 3)).toHaveLength(2);
     expect(playoffs.length).toBeLessThanOrEqual(10);
     expect(playoffs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('leaves the finished season at a week past every week of its news', () => {
+    expect(completedWeek).toBeGreaterThan(Math.max(...seasonGames.map((game) => game.week)));
+    expect(completedWeek).toBeGreaterThan(Math.max(...rows.map((row) => row.week)));
   });
 });

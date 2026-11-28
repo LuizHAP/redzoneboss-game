@@ -23,4 +23,14 @@ describe('the recap highlights', () => {
     expect(within(rows[0]!).getByText('Record')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('A record falls')).toBeInTheDocument();
   });
+
+  it('shows a highlight of a type it does not know with an empty label', () => {
+    render(
+      <RecapHighlights
+        highlights={[makeNewsItem({ id: 'u', type: 'unknown' as never, title: 'Strange news' })]}
+      />
+    );
+
+    expect(screen.getByText('Strange news')).toBeInTheDocument();
+  });
 });

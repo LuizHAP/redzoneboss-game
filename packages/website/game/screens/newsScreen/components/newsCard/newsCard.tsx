@@ -6,6 +6,7 @@ import { NewsChip } from '@game/components/news/newsChip/newsChip';
 import { NewsLogos } from '@game/components/news/newsLogos/newsLogos';
 import { Card } from '@game/components/ui/card/card';
 import { NEWS_TYPE_LABELS } from '@game/lib/news/newsTypeLabels';
+import { weekLabel } from '@game/lib/news/weekLabel';
 
 export function NewsCard({ item }: NewsCardProps) {
   return (
@@ -25,7 +26,9 @@ export function NewsCard({ item }: NewsCardProps) {
           <p className="text-sm leading-snug text-muted-foreground">{item.body}</p>
         </div>
         <div className="flex flex-col items-end gap-1.5 pt-0.5">
-          <span className="whitespace-nowrap text-xs text-muted-foreground">Week {item.week}</span>
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
+            {weekLabel(item.week)}
+          </span>
           <ImportanceBars importance={item.importance} />
         </div>
       </Card>

@@ -74,6 +74,18 @@ describe('the league news page', () => {
     );
     expect(filters.getByRole('link', { name: 'Records' })).toHaveAttribute('aria-current', 'page');
     expect(filters.getByRole('link', { name: 'All' })).not.toHaveAttribute('aria-current');
+    expect(filters.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'All',
+      'Results',
+      'Performances',
+      'Records',
+      'Playoffs',
+      'Market',
+    ]);
+    expect(filters.getByRole('link', { name: 'Market' })).toHaveAttribute(
+      'href',
+      `${gamePaths.news}?type=market`
+    );
   });
 
   it('counts a chosen type, or all', () => {
@@ -185,5 +197,99 @@ describe('a player named in a story', () => {
 
     const titles = screen.getAllByRole('heading', { level: 3 });
     for (const title of titles) expect(within(title).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('market news', () => {
+  const hill = { id: 'p-hill', name: 'Marcus Hill' };
+  const lowe = { id: 'p-lowe', name: 'Dan Lowe' };
+  const trade = makeNewsItem({
+    id: 'trade',
+    type: 'market',
+    title: 'Chiefs get Marcus Hill, Packers get Dan Lowe in a trade',
+    body: 'Kansas City Chiefs receive Marcus Hill (WR, 84).',
+    yours: true,
+    playerIds: [hill.id, lowe.id],
+    players: [hill, lowe],
+  });
+
+  it('shows the label, the chip of the own team, both names as links and the body', () => {
+    render(<NewsScreen news={page({ items: [trade], type: 'market' })} source="menu" />);
+
+    const card = screen.getByRole('listitem');
+    expect(within(card).getByText('Market')).toBeInTheDocument();
+    expect(within(card).getByText('Your team')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Marcus Hill' })).toHaveAttribute(
+      'href',
+      gamePaths.player(hill.id, 'news')
+    );
+    expect(within(card).getByRole('link', { name: 'Dan Lowe' })).toHaveAttribute(
+      'href',
+      gamePaths.player(lowe.id, 'news')
+    );
+    expect(
+      within(card).getByText('Kansas City Chiefs receive Marcus Hill (WR, 84).')
+    ).toBeVisible();
+  });
+
+  it('counts the Market filter, marks it and links Show more to its next page', () => {
+    render(
+      <NewsScreen news={page({ items: [trade], type: 'market', hasMore: true })} source="menu" />
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Market' }));
+
+    expect(trackEvent).toHaveBeenCalledWith('news_filtered', { type: 'market' });
+    expect(screen.getByRole('navigation', { name: 'News type' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'News type' })).getByRole('link', {
+        name: 'Market',
+      })
+    ).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Show more' })).toHaveAttribute(
+      'href',
+      `${gamePaths.news}?type=market&page=2`
+    );
+  });
+
+  it('says so when there is no market news', () => {
+    render(<NewsScreen news={page({ items: [], type: 'market' })} source="menu" />);
+
+    expect(screen.getByText('No news of this type yet.')).toBeInTheDocument();
+  });
+
+  it('groups week 0 as Offseason after the weeks, never as Week 0', () => {
+    render(
+      <NewsScreen
+        news={page({
+          items: [
+            makeNewsItem({ id: 'w1', week: 1, title: 'One' }),
+            makeNewsItem({ id: 'w0', week: 0, type: 'market', title: 'Zero' }),
+          ],
+        })}
+        source="menu"
+      />
+    );
+
+    const offseason = screen.getByRole('region', { name: 'Offseason' });
+    expect(within(offseason).getByRole('heading', { level: 2 })).toHaveTextContent('Offseason');
+    expect(within(offseason).getByText('Zero')).toBeInTheDocument();
+    expect(screen.queryByText('Week 0')).not.toBeInTheDocument();
+    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(regions).toEqual(['Week 1', 'Offseason']);
+    expect(within(offseason).getAllByText('Offseason')).toHaveLength(2);
+  });
+
+  it('renders a story of a type it does not know with an empty label', () => {
+    render(
+      <NewsScreen
+        news={page({
+          items: [makeNewsItem({ id: 'u', type: 'unknown' as never, title: 'Strange news' })],
+        })}
+        source="menu"
+      />
+    );
+
+    expect(screen.getByText('Strange news')).toBeInTheDocument();
   });
 });

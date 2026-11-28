@@ -5,6 +5,7 @@ export const NEWS_TYPE_LABELS: Record<NewsType, string> = {
   performance: 'Performance',
   record: 'Record',
   playoffs: 'Playoffs',
+  market: 'Market',
 };
 
 export const NEWS_FILTER_LABELS: Record<NewsType, string> = {
@@ -12,4 +13,5 @@ export const NEWS_FILTER_LABELS: Record<NewsType, string> = {
   performance: 'Performances',
   record: 'Records',
   playoffs: 'Playoffs',
+  market: 'Market',
 };

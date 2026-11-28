@@ -11,6 +11,7 @@ import {
   setTradeStatus,
 } from '../../repositories/trade/tradeRows';
 import type { MarketScope } from '../market/marketContext';
+import { recordTradeNews } from '../news/recordTradeNews';
 
 export interface TradeDeal {
   give: string[];
@@ -52,10 +53,11 @@ export async function applyTrade(
       deal.give
     ),
   ]);
-  if (deal.proposalId !== undefined) {
-    await setTradeStatus(tx, [deal.proposalId], 'accepted');
+  let tradeId = deal.proposalId;
+  if (tradeId !== undefined) {
+    await setTradeStatus(tx, [tradeId], 'accepted');
   } else {
-    await insertTrade(tx, {
+    tradeId = await insertTrade(tx, {
       careerId: scope.careerId,
       seasonId: scope.seasonId,
       week: context.week,
@@ -69,6 +71,7 @@ export async function applyTrade(
       ],
     });
   }
+  await recordTradeNews(tx, scope, { tradeId, context, given, received });
   const moved = [...deal.give, ...deal.receive];
   const stale = (await readPendingTrades(tx, scope.careerId)).filter(
     (trade) => trade.id !== deal.proposalId && trade.players.some((p) => moved.includes(p.playerId))
