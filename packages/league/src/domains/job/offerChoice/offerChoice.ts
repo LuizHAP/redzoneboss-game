@@ -5,7 +5,7 @@ export interface OfferCandidate {
   strengthRank: number;
 }
 
-function hash(text: string): number {
+export function hash(text: string): number {
   let value = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
     value = Math.imul(value ^ text.charCodeAt(i), 16777619);

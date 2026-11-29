@@ -9,6 +9,7 @@ export const PLAY_SCREENS = [
   'game',
   'help',
   'job',
+  'job-offer',
   'login',
   'market',
   'news',

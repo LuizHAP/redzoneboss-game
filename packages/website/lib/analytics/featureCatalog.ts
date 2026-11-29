@@ -6,6 +6,7 @@ export const FEATURES = {
   news: 'The league news page opening',
   'player.page': "A player's page opening",
   'central.job': "The Central's agenda row that warns of the job and links the job page",
+  'central.job_offer': "The Central's job offer block or agenda row that opens the offer screen",
   job_security: 'The job page opening',
   market: 'The market page opening',
   'market.recommended': "The free agents' Recommended view, or the week 1 box's link to it",

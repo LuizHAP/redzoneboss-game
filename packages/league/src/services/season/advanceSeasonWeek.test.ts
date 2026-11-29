@@ -1,4 +1,5 @@
 import { careers } from '@endzone/database/schema/careers';
+import { coachFirings } from '@endzone/database/schema/coachFirings';
 import { games } from '@endzone/database/schema/games';
 import { leagueNews } from '@endzone/database/schema/leagueNews';
 import { decidedPlays } from '@endzone/database/schema/liveGames';
@@ -36,6 +37,21 @@ const playoffGames = () =>
     .where(and(eq(games.seasonId, seasonId), isNotNull(games.playoffRound)));
 
 describe('advancing a career season through the end of the regular season', () => {
+  it('judges the AI coaches when the regular season closes and in no other week', async () => {
+    await db
+      .update(games)
+      .set({ homeScore: 0, awayScore: 30 })
+      .where(and(eq(games.seasonId, seasonId), eq(games.homeTeamId, 'team-kc')));
+
+    const ordinary = await advanceSeasonWeek(db, { seasonId, week: 16 });
+    const closing = await advanceSeasonWeek(db, { seasonId, week: 17 });
+
+    const firings = await db.select().from(coachFirings).where(eq(coachFirings.seasonId, seasonId));
+    expect(ordinary.blackMonday).toBeNull();
+    expect(firings.length).toBeGreaterThan(0);
+    expect(closing.blackMonday).toMatchObject({ firings: firings.length });
+  });
+
   it('moves an ordinary week on with no stage change', async () => {
     const advanced = await advanceSeasonWeek(db, { seasonId, week: 16 });
 

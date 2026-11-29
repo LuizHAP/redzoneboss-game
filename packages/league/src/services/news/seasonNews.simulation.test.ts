@@ -46,11 +46,12 @@ const margin = (game: (typeof seasonGames)[number]) => Math.abs(game.homeScore -
 const resultItems = () => rows.filter((row) => row.type === 'result');
 
 describe('the news of a simulated season', () => {
-  it('writes news, none of it twice and at most 12 items a week', () => {
+  it('writes news, none of it twice and at most 12 items a week besides the coaching ones', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(new Set(rows.map((row) => row.dedupeKey)).size).toBe(rows.length);
     const perWeek = new Map<number, number>();
-    for (const row of rows) perWeek.set(row.week, (perWeek.get(row.week) ?? 0) + 1);
+    for (const row of rows.filter((item) => item.type !== 'coaching'))
+      perWeek.set(row.week, (perWeek.get(row.week) ?? 0) + 1);
     expect(Math.max(...perWeek.values())).toBeLessThanOrEqual(12);
   });
 
@@ -80,7 +81,8 @@ describe('the news of a simulated season', () => {
 
   it('gives every blowout, overtime win and one-point game its item unless its week is full', () => {
     const itemOf = new Set(resultItems().map((row) => row.gameId));
-    const perWeek = (week: number) => rows.filter((row) => row.week === week).length;
+    const perWeek = (week: number) =>
+      rows.filter((row) => row.week === week && row.type !== 'coaching').length;
     const noteworthy = seasonGames.filter(
       (game) =>
         game.status === 'completed' &&

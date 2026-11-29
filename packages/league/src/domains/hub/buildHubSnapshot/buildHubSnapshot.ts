@@ -115,7 +115,7 @@ export function buildHubSnapshot(input: HubSnapshotInput): HubSnapshot {
     seasonResult:
       season.status === 'completed'
         ? buildSeasonResult({
-            teamId: team.id,
+            teamId: input.seasonResultTeamId ?? team.id,
             year: season.year,
             games,
             teamsById: input.teamsById,

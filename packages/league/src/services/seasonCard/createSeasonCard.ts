@@ -13,6 +13,7 @@ import {
   insertSeasonCard,
   lockAccount,
 } from '../../repositories/seasonCard/seasonCardRows';
+import { teamPlayedWith } from '../job/employedOffer/teamPlayedWith';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -25,7 +26,8 @@ export async function createSeasonCard(
   if (existing) {
     return { card: existing, created: false };
   }
-  const facts = await readSeasonCardFacts(db, input, now);
+  const teamId = await teamPlayedWith(db, input.careerId, input.seasonId, input.teamId);
+  const facts = await readSeasonCardFacts(db, { ...input, teamId }, now);
   const dayAgo = new Date(now.getTime() - DAY_MS);
 
   // The account's row lock serialises its creations, so a double click makes one card and two

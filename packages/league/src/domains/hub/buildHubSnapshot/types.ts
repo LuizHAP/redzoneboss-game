@@ -44,6 +44,8 @@ export interface HubSnapshotInput {
   offseasonRows?: OffseasonRow[];
   // Only the Central asks for the week it just closed.
   recapWeek?: number | undefined;
+  // The team that played a completed season, when the career has moved on since.
+  seasonResultTeamId?: string | undefined;
   // The five best news items, and the recapped week's importance 3 ones.
   news?: HubNewsItem[];
   recapHighlights?: HubNewsItem[];

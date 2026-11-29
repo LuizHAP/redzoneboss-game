@@ -121,6 +121,21 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       'A player advanced their season a week: from the card, by simulating the rest of the playoffs, or from a watched round, and whether their team was out of the playoffs',
   },
+  league_coaches_fired: {
+    source: 'server',
+    description:
+      "A regular season closed and the league's AI teams were judged by the Black Monday rule, with how many fired their coach and how many of them for the owner's trust",
+  },
+  employed_offer_made: {
+    source: 'server',
+    description:
+      'A team that fired its coach offered the job to an employed player, with the roster strength gap and the stable job score',
+  },
+  employed_offer_answered: {
+    source: 'server',
+    description:
+      'An employed player took, declined or let expire an offer from a team that fired its coach, with the roster strength gap',
+  },
   coach_dismissed: {
     source: 'server',
     description:

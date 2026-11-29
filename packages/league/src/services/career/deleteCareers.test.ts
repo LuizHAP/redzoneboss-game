@@ -18,6 +18,7 @@ const NO_CAREER = '5c1a0000-0000-4000-8000-0000000000c3';
 
 const CAREER_TABLES = [
   'career_dismissals',
+  'career_employed_offers',
   'career_game_points',
   'career_job_offers',
   'career_job_standings',
@@ -27,6 +28,7 @@ const CAREER_TABLES = [
   'career_trade_players',
   'career_trades',
   'careers',
+  'coach_firings',
   'decided_plays',
   'draft_picks',
   'draft_prospects',

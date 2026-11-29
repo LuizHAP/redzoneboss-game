@@ -63,6 +63,24 @@ const run = playerAction(
     if (advanced.dismissal !== null) {
       await sendDismissal(player, player.career.id);
     }
+    if (advanced.blackMonday !== null && advanced.blackMonday.firings > 0) {
+      captureServerEvent(player, 'league_coaches_fired', {
+        firings: advanced.blackMonday.firings,
+        for_owner_trust: advanced.blackMonday.ownerFirings,
+      });
+    }
+    if (advanced.blackMonday?.offer) {
+      captureServerEvent(player, 'employed_offer_made', {
+        rank_gap: advanced.blackMonday.offer.rankGap,
+        job_score: advanced.blackMonday.offer.jobScore,
+      });
+    }
+    if (advanced.offerExpired !== null) {
+      captureServerEvent(player, 'employed_offer_answered', {
+        answer: 'expired',
+        rank_gap: advanced.offerExpired.rankGap,
+      });
+    }
     if (advanced.pressExpired !== null) {
       captureServerEvent(player, 'press_question_expired', { kind: advanced.pressExpired });
     }

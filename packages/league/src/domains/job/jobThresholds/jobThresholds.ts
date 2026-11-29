@@ -42,6 +42,8 @@ export const TRUST_MODEL = {
   TIE_LIMIT: 1,
 } as const;
 
+export const EMPLOYED_OFFER = { MIN_SCORE: STATUS_FROM.STABLE } as const;
+
 export const OFFERS = {
   MIN: 3,
   MAX: 5,

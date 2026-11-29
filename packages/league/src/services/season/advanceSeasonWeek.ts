@@ -18,6 +18,8 @@ import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamReposi
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { readyForWeekOne } from '../draft/readyForWeekOne';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
+import { completeEmployedOffer } from '../job/employedOffer/completeEmployedOffer';
+import { closeCoachingWeek } from '../job/leagueCoaches/closeCoachingWeek';
 import { recordWeekJob } from '../job/recordWeekJob';
 import { runWeekMarket } from '../market/runWeekMarket';
 import { generateWeekNews } from '../news/generateWeekNews';
@@ -147,6 +149,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     // The career team's game is final here: its coach's trust moves once, and a dismissal is decided.
     const job = await recordWeekJob(tx, targetSeasonId, currentWeek);
     const press = await recordWeekPress(tx, job);
+    const blackMonday = await closeCoachingWeek(tx, targetSeasonId, currentWeek, job);
     await recordWeekPoints(tx, targetSeasonId, currentWeek);
     await runWeekMarket(tx, targetSeasonId, currentWeek);
     await runWeekTrades(tx, targetSeasonId, currentWeek);
@@ -155,6 +158,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
       await removeOtherGamesPlays(tx, seasonRow.careerId, targetSeasonId, currentWeek);
     }
     const transition = await advanceSeasonStage(tx, season, currentWeek);
+    const offerExpired = await completeEmployedOffer(tx, season, transition);
     const [after] = await tx.select().from(seasons).where(eq(seasons.id, targetSeasonId));
     return {
       ...advanced,
@@ -162,6 +166,8 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
       transition,
       dismissal: job.dismissal,
       pressExpired: press.expired,
+      blackMonday,
+      offerExpired,
     };
   });
 }

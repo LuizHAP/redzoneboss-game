@@ -1,3 +1,4 @@
+import { coachFirings } from '@endzone/database/schema/coachFirings';
 import { games } from '@endzone/database/schema/games';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
@@ -40,6 +41,25 @@ beforeEach(async () => {
   await missPlayoffsForTest(db, seasonId, 'team-gb');
   await advanceSeasonWeek(db, { seasonId, week: 17 });
   await advanceSeasonWeek(db, { seasonId, week: 18, weekPlayer: weekPlayerForTest(db) });
+});
+
+describe('a failure while the regular season closes', () => {
+  it('keeps no firing when the stage change throws', async () => {
+    const other = await careerSeasonForTest(db, 'team-kc');
+    await db
+      .update(games)
+      .set({ status: 'completed', homeScore: 0, awayScore: 30 })
+      .where(and(eq(games.seasonId, other.seasonId), lte(games.week, 16)));
+    failNextStage.on = true;
+
+    await expect(advanceSeasonWeek(db, { seasonId: other.seasonId, week: 17 })).rejects.toThrow(
+      'Database down'
+    );
+
+    expect(
+      await db.select().from(coachFirings).where(eq(coachFirings.seasonId, other.seasonId))
+    ).toEqual([]);
+  });
 });
 
 describe('a failure while a playoff round closes', () => {

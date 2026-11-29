@@ -33,6 +33,7 @@ export const gamePaths = {
   renewals: `${ENTRY}/renewals`,
   draft: `${ENTRY}/draft`,
   fired: `${ENTRY}/fired`,
+  jobOffer: `${ENTRY}/job-offer`,
   profile: `${ENTRY}/profile`,
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,

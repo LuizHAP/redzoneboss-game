@@ -81,6 +81,7 @@ describe('the league news page', () => {
       'Records',
       'Playoffs',
       'Market',
+      'Coaching',
     ]);
     expect(filters.getByRole('link', { name: 'Market' })).toHaveAttribute(
       'href',
@@ -96,6 +97,37 @@ describe('the league news page', () => {
 
     expect(trackEvent).toHaveBeenCalledWith('news_filtered', { type: 'playoffs' });
     expect(trackEvent).toHaveBeenCalledWith('news_filtered', { type: 'all' });
+  });
+
+  it('ends the chips with Coaching, links it, marks it when current and counts the click', () => {
+    render(<NewsScreen news={page({ type: 'coaching' })} source="menu" />);
+
+    const chips = within(screen.getByRole('navigation', { name: 'News type' })).getAllByRole(
+      'link'
+    );
+    const coaching = chips.at(-1)!;
+    expect(coaching).toHaveTextContent('Coaching');
+    expect(coaching).toHaveAttribute('href', `${gamePaths.news}?type=coaching`);
+    expect(coaching).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(coaching);
+
+    expect(trackEvent).toHaveBeenCalledWith('news_filtered', { type: 'coaching' });
+  });
+
+  it('labels a coaching item Coaching', () => {
+    render(
+      <NewsScreen
+        news={page({
+          items: [
+            makeNewsItem({ id: 'fire', type: 'coaching', title: 'Panthers fire their head coach' }),
+          ],
+        })}
+        source="menu"
+      />
+    );
+
+    expect(screen.getByText('Coaching', { selector: 'span, p, div' })).toBeInTheDocument();
   });
 
   it('links Show more to the next page of the same type, only when there is more', () => {

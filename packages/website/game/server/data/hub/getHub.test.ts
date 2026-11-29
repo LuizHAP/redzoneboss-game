@@ -1,7 +1,8 @@
 import { careerPlayers } from '@endzone/database/schema/careerPlayers';
 import { games } from '@endzone/database/schema/games';
-import { teamStats } from '@endzone/database/schema/seasons';
+import { seasons, teamStats } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
+import { employedOfferForTest } from '@endzone/league/testing/employedOfferForTest';
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -29,6 +30,23 @@ describe("the player's Central", () => {
     expect(hub?.season?.currentWeek).toBe(1);
     expect(hub?.weekGames).toHaveLength(16);
     expect(hub?.roster.count).toBeGreaterThan(0);
+  });
+
+  it('reads the employed offer only while the season is in the playoffs', async () => {
+    const player = await teamPlayerForTest(db);
+    await employedOfferForTest(db, player.career.id, player.career.seasonId);
+
+    expect((await getHub(player))?.employedOffer).toBeNull();
+
+    await db
+      .update(seasons)
+      .set({ status: 'playoffs' })
+      .where(eq(seasons.id, player.career.seasonId));
+
+    expect((await getHub(player))?.employedOffer).toMatchObject({
+      status: 'waiting',
+      team: { id: 'team-kc' },
+    });
   });
 
   it("does not move with another player's career or the league's base season", async () => {

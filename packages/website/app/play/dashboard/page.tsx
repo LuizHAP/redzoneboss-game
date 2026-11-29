@@ -27,6 +27,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         <DashboardScreen
           bracket={bracket}
           agenda={hub?.agenda ?? null}
+          employedOffer={hub?.employedOffer ?? null}
           readId={readId}
           seasonCard={seasonCard}
         />

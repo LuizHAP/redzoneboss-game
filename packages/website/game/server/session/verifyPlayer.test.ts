@@ -1,3 +1,4 @@
+import { seasons } from '@endzone/database/schema/seasons';
 import { teams } from '@endzone/database/schema/teams';
 import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
@@ -7,6 +8,8 @@ import {
   clearMark,
   takeMark,
 } from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
+import { completeEmployedOffer } from '@endzone/league/services/job/employedOffer/completeEmployedOffer';
+import { employedOfferForTest } from '@endzone/league/testing/employedOfferForTest';
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +18,7 @@ import { verifyPlayer } from './verifyPlayer';
 
 import { adminForTest } from '@admin/server/testing/adminForTest';
 import { E2E_USER_ID } from '@game/lib/e2eIdentity';
+import { getHub } from '@game/server/data/hub/getHub';
 import { dismissCareerForTest } from '@game/server/testing/dismissCareerForTest';
 import { inviteForTest } from '@game/server/testing/inviteForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
@@ -213,6 +217,48 @@ describe('the verified player', () => {
     expect((await verifyPlayer())?.career?.dismissed).toBe(true);
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/fired'));
     expect(await requireDismissedPlayer('/play/fired')).toMatchObject({ teamId });
+  });
+
+  it('does not mark a career with a waiting employed offer as dismissed, unlike an open dismissal', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+    const player = await requireTeamPlayer('/play/roster');
+    await employedOfferForTest(db, player.career.id, player.career.seasonId);
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())?.career?.dismissed).toBeUndefined();
+    expect(await requireTeamPlayer('/play/roster')).toMatchObject({ teamId });
+
+    await dismissCareerForTest(db, player);
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())?.career?.dismissed).toBe(true);
+  });
+
+  it('has moved a career that took an offer to the new team once its season completes, with no offer left on the Central', async () => {
+    await signUpForTest(db, PLAYER, teamId);
+    signInForTest(PLAYER);
+    const player = await requireTeamPlayer('/play/roster');
+    await employedOfferForTest(db, player.career.id, player.career.seasonId, {
+      status: 'taken',
+    });
+    await db
+      .update(seasons)
+      .set({ status: 'completed' })
+      .where(eq(seasons.id, player.career.seasonId));
+    await completeEmployedOffer(
+      db,
+      { id: player.career.seasonId, careerId: player.career.id },
+      'season_completed'
+    );
+    signInForTest(PLAYER);
+
+    const moved = await requireTeamPlayer('/play/roster');
+    const hub = await getHub(moved);
+
+    expect(moved.teamId).toBe('team-kc');
+    expect(hub?.team.id).toBe('team-kc');
+    expect(hub?.employedOffer).toBeNull();
   });
 
   it('lets an admin play while the game is closed, without an invite', async () => {

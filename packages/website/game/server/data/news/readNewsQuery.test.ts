@@ -15,6 +15,10 @@ describe('the news page address', () => {
     expect(readNewsQuery({ type: 'market' }).type).toBe('market');
   });
 
+  it('reads the coaching type', () => {
+    expect(readNewsQuery({ type: 'coaching' }).type).toBe('coaching');
+  });
+
   it('shows all, the first page and the menu as the source by default', () => {
     expect(readNewsQuery({})).toEqual({ type: null, page: 1, source: 'menu' });
   });

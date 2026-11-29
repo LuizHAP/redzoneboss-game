@@ -1,5 +1,6 @@
 import type { DismissalReason, JobGoal } from '@endzone/shared/types/job';
 
+import { blackMondayVerdict } from '../blackMondayRule/blackMondayRule';
 import { DISMISSAL } from '../jobThresholds/jobThresholds';
 
 export interface DismissalInput {
@@ -24,7 +25,7 @@ export function dismissalReason(input: DismissalInput): DismissalReason | null {
   if (!input.closesRegularSeason) return null;
   const score = input.recentScores.at(-1);
   if (score === undefined) return null;
-  const ownerExpected = input.goal === 'contend' || input.goal === 'playoffs';
-  const ownerLost = ownerExpected && input.owner < DISMISSAL.BLACK_MONDAY_OWNER_UNDER;
-  return score < DISMISSAL.BLACK_MONDAY_SCORE_UNDER || ownerLost ? 'black_monday' : null;
+  return blackMondayVerdict({ score, owner: input.owner, goal: input.goal }) === null
+    ? null
+    : 'black_monday';
 }

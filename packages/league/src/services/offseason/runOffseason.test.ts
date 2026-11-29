@@ -1,4 +1,6 @@
+import { careerSeasonGoals } from '@endzone/database/schema/careerJob';
 import { careerPlayers } from '@endzone/database/schema/careerPlayers';
+import { careers } from '@endzone/database/schema/careers';
 import { draftPicks } from '@endzone/database/schema/draftPicks';
 import { draftProspects } from '@endzone/database/schema/draftProspects';
 import { drafts } from '@endzone/database/schema/drafts';
@@ -13,8 +15,10 @@ import { count, eq, isNull } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { runOffseason } from './runOffseason';
+import { JOB_START } from '../../domains/job/jobThresholds/jobThresholds';
 import { rosterOf } from '../../repositories/roster/rosterOf';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
+import { employedOfferForTest } from '../../testing/employedOfferForTest';
 
 const LONG = 120_000;
 let db: Database;
@@ -182,4 +186,43 @@ describe('the offseason of one career', () => {
     },
     LONG
   );
+
+  describe('a career that took an offer from a team that fired its coach', () => {
+    const careerTeam = async () =>
+      (await db.select().from(careers).where(eq(careers.id, one.id)))[0]!.teamId;
+    const goalsOf = (seasonId: string) =>
+      db.select().from(careerSeasonGoals).where(eq(careerSeasonGoals.seasonId, seasonId));
+
+    it(
+      'starts the next season of a career already moved at the new-team trust',
+      async () => {
+        await employedOfferForTest(db, one.id, one.seasonId, {
+          status: 'taken',
+          movedAt: new Date().toISOString(),
+        });
+        await db.update(careers).set({ teamId: 'team-kc' }).where(eq(careers.id, one.id));
+
+        const next = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
+
+        expect(await careerTeam()).toBe('team-kc');
+        expect(await goalsOf(next.seasonId)).toEqual([
+          expect.objectContaining({ teamId: 'team-kc', startTrust: JOB_START.NEW_TEAM }),
+        ]);
+      },
+      LONG
+    );
+
+    it(
+      'keeps its team and writes no goal row when no offer was taken',
+      async () => {
+        await employedOfferForTest(db, one.id, one.seasonId, { status: 'expired' });
+
+        const next = await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
+
+        expect(await careerTeam()).toBe('team-gb');
+        expect(await goalsOf(next.seasonId)).toEqual([]);
+      },
+      LONG
+    );
+  });
 });

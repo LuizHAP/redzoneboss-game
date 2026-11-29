@@ -4,6 +4,7 @@ import { AGENDA_RULES } from './agendaRules';
 import { buildAgenda } from './buildAgenda';
 import type { AgendaRule, AgendaSource } from './types';
 
+import { makeEmployedOffer } from '@game/__tests__/mocks/employedOffer';
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { makeJobStanding } from '@game/__tests__/mocks/jobStanding';
 import {
@@ -26,6 +27,7 @@ const nothing: AgendaSource = {
   draft: null,
   job: makeJobStanding(),
   firstGamePending: false,
+  employedOffer: null,
 };
 
 const pending = {
@@ -37,6 +39,7 @@ const pending = {
   roster_cut: {
     draft: makeDraftBlock({ state: 'complete', rosterOver: { active: 56, limit: 53 } }),
   },
+  job_offer: { employedOffer: makeEmployedOffer() },
   job: { job: makeJobStanding({ status: 'hot_seat' }) },
 } satisfies Record<string, Partial<AgendaSource>>;
 
@@ -83,6 +86,26 @@ describe('the agenda, everything pending', () => {
       'roster_cut',
     ]);
     expect(buildAgenda({ ...withGame, draft }).pendingCount).toBe(6);
+  });
+
+  it('lists the job offer after the roster cut and before the job, and still cuts from the end', () => {
+    const all = { ...withGame, ...pending.job_offer };
+
+    expect(types({ ...all, ...pending.press, press: null })).toEqual([
+      'game',
+      'trades',
+      'renewals',
+      'roster_cut',
+      'job_offer',
+    ]);
+    expect(buildAgenda(all).items.map((item) => item.type)).toEqual([
+      'game',
+      'press',
+      'trades',
+      'renewals',
+      'roster_cut',
+    ]);
+    expect(buildAgenda(all).pendingCount).toBe(7);
   });
 
   it('gives the same agenda for the same input', () => {

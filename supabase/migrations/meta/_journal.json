@@ -253,6 +253,13 @@
       "when": 1795891864075,
       "tag": "20261128185104_season_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795902588451,
+      "tag": "20261128214948_ai_coach_firings",
+      "breakpoints": true
     }
   ]
 }

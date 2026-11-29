@@ -48,6 +48,7 @@ export type AgendaItemType =
   | 'renewals'
   | 'draft'
   | 'roster_cut'
+  | 'job_offer'
   | 'job';
 
 export type SeasonCardShareMethod = 'download' | 'copy_link';
@@ -138,6 +139,11 @@ export interface ServerEventProperties {
     playoff: boolean;
     out_of_playoffs: boolean | null;
   };
+  /** `firings`: AI teams fired by the close; `for_owner_trust`: how many of them for the owner's trust. */
+  league_coaches_fired: { firings: number; for_owner_trust: number };
+  /** `rank_gap`: the career team's strength rank minus the offering team's, positive when the offer is stronger. */
+  employed_offer_made: { rank_gap: number; job_score: number };
+  employed_offer_answered: { answer: 'accepted' | 'declined' | 'expired'; rank_gap: number };
   coach_dismissed: { reason: DismissalReason; week: number; job_score: number; goal: JobGoal };
   /** `position`: the place of the accepted offer in the list the player saw, from 1. */
   job_offer_accepted: { position: number; offer_strength_rank: number; week: number };

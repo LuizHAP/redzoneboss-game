@@ -4,6 +4,7 @@ import type { HqContentProps } from './types';
 
 import { AgendaCard } from '@game/components/hq/agendaCard/agendaCard';
 import { DivisionTable } from '@game/components/hq/divisionTable/divisionTable';
+import { HqJobOffer } from '@game/components/hq/hqJobOffer/hqJobOffer';
 import { OffseasonSummary } from '@game/components/hq/offseasonSummary/offseasonSummary';
 import { PlayoffPicture } from '@game/components/hq/playoffPicture/playoffPicture';
 import { SeasonBracket } from '@game/components/hq/seasonBracket/seasonBracket';
@@ -19,6 +20,7 @@ export const HQ_COLUMN = 'contents lg:flex lg:flex-col lg:gap-4';
 export function HqContent({
   snapshot,
   agenda,
+  employedOffer = null,
   readId,
   bracket = null,
   seasonCard,
@@ -36,7 +38,12 @@ export function HqContent({
           <div data-testid="hq-block" className="order-1">
             <AgendaCard agenda={agenda} week={season.currentWeek} readId={readId} />
           </div>
-          <div data-testid="hq-block" className="order-2">
+          {employedOffer !== null && (
+            <div data-testid="hq-block" className="order-2">
+              <HqJobOffer offer={employedOffer} />
+            </div>
+          )}
+          <div data-testid="hq-block" className="order-3">
             <WeekGameCard
               weekCard={weekCard}
               team={team}
@@ -53,10 +60,10 @@ export function HqContent({
           </div>
         </div>
         <div className={HQ_COLUMN}>
-          <div data-testid="hq-block" className="order-3">
+          <div data-testid="hq-block" className="order-4">
             <TeamCard team={team} record={record} roster={snapshot.roster} />
           </div>
-          <div data-testid="hq-block" className="order-4">
+          <div data-testid="hq-block" className="order-5">
             <DivisionTable
               divisionName={`${conferenceNames[team.conference]} ${team.division}`}
               rows={snapshot.division}

@@ -1,4 +1,5 @@
 import type { HubSnapshot } from '@endzone/shared/types/hub';
+import type { EmployedOfferView } from '@endzone/shared/types/job';
 import type { PressView } from '@endzone/shared/types/press';
 
 import type { AgendaItemType } from '@/lib/analytics/eventProperties';
@@ -36,6 +37,6 @@ export interface Agenda {
 export type AgendaSource = Pick<
   HubSnapshot,
   'team' | 'weekCard' | 'press' | 'tradeProposals' | 'renewals' | 'draft' | 'job'
-> & { firstGamePending: boolean };
+> & { firstGamePending: boolean; employedOffer?: EmployedOfferView | null | undefined };
 
 export type AgendaRule = (source: AgendaSource) => AgendaItem | null;

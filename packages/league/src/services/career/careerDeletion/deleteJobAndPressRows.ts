@@ -1,3 +1,4 @@
+import { careerEmployedOffers } from '@endzone/database/schema/careerEmployedOffers';
 import {
   careerDismissals,
   careerJobOffers,
@@ -20,6 +21,7 @@ export async function deleteJobAndPressRows(tx: Database, scope: CareerScope): P
   await tx.delete(careerGamePoints).where(inArray(careerGamePoints.careerId, careerIds));
   await tx.delete(careerJobStandings).where(inArray(careerJobStandings.careerId, careerIds));
   await tx.delete(careerSeasonGoals).where(inArray(careerSeasonGoals.careerId, careerIds));
+  await tx.delete(careerEmployedOffers).where(inArray(careerEmployedOffers.careerId, careerIds));
   await tx.delete(careerJobOffers).where(inArray(careerJobOffers.dismissalId, dismissals));
   await tx.delete(careerDismissals).where(inArray(careerDismissals.careerId, careerIds));
   await tx.delete(careerPressQuestions).where(inArray(careerPressQuestions.careerId, careerIds));

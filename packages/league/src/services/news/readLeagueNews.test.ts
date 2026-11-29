@@ -72,6 +72,23 @@ describe('listLeagueNews', () => {
     expect(items.map((item) => item.id)).toEqual(['c']);
   });
 
+  it('lists only the coaching items of the season through the current week', async () => {
+    await addNews([
+      { id: 'fire', week: 3, type: 'coaching', importance: 2 },
+      { id: 'late', week: 4, type: 'coaching', importance: 2 },
+    ]);
+
+    const { items } = await listLeagueNews(db, {
+      seasonId,
+      throughWeek: 3,
+      type: 'coaching',
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(items.map((item) => item.id)).toEqual(['fire']);
+  });
+
   it('pages and says whether there is more', async () => {
     const first = await listLeagueNews(db, { seasonId, throughWeek: 3, page: 1, pageSize: 3 });
     const second = await listLeagueNews(db, { seasonId, throughWeek: 3, page: 2, pageSize: 3 });
@@ -154,6 +171,18 @@ describe('the Central news', () => {
 
     expect(hub!.news.map((item) => item.id)).toEqual(['b', 'a', 'd', 'e', 'c']);
     expect(hub!.news[0]!.yours).toBe(true);
+  });
+
+  it("carries the career team's coaching item of importance 3 among the top items", async () => {
+    await db.update(seasons).set({ currentWeek: 4 }).where(eq(seasons.id, seasonId));
+    await addNews([
+      { id: 'a', week: 3, importance: 2 },
+      { id: 'own', week: 1, importance: 3, type: 'coaching', teamIds: ['team-gb'] },
+    ]);
+
+    const hub = await loadHubSnapshot(db, 'team-gb', seasonId);
+
+    expect(hub!.news[0]).toMatchObject({ id: 'own', type: 'coaching', yours: true });
   });
 
   it('is empty before any week was played', async () => {

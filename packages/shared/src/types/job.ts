@@ -12,6 +12,12 @@ export type JobMeter = (typeof JOB_METERS)[number];
 export const DISMISSAL_REASONS = ['losing_streak', 'black_monday'] as const;
 export type DismissalReason = (typeof DISMISSAL_REASONS)[number];
 
+export const COACH_FIRING_REASONS = ['job_score', 'owner'] as const;
+export type CoachFiringReason = (typeof COACH_FIRING_REASONS)[number];
+
+export const EMPLOYED_OFFER_STATUSES = ['waiting', 'taken', 'declined', 'expired'] as const;
+export type EmployedOfferStatus = (typeof EMPLOYED_OFFER_STATUSES)[number];
+
 export const JOB_FACTOR_CODES = [
   'home_win',
   'road_win',
@@ -80,6 +86,12 @@ export interface JobOffer {
   strengthRank: number;
   record: { wins: number; losses: number; ties: number };
   goal: JobGoal;
+}
+
+export interface EmployedOfferView extends JobOffer {
+  status: 'waiting' | 'taken';
+  /** The team the career coaches now */
+  currentTeam: HubTeamSummary;
 }
 
 export interface DismissalView {

@@ -1394,6 +1394,148 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "league_coaches_fired",
+    ],
+    "key": "league_coaches_fired_per_season",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "week",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Demissões",
+            "event": "league_coaches_fired",
+            "kind": "EventsNode",
+            "math": "median",
+            "math_property": "firings",
+            "name": "league_coaches_fired",
+          },
+          {
+            "custom_name": "Pela confiança do dono",
+            "event": "league_coaches_fired",
+            "kind": "EventsNode",
+            "math": "median",
+            "math_property": "for_owner_trust",
+            "name": "league_coaches_fired",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "employed_offer_made",
+      "employed_offer_answered",
+    ],
+    "key": "employed_offers_by_answer",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "answer",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Feitas",
+            "event": "employed_offer_made",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "employed_offer_made",
+          },
+          {
+            "event": "employed_offer_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "employed_offer_answered",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "employed_offer_answered",
+      "feature_used",
+    ],
+    "key": "employed_offers_taken_by_rank_gap",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "rank_gap",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-90d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "employed_offer_answered",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "employed_offer_answered",
+            "properties": [
+              {
+                "key": "answer",
+                "operator": "exact",
+                "type": "event",
+                "value": "accepted",
+              },
+            ],
+          },
+          {
+            "custom_name": "Ofertas abertas pela Central",
+            "event": "feature_used",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "feature_used",
+            "properties": [
+              {
+                "key": "feature",
+                "operator": "exact",
+                "type": "event",
+                "value": "central.job_offer",
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

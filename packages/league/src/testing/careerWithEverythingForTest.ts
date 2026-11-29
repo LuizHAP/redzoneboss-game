@@ -64,6 +64,12 @@ async function fill(db: Database, career: Written): Promise<string> {
     insert into career_job_offers (id, dismissal_id, team_id, position, strength_rank, wins, losses, ties, goal)
     values (${`offer-${id}`}, ${`dis-${id}`}, 'team-buf', 1, 5, 4, 4, 0, 'rebuild')`);
   await db.execute(sql`
+    insert into coach_firings (id, season_id, team_id, week, reason, wins, losses, ties, goal, owner, fans, locker_room, job_score)
+    values (${`firing-${id}`}, ${seasonId}, 'team-buf', 18, 'job_score', 3, 14, 0, 'contend', 20, 20, 20, 20)`);
+  await db.execute(sql`
+    insert into career_employed_offers (id, career_id, season_id, team_id, strength_rank, own_strength_rank, wins, losses, ties, goal, job_score)
+    values (${`employed-${id}`}, ${id}, ${seasonId}, 'team-buf', 5, 12, 3, 14, 0, 'contend', 60)`);
+  await db.execute(sql`
     insert into career_press_questions (id, career_id, season_id, team_id, week, kind, facts, status)
     values (${`press-${id}`}, ${id}, ${seasonId}, ${teamId}, 2, 'after_win', '{}'::jsonb, 'answered')`);
   await db.execute(sql`

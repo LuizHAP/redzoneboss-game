@@ -21,6 +21,7 @@ import { BadRequestError } from '../../errors/apiError';
 import { freePlayers } from '../../repositories/market/marketRows';
 import { clearRenewals } from '../../repositories/renewal/renewalRows';
 import { createDraft } from '../draft/createDraft';
+import { startNewTeamSeason } from '../job/employedOffer/startNewTeamSeason';
 import { releaseExpiring } from '../market/releaseExpiring';
 import { carryHeldMarketNews } from '../news/carryHeldMarketNews';
 import { recordRenewalNews } from '../news/recordRenewalNews';
@@ -90,6 +91,7 @@ export async function runOffseason(
   await clearRenewals(tx, careerId);
 
   const next = await openNextSeason(tx, completed);
+  await startNewTeamSeason(tx, careerId, completed.id, next.id);
   await recordOffseasonChanges(tx, next.id, changes);
   await scheduleSeason(tx, next);
   await createDraft(tx, {

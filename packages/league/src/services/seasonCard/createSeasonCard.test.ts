@@ -9,6 +9,7 @@ import { createSeasonCard } from './createSeasonCard';
 import type { CreateSeasonCardInput } from './types';
 import { deleteOwnedSeasonCard } from '../../repositories/seasonCard/seasonCardRows';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
+import { employedOfferForTest } from '../../testing/employedOfferForTest';
 
 const NOW = new Date('2027-02-10T12:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -153,5 +154,23 @@ describe('creating a season card', () => {
     expect(await db.select().from(seasonCardCreations)).toEqual([
       expect.objectContaining({ userId: input.userId }),
     ]);
+  });
+
+  it('reads the team the career played the season with once a taken offer moved it', async () => {
+    await completeSeason(input);
+    await db.execute(
+      sql`insert into career_job_standings (id, career_id, season_id, team_id, game_id, week, owner, fans, locker_room, owner_delta, fans_delta, locker_room_delta, job_score)
+          select 'stand-card', ${input.careerId}, ${input.seasonId}, ${input.teamId}, id, 1, 60, 60, 60, 0, 0, 0, 60
+          from games where season_id = ${input.seasonId} limit 1`
+    );
+    await employedOfferForTest(db, input.careerId, input.seasonId, {
+      status: 'taken',
+      movedAt: NOW.toISOString(),
+    });
+    await db.update(careers).set({ teamId: 'team-kc' }).where(eq(careers.id, input.careerId));
+
+    const { card } = await createSeasonCard(db, { ...input, teamId: 'team-kc' }, NOW);
+
+    expect(card).toMatchObject({ city: 'Orange County', wins: 12, losses: 4, finish: 'champion' });
   });
 });

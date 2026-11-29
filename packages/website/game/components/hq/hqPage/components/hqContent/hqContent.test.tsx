@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HqContent } from './hqContent';
 import type { HqContentProps } from './types';
 
+import { makeEmployedOffer } from '@game/__tests__/mocks/employedOffer';
 import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { makeJobStanding } from '@game/__tests__/mocks/jobStanding';
 import { makeNewsItem } from '@game/__tests__/mocks/newsItems';
@@ -36,7 +37,8 @@ const MOVED_HEADINGS = [
 
 function renderCentral(
   overrides: Partial<HqContentProps['snapshot']> = {},
-  agenda?: HqContentProps['agenda']
+  agenda?: HqContentProps['agenda'],
+  employedOffer: HqContentProps['employedOffer'] = null
 ) {
   const snapshot = makeHubSnapshot({
     press: makePressView(),
@@ -48,6 +50,7 @@ function renderCentral(
     <HqContent
       snapshot={snapshot}
       agenda={agenda ?? buildAgenda({ ...snapshot, firstGamePending: false })}
+      employedOffer={employedOffer}
       readId={crypto.randomUUID()}
       cardActions={{
         onOpenGame: vi.fn(),
@@ -97,6 +100,26 @@ describe('the Central in a regular-season week', () => {
     expect(agenda).toHaveTextContent('Nothing pending. Advance the week.');
     expect(screen.getAllByTestId('hq-block')[0]).toContainElement(agenda);
     expect(before(agenda, screen.getByTestId('week-game-card'))).toBe(true);
+  });
+
+  it('puts the job offer block between the agenda and the week card, only with an offer', () => {
+    renderCentral({}, undefined, makeEmployedOffer());
+
+    const blocks = screen.getAllByTestId('hq-block');
+    const offer = screen.getByRole('heading', { name: 'Job offer' });
+    expect(blocks).toHaveLength(5);
+    expect(blocks[1]).toContainElement(offer);
+    expect(blocks[1]).toHaveClass('order-2');
+    expect(blocks[2]).toHaveClass('order-3');
+    expect(blocks[2]).toContainElement(screen.getByTestId('week-game-card'));
+    expect(before(screen.getByRole('region', { name: 'This week' }), offer)).toBe(true);
+    expect(before(offer, screen.getByTestId('week-game-card'))).toBe(true);
+  });
+
+  it('shows no job offer block without an offer', () => {
+    renderCentral();
+
+    expect(screen.queryByRole('heading', { name: 'Job offer' })).not.toBeInTheDocument();
   });
 
   it('has four top-level blocks and no tabs', () => {
