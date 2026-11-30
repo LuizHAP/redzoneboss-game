@@ -267,6 +267,11 @@ export interface GameUiState {
   pendingTacticalDecision?: 'punt' | 'field_goal' | 'go_for_it';
 }
 
+/** A held start waits paused after the kickoff, with no snap asked for, until resumeGame. */
+export interface GamePlayStart {
+  held?: boolean;
+}
+
 /** Slice 5 — stable action function references (never re-renders on their own). */
 export interface GameActionsValue {
   initializeGame: (
@@ -284,7 +289,7 @@ export interface GameActionsValue {
   }) => void;
   startGame: () => void;
   proceedToKickoff: () => void;
-  proceedToGamePlay: () => void;
+  proceedToGamePlay: (options?: GamePlayStart) => void;
   pauseGame: () => void;
   resumeGame: () => void;
   playNextPlay: () => void;

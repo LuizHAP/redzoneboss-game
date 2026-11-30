@@ -77,6 +77,7 @@ async function openGame(userTeamId: string | null, initialization: GameInitializ
       handleCoinTossChoices: engine.actions.handleCoinTossChoices,
       proceedToKickoff: engine.actions.proceedToKickoff,
       proceedToGamePlay: engine.actions.proceedToGamePlay,
+      holdFirstSnap: false,
     });
     return engine;
   });
@@ -186,5 +187,30 @@ describe('useCoinTossCeremony — the toss nobody calls', () => {
 
     expect(result.current.state.coinTossResult).toBeNull();
     expect(kickoff).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCoinTossCeremony — the start after the kickoff', () => {
+  it.each([
+    { holdFirstSnap: true, args: [{ held: true }] },
+    { holdFirstSnap: false, args: [undefined] },
+  ])('starts the plays once, held: $holdFirstSnap', ({ holdFirstSnap, args }) => {
+    const proceedToGamePlay = vi.fn();
+
+    renderHook(() =>
+      useCoinTossCeremony({
+        ceremonyPhase: 'kickoff_result',
+        coinTossResult: null,
+        homeTeamId: HOME.id,
+        userTeamId: HOME.id,
+        handleCoinTossChoices: vi.fn(),
+        proceedToKickoff: vi.fn(),
+        proceedToGamePlay,
+        holdFirstSnap,
+      })
+    );
+
+    expect(proceedToGamePlay).toHaveBeenCalledOnce();
+    expect(proceedToGamePlay).toHaveBeenCalledWith(...args);
   });
 });

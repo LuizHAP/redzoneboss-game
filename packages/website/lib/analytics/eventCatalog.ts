@@ -1,8 +1,5 @@
 import type { EventCatalog } from './types';
 
-const TUTORIAL_OFF_DASHBOARD =
-  'The tutorial is disabled; RED-129 sends this event and adds its chart';
-
 export const EVENT_CATALOG: EventCatalog = {
   $pageview: { source: 'browser', description: 'A page of the site or the game was opened' },
   newsletter_signup: {
@@ -93,17 +90,14 @@ export const EVENT_CATALOG: EventCatalog = {
   tutorial_shown: {
     source: 'browser',
     description: 'A tutorial was shown to the player',
-    offDashboard: TUTORIAL_OFF_DASHBOARD,
   },
   tutorial_step_completed: {
     source: 'browser',
     description: 'The player finished a step of a tutorial, with its place among the steps',
-    offDashboard: TUTORIAL_OFF_DASHBOARD,
   },
   tutorial_skipped: {
     source: 'browser',
     description: 'The player skipped a tutorial, with the step they left it on',
-    offDashboard: TUTORIAL_OFF_DASHBOARD,
   },
   account_created: {
     source: 'server',

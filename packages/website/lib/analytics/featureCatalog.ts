@@ -29,11 +29,13 @@ export const FEATURES = {
   'live.pause_menu_tab': "A tab of the live game's pause menu",
   'live.replay': "The live field's Replay of the last play",
   'live.player_hover': 'A player on the live field shown by hover or tap, once per page',
+  'help.guided_game_replay': "The Help screen's Rever of the guided first game",
   'header.theme_switch': "The game header's theme switch",
   'header.account_menu': "The game header's account menu opening",
   'header.profile_link': "The account menu's link to the profile",
   'header.ideas_link': "The account menu's link to the ideas board",
   'header.whats_new_link': "The account menu's link to What's new",
+  'header.help_link': "The account menu's link to Help",
   'header.sign_out': "The account menu's sign out",
 } as const satisfies Record<string, string>;
 

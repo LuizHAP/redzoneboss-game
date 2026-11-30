@@ -167,7 +167,7 @@ export function FranchiseScreen({
 
       <main className="page-content">
         {/* Filters */}
-        <div data-tutorial-target="franchise-filters">
+        <div>
           <FranchiseFilters
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -202,7 +202,7 @@ export function FranchiseScreen({
           // Grouped view by conference and division
           <div className="mt-6 sm:mt-8 space-y-8 sm:space-y-10">
             {(['AFC', 'NFC'] as const).map((conference) => (
-              <div key={conference} data-tutorial-target="conference-section">
+              <div key={conference}>
                 <h2
                   className="mb-3 sm:mb-4 text-xl sm:text-2xl font-bold"
                   style={{
@@ -219,10 +219,7 @@ export function FranchiseScreen({
                     if (!divisionTeams || divisionTeams.length === 0) return null;
 
                     return (
-                      <div
-                        key={`${conference}-${division}`}
-                        data-tutorial-target="division-section"
-                      >
+                      <div key={`${conference}-${division}`}>
                         <h3 className="mb-2 sm:mb-3 text-base sm:text-lg font-medium text-muted-foreground">
                           {conference} {division}
                         </h3>
@@ -231,7 +228,7 @@ export function FranchiseScreen({
                           data-testid={`division-${conference}-${division}`}
                         >
                           {divisionTeams.map((team) => (
-                            <div key={team.id} data-tutorial-target="team-card">
+                            <div key={team.id}>
                               <TeamCard
                                 {...team}
                                 isSelected={selectedTeamId === team.id}
@@ -254,7 +251,7 @@ export function FranchiseScreen({
             data-testid="teams-grid"
           >
             {filteredTeams.map((team) => (
-              <div key={team.id} data-tutorial-target="team-card">
+              <div key={team.id}>
                 <TeamCard
                   {...team}
                   isSelected={selectedTeamId === team.id}
@@ -267,7 +264,7 @@ export function FranchiseScreen({
       </main>
 
       {/* Team Details Modal */}
-      <div data-tutorial-target="team-details-modal">
+      <div>
         <TeamDetailsModal
           team={teamDetails?.id === selectedTeamId ? teamDetails : null}
           isOpen={isModalOpen}

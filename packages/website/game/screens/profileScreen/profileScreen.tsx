@@ -7,9 +7,8 @@
  * including account settings and preferences.
  */
 
-import { Loader2, CheckCircle, X, RotateCcw } from 'lucide-react';
+import { Loader2, CheckCircle, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
 import { RankingSwitch } from '@game/components/profile/rankingSwitch/rankingSwitch';
@@ -34,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@game/components/ui/select/select';
-import { useOnboarding } from '@game/lib/onboarding';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { updateProfile } from '@game/server/actions/me/updateProfile';
 import { updateSettings } from '@game/server/actions/me/updateSettings';
@@ -64,9 +62,6 @@ function settingsDataOf(profile: Profile) {
 }
 
 export function ProfileScreen({ profile: initialProfile }: { profile: Profile }) {
-  const router = useRouter();
-  const { resetTutorial, startTutorial } = useOnboarding();
-
   const [profile, setProfile] = React.useState<Profile>(initialProfile);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -151,32 +146,6 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
   const handleCancelSettings = () => {
     setSettingsData(settingsDataOf(profile));
     setIsEditingSettings(false);
-  };
-
-  // Handle replay tutorial
-  const handleReplayTutorial = async () => {
-    try {
-      setIsSaving(true);
-      setSaveSuccess(null);
-      setError(null);
-
-      // Reset tutorial progress
-      await resetTutorial();
-
-      // Navigate to dashboard
-      router.push(gamePaths.dashboard);
-
-      // Start tutorial from the beginning
-      startTutorial('franchise-selection', 'franchise-welcome');
-
-      setSaveSuccess('Tutorial reset! Starting from the beginning...');
-      setTimeout(() => setSaveSuccess(null), 3000);
-    } catch (err) {
-      console.error('Error replaying tutorial:', err);
-      setError(err instanceof Error ? err.message : 'Failed to reset tutorial');
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   return (
@@ -547,40 +516,6 @@ export function ProfileScreen({ profile: initialProfile }: { profile: Profile })
                   )}
                 </div>
               </div>
-
-              {/* Tutorial Section */}
-              {!isEditingSettings && (
-                <div className="mt-6 pt-6 border-t">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-sm font-medium mb-1">Tutorial</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Replay the interactive tutorial to learn about game features
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void handleReplayTutorial();
-                      }}
-                      disabled={isSaving}
-                      data-testid="replay-tutorial-button"
-                    >
-                      {isSaving ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Starting...
-                        </>
-                      ) : (
-                        <>
-                          <RotateCcw className="mr-2 h-4 w-4" />
-                          Replay Tutorial
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              )}
             </CardContent>
             {isEditingSettings && (
               <CardFooter className="flex gap-2">

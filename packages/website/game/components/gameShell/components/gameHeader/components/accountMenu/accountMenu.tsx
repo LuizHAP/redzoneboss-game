@@ -1,4 +1,4 @@
-import { ChevronDown, Lightbulb, Loader2, LogOut, Sparkles, User } from 'lucide-react';
+import { ChevronDown, CircleHelp, Lightbulb, Loader2, LogOut, Sparkles, User } from 'lucide-react';
 import Link from 'next/link';
 
 import type { AccountMenuProps } from './types';
@@ -59,6 +59,15 @@ export function AccountMenu({ username }: AccountMenuProps) {
           >
             <User className="mr-2 h-4 w-4" />
             Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            href={gamePaths.help}
+            onClick={() => trackEvent('feature_used', { feature: 'header.help_link' })}
+          >
+            <CircleHelp className="mr-2 h-4 w-4" />
+            Help
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

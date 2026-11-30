@@ -66,7 +66,7 @@ describe('AccountMenu', () => {
     await userEvent.click(screen.getByTestId('account-menu'));
 
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items.indexOf("What's new")).toBe(items.indexOf('Profile') + 1);
+    expect(items.indexOf("What's new")).toBeGreaterThan(items.indexOf('Profile'));
     const link = screen.getByRole('menuitem', { name: "What's new" });
     expect(link).toHaveAttribute('href', '/play/about#whats-new');
 
@@ -74,6 +74,26 @@ describe('AccountMenu', () => {
     await userEvent.click(link);
 
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.whats_new_link' });
+  });
+
+  it("lists Profile, Help, What's new, Ideias and Sign Out, Help linking to Help and counting the click", async () => {
+    render(<AccountMenu username="coach_green" />);
+    await userEvent.click(screen.getByTestId('account-menu'));
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Profile',
+      'Help',
+      "What's new",
+      'Ideias',
+      'Sign Out',
+    ]);
+    const link = screen.getByRole('menuitem', { name: 'Help' });
+    expect(link).toHaveAttribute('href', '/play/help');
+
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.help_link' });
   });
 
   it("offers Ideias between What's new and Sign Out, linking to the board and counting the click", async () => {

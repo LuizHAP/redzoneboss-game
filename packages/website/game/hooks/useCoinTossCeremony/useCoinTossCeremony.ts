@@ -18,6 +18,7 @@ export function useCoinTossCeremony({
   handleCoinTossChoices,
   proceedToKickoff,
   proceedToGamePlay,
+  holdFirstSnap,
 }: UseCoinTossCeremonyParams): void {
   const still = usePrefersReducedMotion();
 
@@ -34,6 +35,8 @@ export function useCoinTossCeremony({
   }, [ceremonyPhase, coinTossResult, still, proceedToKickoff]);
 
   React.useEffect(() => {
-    if (ceremonyPhase === 'kickoff_result') proceedToGamePlay();
-  }, [ceremonyPhase, proceedToGamePlay]);
+    if (ceremonyPhase === 'kickoff_result') {
+      proceedToGamePlay(holdFirstSnap ? { held: true } : undefined);
+    }
+  }, [ceremonyPhase, proceedToGamePlay, holdFirstSnap]);
 }

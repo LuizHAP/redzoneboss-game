@@ -29,6 +29,7 @@ export function LiveGameScreen(props: LiveGameScreenProps) {
       stadium={page.stadium}
       userTeamId={page.userTeamId}
       initialization={page.initialization}
+      guidedGame={page.guidedGame}
       backUrl={gamePaths.schedule}
     />
   );

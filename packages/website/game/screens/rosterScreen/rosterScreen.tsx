@@ -111,11 +111,7 @@ export function RosterScreen({ roster, rosterCounts, hubRoster, injuries }: Rost
         )}
         <HqBlock title="Players" bodyClassName="p-0" headerAction={viewSwitch}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as RosterTab)}>
-            <UnderlineTabsList
-              className="px-3"
-              data-testid="roster-status-tabs"
-              data-tutorial-target="roster-status-tabs"
-            >
+            <UnderlineTabsList className="px-3" data-testid="roster-status-tabs">
               {tabs.map(([value, label, count]) => (
                 <UnderlineTabsTrigger key={value} value={value}>
                   {label}
@@ -147,7 +143,7 @@ export function RosterScreen({ roster, rosterCounts, hubRoster, injuries }: Rost
           )}
         </HqBlock>
       </main>
-      <div data-tutorial-target="player-details-modal">
+      <div>
         <PlayerDetailsModal
           player={selectedPlayer}
           injury={selectedPlayer ? injuries[selectedPlayer.id] : undefined}

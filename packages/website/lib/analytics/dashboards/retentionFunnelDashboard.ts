@@ -1,6 +1,8 @@
 import { funnelChart, retentionChart, trendsChart } from './chartQueries';
 import type { DashboardDefinition } from './types';
 
+const FIRST_SHOWING = { tutorial: 'first_game', replay: false };
+
 export const RETENTION_FUNNEL_DASHBOARD: DashboardDefinition = {
   key: 'retention_funnel',
   name: 'Redzone · Funil de retenção',
@@ -69,6 +71,51 @@ export const RETENTION_FUNNEL_DASHBOARD: DashboardDefinition = {
           'Contas novas pela fonte da primeira visita guardada na conta; enquanto a origem estiver desligada, todas aparecem numa só barra, sem fonte.',
       },
       { series: [{ event: 'account_created' }], breakdown: 'utm_source', display: 'ActionsBar' }
+    ),
+    funnelChart(
+      {
+        key: 'guided_game_steps',
+        name: 'Primeira partida guiada: até onde vão',
+        description:
+          'Contas que viram a primeira partida guiada pela primeira vez e quantas passaram de cada passo, no mesmo dia.',
+      },
+      {
+        steps: [
+          { event: 'tutorial_shown', properties: FIRST_SHOWING },
+          { event: 'tutorial_step_completed', properties: { ...FIRST_SHOWING, step: 'snap' } },
+          { event: 'tutorial_step_completed', properties: { ...FIRST_SHOWING, step: 'play_call' } },
+          {
+            event: 'tutorial_step_completed',
+            properties: { ...FIRST_SHOWING, step: 'fourth_down' },
+          },
+          { event: 'tutorial_step_completed', properties: { ...FIRST_SHOWING, step: 'speed' } },
+        ],
+        windowDays: 1,
+      }
+    ),
+    trendsChart(
+      {
+        key: 'guided_game_skips',
+        name: 'Onde pulam a trilha',
+        description: 'Vezes que a primeira partida guiada foi pulada, pelo passo em que estava.',
+      },
+      {
+        series: [{ event: 'tutorial_skipped', properties: FIRST_SHOWING }],
+        breakdown: 'step',
+        display: 'ActionsBarValue',
+      }
+    ),
+    funnelChart(
+      {
+        key: 'guided_game_to_finish',
+        name: 'Da trilha ao jogo terminado',
+        description:
+          'Contas que viram a primeira partida guiada pela primeira vez e terminaram um jogo no mesmo dia.',
+      },
+      {
+        steps: [{ event: 'tutorial_shown', properties: FIRST_SHOWING }, 'game_finished'],
+        windowDays: 1,
+      }
     ),
   ],
 };

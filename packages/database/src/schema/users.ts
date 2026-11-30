@@ -13,32 +13,46 @@ import {
 import { enumCheck } from './enumCheck';
 import { teams } from './teams';
 
+export const GUIDED_GAME_STATES = ['due', 'replay', 'done'] as const;
+export type GuidedGameState = (typeof GUIDED_GAME_STATES)[number];
+
 // The real project already had this table (spec FR-014), so its shape is the one kept here:
 // uuid ids, timestamptz dates and its own profile columns.
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey(),
-  email: text('email').notNull().unique(),
-  username: text('username').notNull().unique(),
-  avatarUrl: text('avatar_url'),
-  favoriteTeamId: text('favorite_team_id').references(() => teams.id),
-  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
-  phoneNumber: varchar('phone_number'),
-  profilePictureUrl: varchar('profile_picture_url'),
-  dateOfBirth: date('date_of_birth', { mode: 'string' }),
-  lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
-  displayName: text('display_name'),
-  // False only for an account a sign-in provider created, until its owner picks a username.
-  usernameChosen: boolean('username_chosen').notNull().default(true),
-  // When the analytics counted the account's creation; null until the game first sees it.
-  signupCountedAt: timestamp('signup_counted_at', { withTimezone: true, mode: 'string' }),
-  signupUtmSource: text('signup_utm_source'),
-  signupUtmMedium: text('signup_utm_medium'),
-  signupUtmCampaign: text('signup_utm_campaign'),
-  signupReferrerDomain: text('signup_referrer_domain'),
-  // Off when the player left the public coach ranking; the points are kept.
-  showInRanking: boolean('show_in_ranking').notNull().default(true),
-}).enableRLS();
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey(),
+    email: text('email').notNull().unique(),
+    username: text('username').notNull().unique(),
+    avatarUrl: text('avatar_url'),
+    favoriteTeamId: text('favorite_team_id').references(() => teams.id),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .notNull()
+      .defaultNow(),
+    phoneNumber: varchar('phone_number'),
+    profilePictureUrl: varchar('profile_picture_url'),
+    dateOfBirth: date('date_of_birth', { mode: 'string' }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'string' }),
+    displayName: text('display_name'),
+    // False only for an account a sign-in provider created, until its owner picks a username.
+    usernameChosen: boolean('username_chosen').notNull().default(true),
+    // When the analytics counted the account's creation; null until the game first sees it.
+    signupCountedAt: timestamp('signup_counted_at', { withTimezone: true, mode: 'string' }),
+    signupUtmSource: text('signup_utm_source'),
+    signupUtmMedium: text('signup_utm_medium'),
+    signupUtmCampaign: text('signup_utm_campaign'),
+    signupReferrerDomain: text('signup_referrer_domain'),
+    // Off when the player left the public coach ranking; the points are kept.
+    showInRanking: boolean('show_in_ranking').notNull().default(true),
+    guidedGame: text('guided_game', { enum: GUIDED_GAME_STATES }).notNull().default('due'),
+  },
+  (table) => ({
+    guidedGameCheck: enumCheck('users_guided_game_check', table.guidedGame, GUIDED_GAME_STATES),
+  })
+).enableRLS();
 
 const themes = ['light', 'dark', 'system'] as const;
 const difficultyLevels = ['rookie', 'pro', 'all_pro', 'all_madden'] as const;

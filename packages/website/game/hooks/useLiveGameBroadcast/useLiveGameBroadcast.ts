@@ -16,6 +16,7 @@ import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
 import { useCoinTossCeremony } from '@game/hooks/useCoinTossCeremony/useCoinTossCeremony';
 import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
+import { useGuidedFirstGame } from '@game/hooks/useGuidedFirstGame/useGuidedFirstGame';
 import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 import { gamePaths } from '@game/navigation/gamePaths';
 
@@ -25,6 +26,7 @@ export function useLiveGameBroadcast({
   awayTeam,
   userTeamId,
   initialization,
+  guidedGame,
 }: LiveGameBroadcastProps) {
   const router = useRouter();
   const game = useGameSlices();
@@ -67,7 +69,18 @@ export function useLiveGameBroadcast({
     initializeGame: initializeGameVoid,
   });
 
+  const guide = useGuidedFirstGame({
+    guidedGame,
+    startsWithCeremony: initialization.liveGame === null,
+    ceremonyPhase,
+    isPlaying,
+    isGameOver: gameState?.phase === 'game_over',
+    openedFinished: game.openedFinished,
+    resumeGame,
+  });
+
   useCoinTossCeremony({
+    holdFirstSnap: guide.holdFirstSnap,
     ceremonyPhase,
     coinTossResult: game.coinTossResult,
     homeTeamId: homeTeam.id,
@@ -109,6 +122,7 @@ export function useLiveGameBroadcast({
     setShowPauseModal: ui.setShowPauseModal,
     setPendingPauseModal: ui.setPendingPauseModal,
     toggleFullscreen: ui.toggleFullscreen,
+    guideOpen: guide.open,
   });
 
   // For tactical decisions show the user's team (only the user decides);
@@ -127,5 +141,6 @@ export function useLiveGameBroadcast({
     advanceMessage,
     handleViewStatusComplete,
     goToDashboard,
+    guide,
   };
 }

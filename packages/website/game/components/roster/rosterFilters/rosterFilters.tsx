@@ -33,11 +33,7 @@ export function RosterFilters({
       : ALL_POSITIONS;
 
   return (
-    <div
-      className="flex flex-wrap items-end gap-3 border-b px-4 py-3"
-      data-testid="roster-filters"
-      data-tutorial-target="roster-filters"
-    >
+    <div className="flex flex-wrap items-end gap-3 border-b px-4 py-3" data-testid="roster-filters">
       <div className="flex min-w-[200px] flex-1 flex-col gap-1 sm:max-w-xs">
         <label htmlFor="player-search" className={LABEL}>
           Search

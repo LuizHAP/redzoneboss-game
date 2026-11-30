@@ -16,6 +16,8 @@ export interface UseGameKeyboardShortcutsParams {
   resumeGame: () => void;
   submitDecision: (optionId: string) => void;
   toggleFullscreen: () => void;
+  /** The guided first game owns every key while it is on screen. */
+  guideOpen: boolean;
 }
 
 /** The subset the keydown dispatcher needs — no modal-orchestration-only flags. */

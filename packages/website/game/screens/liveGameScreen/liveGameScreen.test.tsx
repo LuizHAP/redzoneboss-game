@@ -35,6 +35,7 @@ const page = {
   stadium: { id: 'stadium-1', name: 'Lambeau Field', city: 'Green Bay' },
   userTeamId: 'team-gb',
   initialization: freshGame,
+  guidedGame: 'due' as const,
 };
 
 describe('the live game screen', () => {
@@ -50,6 +51,7 @@ describe('the live game screen', () => {
         stadium: page.stadium,
         userTeamId: 'team-gb',
         initialization: freshGame,
+        guidedGame: 'due',
       })
     );
   });
@@ -63,11 +65,13 @@ describe('the live game screen', () => {
         {...page}
         homeTeam={{ ...page.homeTeam }}
         initialization={{ ...freshGame, currentWeek: 2 }}
+        guidedGame="done"
       />
     );
 
     const latest = broadcast.mock.lastCall?.[0] as LiveGameBroadcastProps;
     expect(latest.homeTeam).toBe(page.homeTeam);
     expect(latest.initialization).toBe(freshGame);
+    expect(latest.guidedGame).toBe('due');
   });
 });

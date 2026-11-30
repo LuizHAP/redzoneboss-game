@@ -60,6 +60,7 @@ import type {
   FieldHighlight,
   GameActionsValue,
   GameInitialization,
+  GamePlayStart,
   SimulationSpeed,
   TeamInfo,
 } from './types';
@@ -632,44 +633,48 @@ export function useGameEngine(): GameEngine {
   /**
    * Proceed from kickoff result to game play
    */
-  const proceedToGamePlay = useCallback(() => {
-    console.log('[GamePlay] proceedToGamePlay called - starting actual game');
-    // The first snap is scheduled below, before React renders the started game
-    if (stateRef.current.gameState) {
-      stateRef.current = {
-        ...stateRef.current,
-        ceremonyPhase: 'none',
-        isPlaying: true,
-        isPaused: false,
-      };
-    }
-    setState((prev) => {
-      if (!prev.gameState) {
-        return prev;
+  const proceedToGamePlay = useCallback(
+    (options?: GamePlayStart) => {
+      console.log('[GamePlay] proceedToGamePlay called - starting actual game');
+      const held = options?.held === true;
+      // The first snap is scheduled below, before React renders the started game
+      if (stateRef.current.gameState) {
+        stateRef.current = {
+          ...stateRef.current,
+          ceremonyPhase: 'none',
+          isPlaying: true,
+          isPaused: held,
+        };
       }
+      setState((prev) => {
+        if (!prev.gameState) {
+          return prev;
+        }
 
-      // Note: Background simulation was already started in initializeGame
-      // No need to start it again here - the first play resumes it after kickoff
+        // Note: Background simulation was already started in initializeGame
+        // No need to start it again here - the first play resumes it after kickoff
 
-      return {
-        ...prev,
-        ceremonyPhase: 'none',
-        isPlaying: true,
-        isPaused: false,
-        gameState: {
-          ...prev.gameState,
-          phase: 'normal_play' as GamePhase,
-          clock: {
-            ...prev.gameState.clock,
-            isRunning: true,
+        return {
+          ...prev,
+          ceremonyPhase: 'none',
+          isPlaying: true,
+          isPaused: held,
+          gameState: {
+            ...prev.gameState,
+            phase: 'normal_play' as GamePhase,
+            clock: {
+              ...prev.gameState.clock,
+              isRunning: true,
+            },
           },
-        },
-      };
-    });
+        };
+      });
 
-    // Start the async play execution loop
-    scheduleNextPlay();
-  }, [scheduleNextPlay]);
+      // Start the async play execution loop
+      if (!held) scheduleNextPlay();
+    },
+    [scheduleNextPlay]
+  );
 
   /**
    * Pause the game

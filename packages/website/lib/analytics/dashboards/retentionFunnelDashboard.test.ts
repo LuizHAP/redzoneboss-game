@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { DASHBOARDS } from './dashboardDefinitions';
 import { RETENTION_FUNNEL_DASHBOARD } from './retentionFunnelDashboard';
 
+const FIRST_SHOWING = [
+  { key: 'tutorial', value: 'first_game', operator: 'exact', type: 'event' },
+  { key: 'replay', value: false, operator: 'exact', type: 'event' },
+];
+
 const sourceOf = (key: string) =>
   RETENTION_FUNNEL_DASHBOARD.charts.find((chart) => chart.key === key)?.query.source;
 
@@ -88,9 +93,57 @@ describe('the retention funnel dashboard', () => {
     );
   });
 
+  it('follows a first showing of the guided game through its steps within a day', () => {
+    const chart = RETENTION_FUNNEL_DASHBOARD.charts.find(({ key }) => key === 'guided_game_steps');
+
+    expect(chart?.name).toBe('Primeira partida guiada: até onde vão');
+    expect(chart?.query.source.series).toEqual([
+      expect.objectContaining({ event: 'tutorial_shown', properties: FIRST_SHOWING }),
+      ...['snap', 'play_call', 'fourth_down', 'speed'].map((step) =>
+        expect.objectContaining({
+          event: 'tutorial_step_completed',
+          properties: [
+            ...FIRST_SHOWING,
+            { key: 'step', value: step, operator: 'exact', type: 'event' },
+          ],
+        })
+      ),
+    ]);
+    expect(chart?.query.source.funnelsFilter).toEqual(
+      expect.objectContaining({ funnelWindowInterval: 1, funnelWindowIntervalUnit: 'day' })
+    );
+  });
+
+  it('shows where the first showings are skipped, by step', () => {
+    const chart = RETENTION_FUNNEL_DASHBOARD.charts.find(({ key }) => key === 'guided_game_skips');
+
+    expect(chart?.name).toBe('Onde pulam a trilha');
+    expect(chart?.query.source).toEqual(
+      expect.objectContaining({
+        series: [expect.objectContaining({ event: 'tutorial_skipped', properties: FIRST_SHOWING })],
+        breakdownFilter: { breakdowns: [{ property: 'step', type: 'event' }] },
+      })
+    );
+  });
+
+  it('follows a first showing to a finished game within a day', () => {
+    const chart = RETENTION_FUNNEL_DASHBOARD.charts.find(
+      ({ key }) => key === 'guided_game_to_finish'
+    );
+
+    expect(chart?.name).toBe('Da trilha ao jogo terminado');
+    expect(chart?.query.source.series).toEqual([
+      expect.objectContaining({ event: 'tutorial_shown', properties: FIRST_SHOWING }),
+      expect.objectContaining({ event: 'game_finished' }),
+    ]);
+    expect(chart?.query.source.funnelsFilter).toEqual(
+      expect.objectContaining({ funnelWindowInterval: 1, funnelWindowIntervalUnit: 'day' })
+    );
+  });
+
   it('leaves the test accounts out of every chart', () => {
     expect(
       RETENTION_FUNNEL_DASHBOARD.charts.map((chart) => chart.query.source.filterTestAccounts)
-    ).toEqual([true, true, true, true, true]);
+    ).toEqual(Array.from({ length: 8 }, () => true));
   });
 });

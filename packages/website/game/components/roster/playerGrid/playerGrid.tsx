@@ -9,17 +9,13 @@ export function PlayerGrid({ groups, injuries, onOpen }: PlayerGridProps) {
   return (
     <div className="flex flex-col gap-5 p-4">
       {groups.map((group) => (
-        <div
-          key={group.position}
-          className="flex flex-col gap-2.5"
-          data-tutorial-target="position-group"
-        >
+        <div key={group.position} className="flex flex-col gap-2.5">
           <h3 className="font-display text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
             {`${group.position} · ${group.players.length}`}
           </h3>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {group.players.map((player) => (
-              <li key={player.id} data-tutorial-target="player-card">
+              <li key={player.id}>
                 <button
                   type="button"
                   onClick={() => onOpen(player)}

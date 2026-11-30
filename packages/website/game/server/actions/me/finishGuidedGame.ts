@@ -1,6 +1,6 @@
 'use server';
 
-import { userSettings } from '@endzone/database/schema/users';
+import { users } from '@endzone/database/schema/users';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -13,14 +13,14 @@ const run = playerAction(
   z.undefined(),
   async (player) => {
     await getDatabase()
-      .update(userSettings)
-      .set({ tutorialProgress: '{}', lastTutorialStep: '', updatedAt: new Date().toISOString() })
-      .where(eq(userSettings.userId, player.userId));
+      .update(users)
+      .set({ guidedGame: 'done' })
+      .where(eq(users.id, player.userId));
     return null;
   },
-  { name: 'resetTutorial' }
+  { name: 'finishGuidedGame', refreshes: false }
 );
 
-export async function resetTutorial(): Promise<ActionResult<null>> {
+export async function finishGuidedGame(): Promise<ActionResult<null>> {
   return run(undefined);
 }

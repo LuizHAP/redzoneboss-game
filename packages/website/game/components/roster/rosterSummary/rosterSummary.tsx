@@ -14,11 +14,7 @@ export function RosterSummary({ counts }: RosterSummaryProps) {
     },
   ];
   return (
-    <section
-      aria-label="Roster summary"
-      className="grid grid-cols-2 gap-4 lg:grid-cols-4"
-      data-tutorial-target="roster-overview"
-    >
+    <section aria-label="Roster summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {tiles.map((tile) => (
         <Card key={tile.label} className="flex flex-col gap-1 px-4 py-3.5">
           <span className="font-display text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">

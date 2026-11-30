@@ -2,6 +2,7 @@ import type { BroadcastControlsProps } from '../../types';
 import { FastSimButton } from './components/fastSimButton/fastSimButton';
 
 import type { SimulationSpeed } from '@game/lib/gamePlay/types';
+import { GUIDED_GAME_TARGET } from '@game/lib/guidedGame/guidedGameSteps';
 
 const NEXT_SPEED: Record<SimulationSpeed, SimulationSpeed> = {
   fast: 'detailed',
@@ -38,6 +39,7 @@ export function BroadcastControls({
         type="button"
         onClick={play}
         disabled={isLoading || isGameOver || inCeremony}
+        {...{ [GUIDED_GAME_TARGET]: 'snap' }}
         className="h-9 min-w-[76px] rounded-md bg-broadcast-live px-3 font-display text-sm tracking-[0.1em] text-white hover:bg-[#b91c1c] disabled:opacity-50"
       >
         {running ? 'PAUSE' : 'PLAY'}
@@ -56,6 +58,7 @@ export function BroadcastControls({
         type="button"
         onClick={() => onSpeedChange(NEXT_SPEED[speed])}
         aria-label={`Speed: ${speed}. Switch to ${NEXT_SPEED[speed]}`}
+        {...{ [GUIDED_GAME_TARGET]: 'speed' }}
         className={`${QUIET} px-2.5 tabular-nums`}
       >
         {speed.toUpperCase()}

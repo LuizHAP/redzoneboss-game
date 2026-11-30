@@ -232,7 +232,6 @@ The engine uses factory functions (preferred) with class-based APIs for backward
 - **FranchiseContext** (`franchise.tsx`) - Selected team persistence per user
 - **GamePlayContext** (`gamePlay/gamePlayProvider.tsx`) - Real-time game state, play events, tactical decisions
 - **AuthContext** (`auth.tsx`) - Supabase authentication
-- **OnboardingContext** (`onboarding.tsx`) - Tutorial and new user flow
 
 ### Database Schema (`packages/database/src/schema/`)
 

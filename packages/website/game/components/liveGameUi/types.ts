@@ -1,3 +1,5 @@
+import type { GuidedGameState } from '@endzone/database/schema/users';
+
 import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 
 export interface LiveGameBroadcastProps {
@@ -17,6 +19,8 @@ export interface LiveGameBroadcastProps {
   backUrl?: string;
   /** A watched game: its final leads back to the round instead of closing the week. */
   spectator?: { onLeave: () => void; leaveLabel: string };
+  /** Absent on a watched game, which never shows the guided first game. */
+  guidedGame?: GuidedGameState;
   /** Optional className */
   className?: string;
 }

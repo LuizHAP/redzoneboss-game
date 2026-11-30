@@ -21,8 +21,11 @@ export function createGameKeyDownHandler({
   resumeGame,
   submitDecision,
   toggleFullscreen,
+  guideOpen,
 }: GameKeyDownParams): (e: KeyboardEvent) => void {
   return (e: KeyboardEvent) => {
+    if (guideOpen) return;
+
     // ESC key - Toggle pause modal
     if (e.key === 'Escape') {
       e.preventDefault();

@@ -1,4 +1,5 @@
 import { games, plays } from '@endzone/database/schema/games';
+import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -7,11 +8,13 @@ import { getGamePage } from './getGamePage';
 
 import { finishGame } from '@game/server/actions/games/finishGame';
 import { kickoff } from '@game/server/actions/games/kickoff';
+import { finishGuidedGame } from '@game/server/actions/me/finishGuidedGame';
 import type { TeamPlayer } from '@game/server/session/types';
 import { careerForTest } from '@game/server/testing/careerForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { teamGameForTest } from '@game/server/testing/teamGameForTest';
 import { teamPlayerForTest } from '@game/server/testing/teamPlayerForTest';
+import { signInForTest } from '@game/server/testing/testSession';
 
 const LONG = 120_000;
 
@@ -94,4 +97,22 @@ describe("a live game's page", () => {
     },
     LONG
   );
+
+  it("carries the account's guided game state, as stored for that account", async () => {
+    expect((await getGamePage(player, gameId))?.guidedGame).toBe('due');
+
+    await db.update(users).set({ guidedGame: 'done' }).where(eq(users.id, player.userId));
+    expect((await getGamePage(player, gameId))?.guidedGame).toBe('done');
+
+    await db.update(users).set({ guidedGame: 'replay' }).where(eq(users.id, player.userId));
+    expect((await getGamePage(player, gameId))?.guidedGame).toBe('replay');
+  });
+
+  it('reads the trail done on the next page load once the account finished it', async () => {
+    signInForTest(player.userId);
+
+    expect(await finishGuidedGame()).toEqual({ ok: true, data: null });
+
+    expect((await getGamePage(player, gameId))?.guidedGame).toBe('done');
+  });
 });

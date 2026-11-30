@@ -3,6 +3,7 @@
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
+import { GuidedGameReplayCard } from '@game/components/help/guidedGameReplayCard/guidedGameReplayCard';
 import { QuickStartGuide } from '@game/components/onboarding/quickStartGuide';
 import { Button } from '@game/components/ui/button/button';
 import { gamePaths } from '@game/navigation/gamePaths';
@@ -22,7 +23,8 @@ export function HelpScreen() {
         </div>
       </header>
       <main className="page-content">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <GuidedGameReplayCard />
           <QuickStartGuide />
         </div>
       </main>

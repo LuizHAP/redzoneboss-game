@@ -11,8 +11,10 @@ import { BroadcastMain } from './broadcastMain/broadcastMain';
 import { BroadcastOverlays } from './broadcastOverlays/broadcastOverlays';
 import type { LiveGameBroadcastProps } from './types';
 
+import { GuidedGameOverlay } from '@game/components/guidedGame/guidedGameOverlay/guidedGameOverlay';
 import { useLiveGameBroadcast } from '@game/hooks/useLiveGameBroadcast/useLiveGameBroadcast';
 import { GamePlayProvider } from '@game/lib/gamePlay/gamePlayProvider';
+import { GUIDED_GAME_STEPS } from '@game/lib/guidedGame/guidedGameSteps';
 import { cn } from '@game/lib/utils';
 
 /**
@@ -29,6 +31,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
     advanceMessage,
     handleViewStatusComplete,
     goToDashboard,
+    guide,
   } = useLiveGameBroadcast(props);
 
   if (game.error != null) {
@@ -104,6 +107,17 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
           spectator?.leaveLabel ?? (game.openedFinished ? 'Back to Central' : undefined)
         }
       />
+
+      {guide.open && (
+        <GuidedGameOverlay
+          step={GUIDED_GAME_STEPS[guide.stepNumber - 1]!}
+          stepNumber={guide.stepNumber}
+          stepsTotal={GUIDED_GAME_STEPS.length}
+          onNext={guide.next}
+          onBack={guide.back}
+          onSkip={guide.skip}
+        />
+      )}
     </div>
   );
 }

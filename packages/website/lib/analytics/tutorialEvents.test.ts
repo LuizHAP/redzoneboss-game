@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DASHBOARDS } from './dashboards/dashboardDefinitions';
+import { RETENTION_FUNNEL_DASHBOARD } from './dashboards/retentionFunnelDashboard';
 import { EVENT_CATALOG } from './eventCatalog';
 
 const WEBSITE = join(__dirname, '..', '..');
@@ -13,6 +13,7 @@ const DEFINED_IN = [
   'lib/analytics/eventProperties.ts',
   'lib/analytics/tutorialEventProperties.ts',
 ];
+const CHARTED_IN = 'lib/analytics/dashboards/';
 const TUTORIAL_EVENTS = ['tutorial_shown', 'tutorial_step_completed', 'tutorial_skipped'] as const;
 const SENT = new RegExp(TUTORIAL_EVENTS.map((event) => `'${event}'`).join('|'));
 
@@ -24,34 +25,26 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe("the tutorial's events, ready for the tutorial to send", () => {
-  it.each(TUTORIAL_EVENTS)(
-    'defines %s in the catalog, off the dashboards until it is sent',
-    (event) => {
-      expect(EVENT_CATALOG[event]).toEqual({
-        source: 'browser',
-        description: expect.stringMatching(/\S/),
-        offDashboard: expect.stringContaining('RED-129'),
-      });
-    }
-  );
-
-  it('charts none of them', () => {
-    const charted = DASHBOARDS.flatMap((dashboard) => dashboard.charts).flatMap(
-      (chart) => chart.events
-    );
-
-    expect(
-      charted.filter((event) => (TUTORIAL_EVENTS as readonly string[]).includes(event))
-    ).toEqual([]);
+describe("the guided first game's events", () => {
+  it.each(TUTORIAL_EVENTS)('defines %s in the catalog as a browser event on a chart', (event) => {
+    expect(EVENT_CATALOG[event]).toEqual({
+      source: 'browser',
+      description: expect.stringMatching(/\S/),
+    });
   });
 
-  it('sends none of them yet', () => {
+  it.each(TUTORIAL_EVENTS)('charts %s on the retention funnel', (event) => {
+    const charted = RETENTION_FUNNEL_DASHBOARD.charts.flatMap((chart) => chart.events);
+
+    expect(charted).toContain(event);
+  });
+
+  it('sends them from one module only', () => {
     const senders = SOURCES.flatMap((dir) => sourceFiles(join(WEBSITE, dir)))
       .map((path) => relative(WEBSITE, path))
-      .filter((path) => !DEFINED_IN.includes(path))
+      .filter((path) => !DEFINED_IN.includes(path) && !path.startsWith(CHARTED_IN))
       .filter((path) => SENT.test(readFileSync(join(WEBSITE, path), 'utf8')));
 
-    expect(senders).toEqual([]);
+    expect(senders).toEqual(['game/lib/guidedGame/guidedGameEvents.ts']);
   });
 });

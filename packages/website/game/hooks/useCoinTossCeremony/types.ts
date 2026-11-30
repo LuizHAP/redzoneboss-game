@@ -10,4 +10,6 @@ export interface UseCoinTossCeremonyParams extends Pick<
   coinTossResult: CoinTossResult | null;
   homeTeamId: string;
   userTeamId: string | null;
+  /** Starts the plays paused after the kickoff, for the guided first game. */
+  holdFirstSnap: boolean;
 }

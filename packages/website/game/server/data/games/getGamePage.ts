@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { backgroundGameOf, teamInfoOf } from './gamePageParts';
 import { awayTeams, gameTeamColumns, homeTeams } from './gameTeams';
 import type { GamePage } from './types';
+import { readGuidedGame } from '../guidedGame/readGuidedGame';
 import { readScheduleGames } from '../schedule/readScheduleGames';
 
 import { getDatabase } from '@game/server/db/database';
@@ -37,10 +38,11 @@ export async function getGamePage(player: TeamPlayer, gameId: string): Promise<G
   }
   const { game } = row;
 
-  const [homeTeam, awayTeam, weekGames] = await Promise.all([
+  const [homeTeam, awayTeam, weekGames, guidedGame] = await Promise.all([
     teamInfoOf(row.homeTeam, game.seasonId),
     teamInfoOf(row.awayTeam, game.seasonId),
     readScheduleGames(and(eq(games.seasonId, game.seasonId), eq(games.week, game.week))),
+    readGuidedGame(player.userId),
   ]);
   // A game the server started over is at snap 0 and opens with the coin toss.
   const saved = game.status === 'in_progress' ? await liveGameFacade().readLiveGame(gameId) : null;
@@ -65,5 +67,6 @@ export async function getGamePage(player: TeamPlayer, gameId: string): Promise<G
       finishedGame,
       liveGame: saved !== null && saved.nextSnap > 0 ? saved : null,
     },
+    guidedGame,
   };
 }

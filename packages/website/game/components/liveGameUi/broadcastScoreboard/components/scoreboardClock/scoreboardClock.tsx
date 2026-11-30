@@ -2,6 +2,7 @@ import type { ScoreboardClockProps } from '../../types';
 
 import { clockText } from '@game/lib/gamePlay/clockText';
 import { downLabel } from '@game/lib/gamePlay/downLabel';
+import { GUIDED_GAME_TARGET } from '@game/lib/guidedGame/guidedGameSteps';
 import { cn } from '@game/lib/utils';
 
 const REGULATION_QUARTERS = 4;
@@ -29,6 +30,7 @@ export function ScoreboardClock({ quarter, secondsLeft, down, isFinal }: Scorebo
       {chip !== null && (
         <div
           data-testid="down-chip"
+          {...{ [GUIDED_GAME_TARGET]: 'fourth_down' }}
           className={cn(
             'whitespace-nowrap rounded px-2 py-px font-display text-[13px] tracking-[0.08em]',
             isFinal ? 'bg-broadcast-amber text-[#0f0505]' : 'bg-broadcast-raised text-broadcast-ink'

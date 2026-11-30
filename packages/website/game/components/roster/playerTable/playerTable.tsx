@@ -50,7 +50,7 @@ export function PlayerTable({ groups, injuries, onOpen }: PlayerTableProps) {
           </tr>
         </thead>
         {groups.map((group) => (
-          <tbody key={group.position} data-tutorial-target="position-group">
+          <tbody key={group.position}>
             <tr>
               <th
                 scope="rowgroup"
@@ -61,11 +61,7 @@ export function PlayerTable({ groups, injuries, onOpen }: PlayerTableProps) {
               </th>
             </tr>
             {group.players.map((player) => (
-              <tr
-                key={player.id}
-                className="border-t border-border/60"
-                data-tutorial-target="player-card"
-              >
+              <tr key={player.id} className="border-t border-border/60">
                 <td className="px-4 py-2.5 font-display font-semibold tabular-nums text-muted-foreground">
                   {player.number}
                 </td>

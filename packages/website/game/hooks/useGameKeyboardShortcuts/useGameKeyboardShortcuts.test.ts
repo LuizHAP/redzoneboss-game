@@ -35,6 +35,7 @@ describe('useGameKeyboardShortcuts', () => {
     aiDecisionMaker: false,
     showPauseModal: false,
     pendingPauseModal: false,
+    guideOpen: false,
     ...callbacks,
   };
 
@@ -143,6 +144,33 @@ describe('useGameKeyboardShortcuts', () => {
     press('f');
     expect(callbacks.startGame).not.toHaveBeenCalled();
     expect(callbacks.toggleFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('leaves every key to the guided first game while it is open', () => {
+    const tacticalPrompt = {
+      options: [{ id: 'go_for_it' }, { id: 'punt' }, { id: 'field_goal' }],
+    } as unknown as TacticalPrompt;
+    renderHook(() =>
+      useGameKeyboardShortcuts({
+        ...baseParams,
+        isPlaying: true,
+        isPaused: true,
+        isAwaitingDecision: true,
+        tacticalPrompt,
+        aiDecisionMaker: true,
+        guideOpen: true,
+      })
+    );
+    const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    act(() => {
+      window.dispatchEvent(space);
+    });
+    press('f');
+    press('1');
+    press('Escape');
+
+    expect(space.defaultPrevented).toBe(false);
+    for (const callback of Object.values(callbacks)) expect(callback).not.toHaveBeenCalled();
   });
 
   it('removes its keydown listener on unmount', () => {
