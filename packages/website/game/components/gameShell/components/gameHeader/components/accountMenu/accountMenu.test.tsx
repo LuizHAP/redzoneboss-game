@@ -76,6 +76,24 @@ describe('AccountMenu', () => {
     expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.whats_new_link' });
   });
 
+  it("offers Ideias between What's new and Sign Out, linking to the board and counting the click", async () => {
+    render(<AccountMenu username="coach_green" />);
+    await userEvent.click(screen.getByTestId('account-menu'));
+
+    const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(items.indexOf('Ideias')).toBe(items.indexOf("What's new") + 1);
+    expect(items.indexOf('Ideias')).toBe(
+      items.findIndex((text) => /Sign Out/.test(text ?? '')) - 1
+    );
+    const link = screen.getByRole('menuitem', { name: 'Ideias' });
+    expect(link).toHaveAttribute('href', '/play/ideas');
+
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'header.ideas_link' });
+  });
+
   it('closes on Escape', async () => {
     render(<AccountMenu username="coach_green" />);
     await userEvent.click(screen.getByTestId('account-menu'));

@@ -1,0 +1,635 @@
+{
+  "boards": {
+    "IdeiasMuralDark.dc.html": {
+      "x": 102160,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · mural (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMuralLight.dc.html": {
+      "x": 103520,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · mural, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMuralPhoneDark.dc.html": {
+      "x": 104880,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Ideias · mural, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLight.dc.html": {
+      "x": 105320,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Ideias · mural, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasEnviarDark.dc.html": {
+      "x": 105920,
+      "y": 0,
+      "w": 1280,
+      "h": 930,
+      "title": "Ideias · enviar (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasEnviarLight.dc.html": {
+      "x": 107280,
+      "y": 0,
+      "w": 1280,
+      "h": 930,
+      "title": "Ideias · enviar, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasEnviarPhoneDark.dc.html": {
+      "x": 108640,
+      "y": 0,
+      "w": 360,
+      "h": 1460,
+      "title": "Ideias · enviar, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLight.dc.html": {
+      "x": 109080,
+      "y": 0,
+      "w": 360,
+      "h": 1460,
+      "title": "Ideias · enviar, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMinhasDark.dc.html": {
+      "x": 109680,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Ideias · minhas ideias (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMinhasLight.dc.html": {
+      "x": 111040,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Ideias · minhas ideias, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMinhasPhoneDark.dc.html": {
+      "x": 112400,
+      "y": 0,
+      "w": 360,
+      "h": 1220,
+      "title": "Ideias · minhas ideias, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLight.dc.html": {
+      "x": 112840,
+      "y": 0,
+      "w": 360,
+      "h": 1220,
+      "title": "Ideias · minhas ideias, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasErrosDark.dc.html": {
+      "x": 113440,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · erros e estados (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasErrosLight.dc.html": {
+      "x": 114800,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · erros e estados, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasErrosPhoneDark.dc.html": {
+      "x": 116160,
+      "y": 0,
+      "w": 360,
+      "h": 1660,
+      "title": "Ideias · erros e estados, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLight.dc.html": {
+      "x": 116600,
+      "y": 0,
+      "w": 360,
+      "h": 1660,
+      "title": "Ideias · erros e estados, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMenuDark.dc.html": {
+      "x": 117200,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Menu da conta · Ideias (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMenuLight.dc.html": {
+      "x": 118560,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Menu da conta · Ideias, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMenuPhoneDark.dc.html": {
+      "x": 119920,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Menu da conta · Ideias, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLight.dc.html": {
+      "x": 120360,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Menu da conta · Ideias, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasChrome.dc.html": {
+      "x": 102160,
+      "y": 2400,
+      "w": 1280,
+      "h": 56,
+      "title": "Componente · IdeiasChrome (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasScreen.dc.html": {
+      "x": 103520,
+      "y": 2400,
+      "w": 1280,
+      "h": 900,
+      "title": "Componente · IdeiasScreen (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasAdminLight.dc.html": {
+      "x": 15178,
+      "y": 0,
+      "w": 1280,
+      "h": 1660,
+      "title": "Admin · Ideias (RED-141)",
+      "expand": "fill"
+    },
+    "IdeiasAdminPhoneLight.dc.html": {
+      "x": 16538,
+      "y": 0,
+      "w": 360,
+      "h": 2600,
+      "title": "Admin · Ideias, celular (RED-141)"
+    },
+    "IdeiasAdmin.dc.html": {
+      "x": 16978,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Componente · IdeiasAdmin (RED-141)"
+    }
+  },
+  "order": [
+    "IdeiasMuralDark.dc.html",
+    "IdeiasMuralLight.dc.html",
+    "IdeiasMuralPhoneDark.dc.html",
+    "IdeiasMuralPhoneLight.dc.html",
+    "IdeiasEnviarDark.dc.html",
+    "IdeiasEnviarLight.dc.html",
+    "IdeiasEnviarPhoneDark.dc.html",
+    "IdeiasEnviarPhoneLight.dc.html",
+    "IdeiasMinhasDark.dc.html",
+    "IdeiasMinhasLight.dc.html",
+    "IdeiasMinhasPhoneDark.dc.html",
+    "IdeiasMinhasPhoneLight.dc.html",
+    "IdeiasErrosDark.dc.html",
+    "IdeiasErrosLight.dc.html",
+    "IdeiasErrosPhoneDark.dc.html",
+    "IdeiasErrosPhoneLight.dc.html",
+    "IdeiasMenuDark.dc.html",
+    "IdeiasMenuLight.dc.html",
+    "IdeiasMenuPhoneDark.dc.html",
+    "IdeiasMenuPhoneLight.dc.html",
+    "IdeiasChrome.dc.html",
+    "IdeiasScreen.dc.html",
+    "IdeiasAdminLight.dc.html",
+    "IdeiasAdminPhoneLight.dc.html",
+    "IdeiasAdmin.dc.html"
+  ],
+  "notes": {
+    "IdeiasMuralDarkRED141Titulo": {
+      "x": 102160,
+      "y": -300,
+      "text": "Ideias · mural (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMuralDarkRED141Nota": {
+      "x": 102160,
+      "y": 1120,
+      "w": 1280,
+      "text": "Página /play/ideas, sem barra da carreira (não é página de carreira). Aviso fixo \"Votar não garante que a ideia será feita.\" acima da lista; ideias ordenadas por votos, com desempate por data (as duas de 31 votos: a mais antiga primeiro). Cada linha tem votos e botão (Votar, Votado com fundo vermelho e aria-pressed, e Encerrada, apagado, na ideia \"Feito\"), título, selo de status, descrição, autor (nome de usuário ou \"Anônimo\") e data. No topo, \"Enviar ideia\" e \"Minhas ideias\". Abaixo da lista, o estado vazio com \"Ainda não há ideias. Envie a primeira.\". Dados de exemplo; lpansarini é a conta local.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralLightRED141Titulo": {
+      "x": 103520,
+      "y": -300,
+      "text": "Ideias · mural, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMuralLightRED141Nota": {
+      "x": 103520,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneDarkRED141Titulo": {
+      "x": 104880,
+      "y": -300,
+      "text": "Ideias · mural, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneDarkRED141Nota": {
+      "x": 104880,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLightRED141Titulo": {
+      "x": 105320,
+      "y": -300,
+      "text": "Ideias · mural, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLightRED141Nota": {
+      "x": 105320,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarDarkRED141Titulo": {
+      "x": 105920,
+      "y": -300,
+      "text": "Ideias · enviar (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasEnviarDarkRED141Nota": {
+      "x": 105920,
+      "y": 970,
+      "w": 1280,
+      "text": "Formulário de /play/ideas/new: título (3 a 80) e descrição (10 a 500) com contador de caracteres restantes, escolha entre \"Mostrar meu nome de usuário\" e \"Anônimo\" (padrão: Anônimo) e o botão \"Enviar ideia\". À esquerda o formulário preenchido; à direita o mesmo com erro de validação (título curto, descrição acima de 500: campo vermelho, mensagem e contador \"a mais\"). Abaixo, a confirmação \"Ideia enviada. Ela aparece no mural depois de aprovada.\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarLightRED141Titulo": {
+      "x": 107280,
+      "y": -300,
+      "text": "Ideias · enviar, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasEnviarLightRED141Nota": {
+      "x": 107280,
+      "y": 970,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneDarkRED141Titulo": {
+      "x": 108640,
+      "y": -300,
+      "text": "Ideias · enviar, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneDarkRED141Nota": {
+      "x": 108640,
+      "y": 1500,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLightRED141Titulo": {
+      "x": 109080,
+      "y": -300,
+      "text": "Ideias · enviar, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLightRED141Nota": {
+      "x": 109080,
+      "y": 1500,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasDarkRED141Titulo": {
+      "x": 109680,
+      "y": -300,
+      "text": "Ideias · minhas ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMinhasDarkRED141Nota": {
+      "x": 109680,
+      "y": 1020,
+      "w": 1280,
+      "text": "Página privada /play/ideas/mine: só o autor vê. Quatro ideias: \"Aguardando aprovação\", \"Recusada: motivo\" (com o motivo do admin em destaque) e duas \"No mural\", com votos e status. O contador \"1 de 3 ideias nos últimos 7 dias\" ajuda a entender o limite. Abaixo, o estado vazio \"Você ainda não enviou nenhuma ideia.\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasLightRED141Titulo": {
+      "x": 111040,
+      "y": -300,
+      "text": "Ideias · minhas ideias, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMinhasLightRED141Nota": {
+      "x": 111040,
+      "y": 1020,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneDarkRED141Titulo": {
+      "x": 112400,
+      "y": -300,
+      "text": "Ideias · minhas ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneDarkRED141Nota": {
+      "x": 112400,
+      "y": 1260,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLightRED141Titulo": {
+      "x": 112840,
+      "y": -300,
+      "text": "Ideias · minhas ideias, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLightRED141Nota": {
+      "x": 112840,
+      "y": 1260,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosDarkRED141Titulo": {
+      "x": 113440,
+      "y": -300,
+      "text": "Ideias · erros e estados (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasErrosDarkRED141Nota": {
+      "x": 113440,
+      "y": 1120,
+      "w": 1280,
+      "text": "Seis estados: carregando (esqueleto), falha ao carregar com \"Tentar de novo\", limite semanal (texto do spec, com a data em que abre uma vaga, botão desativado), nome de usuário não escolhido (com o link para escolher; \"Anônimo\" continua valendo), voto recusado (\"Esta ideia não está disponível para voto.\", botão volta ao estado sem voto) e envio recusado (campos mantidos e mensagem genérica). Textos de carregando, falha e envio recusado são propostas, não estão no spec.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosLightRED141Titulo": {
+      "x": 114800,
+      "y": -300,
+      "text": "Ideias · erros e estados, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasErrosLightRED141Nota": {
+      "x": 114800,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneDarkRED141Titulo": {
+      "x": 116160,
+      "y": -300,
+      "text": "Ideias · erros e estados, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneDarkRED141Nota": {
+      "x": 116160,
+      "y": 1700,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLightRED141Titulo": {
+      "x": 116600,
+      "y": -300,
+      "text": "Ideias · erros e estados, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLightRED141Nota": {
+      "x": 116600,
+      "y": 1700,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuDarkRED141Titulo": {
+      "x": 117200,
+      "y": -300,
+      "text": "Menu da conta · Ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMenuDarkRED141Nota": {
+      "x": 117200,
+      "y": 1120,
+      "w": 1280,
+      "text": "Menu da conta do cabeçalho do jogo aberto, com o novo item \"Ideias\" entre \"What's new\" e \"Sign Out\" (aqui com foco: anel vermelho). Abre /play/ideas e vale para qualquer conta, com ou sem carreira; a barra da carreira não muda. O resto do menu fica em inglês, como no jogo; o item novo está em português.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuLightRED141Titulo": {
+      "x": 118560,
+      "y": -300,
+      "text": "Menu da conta · Ideias, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMenuLightRED141Nota": {
+      "x": 118560,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneDarkRED141Titulo": {
+      "x": 119920,
+      "y": -300,
+      "text": "Menu da conta · Ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneDarkRED141Nota": {
+      "x": 119920,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLightRED141Titulo": {
+      "x": 120360,
+      "y": -300,
+      "text": "Menu da conta · Ideias, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLightRED141Nota": {
+      "x": 120360,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasChromeRED141Titulo": {
+      "x": 102160,
+      "y": 2100,
+      "text": "Componente · IdeiasChrome (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasScreenRED141Titulo": {
+      "x": 103520,
+      "y": 2100,
+      "text": "Componente · IdeiasScreen (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasChromeRED141Nota": {
+      "x": 102160,
+      "y": 2496,
+      "w": 1280,
+      "text": "Cabeçalho do jogo com o menu da conta (props: theme, phone, menuOpen). Mostra \"Admin\", a conta \"lpansarini\" com o menu, e o seletor de tema; menuOpen abre o menu com o item novo \"Ideias\". Sem a barra da carreira.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasScreenRED141Nota": {
+      "x": 103520,
+      "y": 3340,
+      "w": 1280,
+      "text": "Componente de tela usado pelos 20 quadros de Ideias do jogo (props: view = board, send, mine, errors, menu; theme; phone; clip). Não editar sem atualizar os quadros.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasAdminLightRED141Titulo": {
+      "x": 15178,
+      "y": -300,
+      "text": "Admin · Ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280
+    },
+    "IdeiasAdminLightRED141Nota": {
+      "x": 15178,
+      "y": 1700,
+      "w": 1280,
+      "text": "Fila de /admin/ideas no tema do admin (barra lateral escura, conteúdo claro). Item \"Ideias\" na barra lateral com o número de pendentes (4). Filtros \"Pendentes\" (padrão), \"Aprovadas\" e \"Recusadas\", cada um do mais antigo para o mais novo. Cada ideia mostra título, estado, autor pelo nome de usuário (também quando anônima no mural; nenhum e-mail), data e texto, com os botões Aprovar, Recusar com motivo, Editar título e, nas aprovadas, a escolha do status e os votos. Aqui, no mesmo quadro: linha normal, recusa aberta com o erro \"Escreva o motivo da recusa.\", edição de título, duas aprovadas e o estado vazio.",
+      "fill": "gray"
+    },
+    "IdeiasAdminPhoneLightRED141Titulo": {
+      "x": 16538,
+      "y": -300,
+      "text": "Admin · Ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360
+    },
+    "IdeiasAdminPhoneLightRED141Nota": {
+      "x": 16538,
+      "y": 2640,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px: a barra lateral vira bloco no topo, como no admin, e a fila fica em uma coluna com botões de 44 px de altura de toque.",
+      "fill": "gray"
+    },
+    "IdeiasAdminRED141Titulo": {
+      "x": 16978,
+      "y": -300,
+      "text": "Componente · IdeiasAdmin (RED-141)",
+      "kind": "title1",
+      "maxW": 1280
+    },
+    "IdeiasAdminRED141Nota": {
+      "x": 16978,
+      "y": 940,
+      "w": 1280,
+      "text": "Componente da tela de admin usado pelos dois quadros de Admin · Ideias (props: phone, clip). Não editar sem atualizar os quadros.",
+      "fill": "gray"
+    }
+  }
+}

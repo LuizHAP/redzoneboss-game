@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ideias · erros e estados, celular (RED-141) PhoneDark</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;family=Barlow:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <dc-import
+        name="IdeiasScreen"
+        theme="dark"
+        view="errors"
+        phone="{{ true }}"
+        clip="{{ 1660 }}"
+        hint-size="100%,100%"
+      ></dc-import>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":1660}}'>
+      class Component extends DCLogic {
+        renderVals() {
+          return {};
+        }
+      }
+    </script>
+  </body>
+</html>

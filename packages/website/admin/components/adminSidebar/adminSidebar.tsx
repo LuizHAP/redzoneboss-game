@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, FastForward, Flag, Handshake, LogOut, Mail } from 'lucide-react';
+import { ExternalLink, FastForward, Flag, Handshake, Lightbulb, LogOut, Mail } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 import { SidebarLink } from './components/sidebarLink/sidebarLink';
@@ -10,7 +10,7 @@ import { ADMIN_PATHS } from '@admin/lib/adminPaths';
 
 import { SignOutButton } from '@/components/signOutButton/signOutButton';
 
-export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
+export function AdminSidebar({ inviteCount, ideaCount, admin }: AdminSidebarProps) {
   const pathname = usePathname();
   const initial = (admin.name ?? admin.email).charAt(0).toUpperCase();
 
@@ -43,6 +43,15 @@ export function AdminSidebar({ inviteCount, admin }: AdminSidebarProps) {
               icon={Mail}
               current={pathname.startsWith(ADMIN_PATHS.invites)}
               count={inviteCount}
+            />
+          </li>
+          <li>
+            <SidebarLink
+              href={ADMIN_PATHS.ideas}
+              label="Ideias"
+              icon={Lightbulb}
+              current={pathname.startsWith(ADMIN_PATHS.ideas)}
+              count={ideaCount}
             />
           </li>
           <li>

@@ -28,6 +28,7 @@ export * from './draftProspects';
 export * from './drafts';
 export * from './offseasonPlayerChanges';
 export * from './gameInvites';
+export * from './ideas';
 export * from './admins';
 export * from './welcomeEmails';
 export * from './partnerProspectContacts';

@@ -1,4 +1,4 @@
-import { ChevronDown, Loader2, LogOut, Sparkles, User } from 'lucide-react';
+import { ChevronDown, Lightbulb, Loader2, LogOut, Sparkles, User } from 'lucide-react';
 import Link from 'next/link';
 
 import type { AccountMenuProps } from './types';
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdownMenu/dropdownMenu';
 import { trackEvent } from '@/lib/analytics/trackEvent';
+import { ideaMessages } from '@/lib/ideas/ideaMessages';
 
 export function AccountMenu({ username }: AccountMenuProps) {
   const { isLoading, signOut } = useAuth();
@@ -67,6 +68,15 @@ export function AccountMenu({ username }: AccountMenuProps) {
           >
             <Sparkles className="mr-2 h-4 w-4" />
             What&apos;s new
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            href={gamePaths.ideas}
+            onClick={() => trackEvent('feature_used', { feature: 'header.ideas_link' })}
+          >
+            <Lightbulb className="mr-2 h-4 w-4" />
+            {ideaMessages.menuItem}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Admin · Ideias (RED-141)</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;family=Barlow:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div style="{{s.root}}">
+        <aside aria-label="Navegação do admin" style="{{s.side}}">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 16px 14px;
+              background: #1c0b0b;
+              border-bottom: 1px solid #3a1414;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                border-bottom: 3px solid #fbbf24;
+                background: #dc2626;
+                font-family: Oswald, sans-serif;
+                font-size: 15px;
+                font-weight: 700;
+                color: #fff;
+              "
+              >RB</span
+            >
+            <div>
+              <div
+                style="
+                  font-family: Oswald, sans-serif;
+                  font-size: 16px;
+                  font-weight: 700;
+                  text-transform: uppercase;
+                  letter-spacing: 0.8px;
+                "
+              >
+                Redzone Boss
+              </div>
+              <div style="font-size: 12px; color: #a39a9a">Admin</div>
+            </div>
+          </div>
+          <nav
+            aria-label="Principal"
+            style="padding: 12px; border-bottom: 1px solid #2a1010; flex: 1"
+          >
+            <ul
+              style="
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+                <li>
+                  <a href="#" aria-current="{{n.current}}" style="{{n.style}}">
+                    <span style="{{n.dot}}"></span>
+                    <span style="flex: 1">{{n.label}}</span>
+                    <sc-if value="{{n.hasCount}}" hint-placeholder-val="{{false}}">
+                      <span style="{{n.countStyle}}">{{n.count}}</span>
+                    </sc-if>
+                  </a>
+                </li>
+              </sc-for>
+            </ul>
+          </nav>
+          <div
+            style="
+              padding: 12px;
+              display: flex;
+              flex-direction: column;
+              gap: 2px;
+              font-size: 14px;
+              color: #c9bfbf;
+            "
+          >
+            <span style="display: flex; align-items: center; min-height: 36px; padding: 0 8px"
+              >Abrir o jogo</span
+            >
+            <span style="display: flex; align-items: center; min-height: 36px; padding: 0 8px"
+              >Sair</span
+            >
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 14px;
+              background: #1c0b0b;
+              border-top: 1px solid #3a1414;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: #3a1414;
+                font-size: 13px;
+                font-weight: 600;
+              "
+              >L</span
+            >
+            <div style="min-width: 0">
+              <div style="font-size: 13px; font-weight: 600">Luiz Henrique</div>
+              <div style="font-size: 12px; color: #a39a9a">Administrador</div>
+            </div>
+          </div>
+        </aside>
+        <main style="{{s.main}}">
+          <section
+            aria-labelledby="ideias"
+            style="display: flex; flex-direction: column; gap: 16px"
+          >
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <h2 id="ideias" style="{{s.h2}}">Ideias</h2>
+              <p style="margin: 0; font-size: 13px; color: {{t.muted}}; max-width: 640px">
+                Nada aparece no mural antes de ser aprovado. O autor aparece aqui pelo nome de
+                usuário, mesmo quando escolheu ser anônimo no mural. Nenhum e-mail é mostrado.
+              </p>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Filtro"
+              style="display: flex; flex-wrap: wrap; gap: 8px"
+            >
+              <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="3">
+                <a href="#" role="tab" aria-selected="{{tab.current}}" style="{{tab.style}}">
+                  <span>{{tab.label}}</span>
+                  <span style="{{tab.countStyle}}">{{tab.count}}</span>
+                </a>
+              </sc-for>
+            </div>
+            <ul
+              style="
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+              "
+            >
+              <sc-for list="{{blocks}}" as="b" hint-placeholder-count="8">
+                <li style="{{b.liStyle}}">
+                  <sc-if value="{{b.isCap}}" hint-placeholder-val="{{false}}">
+                    <p style="{{s.cap}}">{{b.text}}</p>
+                  </sc-if>
+                  <sc-if value="{{b.isEmpty}}" hint-placeholder-val="{{false}}">
+                    <p style="{{s.empty}}">{{b.text}}</p>
+                  </sc-if>
+                  <sc-if value="{{b.isRow}}" hint-placeholder-val="{{false}}">
+                    <article style="{{s.card}}">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                        <h3 style="{{s.title}}">{{b.title}}</h3>
+                        <span style="{{b.badge}}">{{b.state}}</span>
+                        <sc-if value="{{b.hasStatus}}" hint-placeholder-val="{{false}}">
+                          <span style="{{s.statusPill}}">{{b.status}}</span>
+                        </sc-if>
+                        <sc-if value="{{b.hasVotes}}" hint-placeholder-val="{{false}}">
+                          <span style="font-size: 13px; font-weight: 700">{{b.votes}}</span>
+                        </sc-if>
+                      </div>
+                      <p style="{{s.meta}}">{{b.meta}}</p>
+                      <p style="{{s.desc}}">{{b.desc}}</p>
+
+                      <sc-if value="{{b.editing}}" hint-placeholder-val="{{false}}">
+                        <label style="{{s.label}}">Título</label>
+                        <div style="{{s.input}}">{{b.titleDraft}}</div>
+                        <p style="{{s.foot}}"><span></span><span>{{b.titleCount}}</span></p>
+                      </sc-if>
+                      <sc-if value="{{b.declining}}" hint-placeholder-val="{{false}}">
+                        <label style="{{s.label}}">Motivo da recusa</label>
+                        <div style="{{s.inputErr}}"></div>
+                        <p style="{{s.foot}}">
+                          <span style="color: {{t.bad}}">Escreva o motivo da recusa.</span
+                          ><span>200 restantes</span>
+                        </p>
+                      </sc-if>
+                      <sc-if value="{{b.hasSelect}}" hint-placeholder-val="{{false}}">
+                        <label style="{{s.label}}">Status no mural</label>
+                        <div style="{{s.select}}">
+                          <span>{{b.status}}</span>
+                          <span aria-hidden="true">&#9662;</span>
+                        </div>
+                        <p style="{{s.foot}}">
+                          <span>Em votação · Planejado · Em andamento · Feito</span><span></span>
+                        </p>
+                      </sc-if>
+
+                      <div style="{{s.actions}}">
+                        <sc-for list="{{b.buttons}}" as="btn" hint-placeholder-count="3">
+                          <button type="button" style="{{btn.style}}">{{btn.label}}</button>
+                        </sc-for>
+                      </div>
+                    </article>
+                  </sc-if>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"phone":{"editor":"boolean","default":false},"clip":{"editor":"number","default":0},"$preview":{"width":1280,"height":1700}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          const phone = String(this.props.phone) === 'true';
+          const clip = Number(this.props.clip ?? 0);
+          const t = { page: '#faf6f6', surface: '#ffffff', line: '#e6d8d8', ink: '#1f1212', muted: '#6b5a5a', field: '#d9c4c4', soft: '#f5eded', good: '#15803d', goodBg: 'rgba(21,128,61,0.10)', bad: '#b91c1c', badBg: 'rgba(185,28,28,0.08)', mid: '#b45309', midBg: 'rgba(180,83,9,0.10)' };
+          const btn = 'display: inline-flex; align-items: center; justify-content: center; min-height: ' + (phone ? 44 : 36) + 'px; padding: 0 14px; border-radius: 8px; font-family: Barlow, system-ui, sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; box-sizing: border-box; cursor: pointer; ';
+          const B = {
+            ok: btn + 'background: #dc2626; color: #fff; border: 1px solid #dc2626;',
+            ghost: btn + 'background: transparent; color: ' + t.ink + '; border: 1px solid ' + t.field + ';',
+            bad: btn + 'background: transparent; color: ' + t.bad + '; border: 1px solid ' + t.field + ';',
+            danger: btn + 'background: ' + t.bad + '; color: #fff; border: 1px solid ' + t.bad + ';',
+          };
+          const bt = (label, kind) => ({ label, style: B[kind] });
+          const badgeBase = 'display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; ';
+
+          const navItems = [
+            ['Convites', 12], ['Parceiros', null], ['Feature flags', null], ['Carreiras', null], ['Ideias', 4],
+          ];
+          const nav = navItems.map(([label, count]) => {
+            const on = label === 'Ideias';
+            return {
+              label,
+              current: on ? 'page' : 'false',
+              hasCount: count !== null,
+              count: count === null ? '' : String(count),
+              style: 'display: flex; align-items: center; gap: 10px; min-height: ' + (phone ? 44 : 36) + 'px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-decoration: none; ' + (on ? 'background: #2a0f0f; font-weight: 600; color: #fff; box-shadow: inset 2px 0 0 #dc2626;' : 'color: #d9cfcf;'),
+              dot: 'width: 16px; height: 16px; border-radius: 4px; border: 2px solid ' + (on ? '#fbbf24' : '#8f8585') + '; box-sizing: border-box;',
+              countStyle: 'min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #2a1010; color: #e8dede; font-size: 12px; font-weight: 600; text-align: center; box-sizing: border-box;',
+            };
+          });
+
+          const tabs = [['Pendentes', 4, true], ['Aprovadas', 12, false], ['Recusadas', 3, false]].map(([label, count, on]) => ({
+            label,
+            count: String(count),
+            current: on ? 'true' : 'false',
+            style: 'display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; box-sizing: border-box; text-decoration: none; font-size: 14px; font-weight: 600; border: 1px solid ' + (on ? '#dc2626' : t.field) + '; background: ' + (on ? 'rgba(220,38,38,0.08)' : t.surface) + '; color: ' + t.ink + ';',
+            countStyle: 'min-width: 22px; padding: 1px 7px; border-radius: 999px; background: ' + (on ? '#dc2626' : t.soft) + '; color: ' + (on ? '#fff' : t.muted) + '; font-size: 12px; font-weight: 700; text-align: center; box-sizing: border-box;',
+          }));
+
+          const pend = { badge: badgeBase + 'color: ' + t.mid + '; background: ' + t.midBg + ';', state: 'Pendente' };
+          const appr = { badge: badgeBase + 'color: ' + t.good + '; background: ' + t.goodBg + ';', state: 'Aprovada' };
+          const row = (o) => ({ isRow: true, isCap: false, isEmpty: false, editing: false, declining: false, hasSelect: false, hasStatus: false, hasVotes: false, status: '', votes: '', titleDraft: '', titleCount: '', text: '', liStyle: '', ...o });
+          const cap = (text) => ({ isCap: true, isRow: false, isEmpty: false, text, buttons: [], liStyle: '' });
+          const empty = (text) => ({ isEmpty: true, isCap: false, isRow: false, text, buttons: [], liStyle: '' });
+
+          const blocks = [
+            cap('Filtro Pendentes · mais antigas primeiro'),
+            row({ ...pend, title: 'Salvar meus playbooks e compartilhar com amigos', meta: 'por lpansarini · anônima no mural · enviada em 28/11/2026', desc: 'Quero montar um playbook com as minhas jogadas favoritas, salvar com um nome e usar em qualquer jogo da carreira.', buttons: [bt('Aprovar', 'ok'), bt('Recusar', 'bad'), bt('Editar título', 'ghost')] }),
+            row({ ...pend, title: 'Mudar o placar para vermelho quando o time perde', meta: 'por ricardo_sf · mostra o nome no mural · enviada em 29/11/2026', desc: 'Pintar o placar de vermelho quando o time está perdendo, para chamar atenção.', declining: true, buttons: [bt('Confirmar recusa', 'danger'), bt('Cancelar', 'ghost')] }),
+            row({ ...pend, title: 'narração por voz nas jogadas decisivas!!!', meta: 'por carol_tackle · mostra o nome no mural · enviada em 30/11/2026', desc: 'Uma voz curta no 4º down, no field goal e no touchdown, que dá para desligar nas configurações.', editing: true, titleDraft: 'Narração por voz nas jogadas decisivas', titleCount: '41 restantes', buttons: [bt('Salvar título', 'ok'), bt('Cancelar', 'ghost')] }),
+            cap('Filtro Aprovadas · mais antigas primeiro'),
+            row({ ...appr, title: 'Ver o histórico de lesões de cada jogador na ficha', meta: 'por lpansarini · mostra o nome no mural · enviada em 15/10/2026', desc: 'Lista com a data, o tipo e o tempo fora de cada lesão, na ficha do jogador.', hasVotes: true, votes: '12 votos', hasSelect: true, status: 'Feito', buttons: [bt('Recusar', 'bad'), bt('Editar título', 'ghost')] }),
+            row({ ...appr, title: 'Negociar trocas de jogadores com outros times', meta: 'por ricardo_sf · mostra o nome no mural · enviada em 02/11/2026', desc: 'Propor uma troca, receber contraproposta e fechar o negócio antes do prazo.', hasVotes: true, votes: '47 votos', hasSelect: true, status: 'Em andamento', buttons: [bt('Recusar', 'bad'), bt('Editar título', 'ghost')] }),
+            cap('Sem ideias pendentes'),
+            empty('Nenhuma ideia aguardando aprovação.'),
+          ].map((b) => ({ ...b, liStyle: b.isCap ? 'margin-top: 6px;' : '' }));
+
+          const cardPad = phone ? 14 : 18;
+          const input = 'min-height: 40px; padding: 9px 12px; border-radius: 8px; box-sizing: border-box; background: ' + t.surface + '; border: 1px solid ' + t.field + '; font-size: 14px; color: ' + t.ink + '; ';
+          const s = {
+            root: 'background: ' + t.page + '; color: ' + t.ink + '; font-family: Barlow, system-ui, sans-serif; overflow: hidden; display: flex; ' + (phone ? 'flex-direction: column; ' : 'flex-direction: row; ') + (clip > 0 ? 'height: ' + clip + 'px;' : 'min-height: 100vh;'),
+            side: 'display: flex; flex-direction: column; flex-shrink: 0; box-sizing: border-box; background: #140808; color: #f5f0f0; ' + (phone ? 'width: 100%;' : 'width: 248px; border-right: 1px solid #3a1414;'),
+            main: 'flex: 1; min-width: 0; box-sizing: border-box; padding: ' + (phone ? '20px 16px 32px' : '32px 36px 48px') + ';',
+            h2: 'margin: 0; font-family: Oswald, \'Arial Narrow\', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 0.4px; text-transform: uppercase;',
+            cap: 'margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: ' + t.muted + ';',
+            card: 'background: ' + t.surface + '; border: 1px solid ' + t.line + '; border-radius: 12px; padding: ' + cardPad + 'px; box-sizing: border-box;',
+            empty: 'margin: 0; border: 1px solid ' + t.line + '; background: ' + t.surface + '; border-radius: 12px; padding: 28px 22px; font-size: 14px; color: ' + t.muted + ';',
+            title: 'margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere;',
+            meta: 'margin: 6px 0 0; font-size: 12px; color: ' + t.muted + ';',
+            desc: 'margin: 8px 0 12px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere;',
+            statusPill: badgeBase + 'color: ' + t.muted + '; background: ' + t.soft + ';',
+            label: 'display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600;',
+            input: input,
+            inputErr: input + 'min-height: 72px; border: 2px solid ' + t.bad + ';',
+            select: input + 'display: flex; align-items: center; justify-content: space-between; max-width: 260px; min-height: 44px;',
+            foot: 'display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 12px; font-size: 12px; color: ' + t.muted + ';',
+            actions: 'display: flex; flex-wrap: wrap; gap: 8px;',
+          };
+          return { t, s, nav, tabs, blocks };
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -7,6 +7,7 @@ export const ADMIN_PATHS = {
   partnerLinks: '/admin/partners/links',
   flags: '/admin/flags',
   careers: '/admin/careers',
+  ideas: '/admin/ideas',
 } as const;
 
 export function adminCareerPath(careerId: string): string {

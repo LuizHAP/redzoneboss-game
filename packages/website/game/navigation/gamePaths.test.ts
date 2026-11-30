@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { WHATS_NEW_ANCHOR, gamePaths, isGameReturnUrl, loginWithReturnUrl } from './gamePaths';
 
+import { isCareerPath } from '@game/lib/career/careerPaths';
+
 describe('isGameReturnUrl', () => {
   it.each(['/play', '/play/roster', '/play/standings?tab=stats&week=3', '/play/game/abc-123'])(
     'accepts %s',
@@ -31,6 +33,18 @@ describe('isGameReturnUrl', () => {
     expect(isGameReturnUrl(undefined)).toBe(false);
     expect(isGameReturnUrl(null)).toBe(false);
     expect(isGameReturnUrl(['/play'])).toBe(false);
+  });
+});
+
+describe('gamePaths ideas', () => {
+  it('has the board, the form and the own list under /play, none of them a career path', () => {
+    expect(gamePaths.ideas).toBe('/play/ideas');
+    expect(gamePaths.ideasNew).toBe('/play/ideas/new');
+    expect(gamePaths.ideasMine).toBe('/play/ideas/mine');
+    for (const path of [gamePaths.ideas, gamePaths.ideasNew, gamePaths.ideasMine]) {
+      expect(isGameReturnUrl(path)).toBe(true);
+      expect(isCareerPath(path)).toBe(false);
+    }
   });
 });
 

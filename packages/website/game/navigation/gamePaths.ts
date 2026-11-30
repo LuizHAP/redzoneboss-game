@@ -46,6 +46,9 @@ export const gamePaths = {
   help: `${ENTRY}/help`,
   about: `${ENTRY}/about`,
   aboutWhatsNew: `${ENTRY}/about#${WHATS_NEW_ANCHOR}`,
+  ideas: `${ENTRY}/ideas`,
+  ideasNew: `${ENTRY}/ideas/new`,
+  ideasMine: `${ENTRY}/ideas/mine`,
   player: (playerId: string, from?: 'news'): string =>
     `${ENTRY}/players/${encodeURIComponent(playerId)}${from ? `?from=${from}` : ''}`,
   playerFromLeaders: (playerId: string, category: string): string =>

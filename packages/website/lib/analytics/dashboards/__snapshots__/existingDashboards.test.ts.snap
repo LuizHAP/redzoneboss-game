@@ -1768,6 +1768,182 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "ideas_viewed",
+      "idea_submitted",
+      "idea_voted",
+    ],
+    "key": "ideas_viewed_sent_voted_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Visitas",
+            "event": "ideas_viewed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "ideas_viewed",
+          },
+          {
+            "custom_name": "Ideias enviadas",
+            "event": "idea_submitted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "idea_submitted",
+          },
+          {
+            "custom_name": "Votos",
+            "event": "idea_voted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "idea_voted",
+            "properties": [
+              {
+                "key": "voted",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "idea_voted",
+    ],
+    "key": "idea_votes_added_removed",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "voted",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "idea_voted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "idea_voted",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "idea_voted",
+    ],
+    "key": "idea_votes_by_status",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "status",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "idea_voted",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "idea_voted",
+            "properties": [
+              {
+                "key": "voted",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+            ],
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "ideas_viewed",
+      "idea_voted",
+    ],
+    "key": "ideas_board_to_vote_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 7,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "ideas_viewed",
+            "kind": "EventsNode",
+            "name": "ideas_viewed",
+          },
+          {
+            "event": "idea_voted",
+            "kind": "EventsNode",
+            "name": "idea_voted",
+            "properties": [
+              {
+                "key": "voted",
+                "operator": "exact",
+                "type": "event",
+                "value": true,
+              },
+            ],
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

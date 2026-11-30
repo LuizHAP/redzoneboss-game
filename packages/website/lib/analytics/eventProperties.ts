@@ -1,5 +1,6 @@
 import type { ScenarioKey } from '@endzone/league/services/fastForward/scenario/scenarioKey';
 import type { DraftState } from '@endzone/shared/types/draft';
+import type { IdeaStatus } from '@endzone/shared/types/ideas';
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
 import type { OfferReason } from '@endzone/shared/types/market';
 import type { NewsType } from '@endzone/shared/types/news';
@@ -77,6 +78,7 @@ export interface BrowserEventProperties extends TutorialEventProperties {
   job_status_viewed: { source: JobViewSource; status: JobStatus };
   press_question_viewed: { kind: PressKind };
   ranking_viewed: { board: RankingBoardKind; signed_in: boolean };
+  ideas_viewed: { idea_count: number; voted_count: number };
   market_viewed: { tab: MarketTab };
   agenda_shown: {
     item_count: number;
@@ -212,6 +214,8 @@ export interface ServerEventProperties {
     from_year: number;
     from_week: number;
   };
+  idea_submitted: { anonymous: boolean; ideas_this_week: number };
+  idea_voted: { idea_id: string; voted: boolean; status: IdeaStatus };
   card_generated: { card_id: string; year: number; finish: SeasonCardFinish; ranked: boolean };
   card_deleted: { card_id: string; place: SeasonCardPlace };
   group_created: { group_id: string; groups_of_account: number };

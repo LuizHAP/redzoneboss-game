@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ideias (RED-141)</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;family=Barlow:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div style="{{s.root}}">
+        <dc-import
+          name="IdeiasChrome"
+          theme="{{theme}}"
+          phone="{{phone}}"
+          menu-open="{{menuOpen}}"
+          hint-size="100%,56px"
+        ></dc-import>
+        <main style="{{s.main}}">
+          <sc-if value="{{isBoard}}" hint-placeholder-val="{{true}}">
+            <div style="{{s.head}}">
+              <div>
+                <h1 style="{{s.h1}}">Ideias</h1>
+                <p style="{{s.sub}}">
+                  O que a comunidade quer ver no jogo. Vote nas que você mais quer.
+                </p>
+              </div>
+              <div style="{{s.actions}}">
+                <a href="#" style="{{s.btnP}}">Enviar ideia</a>
+                <a href="#" style="{{s.btnG}}">Minhas ideias</a>
+              </div>
+            </div>
+            <p role="note" style="{{s.notice}}">
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="flex-shrink: 0; margin-top: 1px"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4M12 8h.01" />
+              </svg>
+              <span>Votar não garante que a ideia será feita.</span>
+            </p>
+            <section aria-label="Ideias ordenadas por votos" style="{{s.card}}">
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{ideas}}" as="idea" hint-placeholder-count="6">
+                  <li style="{{idea.rowStyle}}">
+                    <button
+                      type="button"
+                      aria-pressed="{{idea.pressed}}"
+                      aria-disabled="{{idea.off}}"
+                      style="{{idea.voteStyle}}"
+                    >
+                      <span style="{{s.voteCount}}">{{idea.votes}}</span>
+                      <span style="{{s.voteLabel}}">{{idea.voteLabel}}</span>
+                    </button>
+                    <div style="min-width: 0; flex: 1">
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                        <h2 style="{{s.ideaTitle}}">{{idea.title}}</h2>
+                        <span style="{{idea.badge}}">{{idea.status}}</span>
+                      </div>
+                      <p style="{{s.desc}}">{{idea.desc}}</p>
+                      <p style="{{s.meta}}">{{idea.author}} · {{idea.date}}</p>
+                    </div>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+            <p style="{{s.cap}}">Estado vazio</p>
+            <section aria-label="Sem ideias" style="{{s.cardPadC}}">
+              <p style="margin: 0 0 14px; font-size: 16px">
+                Ainda não há ideias. Envie a primeira.
+              </p>
+              <a href="#" style="{{s.btnP}}">Enviar ideia</a>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{isSend}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Ideias</a>
+                <h1 style="{{s.h1}}">Enviar ideia</h1>
+                <p style="{{s.sub}}">
+                  Ela passa por aprovação antes de aparecer no mural. Você pode enviar até 3 ideias
+                  a cada 7 dias.
+                </p>
+              </div>
+            </div>
+            <div style="{{s.two}}">
+              <sc-for list="{{forms}}" as="f" hint-placeholder-count="2">
+                <section style="{{s.cardPadC}}">
+                  <p style="{{s.cap}}">{{f.cap}}</p>
+                  <form style="display: flex; flex-direction: column; gap: 16px">
+                    <div>
+                      <label style="{{s.label}}">Título</label>
+                      <div style="{{f.titleStyle}}">{{f.title}}</div>
+                      <div style="{{s.fieldFoot}}">
+                        <span style="{{f.titleMsgStyle}}">{{f.titleMsg}}</span>
+                        <span style="{{f.titleCountStyle}}">{{f.titleCount}}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label style="{{s.label}}">Descrição</label>
+                      <div style="{{f.descStyle}}">{{f.desc}}</div>
+                      <div style="{{s.fieldFoot}}">
+                        <span style="{{f.descMsgStyle}}">{{f.descMsg}}</span>
+                        <span style="{{f.descCountStyle}}">{{f.descCount}}</span>
+                      </div>
+                    </div>
+                    <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                      <legend style="{{s.label}}">Como aparecer no mural</legend>
+                      <div style="display: flex; flex-direction: column; gap: 4px">
+                        <sc-for list="{{f.choices}}" as="c" hint-placeholder-count="2">
+                          <label style="{{s.choice}}">
+                            <span style="{{c.dot}}"><span style="{{c.dotIn}}"></span></span>
+                            <span>{{c.label}}</span>
+                          </label>
+                        </sc-for>
+                      </div>
+                    </fieldset>
+                    <button type="button" style="{{s.btnPFull}}">Enviar ideia</button>
+                  </form>
+                </section>
+              </sc-for>
+            </div>
+            <p style="{{s.cap}}">Depois de enviar</p>
+            <p role="status" style="{{s.okMsg}}">
+              Ideia enviada. Ela aparece no mural depois de aprovada.
+            </p>
+            <div style="{{s.actions}}">
+              <a href="#" style="{{s.btnG}}">Voltar ao mural</a>
+              <a href="#" style="{{s.btnG}}">Minhas ideias</a>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isMine}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Ideias</a>
+                <h1 style="{{s.h1}}">Minhas ideias</h1>
+                <p style="{{s.sub}}">
+                  Só você vê esta página.
+                  <strong style="color: {{t.text}};">1 de 3 ideias</strong> nos últimos 7 dias.
+                </p>
+              </div>
+              <div style="{{s.actions}}">
+                <a href="#" style="{{s.btnP}}">Enviar ideia</a>
+              </div>
+            </div>
+            <section aria-label="Minhas ideias" style="{{s.card}}">
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{mine}}" as="m" hint-placeholder-count="4">
+                  <li style="{{m.rowStyle}}">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                      <span style="{{m.pill}}">{{m.state}}</span>
+                      <sc-if value="{{m.hasStatus}}" hint-placeholder-val="{{false}}">
+                        <span style="{{m.badge}}">{{m.status}}</span>
+                      </sc-if>
+                      <sc-if value="{{m.hasVotes}}" hint-placeholder-val="{{false}}">
+                        <span style="font-size: 13px; font-weight: 700">{{m.votes}}</span>
+                      </sc-if>
+                    </div>
+                    <h2 style="{{s.ideaTitle}}">{{m.title}}</h2>
+                    <p style="{{s.desc}}">{{m.desc}}</p>
+                    <sc-if value="{{m.hasReason}}" hint-placeholder-val="{{false}}">
+                      <p style="{{s.reason}}">{{m.reason}}</p>
+                    </sc-if>
+                    <p style="{{s.meta}}">{{m.meta}}</p>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+            <p style="{{s.cap}}">Sem nenhuma ideia enviada</p>
+            <section aria-label="Sem ideias" style="{{s.cardPadC}}">
+              <p style="margin: 0 0 14px; font-size: 16px">Você ainda não enviou nenhuma ideia.</p>
+              <a href="#" style="{{s.btnP}}">Enviar ideia</a>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{isErrors}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <h1 style="{{s.h1}}">Ideias · erros e estados</h1>
+                <p style="{{s.sub}}">Os seis estados que a página de ideias precisa tratar.</p>
+              </div>
+            </div>
+            <div style="{{s.errGrid}}">
+              <sc-for list="{{states}}" as="st" hint-placeholder-count="6">
+                <section style="{{s.cardPadC}}">
+                  <p style="{{s.cap}}">{{st.cap}}</p>
+                  <sc-if value="{{st.loading}}" hint-placeholder-val="{{false}}">
+                    <div aria-busy="true" role="status">
+                      <p style="margin: 0 0 12px; font-size: 14px; color: {{t.sub}}">
+                        Carregando ideias…
+                      </p>
+                      <sc-for list="{{skeleton}}" as="k" hint-placeholder-count="3">
+                        <div style="{{k.style}}">
+                          <div style="{{s.skBox}}"></div>
+                          <div style="flex: 1">
+                            <div style="{{k.line1}}"></div>
+                            <div style="{{k.line2}}"></div>
+                          </div>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{st.fail}}" hint-placeholder-val="{{false}}">
+                    <p role="alert" style="{{s.alertBad}}">Não foi possível carregar as ideias.</p>
+                    <button type="button" style="{{s.btnG}}">Tentar de novo</button>
+                  </sc-if>
+                  <sc-if value="{{st.limit}}" hint-placeholder-val="{{false}}">
+                    <p role="alert" style="{{s.alertMid}}">
+                      Você já enviou 3 ideias nos últimos 7 dias. Você poderá enviar outra em 01/12.
+                    </p>
+                    <button type="button" aria-disabled="true" style="{{s.btnOff}}">
+                      Enviar ideia
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{st.username}}" hint-placeholder-val="{{false}}">
+                    <p style="{{s.label}}">Como aparecer no mural</p>
+                    <div
+                      style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px"
+                    >
+                      <sc-for list="{{usernameChoices}}" as="c" hint-placeholder-count="2">
+                        <label style="{{s.choice}}">
+                          <span style="{{c.dot}}"><span style="{{c.dotIn}}"></span></span>
+                          <span>{{c.label}}</span>
+                        </label>
+                      </sc-for>
+                    </div>
+                    <p style="{{s.alertMid}}">Escolha seu nome de usuário para aparecer com ele.</p>
+                    <a href="#" style="{{s.link}}">Escolher nome de usuário &rarr;</a>
+                  </sc-if>
+                  <sc-if value="{{st.vote}}" hint-placeholder-val="{{false}}">
+                    <div style="{{s.rowInCard}}">
+                      <button type="button" aria-pressed="false" style="{{voteOff}}">
+                        <span style="{{s.voteCount}}">18</span>
+                        <span style="{{s.voteLabel}}">Votar</span>
+                      </button>
+                      <div style="min-width: 0; flex: 1">
+                        <h2 style="{{s.ideaTitle}}">Narração por voz nas jogadas decisivas</h2>
+                        <p role="alert" style="{{s.alertBadSm}}">
+                          Esta ideia não está disponível para voto.
+                        </p>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{st.submit}}" hint-placeholder-val="{{false}}">
+                    <div style="{{s.input}}">Salvar meus playbooks e compartilhar com amigos</div>
+                    <p role="alert" style="{{s.alertBad}}">
+                      Não foi possível enviar sua ideia. Tente de novo em instantes.
+                    </p>
+                    <button type="button" style="{{s.btnP}}">Enviar ideia</button>
+                  </sc-if>
+                </section>
+              </sc-for>
+            </div>
+          </sc-if>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"view":{"editor":"enum","options":["board","send","mine","errors","menu"],"default":"board"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"phone":{"editor":"boolean","default":false},"clip":{"editor":"number","default":0},"$preview":{"width":1280,"height":900}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          const dark = (this.props.theme ?? 'dark') === 'dark';
+          const phone = String(this.props.phone) === 'true';
+          const view = this.props.view ?? 'board';
+          const clip = Number(this.props.clip ?? 0);
+          const t = dark
+            ? { bg: '#0a0a0a', card: '#121212', soft: '#1c1c1c', text: '#fafafa', sub: '#a3a3a3', border: '#262626', line: '#1c1c1c', link: '#f87171', good: '#4ade80', goodBg: 'rgba(74,222,128,0.14)', bad: '#f87171', badBg: 'rgba(248,113,113,0.12)', mid: '#fbbf24', midBg: 'rgba(251,191,36,0.12)', info: '#60a5fa', infoBg: 'rgba(96,165,250,0.14)', own: 'rgba(220,38,38,0.14)', ring: 'rgba(220,38,38,0.45)' }
+            : { bg: '#ffffff', card: '#ffffff', soft: '#f1f1f1', text: '#171717', sub: '#666666', border: '#dbdbdb', line: '#ededed', link: '#dc2626', good: '#15803d', goodBg: 'rgba(21,128,61,0.10)', bad: '#b91c1c', badBg: 'rgba(185,28,28,0.08)', mid: '#b45309', midBg: 'rgba(180,83,9,0.10)', info: '#1d4ed8', infoBg: 'rgba(29,78,216,0.09)', own: 'rgba(220,38,38,0.08)', ring: 'rgba(220,38,38,0.35)' };
+          const pad = phone ? 16 : 20;
+          const btn = 'display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-family: Barlow, system-ui, sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; box-sizing: border-box; cursor: pointer;';
+          const field = 'width: 100%; padding: 10px 12px; border-radius: 8px; box-sizing: border-box; background: ' + t.bg + '; color: ' + t.text + '; font-family: Barlow, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; ';
+          const alert = (c, bg) => 'margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid ' + c + '; background: ' + bg + '; color: ' + t.text + '; font-size: 14px; line-height: 1.4;';
+          const badgeBase = 'display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; ';
+          const statusBadge = (s) => badgeBase + ({ 'Em votação': 'color: ' + t.sub + '; background: ' + t.soft + ';', Planejado: 'color: ' + t.info + '; background: ' + t.infoBg + ';', 'Em andamento': 'color: ' + t.mid + '; background: ' + t.midBg + ';', Feito: 'color: ' + t.good + '; background: ' + t.goodBg + ';' })[s];
+          const voteBase = 'flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: ' + (phone ? 60 : 68) + 'px; min-height: 56px; padding: 6px 4px; border-radius: 8px; box-sizing: border-box; font-family: Barlow, system-ui, sans-serif; cursor: pointer; ';
+          const voteOff = voteBase + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';';
+          const voteOn = voteBase + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;';
+          const voteDone = voteBase + 'background: ' + t.soft + '; color: ' + t.sub + '; border: 1px dashed ' + t.border + '; cursor: not-allowed;';
+          const rowPad = phone ? '14px 16px' : '16px ' + pad + 'px';
+
+          const raw = [
+            { title: 'Negociar trocas de jogadores com outros times', desc: 'Propor uma troca, receber contraproposta e fechar o negócio antes do prazo, como um gerente de verdade.', author: 'ricardo_sf', date: '02/11/2026', votes: 47, status: 'Em andamento', voted: true },
+            { title: 'Playbook próprio: montar e salvar jogadas ofensivas', desc: 'Escolher as jogadas de cada situação e guardar o conjunto para usar em qualquer partida da carreira.', author: 'Anônimo', date: '05/11/2026', votes: 31, status: 'Planejado', voted: false },
+            { title: 'Relatório de scouting dos prospectos do draft', desc: 'Nota por posição e comparação lado a lado, para decidir quem escolher na primeira rodada.', author: 'carol_tackle', date: '09/11/2026', votes: 31, status: 'Em votação', voted: true },
+            { title: 'Narração por voz nas jogadas decisivas', desc: 'Uma voz curta no 4º down, no field goal e no touchdown, que dá para desligar nas configurações.', author: 'Anônimo', date: '14/11/2026', votes: 18, status: 'Em votação', voted: false },
+            { title: 'Ver o histórico de lesões de cada jogador na ficha', desc: 'Lista com a data, o tipo e o tempo fora de cada lesão, na ficha do jogador.', author: 'lpansarini', date: '15/10/2026', votes: 12, status: 'Feito', voted: false },
+            { title: 'Relógio mais rápido no modo detalhado', desc: 'Opção de passar o tempo entre as jogadas mais depressa quando a partida está decidida.', author: 'mateus.qb', date: '25/11/2026', votes: 4, status: 'Em votação', voted: false },
+          ];
+          const ideas = raw.map((i, n) => {
+            const done = i.status === 'Feito';
+            return {
+              ...i,
+              badge: statusBadge(i.status),
+              rowStyle: 'display: flex; align-items: flex-start; gap: ' + (phone ? 12 : 16) + 'px; padding: ' + rowPad + '; border-top: ' + (n === 0 ? '0' : '1px solid ' + t.line) + ';',
+              voteStyle: done ? voteDone : i.voted ? voteOn : voteOff,
+              pressed: i.voted ? 'true' : 'false',
+              off: done ? 'true' : 'false',
+              voteLabel: done ? 'Encerrada' : i.voted ? 'Votado' : 'Votar',
+            };
+          });
+
+          const long = 'Quero montar um playbook com as minhas jogadas favoritas, salvar com um nome e usar em qualquer jogo da carreira. Seria bom duplicar um playbook e mudar só uma jogada, sem refazer tudo do zero.';
+          const tooLong = (long + ' ' + long + ' ' + long).slice(0, 523);
+          const count = (len, max) => (len <= max ? (max - len) + ' restantes' : (len - max) + ' a mais');
+          const choiceDots = (showName) => [
+            { label: 'Mostrar meu nome de usuário (lpansarini)', on: showName },
+            { label: 'Anônimo', on: !showName },
+          ].map((c) => ({
+            label: c.label,
+            dot: 'display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; border: 2px solid ' + (c.on ? '#dc2626' : t.sub) + ';',
+            dotIn: 'width: 10px; height: 10px; border-radius: 50%; background: ' + (c.on ? '#dc2626' : 'transparent') + ';',
+          }));
+          const forms = [
+            { cap: 'Preenchido', title: 'Salvar meus playbooks e compartilhar com amigos', desc: long, tl: 47, dl: long.length, titleMsg: '', descMsg: '', bad: false },
+            { cap: 'Com erro de validação', title: 'Oi', desc: tooLong, tl: 2, dl: tooLong.length, titleMsg: 'Escreva um título de 3 a 80 caracteres.', descMsg: 'A descrição passa de 500 caracteres.', bad: true },
+          ].map((f) => {
+            const tl = f.title.length;
+            const titleBad = tl < 3 || tl > 80;
+            const descBad = f.dl > 500;
+            return {
+              cap: f.cap,
+              title: f.title,
+              desc: f.desc,
+              titleStyle: field + 'min-height: 44px; border: ' + (titleBad ? '2px solid ' + t.bad : '1px solid ' + t.border) + ';',
+              descStyle: field + 'height: 112px; overflow: hidden; border: ' + (descBad ? '2px solid ' + t.bad : '1px solid ' + t.border) + ';',
+              titleMsg: f.titleMsg,
+              titleMsgStyle: 'font-size: 12px; color: ' + t.bad + ';',
+              titleCount: count(tl, 80),
+              titleCountStyle: 'font-size: 12px; white-space: nowrap; color: ' + (titleBad ? t.bad : t.sub) + ';',
+              descMsg: f.descMsg,
+              descMsgStyle: 'font-size: 12px; color: ' + t.bad + ';',
+              descCount: count(f.dl, 500),
+              descCountStyle: 'font-size: 12px; white-space: nowrap; color: ' + (descBad ? t.bad : t.sub) + ';',
+              choices: choiceDots(f.cap === 'Preenchido' ? false : true),
+            };
+          });
+
+          const pill = (c, bg) => badgeBase + 'color: ' + c + '; background: ' + bg + ';';
+          const mineRaw = [
+            { state: 'Aguardando aprovação', pill: pill(t.mid, t.midBg), title: 'Salvar meus playbooks e compartilhar com amigos', desc: long, meta: 'Enviada em 28/11/2026 · como Anônimo' },
+            { state: 'Recusada', pill: pill(t.bad, t.badBg), title: 'Trocar de time durante a carreira sem perder o histórico', desc: 'Poder pedir para outro time me contratar no meio da temporada e manter minhas estatísticas.', reason: 'Recusada: já existe a ideia "Negociar trocas de jogadores com outros times". Vote nela.', meta: 'Enviada em 21/11/2026 · como lpansarini' },
+            { state: 'No mural', pill: pill(t.good, t.goodBg), title: 'Ver o histórico de lesões de cada jogador na ficha', desc: 'Lista com a data, o tipo e o tempo fora de cada lesão, na ficha do jogador.', status: 'Feito', votes: '12 votos', meta: 'Enviada em 15/10/2026 · como lpansarini' },
+            { state: 'No mural', pill: pill(t.good, t.goodBg), title: 'Mostrar o clima nas jogadas ao vivo', desc: 'Chuva, neve e vento no painel da partida, com o efeito nos passes e nos chutes.', status: 'Em votação', votes: '3 votos', meta: 'Enviada em 30/10/2026 · como Anônimo' },
+          ];
+          const mine = mineRaw.map((m, n) => ({
+            ...m,
+            hasReason: m.reason !== undefined,
+            reason: m.reason ?? '',
+            hasStatus: m.status !== undefined,
+            status: m.status ?? '',
+            badge: m.status ? statusBadge(m.status) : '',
+            hasVotes: m.votes !== undefined,
+            votes: m.votes ?? '',
+            rowStyle: 'display: block; padding: ' + rowPad + '; border-top: ' + (n === 0 ? '0' : '1px solid ' + t.line) + ';',
+          }));
+
+          const states = [
+            { cap: 'Carregando', loading: true },
+            { cap: 'Falha ao carregar', fail: true },
+            { cap: 'Limite semanal', limit: true },
+            { cap: 'Nome de usuário ainda não escolhido', username: true },
+            { cap: 'Voto recusado', vote: true },
+            { cap: 'Envio recusado', submit: true },
+          ].map((x) => ({ loading: false, fail: false, limit: false, username: false, vote: false, submit: false, ...x }));
+          const skeleton = [0, 1, 2].map((n) => ({
+            style: 'display: flex; gap: 12px; padding: 10px 0; border-top: ' + (n === 0 ? '0' : '1px solid ' + t.line) + ';',
+            line1: 'height: 14px; width: ' + (70 - n * 12) + '%; border-radius: 4px; background: ' + t.soft + '; margin-bottom: 8px;',
+            line2: 'height: 10px; width: 92%; border-radius: 4px; background: ' + t.soft + ';',
+          }));
+
+          const s = {
+            root: 'background: ' + t.bg + '; color: ' + t.text + '; font-family: Barlow, system-ui, sans-serif; overflow: hidden; ' + (clip > 0 ? 'height: ' + clip + 'px;' : 'min-height: 100vh;'),
+            main: (phone ? 'padding: 16px 16px 24px;' : 'max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px;') + ' box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;',
+            head: 'display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;',
+            h1: 'margin: 4px 0 0; font-family: Oswald, \'Arial Narrow\', sans-serif; font-weight: 700; font-size: ' + (phone ? 26 : 30) + 'px; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.4px;',
+            sub: 'margin: 6px 0 0; font-size: 15px; color: ' + t.sub + '; max-width: 640px;',
+            back: 'display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; font-weight: 600; color: ' + t.link + '; text-decoration: none;',
+            actions: 'display: flex; flex-wrap: wrap; gap: 8px;' + (phone ? ' width: 100%;' : ''),
+            notice: 'display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 8px; box-sizing: border-box; border: 1px solid ' + t.mid + '; background: ' + t.midBg + '; color: ' + t.text + '; font-size: 14px; font-weight: 600; line-height: 1.4;',
+            card: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; overflow: hidden;',
+            cardPad: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; padding: ' + pad + 'px; box-sizing: border-box; min-width: 0;',
+            cardPadC: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; padding: ' + pad + 'px; box-sizing: border-box; min-width: 0;',
+            two: phone ? 'display: flex; flex-direction: column; gap: 16px;' : 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;',
+            errGrid: phone ? 'display: flex; flex-direction: column; gap: 12px;' : 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start;',
+            btnP: btn + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;' + (phone ? ' flex: 1;' : ''),
+            btnPFull: btn + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626; width: 100%;',
+            btnG: btn + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';' + (phone ? ' flex: 1;' : ''),
+            btnOff: btn + 'background: ' + t.soft + '; color: ' + t.sub + '; border: 1px solid ' + t.border + '; cursor: not-allowed;',
+            link: 'display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: ' + t.link + '; text-decoration: none;',
+            cap: 'margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: ' + t.sub + ';',
+            label: 'display: block; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 600;',
+            input: field + 'min-height: 44px; margin-bottom: 12px; border: 1px solid ' + t.border + ';',
+            fieldFoot: 'display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; min-height: 16px;',
+            choice: 'display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px;',
+            ideaTitle: 'margin: 0; font-family: Oswald, \'Arial Narrow\', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.25; letter-spacing: 0.3px; overflow-wrap: anywhere;',
+            desc: 'margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: ' + t.text + '; overflow-wrap: anywhere;',
+            meta: 'margin: 8px 0 0; font-size: 12px; color: ' + t.sub + ';',
+            reason: 'margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px solid ' + t.bad + '; background: ' + t.badBg + '; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere;',
+            voteCount: 'font-family: Oswald, \'Arial Narrow\', sans-serif; font-size: 20px; font-weight: 700; line-height: 1;',
+            voteLabel: 'font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;',
+            okMsg: 'margin: 0; background: ' + t.goodBg + '; border: 1px solid ' + t.good + '; color: ' + t.text + '; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.4;',
+            alertBad: alert(t.bad, t.badBg),
+            alertBadSm: alert(t.bad, t.badBg) + ' margin-top: 10px;',
+            alertMid: alert(t.mid, t.midBg),
+            skBox: 'flex-shrink: 0; width: 52px; height: 52px; border-radius: 8px; background: ' + t.soft + ';',
+            rowInCard: 'display: flex; align-items: flex-start; gap: 12px;',
+          };
+
+          return {
+            t, s, ideas, forms, mine, states, skeleton, voteOff,
+            theme: dark ? 'dark' : 'light',
+            phone: phone ? 'true' : 'false',
+            usernameChoices: choiceDots(true),
+            isBoard: view === 'board' || view === 'menu',
+            menuOpen: view === 'menu' ? 'true' : 'false',
+            isSend: view === 'send',
+            isMine: view === 'mine',
+            isErrors: view === 'errors',
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

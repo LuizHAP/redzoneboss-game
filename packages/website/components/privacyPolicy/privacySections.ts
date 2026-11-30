@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '29 de novembro de 2026';
+export const PRIVACY_UPDATED_AT = '30 de novembro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -19,6 +19,7 @@ export const privacySections: PolicySection[] = [
       'Contas do jogo: email, nome de usuário, a senha (guardada cifrada pela Supabase), a franquia, as carreiras e os jogos. Enquanto o jogo não abre ao público, guardamos também a lista de emails convidados para jogar.',
       'Grupos de amigos: o nome do grupo, o código do convite, quem criou o grupo, quem entrou e quando, e as tentativas de código errado (a sua conta e a hora, nunca o código digitado), que apagamos depois de 7 dias.',
       'Entrada com Google, Apple ou Discord: o serviço que você escolher nos passa o seu email, o seu nome e a foto do perfil, que a Supabase guarda junto da conta, além do identificador da sua conta nesse serviço. O jogo usa o email para conferir o convite e manter a conta; a senha desse serviço nunca chega até nós. A Apple pode passar um email de retransmissão no lugar do seu, se você escolher ocultá-lo.',
+      'Mural de ideias: o título e a descrição que você escrever, se você escolheu mostrar o nome de usuário ou ser anônimo, a data, a sua conta, o motivo de uma recusa e os votos que você der. O seu email nunca aparece no mural.',
     ],
   },
   {
@@ -35,6 +36,8 @@ export const privacySections: PolicySection[] = [
       'Avaliar e responder candidaturas ao programa de parceiros.',
       'Saber de onde vêm os cadastros, para medir parceiros e campanhas.',
       'Proteger os formulários contra abuso, com o endereço IP.',
+      'Mostrar no mural de ideias, aos jogadores do jogo, o título e a descrição das ideias aprovadas, com o seu nome de usuário só se você escolher mostrá-lo, e o número de votos de cada ideia.',
+      'Permitir que a administração do jogo veja o seu nome de usuário em toda ideia que você enviar, mesmo as anônimas, para moderar e conter abuso, e limitar o envio a 3 ideias a cada 7 dias.',
       'Entender como o site é usado, com as ferramentas de análise.',
       'Mostrar o seu nome de usuário, o seu time e os seus pontos aos membros dos grupos em que você entrar. O seu email nunca aparece.',
       'Limitar as tentativas de código para entrar em grupos.',
@@ -60,6 +63,7 @@ export const privacySections: PolicySection[] = [
       'Contas do jogo: até você pedir a remoção da conta.',
       'Grupos de amigos: até você sair do grupo ou ser removido dele; o grupo acaba quando o último membro sai.',
       'Dados das ferramentas de análise: pelos prazos de cada ferramenta.',
+      'Mural de ideias: as ideias e os votos ficam até você pedir a remoção da conta ou da ideia; uma ideia recusada fica guardada com o motivo, visível só para você e para a administração.',
     ],
   },
   {

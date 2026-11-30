@@ -1,0 +1,3141 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-24T11:00:00Z"
+  },
+  "title": "Redzone Boss Admin",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "admin",
+      "name": "Admin"
+    },
+    {
+      "id": "carreira",
+      "name": "Carreira"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1060,
+      "title": "Painel de convites",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Invite.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1060,
+      "title": "Convidar",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Sidebar.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 248,
+      "h": 1060,
+      "title": "Sidebar"
+    },
+    "Flags.dc.html": {
+      "x": 3368,
+      "y": 0,
+      "w": 1440,
+      "h": 760,
+      "title": "Feature flags",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Maintenance.dc.html": {
+      "x": 4888,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Jogo em manutenção",
+      "expand": "fill"
+    },
+    "Partners.dc.html": {
+      "x": 0,
+      "y": 1180,
+      "w": 1440,
+      "h": 1200,
+      "title": "Parceiros",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PartnersImport.dc.html": {
+      "x": 1520,
+      "y": 1180,
+      "w": 1440,
+      "h": 1000,
+      "title": "Colar rodada",
+      "expand": "fill"
+    },
+    "CareerChrome.dc.html": {
+      "x": 0,
+      "y": 1840,
+      "w": 1440,
+      "h": 104,
+      "title": "Topo do jogo",
+      "page": "carreira"
+    },
+    "Roster.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1720,
+      "title": "Roster",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RosterPlayer.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1040,
+      "title": "Roster · Player Details",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Schedule.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1360,
+      "title": "Schedule",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Standings.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1480,
+      "title": "Standings",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "StandingsTeam.dc.html": {
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 1320,
+      "title": "Standings · visão do time",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RosterPhone.dc.html": {
+      "x": 1520,
+      "y": 1840,
+      "w": 390,
+      "h": 2900,
+      "title": "Roster · celular, tema claro",
+      "page": "carreira"
+    },
+    "SchedulePhone.dc.html": {
+      "x": 1990,
+      "y": 1840,
+      "w": 390,
+      "h": 2600,
+      "title": "Schedule · celular, tema claro",
+      "page": "carreira"
+    },
+    "StandingsPhone.dc.html": {
+      "x": 2460,
+      "y": 1840,
+      "w": 390,
+      "h": 2400,
+      "title": "Standings · celular, tema claro",
+      "page": "carreira"
+    },
+    "PlayerPhotos.dc.html": {
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 760,
+      "title": "Fotos dos jogadores (RED-99)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "News.dc.html": {
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "News · página (RED-16)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "HqNews.dc.html": {
+      "x": 10640,
+      "y": 0,
+      "w": 720,
+      "h": 560,
+      "title": "HQ · bloco de notícias (RED-16)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "HqNewsPhone.dc.html": {
+      "x": 10640,
+      "y": 640,
+      "w": 390,
+      "h": 780,
+      "title": "HQ · notícias, celular, tema claro",
+      "page": "carreira"
+    },
+    "NewsPhone.dc.html": {
+      "x": 11110,
+      "y": 640,
+      "w": 390,
+      "h": 2300,
+      "title": "News · celular, tema claro",
+      "page": "carreira"
+    },
+    "HqJob.dc.html": {
+      "x": 12700,
+      "y": 0,
+      "w": 720,
+      "h": 560,
+      "title": "HQ · bloco de cargo (RED-14)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "HqJobPhone.dc.html": {
+      "x": 12700,
+      "y": 640,
+      "w": 390,
+      "h": 640,
+      "title": "HQ · cargo, celular, tema claro",
+      "page": "carreira"
+    },
+    "Job.dc.html": {
+      "x": 13500,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Job · página (RED-14)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Fired.dc.html": {
+      "x": 15020,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Demissão e propostas (RED-14)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "JobPhone.dc.html": {
+      "x": 13500,
+      "y": 1640,
+      "w": 390,
+      "h": 1900,
+      "title": "Job · celular, tema claro",
+      "page": "carreira"
+    },
+    "FiredPhone.dc.html": {
+      "x": 15020,
+      "y": 1640,
+      "w": 390,
+      "h": 2200,
+      "title": "Demissão e propostas · celular, tema claro",
+      "page": "carreira"
+    },
+    "HqPress.dc.html": {
+      "x": 16600,
+      "y": 0,
+      "w": 720,
+      "h": 520,
+      "title": "HQ · coletiva pendente (RED-15)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "HqPressAnswered.dc.html": {
+      "x": 17400,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "HQ · coletiva respondida (RED-15)",
+      "page": "carreira"
+    },
+    "HqPressPhone.dc.html": {
+      "x": 16600,
+      "y": 600,
+      "w": 390,
+      "h": 760,
+      "title": "HQ · coletiva, celular, tema claro",
+      "page": "carreira"
+    },
+    "Ranking.dc.html": {
+      "x": 18300,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Ranking de técnicos · página pública (RED-19)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RankingPhone.dc.html": {
+      "x": 19820,
+      "y": 0,
+      "w": 390,
+      "h": 1900,
+      "title": "Ranking · celular, tema claro",
+      "page": "carreira"
+    },
+    "ProfileRanking.dc.html": {
+      "x": 18300,
+      "y": 1640,
+      "w": 720,
+      "h": 200,
+      "title": "Perfil · sair do ranking (RED-19)",
+      "page": "carreira"
+    },
+    "MarketChrome.dc.html": {
+      "x": 21400,
+      "y": 1840,
+      "w": 1440,
+      "h": 104,
+      "title": "Topo do jogo com Market (RED-17)",
+      "page": "carreira"
+    },
+    "Market.dc.html": {
+      "x": 21400,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Market · Cap (RED-17)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MarketAgents.dc.html": {
+      "x": 22920,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Market · Free agents (RED-17)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MarketOffer.dc.html": {
+      "x": 24440,
+      "y": 0,
+      "w": 1440,
+      "h": 1900,
+      "title": "Market · Proposta e resultados (RED-17)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RosterRelease.dc.html": {
+      "x": 22920,
+      "y": 1840,
+      "w": 1440,
+      "h": 860,
+      "title": "Roster · confirmar dispensa (RED-17)",
+      "page": "carreira"
+    },
+    "HqMarket.dc.html": {
+      "x": 24440,
+      "y": 1840,
+      "w": 720,
+      "h": 440,
+      "title": "HQ · bloco de mercado (RED-17)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "HqMarketPhone.dc.html": {
+      "x": 25240,
+      "y": 1840,
+      "w": 390,
+      "h": 620,
+      "title": "HQ · mercado, celular, tema claro (RED-17)",
+      "page": "carreira"
+    },
+    "MarketPhone.dc.html": {
+      "x": 21400,
+      "y": 2064,
+      "w": 390,
+      "h": 1800,
+      "title": "Market · Cap, celular, tema claro (RED-17)",
+      "page": "carreira"
+    },
+    "MarketAgentsPhone.dc.html": {
+      "x": 21880,
+      "y": 2064,
+      "w": 390,
+      "h": 1300,
+      "title": "Market · Free agents, celular, tema claro (RED-17)",
+      "page": "carreira"
+    },
+    "Draft.dc.html": {
+      "x": 26600,
+      "y": 0,
+      "w": 1440,
+      "h": 1700,
+      "title": "Draft · página (RED-98)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "carreira"
+    },
+    "HqDraft.dc.html": {
+      "x": 28120,
+      "y": 0,
+      "w": 720,
+      "h": 480,
+      "title": "HQ · bloco do draft (RED-98)",
+      "page": "carreira"
+    },
+    "HqDraftPhone.dc.html": {
+      "x": 28120,
+      "y": 600,
+      "w": 390,
+      "h": 640,
+      "title": "HQ · draft, celular, tema claro (RED-98)",
+      "page": "carreira"
+    },
+    "DraftPhone.dc.html": {
+      "x": 28590,
+      "y": 600,
+      "w": 390,
+      "h": 2400,
+      "title": "Draft · celular, tema claro (RED-98)",
+      "page": "carreira"
+    },
+    "DraftChrome.dc.html": {
+      "x": 26600,
+      "y": 1820,
+      "w": 1440,
+      "h": 104,
+      "title": "Topo do jogo durante o draft (RED-98)",
+      "page": "carreira"
+    },
+    "Renewals.dc.html": {
+      "x": 30000,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Renewals · página (RED-105)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "HqRenewals.dc.html": {
+      "x": 31520,
+      "y": 0,
+      "w": 720,
+      "h": 420,
+      "title": "HQ · bloco de renovações (RED-105)",
+      "page": "carreira"
+    },
+    "HqRenewalsPhone.dc.html": {
+      "x": 31520,
+      "y": 500,
+      "w": 390,
+      "h": 640,
+      "title": "HQ · renovações, celular, tema claro (RED-105)",
+      "page": "carreira"
+    },
+    "RenewalsLeave.dc.html": {
+      "x": 30000,
+      "y": 1220,
+      "w": 720,
+      "h": 560,
+      "title": "Iniciar a temporada com jogadores saindo (RED-105)",
+      "page": "carreira"
+    },
+    "RenewalsPhone.dc.html": {
+      "x": 30800,
+      "y": 1220,
+      "w": 390,
+      "h": 1900,
+      "title": "Renewals · celular, tema claro (RED-105)",
+      "page": "carreira"
+    },
+    "MarketRecommended.dc.html": {
+      "x": 32400,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Market · Free agents recomendados (RED-105)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DraftRecommended.dc.html": {
+      "x": 32400,
+      "y": 1220,
+      "w": 1440,
+      "h": 1000,
+      "title": "Draft · board com recomendados (RED-105)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MarketTrades.dc.html": {
+      "x": 34600,
+      "y": 0,
+      "w": 1440,
+      "h": 1760,
+      "title": "Market · Trades (RED-104)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "HqTrades.dc.html": {
+      "x": 36120,
+      "y": 0,
+      "w": 720,
+      "h": 360,
+      "title": "HQ · propostas de troca (RED-104)",
+      "page": "carreira"
+    },
+    "MarketTradesPhone.dc.html": {
+      "x": 36120,
+      "y": 480,
+      "w": 390,
+      "h": 3000,
+      "title": "Market · Trades, celular, tema claro (RED-104)",
+      "page": "carreira"
+    },
+    "HqTradesPhone.dc.html": {
+      "x": 36590,
+      "y": 480,
+      "w": 390,
+      "h": 560,
+      "title": "HQ · propostas de troca, celular, tema claro (RED-104)",
+      "page": "carreira"
+    },
+    "LiveField.dc.html": {
+      "x": 37800,
+      "y": 0,
+      "w": 1100,
+      "h": 620,
+      "title": "Live · Campo com jogadores (RED-21)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "LiveReplay.dc.html": {
+      "x": 37800,
+      "y": 740,
+      "w": 1100,
+      "h": 620,
+      "title": "Live · Replay do lance em câmera lenta (RED-21)",
+      "page": "carreira",
+      "is_interactive": true
+    },
+    "LiveFieldPhone.dc.html": {
+      "x": 39000,
+      "y": 0,
+      "w": 390,
+      "h": 440,
+      "title": "Live · Campo com jogadores, celular, tema claro (RED-21)",
+      "page": "carreira"
+    },
+    "Player.dc.html": {
+      "x": 40600,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "page": "carreira",
+      "title": "Player · página (RED-103)"
+    },
+    "PlayerPhone.dc.html": {
+      "x": 42120,
+      "y": 0,
+      "w": 390,
+      "h": 2300,
+      "page": "carreira",
+      "title": "Player · celular, tema claro (RED-103)"
+    },
+    "NewsPlayerLink.dc.html": {
+      "x": 40600,
+      "y": 1620,
+      "w": 1440,
+      "h": 620,
+      "page": "carreira",
+      "title": "News · jogador como link (RED-103)"
+    },
+    "LeadersLinks.dc.html": {
+      "x": 43400,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "page": "carreira",
+      "title": "Standings · líderes como link (RED-110)"
+    },
+    "PlayerFromLeaders.dc.html": {
+      "x": 43400,
+      "y": 1120,
+      "w": 1440,
+      "h": 1500,
+      "page": "carreira",
+      "title": "Player · vindo dos líderes (RED-110)"
+    },
+    "LeadersLinksPhone.dc.html": {
+      "x": 44920,
+      "y": 0,
+      "w": 390,
+      "h": 1100,
+      "page": "carreira",
+      "title": "Standings · líderes como link, celular, tema claro (RED-110)"
+    },
+    "XpBlocked.dc.html": {
+      "x": 46000,
+      "y": 0,
+      "w": 1100,
+      "h": 520,
+      "title": "Live · Extra point bloqueado (RED-117)",
+      "page": "carreira"
+    },
+    "XpBlockedLog.dc.html": {
+      "x": 46000,
+      "y": 640,
+      "w": 1100,
+      "h": 360,
+      "title": "Live · Play-by-play do XP bloqueado (RED-117)",
+      "page": "carreira"
+    },
+    "XpGoodVsBlocked.dc.html": {
+      "x": 46000,
+      "y": 1120,
+      "w": 1100,
+      "h": 220,
+      "title": "Live · XP GOOD, XP NO GOOD e XP BLOCKED (RED-117)",
+      "page": "carreira"
+    },
+    "XpBlockedPhone.dc.html": {
+      "x": 47220,
+      "y": 0,
+      "w": 390,
+      "h": 860,
+      "title": "Live · XP bloqueado, celular, tema claro (RED-117)",
+      "page": "carreira"
+    },
+    "AboutWhatsNew.dc.html": {
+      "x": 48400,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "About · novidades (RED-121)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "AboutWhatsNewPhone.dc.html": {
+      "x": 49920,
+      "y": 0,
+      "w": 390,
+      "h": 1500,
+      "title": "About · novidades, celular, tema claro (RED-121)",
+      "page": "carreira"
+    },
+    "AboutNoReleases.dc.html": {
+      "x": 48400,
+      "y": 1120,
+      "w": 1440,
+      "h": 700,
+      "title": "About · sem a seção quando a leitura falha (RED-121)",
+      "page": "carreira"
+    },
+    "AccountMenuWhatsNew.dc.html": {
+      "x": 48400,
+      "y": 1940,
+      "w": 1440,
+      "h": 520,
+      "title": "Menu da conta · What's new (RED-121)",
+      "page": "carreira"
+    },
+    "Home.dc.html": {
+      "x": 6408,
+      "y": 0,
+      "w": 1440,
+      "h": 2500,
+      "title": "Home · Novidades (RED-122)"
+    },
+    "HomeNewsStates.dc.html": {
+      "x": 7928,
+      "y": 0,
+      "w": 1440,
+      "h": 1700,
+      "title": "Novidades · estados (RED-122)"
+    },
+    "HomePhone.dc.html": {
+      "x": 9448,
+      "y": 0,
+      "w": 390,
+      "h": 2650,
+      "title": "Home · Novidades, celular (RED-122)"
+    },
+    "CentralToday.dc.html": {
+      "x": 51600,
+      "y": 0,
+      "w": 1440,
+      "h": 4500,
+      "title": "Central · hoje (RED-128)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "CentralProposal.dc.html": {
+      "x": 53120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Central · proposta (RED-128)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CentralProposalPhone.dc.html": {
+      "x": 54640,
+      "y": 0,
+      "w": 390,
+      "h": 1620,
+      "title": "Central · proposta, celular, tema claro (RED-128)",
+      "page": "carreira"
+    },
+    "CentralAlt.dc.html": {
+      "x": 55110,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Central · alternativa com abas internas (RED-128)",
+      "page": "carreira",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ScheduleReceiving.dc.html": {
+      "x": 56630,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Schedule · recebendo o calendário do time (RED-128)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "AdminToolsCentral.dc.html": {
+      "x": 58800,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Central · ferramentas de admin (RED-134)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RestartConfirm.dc.html": {
+      "x": 60320,
+      "y": 0,
+      "w": 1440,
+      "h": 860,
+      "title": "Recomeçar do zero · confirmação (RED-134)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RestartConfirmPhone.dc.html": {
+      "x": 61840,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Recomeçar do zero · celular, tema claro (RED-134)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RestartAfter.dc.html": {
+      "x": 62310,
+      "y": 0,
+      "w": 1440,
+      "h": 700,
+      "title": "Recomeçar do zero · depois (RED-134)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "RestartDialog.dc.html": {
+      "x": 62780,
+      "y": 0,
+      "w": 480,
+      "h": 680,
+      "title": "Recomeçar do zero · diálogo (RED-134)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "HomePlay.dc.html": {
+      "x": 9918,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Home · Jogar em destaque (RED-131)"
+    },
+    "HomePlayPhone.dc.html": {
+      "x": 11438,
+      "y": 0,
+      "w": 390,
+      "h": 2350,
+      "title": "Home · Jogar em destaque, celular (RED-131)"
+    },
+    "SignupCaptcha.dc.html": {
+      "x": 11908,
+      "y": 0,
+      "w": 1600,
+      "h": 1500,
+      "title": "Cadastro · CAPTCHA (RED-131)"
+    },
+    "SignupCaptchaPhone.dc.html": {
+      "x": 13588,
+      "y": 0,
+      "w": 390,
+      "h": 1800,
+      "title": "Cadastro · CAPTCHA, celular, tema claro (RED-131)"
+    },
+    "LoginPt.dc.html": {
+      "x": 14058,
+      "y": 0,
+      "w": 1040,
+      "h": 820,
+      "title": "Entrar · português (RED-131)"
+    },
+    "GuidedSnap.dc.html": {
+      "x": 64000,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Partida guiada · 1 O snap",
+      "page": "carreira"
+    },
+    "GuidedPlay.dc.html": {
+      "x": 65360,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Partida guiada · 2 A jogada",
+      "page": "carreira"
+    },
+    "GuidedFourthDown.dc.html": {
+      "x": 66720,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Partida guiada · 3 O 4th down",
+      "page": "carreira"
+    },
+    "GuidedSpeed.dc.html": {
+      "x": 68080,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Partida guiada · 4 A velocidade",
+      "page": "carreira"
+    },
+    "GuidedSnapPhone.dc.html": {
+      "x": 64000,
+      "y": 860,
+      "w": 390,
+      "h": 700,
+      "title": "Partida guiada · 1 O snap, celular, tema claro",
+      "page": "carreira"
+    },
+    "GuidedPlayPhone.dc.html": {
+      "x": 64470,
+      "y": 860,
+      "w": 390,
+      "h": 700,
+      "title": "Partida guiada · 2 A jogada, celular, tema claro",
+      "page": "carreira"
+    },
+    "GuidedFourthDownPhone.dc.html": {
+      "x": 64940,
+      "y": 860,
+      "w": 390,
+      "h": 700,
+      "title": "Partida guiada · 3 O 4th down, celular, tema claro",
+      "page": "carreira"
+    },
+    "GuidedSpeedPhone.dc.html": {
+      "x": 65410,
+      "y": 860,
+      "w": 390,
+      "h": 700,
+      "title": "Partida guiada · 4 A velocidade, celular, tema claro",
+      "page": "carreira"
+    },
+    "HelpRewatch.dc.html": {
+      "x": 64000,
+      "y": 1760,
+      "w": 1280,
+      "h": 520,
+      "title": "Ajuda · Rever",
+      "page": "carreira"
+    },
+    "HelpRewatchDone.dc.html": {
+      "x": 65360,
+      "y": 1760,
+      "w": 1280,
+      "h": 520,
+      "title": "Ajuda · Rever, depois do clique",
+      "page": "carreira"
+    },
+    "HelpRewatchPhone.dc.html": {
+      "x": 66720,
+      "y": 1760,
+      "w": 390,
+      "h": 520,
+      "title": "Ajuda · Rever, celular, tema claro",
+      "page": "carreira"
+    },
+    "AccountMenuHelpPhone.dc.html": {
+      "x": 67190,
+      "y": 1760,
+      "w": 390,
+      "h": 420,
+      "title": "Menu da conta · Help, celular, tema claro",
+      "page": "carreira"
+    },
+    "CentralAgendaWeek.dc.html": {
+      "x": 70400,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Central · pauta da semana (RED-140)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "CentralAgendaWeekPhone.dc.html": {
+      "x": 71760,
+      "y": 0,
+      "w": 360,
+      "h": 640,
+      "title": "Central · pauta da semana, celular (RED-140)",
+      "page": "carreira"
+    },
+    "CentralAgendaEmpty.dc.html": {
+      "x": 72200,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Central · pauta vazia (RED-140)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "CentralAgendaEmptyPhone.dc.html": {
+      "x": 73560,
+      "y": 0,
+      "w": 360,
+      "h": 640,
+      "title": "Central · pauta vazia, celular (RED-140)",
+      "page": "carreira"
+    },
+    "CentralAgendaFirst.dc.html": {
+      "x": 74000,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Central · primeira partida (RED-140)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "CentralAgenda.dc.html": {
+      "x": 70400,
+      "y": 1400,
+      "w": 760,
+      "h": 320,
+      "title": "Componente · CentralAgenda (RED-140)",
+      "page": "carreira"
+    },
+    "CentralAgendaWeekCard.dc.html": {
+      "x": 71240,
+      "y": 1400,
+      "w": 760,
+      "h": 470,
+      "title": "Componente · CentralAgendaWeekCard (RED-140)",
+      "page": "carreira"
+    },
+    "CentralAgendaScreen.dc.html": {
+      "x": 72080,
+      "y": 1400,
+      "w": 1280,
+      "h": 960,
+      "title": "Componente · CentralAgendaScreen (RED-140)",
+      "page": "carreira"
+    },
+    "GruposListaDark.dc.html": {
+      "x": 76000,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Grupos · lista (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposListaLight.dc.html": {
+      "x": 77360,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Grupos · lista, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposListaPhoneDark.dc.html": {
+      "x": 78720,
+      "y": 0,
+      "w": 360,
+      "h": 960,
+      "title": "Grupos · lista, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposListaPhoneLight.dc.html": {
+      "x": 79160,
+      "y": 0,
+      "w": 360,
+      "h": 960,
+      "title": "Grupos · lista, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposCriarDark.dc.html": {
+      "x": 79760,
+      "y": 0,
+      "w": 1280,
+      "h": 620,
+      "title": "Grupos · criar (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposCriarLight.dc.html": {
+      "x": 81120,
+      "y": 0,
+      "w": 1280,
+      "h": 620,
+      "title": "Grupos · criar, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposCriarPhoneDark.dc.html": {
+      "x": 82480,
+      "y": 0,
+      "w": 360,
+      "h": 1160,
+      "title": "Grupos · criar, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneLight.dc.html": {
+      "x": 82920,
+      "y": 0,
+      "w": 360,
+      "h": 1160,
+      "title": "Grupos · criar, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposEntrarDark.dc.html": {
+      "x": 83520,
+      "y": 0,
+      "w": 1280,
+      "h": 500,
+      "title": "Grupos · entrar com código (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposEntrarLight.dc.html": {
+      "x": 84880,
+      "y": 0,
+      "w": 1280,
+      "h": 500,
+      "title": "Grupos · entrar com código, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposEntrarPhoneDark.dc.html": {
+      "x": 86240,
+      "y": 0,
+      "w": 360,
+      "h": 720,
+      "title": "Grupos · entrar com código, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneLight.dc.html": {
+      "x": 86680,
+      "y": 0,
+      "w": 360,
+      "h": 720,
+      "title": "Grupos · entrar com código, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposRankingDark.dc.html": {
+      "x": 87280,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Grupos · ranking do grupo (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposRankingLight.dc.html": {
+      "x": 88640,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Grupos · ranking do grupo, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposRankingPhoneDark.dc.html": {
+      "x": 90000,
+      "y": 0,
+      "w": 360,
+      "h": 1500,
+      "title": "Grupos · ranking do grupo, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneLight.dc.html": {
+      "x": 90440,
+      "y": 0,
+      "w": 360,
+      "h": 1500,
+      "title": "Grupos · ranking do grupo, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposDonoDark.dc.html": {
+      "x": 91040,
+      "y": 0,
+      "w": 1280,
+      "h": 1060,
+      "title": "Grupos · gestão do dono (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposDonoLight.dc.html": {
+      "x": 92400,
+      "y": 0,
+      "w": 1280,
+      "h": 1060,
+      "title": "Grupos · gestão do dono, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposDonoPhoneDark.dc.html": {
+      "x": 93760,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · gestão do dono, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneLight.dc.html": {
+      "x": 94200,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · gestão do dono, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposConviteDark.dc.html": {
+      "x": 94800,
+      "y": 0,
+      "w": 1280,
+      "h": 480,
+      "title": "Grupos · convite por link (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposConviteLight.dc.html": {
+      "x": 96160,
+      "y": 0,
+      "w": 1280,
+      "h": 480,
+      "title": "Grupos · convite por link, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposConvitePhoneDark.dc.html": {
+      "x": 97520,
+      "y": 0,
+      "w": 360,
+      "h": 860,
+      "title": "Grupos · convite por link, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneLight.dc.html": {
+      "x": 97960,
+      "y": 0,
+      "w": 360,
+      "h": 860,
+      "title": "Grupos · convite por link, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposErrosDark.dc.html": {
+      "x": 98560,
+      "y": 0,
+      "w": 1280,
+      "h": 1120,
+      "title": "Grupos · erros (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposErrosLight.dc.html": {
+      "x": 99920,
+      "y": 0,
+      "w": 1280,
+      "h": 1120,
+      "title": "Grupos · erros, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposErrosPhoneDark.dc.html": {
+      "x": 101280,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · erros, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneLight.dc.html": {
+      "x": 101720,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · erros, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposChrome.dc.html": {
+      "x": 76000,
+      "y": 2400,
+      "w": 1280,
+      "h": 104,
+      "title": "Componente · GruposChrome (RED-132)",
+      "page": "carreira"
+    },
+    "GruposScreen.dc.html": {
+      "x": 77360,
+      "y": 2400,
+      "w": 1280,
+      "h": 800,
+      "title": "Componente · GruposScreen (RED-132)",
+      "page": "carreira"
+    },
+    "IdeiasMuralDark.dc.html": {
+      "x": 102160,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · mural (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMuralLight.dc.html": {
+      "x": 103520,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · mural, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMuralPhoneDark.dc.html": {
+      "x": 104880,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Ideias · mural, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLight.dc.html": {
+      "x": 105320,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Ideias · mural, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasEnviarDark.dc.html": {
+      "x": 105920,
+      "y": 0,
+      "w": 1280,
+      "h": 930,
+      "title": "Ideias · enviar (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasEnviarLight.dc.html": {
+      "x": 107280,
+      "y": 0,
+      "w": 1280,
+      "h": 930,
+      "title": "Ideias · enviar, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasEnviarPhoneDark.dc.html": {
+      "x": 108640,
+      "y": 0,
+      "w": 360,
+      "h": 1460,
+      "title": "Ideias · enviar, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLight.dc.html": {
+      "x": 109080,
+      "y": 0,
+      "w": 360,
+      "h": 1460,
+      "title": "Ideias · enviar, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMinhasDark.dc.html": {
+      "x": 109680,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Ideias · minhas ideias (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMinhasLight.dc.html": {
+      "x": 111040,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Ideias · minhas ideias, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMinhasPhoneDark.dc.html": {
+      "x": 112400,
+      "y": 0,
+      "w": 360,
+      "h": 1220,
+      "title": "Ideias · minhas ideias, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLight.dc.html": {
+      "x": 112840,
+      "y": 0,
+      "w": 360,
+      "h": 1220,
+      "title": "Ideias · minhas ideias, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasErrosDark.dc.html": {
+      "x": 113440,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · erros e estados (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasErrosLight.dc.html": {
+      "x": 114800,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Ideias · erros e estados, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasErrosPhoneDark.dc.html": {
+      "x": 116160,
+      "y": 0,
+      "w": 360,
+      "h": 1660,
+      "title": "Ideias · erros e estados, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLight.dc.html": {
+      "x": 116600,
+      "y": 0,
+      "w": 360,
+      "h": 1660,
+      "title": "Ideias · erros e estados, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMenuDark.dc.html": {
+      "x": 117200,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Menu da conta · Ideias (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMenuLight.dc.html": {
+      "x": 118560,
+      "y": 0,
+      "w": 1280,
+      "h": 1080,
+      "title": "Menu da conta · Ideias, tema claro (RED-141)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "IdeiasMenuPhoneDark.dc.html": {
+      "x": 119920,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Menu da conta · Ideias, celular (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLight.dc.html": {
+      "x": 120360,
+      "y": 0,
+      "w": 360,
+      "h": 1640,
+      "title": "Menu da conta · Ideias, celular, tema claro (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasChrome.dc.html": {
+      "x": 102160,
+      "y": 2400,
+      "w": 1280,
+      "h": 56,
+      "title": "Componente · IdeiasChrome (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasScreen.dc.html": {
+      "x": 103520,
+      "y": 2400,
+      "w": 1280,
+      "h": 900,
+      "title": "Componente · IdeiasScreen (RED-141)",
+      "page": "carreira"
+    },
+    "IdeiasAdminLight.dc.html": {
+      "x": 15178,
+      "y": 0,
+      "w": 1280,
+      "h": 1660,
+      "title": "Admin · Ideias (RED-141)",
+      "expand": "fill"
+    },
+    "IdeiasAdminPhoneLight.dc.html": {
+      "x": 16538,
+      "y": 0,
+      "w": 360,
+      "h": 2600,
+      "title": "Admin · Ideias, celular (RED-141)"
+    },
+    "IdeiasAdmin.dc.html": {
+      "x": 16978,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Componente · IdeiasAdmin (RED-141)"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Invite.dc.html",
+    "Sidebar.dc.html",
+    "Flags.dc.html",
+    "Maintenance.dc.html",
+    "Partners.dc.html",
+    "PartnersImport.dc.html",
+    "CareerChrome.dc.html",
+    "Roster.dc.html",
+    "RosterPlayer.dc.html",
+    "Schedule.dc.html",
+    "Standings.dc.html",
+    "StandingsTeam.dc.html",
+    "RosterPhone.dc.html",
+    "SchedulePhone.dc.html",
+    "StandingsPhone.dc.html",
+    "PlayerPhotos.dc.html",
+    "News.dc.html",
+    "HqNews.dc.html",
+    "HqNewsPhone.dc.html",
+    "NewsPhone.dc.html",
+    "HqJob.dc.html",
+    "HqJobPhone.dc.html",
+    "Job.dc.html",
+    "Fired.dc.html",
+    "JobPhone.dc.html",
+    "FiredPhone.dc.html",
+    "HqPress.dc.html",
+    "HqPressAnswered.dc.html",
+    "HqPressPhone.dc.html",
+    "Ranking.dc.html",
+    "RankingPhone.dc.html",
+    "ProfileRanking.dc.html",
+    "MarketChrome.dc.html",
+    "Market.dc.html",
+    "MarketAgents.dc.html",
+    "MarketOffer.dc.html",
+    "RosterRelease.dc.html",
+    "HqMarket.dc.html",
+    "HqMarketPhone.dc.html",
+    "MarketPhone.dc.html",
+    "MarketAgentsPhone.dc.html",
+    "Draft.dc.html",
+    "HqDraft.dc.html",
+    "HqDraftPhone.dc.html",
+    "DraftPhone.dc.html",
+    "DraftChrome.dc.html",
+    "Renewals.dc.html",
+    "HqRenewals.dc.html",
+    "HqRenewalsPhone.dc.html",
+    "RenewalsLeave.dc.html",
+    "RenewalsPhone.dc.html",
+    "MarketRecommended.dc.html",
+    "DraftRecommended.dc.html",
+    "MarketTrades.dc.html",
+    "HqTrades.dc.html",
+    "MarketTradesPhone.dc.html",
+    "HqTradesPhone.dc.html",
+    "LiveField.dc.html",
+    "LiveReplay.dc.html",
+    "LiveFieldPhone.dc.html",
+    "Player.dc.html",
+    "PlayerPhone.dc.html",
+    "NewsPlayerLink.dc.html",
+    "LeadersLinks.dc.html",
+    "PlayerFromLeaders.dc.html",
+    "LeadersLinksPhone.dc.html",
+    "XpBlocked.dc.html",
+    "XpBlockedLog.dc.html",
+    "XpGoodVsBlocked.dc.html",
+    "XpBlockedPhone.dc.html",
+    "AboutWhatsNew.dc.html",
+    "AboutWhatsNewPhone.dc.html",
+    "AboutNoReleases.dc.html",
+    "AccountMenuWhatsNew.dc.html",
+    "Home.dc.html",
+    "HomeNewsStates.dc.html",
+    "HomePhone.dc.html",
+    "CentralToday.dc.html",
+    "CentralProposal.dc.html",
+    "CentralProposalPhone.dc.html",
+    "CentralAlt.dc.html",
+    "ScheduleReceiving.dc.html",
+    "AdminToolsCentral.dc.html",
+    "RestartConfirm.dc.html",
+    "RestartConfirmPhone.dc.html",
+    "RestartAfter.dc.html",
+    "RestartDialog.dc.html",
+    "HomePlay.dc.html",
+    "HomePlayPhone.dc.html",
+    "SignupCaptcha.dc.html",
+    "SignupCaptchaPhone.dc.html",
+    "LoginPt.dc.html",
+    "GuidedSnap.dc.html",
+    "GuidedPlay.dc.html",
+    "GuidedFourthDown.dc.html",
+    "GuidedSpeed.dc.html",
+    "GuidedSnapPhone.dc.html",
+    "GuidedPlayPhone.dc.html",
+    "GuidedFourthDownPhone.dc.html",
+    "GuidedSpeedPhone.dc.html",
+    "HelpRewatch.dc.html",
+    "HelpRewatchDone.dc.html",
+    "HelpRewatchPhone.dc.html",
+    "AccountMenuHelpPhone.dc.html",
+    "CentralAgendaWeek.dc.html",
+    "CentralAgendaWeekPhone.dc.html",
+    "CentralAgendaEmpty.dc.html",
+    "CentralAgendaEmptyPhone.dc.html",
+    "CentralAgendaFirst.dc.html",
+    "CentralAgenda.dc.html",
+    "CentralAgendaWeekCard.dc.html",
+    "CentralAgendaScreen.dc.html",
+    "GruposListaDark.dc.html",
+    "GruposListaLight.dc.html",
+    "GruposListaPhoneDark.dc.html",
+    "GruposListaPhoneLight.dc.html",
+    "GruposCriarDark.dc.html",
+    "GruposCriarLight.dc.html",
+    "GruposCriarPhoneDark.dc.html",
+    "GruposCriarPhoneLight.dc.html",
+    "GruposEntrarDark.dc.html",
+    "GruposEntrarLight.dc.html",
+    "GruposEntrarPhoneDark.dc.html",
+    "GruposEntrarPhoneLight.dc.html",
+    "GruposRankingDark.dc.html",
+    "GruposRankingLight.dc.html",
+    "GruposRankingPhoneDark.dc.html",
+    "GruposRankingPhoneLight.dc.html",
+    "GruposDonoDark.dc.html",
+    "GruposDonoLight.dc.html",
+    "GruposDonoPhoneDark.dc.html",
+    "GruposDonoPhoneLight.dc.html",
+    "GruposConviteDark.dc.html",
+    "GruposConviteLight.dc.html",
+    "GruposConvitePhoneDark.dc.html",
+    "GruposConvitePhoneLight.dc.html",
+    "GruposErrosDark.dc.html",
+    "GruposErrosLight.dc.html",
+    "GruposErrosPhoneDark.dc.html",
+    "GruposErrosPhoneLight.dc.html",
+    "GruposChrome.dc.html",
+    "GruposScreen.dc.html",
+    "IdeiasMuralDark.dc.html",
+    "IdeiasMuralLight.dc.html",
+    "IdeiasMuralPhoneDark.dc.html",
+    "IdeiasMuralPhoneLight.dc.html",
+    "IdeiasEnviarDark.dc.html",
+    "IdeiasEnviarLight.dc.html",
+    "IdeiasEnviarPhoneDark.dc.html",
+    "IdeiasEnviarPhoneLight.dc.html",
+    "IdeiasMinhasDark.dc.html",
+    "IdeiasMinhasLight.dc.html",
+    "IdeiasMinhasPhoneDark.dc.html",
+    "IdeiasMinhasPhoneLight.dc.html",
+    "IdeiasErrosDark.dc.html",
+    "IdeiasErrosLight.dc.html",
+    "IdeiasErrosPhoneDark.dc.html",
+    "IdeiasErrosPhoneLight.dc.html",
+    "IdeiasMenuDark.dc.html",
+    "IdeiasMenuLight.dc.html",
+    "IdeiasMenuPhoneDark.dc.html",
+    "IdeiasMenuPhoneLight.dc.html",
+    "IdeiasChrome.dc.html",
+    "IdeiasScreen.dc.html",
+    "IdeiasAdminLight.dc.html",
+    "IdeiasAdminPhoneLight.dc.html",
+    "IdeiasAdmin.dc.html"
+  ],
+  "notes": {
+    "carreiraTitulo": {
+      "x": 0,
+      "y": -300,
+      "text": "Carreira · Roster, Schedule e Standings (RED-26)",
+      "kind": "title1",
+      "maxW": 7520,
+      "page": "carreira"
+    },
+    "carreiraNota": {
+      "x": 2940,
+      "y": 1840,
+      "w": 520,
+      "text": "Telas da carreira na linguagem da Central (Career HQ), com os tokens reais do jogo: Barlow no texto, Oswald nos títulos e números, cantos de 8 px, vermelho #dc2626. Cada tela tem a chave de tema (claro ou escuro) nos Tweaks. Os dados são os da carreira local dos Packers em 2026. Conteúdo e ações iguais aos de hoje: nada novo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "fotosTitulo": {
+      "x": 7600,
+      "y": -300,
+      "text": "Fotos dos jogadores (RED-99)",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "carreira"
+    },
+    "fotosNota": {
+      "x": 7600,
+      "y": 880,
+      "w": 520,
+      "text": "As silhuetas marcam onde entra a foto real de cada jogador, vinda do link que a importação de elencos vai guardar. Sem foto, ou se a imagem não carregar, aparece o número, como hoje. Parte do Roster e do Player Details da RED-26.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "noticiasTitulo": {
+      "x": 9120,
+      "y": -300,
+      "text": "Feed de notícias da liga (RED-16)",
+      "kind": "title1",
+      "maxW": 2380,
+      "page": "carreira"
+    },
+    "noticiasNota": {
+      "x": 11590,
+      "y": 0,
+      "w": 520,
+      "text": "Duas telas novas: o bloco da Central (as últimas, importância 3 primeiro, a do seu time marcada, link para todas) e a página com todas as notícias, filtrável por tipo, da mais nova para a mais antiga. Importância de 1 a 3 aparece como três barras; \"Top story\" marca a 3 na Central. Os resultados usam os jogos reais da semana 8 da carreira local dos Packers. Os textos de Performance e Record são exemplos com [campos] que o servidor preenche com a linha de estatística do jogo. A aba Playoffs fica vazia até a classificação existir, com o aviso de estado vazio. Mesmos tokens da Central.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "cargoTitulo": {
+      "x": 12700,
+      "y": -300,
+      "text": "Cargo: confiança, demissão e propostas (RED-14)",
+      "kind": "title1",
+      "maxW": 3760,
+      "page": "carreira"
+    },
+    "cargoNota": {
+      "x": 12700,
+      "y": 1360,
+      "w": 520,
+      "text": "Três telas novas: o bloco da Central (as três confianças, o status, a meta e o que pesou nos últimos jogos), a página Job com a história jogo a jogo e a tela de demissão com as propostas. Aceitar uma proposta leva a carreira para o time escolhido, com as confianças em 50. Os números, os jogos e as propostas são exemplos para mostrar o desenho: o servidor preenche com os da carreira. Mesmos tokens da Central. A tela de demissão aparece no lugar da Central até uma proposta ser aceita.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "coletivaTitulo": {
+      "x": 16600,
+      "y": -300,
+      "text": "Coletivas de imprensa (RED-15)",
+      "kind": "title1",
+      "maxW": 3520,
+      "page": "carreira"
+    },
+    "coletivaNota": {
+      "x": 17400,
+      "y": 600,
+      "w": 520,
+      "text": "Sem tela nova: a coletiva é uma decisão pendente no bloco da Central, perto do bloco de Cargo. A pergunta traz quatro respostas, cada uma com o tom visível (Confident, Humble, Demanding, Evasive) e sem o efeito. Depois de responder, o bloco mostra o efeito em cada confiança e avisa quando o tom foi repetido e o efeito caiu para 60%. Os textos e os números são exemplos: o servidor escolhe a pergunta pelo jogo que acabou e preenche o adversário e o placar. Mesmos tokens da Central.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "rankingTitulo": {
+      "x": 18300,
+      "y": -300,
+      "text": "Ranking de técnicos (RED-19)",
+      "kind": "title1",
+      "maxW": 1900,
+      "page": "carreira"
+    },
+    "rankingNota": {
+      "x": 19100,
+      "y": 1640,
+      "w": 520,
+      "text": "Uma página pública com três quadros (semana, melhor temporada, carreira): pódio com os três primeiros, tabela com posição, quanto subiu ou desceu, técnico, time e pontos. Quem está logado vê a própria linha destacada e a posição no topo. A semana zera toda segunda às 00:00 UTC. Pelo perfil o usuário sai do ranking e volta com os pontos de antes. Os nomes, os times e os pontos são exemplos: o servidor preenche com os da carreira. O seletor de quadro está nos Tweaks. Mesmos tokens da Central.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "mercadoTitulo": {
+      "x": 21400,
+      "y": -300,
+      "text": "Mercado: cap, free agency e dispensar (RED-17)",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "carreira"
+    },
+    "mercadoNota": {
+      "x": 25960,
+      "y": 0,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "Cap e free agents ficam numa página só, /play/market, com duas abas. A proposta abre pelo botão Make offer: mostra salário e anos, o impacto no cap antes e depois e o interesse do jogador (dinheiro, vaga no time, campanha). Cinco quadros: a proposta, aceita, recusada por pouco interesse, bloqueada por falta de cap e bloqueada por elenco cheio (53 ativos). Dispensar sai do Roster com uma confirmação que mostra o espaço de cap ganho e avisa que o jogador vai para o pool da free agency. O bloco da Central mostra o espaço de cap, a janela (aberta ou fechada) e um link. O Market ganha uma aba no topo do jogo, depois de Standings. Os números são exemplos: o servidor preenche com os da carreira. Os dados do Roster e os do cap (teto $301,10M, piso $253,05M) são os dos Packers das telas do Roster; os free agents são nomes de exemplo, porque o banco local estava desligado. Mesmos tokens da Central."
+    },
+    "draftTitulo": {
+      "x": 26600,
+      "y": -300,
+      "text": "Draft da offseason (RED-98)",
+      "kind": "title1",
+      "maxW": 2400,
+      "page": "carreira"
+    },
+    "draftNota": {
+      "x": 29060,
+      "y": 0,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "O draft acontece depois do \"Start the next season\", antes da semana 1: a semana 1 só abre quando as 224 escolhas acabam, e a free agency continua aberta. A página /play/draft tem três estados nos Tweaks: na sua vez (o board com os prospectos disponíveis, filtro por posição, Draft em cada linha e Auto-pick), esperando (quem está escolhendo, Next pick, Sim to my pick e Sim to the end) e concluído (a sua classe com o OVR real e o contrato da escala do slot, os não draftados vão para a free agency). O board mostra só uma faixa de OVR e uma nota de potencial; o OVR real aparece depois da escolha. À direita: as últimas escolhas (as suas marcadas), as suas 7 escolhas e as necessidades do elenco que pesam no Auto-pick. Sair e voltar continua da escolha atual. O bloco da Central mostra a próxima escolha, quantas faltam e o estado. A aba Draft aparece no topo do jogo enquanto o draft está aberto. Os prospectos, os times da ordem e os salários são exemplos: o banco local estava desligado e o servidor preenche com os da carreira. Mesmos tokens da Central."
+    },
+    "renovacoesTitulo": {
+      "x": 30000,
+      "y": -300,
+      "text": "Renovação de contratos (RED-105)",
+      "kind": "title1",
+      "maxW": 2240,
+      "page": "carreira"
+    },
+    "renovacoesNota": {
+      "x": 31520,
+      "y": 1240,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "A renovação acontece antes de \"Start the next season\", logo que a temporada termina, então vem antes do draft. A página /play/renewals mostra o teto de 2027 (folha dos contratos que continuam mais as renovações feitas), os 5 contratos que terminam e o painel de proposta no mesmo desenho do Market: salário e anos, o impacto no cap de 2027 antes e depois e o interesse do jogador (dinheiro, vaga no time, campanha). O jogador responde na hora: aceita, ou recusa mostrando o nível de interesse. Proposta que passa do teto é bloqueada antes de ele responder. Quem não é renovado sai para a free agency ao iniciar a temporada, e o quadro \"Iniciar a temporada\" avisa quem vai sair e deixa voltar. Os Tweaks da página têm a janela (aberta ou fechada) e o tema. O bloco da Central mostra quantos foram renovados, o espaço de cap de 2027 e quantos vão sair; a aba Renewals aparece no topo do jogo, depois de Market, enquanto a janela está aberta. Nomes, ratings e valores são exemplos: o servidor preenche com os da carreira. Mesmos tokens da Central."
+    },
+    "recomendadoTitulo": {
+      "x": 32400,
+      "y": -300,
+      "text": "Elenco pronto para a semana 1 (RED-105)",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "carreira"
+    },
+    "recomendadoNota": {
+      "x": 33920,
+      "y": 0,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "Quem não é renovado sai, então o elenco pode ficar sem K, P ou QB, ou abaixo de 46 ativos, a mesma regra que a dispensa da RED-17 segura. A semana 1 (kickoff, simular, avançar) espera até o elenco ter isso, com a mensagem do que falta. Para ajudar: o Market ganha o quadro \"Week 1 roster\" com o que falta e, na aba Free agents, o seletor Show: Recommended | All. Recommended lista quem preenche uma falta: primeiro o que a semana 1 exige (vermelho), depois titular faltando (amarelo), depois reserva (azul), o melhor OVR antes em cada grupo, com o selo no nome. O board do Draft ganha o mesmo selo e o chip Recommended antes das posições; o painel Team needs marca o que a semana 1 exige. As faltas são as necessidades que o Auto-pick já usa (titulares e reservas por posição), mais as da semana 1. Nomes e valores são exemplos."
+    },
+    "trocasTitulo": {
+      "x": 34600,
+      "y": -300,
+      "text": "Trocas com os outros 31 times (RED-104)",
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "carreira"
+    },
+    "trocasNota": {
+      "x": 37060,
+      "y": 480,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "O Market ganha a terceira aba, Trades, depois de Cap e Free agents. No topo, o prazo: abertas até o fim da semana 9 de 18, o aviso amarelo na semana do prazo e fechadas depois dele e nos playoffs, até a temporada terminar. Depois, as propostas da IA (um jogador por um, com o efeito no seu cap e quando expira), com Accept trade e Decline. Abaixo, Propose a trade: escolha o time, marque quem você dá e quem você recebe nos dois elencos, e veja o cap, a folha e os ativos dos dois times depois da troca. O time responde na hora: Trade done, Refused but close ou Refused far from it. Uma troca que estoura o teto de qualquer lado, ou deixa um time fora de 46 a 53 ativos, é bloqueada antes de ir, com o motivo. O valor que a IA vê não aparece antes do envio, como o interesse na free agency. Os Tweaks têm o resultado, o prazo e o tema; marcar e desmarcar jogadores refaz as contas. O bloco da Central mostra quantas propostas esperam. Elencos, salários e o cap ($301,10M) são os da carreira local dos Buccaneers e dos Saints; as propostas são exemplos. Mesmos tokens da Central."
+    },
+    "campoTitulo": {
+      "x": 37800,
+      "y": -300,
+      "text": "Jogadores no campo da partida (RED-21)",
+      "kind": "title1",
+      "maxW": 1590,
+      "page": "carreira"
+    },
+    "campoNota": {
+      "x": 39000,
+      "y": 560,
+      "w": 520,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "O campo ao vivo continua visto de cima (a perspectiva de TV é a RED-76), agora com os 22 jogadores: o ataque em vermelho com o número, a defesa em branco. Depois de cada snap de corrida ou passe, a jogada roda sozinha no lugar do realce atual: a formação, as rotas (a do lance em amarelo), a bola no ar com a sombra, e o jogador derrubado no ponto que dá as jardas da narração. Só quem a jogada nomeia ganha etiqueta: o QB, quem pega ou corre e quem derruba. Passar o mouse (ou tocar, no celular) em qualquer jogador mostra quem é: número, nome, posição, OVR e time. Tudo vem do servidor com a jogada; o navegador só desenha. Embaixo do campo, a narração com as jardas e os controles: a velocidade do jogo (Fast mostra a jogada curta, Detailed completa), Slow motion, ↺ Replay, que revê o último lance sem mexer no placar, e Sim to End. No Replay o campo ganha o selo REPLAY. Punt, field goal, kickoff e PAT continuam com a cena da bola de hoje. Os Tweaks têm a jogada (passe ou corrida), o momento (antes do snap, no snap, no meio, no fim), o replay e o tema; o botão Replay anima o lance. Jogadores e números são os da carreira local: Buccaneers no ataque, Falcons na defesa. Mesmos tokens da Central."
+    },
+    "jogadorTitulo": {
+      "x": 40600,
+      "y": -300,
+      "text": "Jogador nas notícias (RED-103)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1910
+    },
+    "jogadorNota": {
+      "x": 42590,
+      "y": 0,
+      "w": 420,
+      "page": "carreira",
+      "fill": "gray",
+      "text": "Tela nova /play/players/<id>: o jogador, a temporada dele e a posição entre os líderes da liga, em cada categoria da posição (RB: corrida e recepção; QB: passe; defesa: tackles, sacks, INT; K e P: chutes). Dados reais: 8 semanas jogadas no banco de teste com os elencos de 2026. Nas notícias, só o nome vira link (performance e record); no bloco da Central o item inteiro já é um link para News, então ali nada muda."
+    },
+    "lideresTitulo": {
+      "x": 43400,
+      "y": -300,
+      "text": "Líderes da liga abrem o jogador (RED-110)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1910
+    },
+    "lideresNota": {
+      "x": 45390,
+      "y": 0,
+      "w": 420,
+      "page": "carreira",
+      "fill": "gray",
+      "text": "Aba Players do Standings: cada linha do top 10, e a linha \"Your player\" quando o seu jogador está fora do top 10, vira um link para a página do jogador (RED-103), na mesma aba; o clique do meio abre em outra aba. A linha ganha fundo no hover (3ª linha) e anel de foco no teclado. O link leva a categoria da tela: /play/players/<id>?from=standings&category=rushingYards. Vindo dos líderes, a página mostra \"← League leaders\" e volta para a mesma categoria; vindo das notícias, continua \"← League news\". Exemplo: técnico dos Lions, Jahmyr Gibbs em 9º em rushing yards."
+    },
+    "xpTitulo": {
+      "x": 46000,
+      "y": -300,
+      "text": "Extra point bloqueado (RED-117)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1610
+    },
+    "xpNota": {
+      "x": 47740,
+      "y": 0,
+      "w": 480,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "O extra point agora pode ser bloqueado, com a frequência da NFL (cerca de 1% das tentativas); o bloqueio sai dos chutes que já eram no good, então a taxa de acerto não muda. No campo, o replay do chute para na linha de scrimmage (a 15 jardas, com o holder a 7 jardas atrás), baixo e rápido, com o X no lugar e o selo \"XP BLOCKED\", como o field goal bloqueado da RED-79. No play-by-play a linha diz \"Bates extra point is BLOCKED\" com a tag \"NO GOOD\", igual à linha de um field goal bloqueado. O placar não muda (DET 27 · GB 20 antes e depois) e o kickoff segue normalmente; não há big word. Chute convertido ou errado para o lado continua como hoje (comparativo abaixo do campo). Tudo vem do servidor com a jogada; o navegador só desenha. Jogadores e times: Jake Bates, kicker dos Lions, e Jahmyr Gibbs; Lions contra Packers."
+    },
+    "aboutTitulo": {
+      "x": 48400,
+      "y": -300,
+      "text": "Novidades no About (RED-121)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1900
+    },
+    "aboutNota": {
+      "x": 50420,
+      "y": 0,
+      "w": 480,
+      "fill": "gray",
+      "page": "carreira",
+      "text": "A página About do jogo passa a mostrar as últimas 5 versões publicadas, com a data e o que entrou em cada uma, em inglês, a partir dos títulos das specs. A seção \"What's new\" fica depois de \"Technical Details\", que já mostra a versão atual, e antes do botão Back to Home; a versão mais recente vem primeiro, com a etiqueta Latest. Uma versão só de correções aparece como \"Fixes and improvements\". Se não for possível ler as versões, a seção não aparece e o resto da página fica como hoje (placa abaixo). Não há link para o GitHub, porque o repositório é privado. O resto da página é o que o código renderiza hoje (inclusive os chips de tecnologia, que ainda listam Vite e TanStack Router). O jogador chega ao What's new por um item novo no menu da conta, que abre o About na seção."
+    },
+    "homeNovTitulo": {
+      "x": 6408,
+      "y": -300,
+      "text": "Home · Novidades (RED-122)",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "homeNovNota": {
+      "x": 6408,
+      "y": 2560,
+      "w": 1440,
+      "text": "A home pública ganha a seção \"Novidades no jogo\", entre \"Recursos principais\" e o FAQ: depois de dizer o que o jogo é, mostra que ele anda, e vem antes do FAQ e do convite final. Fica fora do topo para não competir com o cadastro. Só entram destaques (funcionalidades grandes), nunca correções ou ferramentas, tiradas das versões publicadas. Cada cartão traz versão, data, título, uma frase e o link \"Jogar agora\" (opcional). O quadro é recortado: topo, Recursos principais, a seção nova e o início do FAQ; Prévia, A visão e o fim da página não mudam. Mesmos tokens do site (fundo #0f0505, Oswald e Geist, vermelho e âmbar). Textos e links do topo são exemplos a confirmar.",
+      "fill": "gray"
+    },
+    "estadosNovTitulo": {
+      "x": 7928,
+      "y": -300,
+      "text": "Novidades · estados (RED-122)",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "estadosNovNota": {
+      "x": 7928,
+      "y": 1760,
+      "w": 1440,
+      "text": "A seção em três estados: 3 destaques (grade de três colunas), 1 destaque (um cartão só, sem faixa vazia ao lado) e nenhum, quando não há versão com destaque ou a leitura das versões falha: a seção inteira some, sem título nem aviso, e o item NOVIDADES do menu também.",
+      "fill": "gray"
+    },
+    "celularNovTitulo": {
+      "x": 9448,
+      "y": -300,
+      "text": "Home · Novidades, celular (RED-122)",
+      "kind": "title1",
+      "maxW": 600
+    },
+    "celularNovNota": {
+      "x": 9448,
+      "y": 2710,
+      "w": 480,
+      "text": "Largura 390: os cartões empilham em uma coluna, o título cai para 36 px e o menu do topo fica só com Jogar, como a home faz hoje abaixo de 760 px. O site tem uma só aparência (escura), então não há versão em tema claro. Mesmo recorte do quadro desktop.",
+      "fill": "gray"
+    },
+    "CentralTodayTitulo": {
+      "x": 51600,
+      "y": -300,
+      "text": "Central · hoje (RED-128)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "CentralTodayNota": {
+      "x": 51600,
+      "y": 4540,
+      "w": 1440,
+      "text": "O Central como o código renderiza hoje, com todos os blocos condicionais ligados (ofertas de troca, renovações, draft, coletiva): em telas largas são três colunas, e a do meio, com 11 blocos empilhados, passa de 4.000 px. Em 1440×900 só se vê o cartão do jogo da semana; o resto fica abaixo da dobra. A ordem é a do lg: coluna esquerda TeamCard e Roster pulse; meio WeekGameCard, Trade offers, Renewals, Draft, Around the league, League news, Job security, Market, Press conference e Recent results; direita Playoff picture, NFC North e o calendário do time. Dados de exemplo: Packers, Week 9, 5-3-0.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "CentralProposalTitulo": {
+      "x": 53120,
+      "y": -300,
+      "text": "Central · proposta (RED-128)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "CentralProposalNota": {
+      "x": 53120,
+      "y": 940,
+      "w": 1440,
+      "text": "Proposta: a Central cabe em 1440×900 sem rolagem. Ficam o cartão do jogo da semana (com Play), o cartão do time (agora com Team OVR e jogadores, que vêm do Roster pulse), a tabela da divisão e uma faixa nova \"Your decisions\", com uma linha para cada coisa que espera o jogador e um link para a aba que resolve: coletiva (responde na própria Central), ofertas de troca (Market), renovações (Renewals), draft (Draft) e corte do elenco (Roster). A faixa só lista o que está pendente. O recorte tracejado mostra o estado vazio: \"Nothing waiting on you this week\". O restante sai da Central e vai para as abas (ver os quadros seguintes).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "CentralProposalPhoneTitulo": {
+      "x": 54640,
+      "y": -300,
+      "text": "Central · proposta, celular, tema claro (RED-128)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 600
+    },
+    "CentralProposalPhoneNota": {
+      "x": 54640,
+      "y": 1660,
+      "w": 480,
+      "text": "Largura 390, tema claro: tudo em uma coluna, na ordem jogo da semana, \"Your decisions\", cartão do time e tabela da divisão. Cada linha da faixa quebra em duas quando o texto não cabe, e os links mantêm 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "CentralAltTitulo": {
+      "x": 55110,
+      "y": -300,
+      "text": "Central · alternativa com abas internas (RED-128)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "CentralAltNota": {
+      "x": 55110,
+      "y": 940,
+      "w": 1440,
+      "text": "Alternativa: em vez de mover os blocos para outras abas do jogo, a Central ganha três sub-abas. \"This week\" (selecionada): cartão do jogo, \"Your decisions\" e a divisão. \"League\": Around the league, League news e Playoff picture. \"Club\": Job security, Market, Roster pulse e Recent results. Dá para clicar nas três. O cartão do time sai da Central, porque o topo do jogo já mostra time, semana e campanha. Custo: os blocos continuam duplicados com as abas Job, Market, News e Roster.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "ScheduleReceivingTitulo": {
+      "x": 56630,
+      "y": -300,
+      "text": "Schedule · recebendo o calendário do time (RED-128)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "ScheduleReceivingNota": {
+      "x": 56630,
+      "y": 1540,
+      "w": 1440,
+      "text": "Schedule recebendo o que sai da Central. Around the league não precisa de nada: \"Other games\" da semana escolhida já é a mesma lista. Recent results também já está no cartão \"Your game\" de cada semana. O que falta no Schedule é a visão só do time, então entra o bloco \"Your season\" (tracejado) com as abas Upcoming e Results, vindo do calendário do time. News já lista as notícias da liga, Job já mostra a segurança do cargo e Market já mostra o teto salarial: essas três abas não mudam.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AdminToolsCentralRED134Titulo": {
+      "x": 58800,
+      "y": -300,
+      "text": "Central · ferramentas de admin (RED-134)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "AdminToolsCentralRED134Nota": {
+      "x": 58800,
+      "y": 1140,
+      "w": 1440,
+      "text": "Central aprovada no RED-128 com a caixa de ferramentas de admin embaixo. O título agora é \"Admin tools\" e só admin vê. Entra \"Restart from zero\" (vermelho, ação perigosa), com Change Team e Reset Season, cada um com uma linha dizendo o que faz. A etiqueta \"Local only\" marca o que existe só no ambiente local; Restart from zero funciona também no site no ar.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "RestartConfirmRED134Titulo": {
+      "x": 60320,
+      "y": -300,
+      "text": "Recomeçar do zero · confirmação (RED-134)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "RestartConfirmRED134Nota": {
+      "x": 60320,
+      "y": 900,
+      "w": 1440,
+      "text": "Confirmação forte, no estilo do diálogo de dispensa do elenco: página escurecida, cartão, Cancel e botão vermelho. Lista o que é apagado para sempre e o que fica. O botão só habilita quando se digita RESTART (aqui o campo mostra \"REST\", botão desabilitado). Dá para trocar o texto digitado na prop \"typed\" para ver o botão ativo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "RestartConfirmPhoneRED134Titulo": {
+      "x": 61840,
+      "y": -300,
+      "text": "Recomeçar do zero · celular, tema claro (RED-134)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 390
+    },
+    "RestartConfirmPhoneRED134Nota": {
+      "x": 61840,
+      "y": 884,
+      "w": 390,
+      "text": "O mesmo diálogo no celular, tema claro, com RESTART digitado e o botão ativo. Os botões empilham (a ação vermelha em cima) e mantêm 44 px de altura.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "RestartAfterRED134Titulo": {
+      "x": 62310,
+      "y": -300,
+      "text": "Recomeçar do zero · depois (RED-134)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1440
+    },
+    "RestartAfterRED134Nota": {
+      "x": 62310,
+      "y": 740,
+      "w": 1440,
+      "text": "Onde o admin cai depois de apagar: a seleção de time (/play/franchise), com um aviso de sucesso \"Your career was deleted. Choose a team to start again.\" Grade simplificada, só alguns times.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "RestartDialogRED134Titulo": {
+      "x": 62780,
+      "y": -300,
+      "text": "Recomeçar do zero · diálogo (RED-134)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 480
+    },
+    "RestartDialogRED134Nota": {
+      "x": 62780,
+      "y": 720,
+      "w": 480,
+      "text": "Peça reutilizada pelas pranchas de confirmação (desktop e celular). Props: theme, layout e typed.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "homeJogarTitulo": {
+      "x": 9918,
+      "y": -300,
+      "text": "Home · Jogar em destaque (RED-131)",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "homeJogarNota": {
+      "x": 9918,
+      "y": 1560,
+      "w": 1440,
+      "text": "Com o jogo aberto, o botão do jogo vira o botão principal (vermelho) no cabeçalho e no topo da home: JOGAR sem sessão, CONTINUAR com sessão, os dois levam a /play. Os botões da lista de espera passam a secundários (contorno): RECEBER NOVIDADES no cabeçalho e ENTRAR NA LISTA no topo, que sobe para segundo lugar. O texto de lançamento não muda nesta entrega (espera o fundador). Com o jogo fechado, tudo fica como hoje (ENTRAR NA LISTA vermelho, VER O JOGO com contorno). Quadro recortado: cabeçalho e topo, em duas versões; o resto da página não muda. Tokens do site (fundo #0f0505, Oswald e Geist).",
+      "fill": "gray"
+    },
+    "celularJogarTitulo": {
+      "x": 11438,
+      "y": -300,
+      "text": "Home · Jogar em destaque, celular (RED-131)",
+      "kind": "title1",
+      "maxW": 600
+    },
+    "celularJogarNota": {
+      "x": 11438,
+      "y": 2410,
+      "w": 480,
+      "text": "Largura 390: abaixo de 760 px o cabeçalho mostra só o botão do jogo, que agora é vermelho (JOGAR sem sessão, CONTINUAR com sessão). No topo, o botão do jogo vem primeiro, vermelho, e ENTRAR NA LISTA fica com contorno, abaixo dele quando não cabe na linha. O site tem uma só aparência (escura), então não há versão em tema claro.",
+      "fill": "gray"
+    },
+    "captchaTitulo": {
+      "x": 11908,
+      "y": -300,
+      "text": "Cadastro · CAPTCHA (RED-131)",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "captchaNota": {
+      "x": 11908,
+      "y": 1560,
+      "w": 1600,
+      "text": "O widget do Cloudflare Turnstile (normal, 300 x 65 px) aparece dentro do formulário, depois do último campo e acima do botão, centralizado, no cadastro, na entrada e no esqueci a senha. Só aparece quando a chave pública do site está definida; sem a chave, nada muda nas telas. Se a verificação falha ou expira, o alerta do topo do formulário diz \"Confirme que você não é um robô.\" e o visitante tenta de novo. Os textos do widget vêm do Turnstile e o idioma segue o do navegador; os do formulário são os do dicionário em português. As telas seguem o código de hoje (cartão, campos e botão em degradê), só em português. Tema escuro do jogo (#0a0a0a, #121212, #262626, vermelho #dc2626, raio de 8 px).",
+      "fill": "gray"
+    },
+    "celularCaptchaTitulo": {
+      "x": 13588,
+      "y": -300,
+      "text": "Cadastro · CAPTCHA, celular, tema claro (RED-131)",
+      "kind": "title1",
+      "maxW": 600
+    },
+    "celularCaptchaNota": {
+      "x": 13588,
+      "y": 1860,
+      "w": 480,
+      "text": "Largura 390 no tema claro: o cartão ocupa a largura toda menos 16 px de cada lado e o widget de 300 px cabe dentro do cartão, centralizado. Acima, o cadastro com o widget; abaixo, a mesma tela com o erro de verificação. No tema claro o texto vermelho do alerta usa a cor de erro do jogo.",
+      "fill": "gray"
+    },
+    "entrarPtTitulo": {
+      "x": 14058,
+      "y": -300,
+      "text": "Entrar · português (RED-131)",
+      "kind": "title1",
+      "maxW": 1040
+    },
+    "entrarPtNota": {
+      "x": 14058,
+      "y": 880,
+      "w": 1040,
+      "text": "A tela de entrada inteira em português, no mesmo desenho de hoje: só mudam as palavras (título, campos, \"Esqueceu a senha?\", botão, links e erros). À esquerda, o erro de credenciais (\"E-mail ou senha incorretos.\"), que vem do código de erro do Supabase e nunca da mensagem em inglês; à direita, o estado normal. Sem botões de login social, porque ficam escondidos quando o provedor está desligado. Os textos são propostas para o dicionário de português e podem ser ajustados.",
+      "fill": "gray"
+    },
+    "GuidedTitulo": {
+      "x": 64000,
+      "y": -300,
+      "text": "Partida guiada · primeira partida (RED-129)",
+      "kind": "title1",
+      "maxW": 5360,
+      "page": "carreira"
+    },
+    "GuidedPhoneTitulo": {
+      "x": 64000,
+      "y": 780,
+      "text": "Partida guiada · celular, tema claro (RED-129)",
+      "kind": "title1",
+      "maxW": 1800,
+      "page": "carreira"
+    },
+    "GuidedHelpTitulo": {
+      "x": 64000,
+      "y": 1680,
+      "text": "Ajuda e menu da conta (RED-129)",
+      "kind": "title1",
+      "maxW": 3500,
+      "page": "carreira"
+    },
+    "GuidedNota": {
+      "x": 69440,
+      "y": 0,
+      "w": 520,
+      "text": "Trilha de 4 passos na primeira partida ao vivo da conta (/play/game/<id>), em português. Ela abre quando o kickoff termina e a primeira jogada está para rodar; o jogo fica parado enquanto a trilha está na tela e volta sozinho quando ela acaba ou é pulada. Cada passo escurece a tela e destaca o elemento real: 1 o botão PLAY/PAUSE, 2 a legenda da jogada abaixo do campo (a comissão técnica chama as jogadas; o jogador não escolhe), 3 o down e a distância no placar (no 4th down do time o jogo para e o jogador decide: ir pra cima, punt ou field goal), 4 o botão de velocidade FAST/DETAILED. O cartão mostra \"n de 4\", título e no máximo duas frases; Pular (secundário) em todos os passos, Voltar a partir do 2º, Próximo em vermelho e, no último, Jogar. Pular nunca trava o jogo. Dados de exemplo: Lions contra Packers, 1st & 10, Q1 15:00.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GuidedPhoneNota": {
+      "x": 65880,
+      "y": 860,
+      "w": 520,
+      "text": "O mesmo na largura de 390 px, tema claro. O cartão ocupa a largura toda (366 px) e abaixo de 360 px continua cabendo: Pular, Voltar e Próximo têm 44 px de altura de toque e dividem a linha sem quebrar. No celular a legenda quebra em duas linhas e os botões de controle ficam numa linha própria, por isso o cartão dos passos 1 e 4 aparece abaixo dessa linha.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GuidedHelpNota": {
+      "x": 67660,
+      "y": 1760,
+      "w": 520,
+      "text": "Help ganha o cartão \"Primeira partida guiada\" acima do guia atual, com o botão \"Rever\" (vermelho). Depois do clique o botão fica desabilitado e aparece a linha \"A trilha volta na sua próxima partida.\": a trilha volta na próxima partida ao vivo da conta, marcada como revisão. O menu da conta ganha o item \"Help\" entre Profile e What's new; ele abre /play/help em todas as telas do jogo, inclusive no celular. O resto do jogo continua em inglês, por isso o item se chama Help.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AgendaWeekRED140Titulo": {
+      "x": 70400,
+      "y": -300,
+      "text": "Central · pauta da semana (RED-140)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "AgendaWeekRED140Nota": {
+      "x": 70400,
+      "y": 1020,
+      "w": 1280,
+      "text": "O cartão \"This week\" substitui o \"Your decisions\" e vai para o topo da Central, acima do cartão da semana (coluna da esquerda; Team card e NFC North seguem à direita, sem mudança). Cada linha: ponto de urgência (vermelho = urgente, âmbar = normal), título, motivo em uma linha e o link para a tela que já existe. Ordem fixa: jogo da semana, coletiva, trocas, renovações, draft, corte do elenco, cargo; no máximo 5, e o contador diz quantos aparecem (\"5 pending\"). Aqui estão 5 tipos de uma vez (jogo, coletiva, trocas, corte, cargo) para mostrar o limite; na prática renovações e draft não aparecem junto com jogo. A coletiva abre no próprio cartão, como hoje. Em 1280×720 as 5 linhas cabem sem rolar. Dados de exemplo: Packers, semana 1.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AgendaWeekPhoneRED140Titulo": {
+      "x": 71760,
+      "y": -300,
+      "text": "Central · pauta da semana, celular (RED-140)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "AgendaWeekPhoneRED140Nota": {
+      "x": 71760,
+      "y": 680,
+      "w": 360,
+      "text": "Celular de 360 px, tema claro, primeira tela de 640 px de altura: abaixo do cabeçalho e da barra da carreira, as 5 linhas aparecem inteiras e o cartão da semana começa logo depois. Título em negrito e motivo em uma linha cortada com reticências; o link tem 44 px de altura de toque e a linha, 52 px.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AgendaEmptyRED140Titulo": {
+      "x": 72200,
+      "y": -300,
+      "text": "Central · pauta vazia (RED-140)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "AgendaEmptyRED140Nota": {
+      "x": 72200,
+      "y": 1020,
+      "w": 1280,
+      "text": "Estado vazio no desktop: o cartão continua no lugar, com o contador \"All clear\" e a mensagem \"Nothing pending. Advance the week.\" O cartão não some nem pula de posição.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AgendaEmptyPhoneRED140Titulo": {
+      "x": 73560,
+      "y": -300,
+      "text": "Central · pauta vazia, celular (RED-140)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "AgendaEmptyPhoneRED140Nota": {
+      "x": 73560,
+      "y": 680,
+      "w": 360,
+      "text": "O mesmo estado vazio em 360 px, tema claro.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "AgendaFirstRED140Titulo": {
+      "x": 74000,
+      "y": -300,
+      "text": "Central · primeira partida (RED-140)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "AgendaFirstRED140Nota": {
+      "x": 74000,
+      "y": 1020,
+      "w": 1280,
+      "text": "Conta nova que nunca terminou um jogo: o item 0 \"Play your first game\" ocupa o lugar do jogo da semana (os dois nunca aparecem juntos) e abre a partida; a coletiva da primeira partida vem em segundo. Contador \"2 pending\". Depois que a conta termina um jogo, o item 0 nunca mais volta e passa a valer o \"Week N game\". Dados de exemplo: Packers contra Lions, semana 1 da temporada.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaDarkRED132Titulo": {
+      "x": 76000,
+      "y": -300,
+      "text": "Grupos · lista (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposListaDarkRED132Nota": {
+      "x": 76000,
+      "y": 800,
+      "w": 1280,
+      "text": "A aba \"Grupos\" entra no fim da barra da carreira (depois de Market) e abre /play/groups. A tela mostra os grupos da conta (no máximo 3; aqui 2, com \"2 de 3 grupos\"), cada um com nome, selo \"Dono\" quando for o caso, número de membros e a posição própria na semana, e os botões \"Criar grupo\" e \"Entrar com código\". Abaixo, o estado vazio: \"Você ainda não está em nenhum grupo.\" com os mesmos dois botões. Dados: lpansarini (conta local, Packers); os grupos e os outros nomes são de exemplo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaLightRED132Titulo": {
+      "x": 77360,
+      "y": -300,
+      "text": "Grupos · lista, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposListaLightRED132Nota": {
+      "x": 77360,
+      "y": 800,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaPhoneDarkRED132Titulo": {
+      "x": 78720,
+      "y": -300,
+      "text": "Grupos · lista, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposListaPhoneDarkRED132Nota": {
+      "x": 78720,
+      "y": 1000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaPhoneLightRED132Titulo": {
+      "x": 79160,
+      "y": -300,
+      "text": "Grupos · lista, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposListaPhoneLightRED132Nota": {
+      "x": 79160,
+      "y": 1000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarDarkRED132Titulo": {
+      "x": 79760,
+      "y": -300,
+      "text": "Grupos · criar (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposCriarDarkRED132Nota": {
+      "x": 79760,
+      "y": 660,
+      "w": 1280,
+      "text": "Duas etapas lado a lado: o formulário (nome de 3 a 30 caracteres, aviso de que o nome de usuário aparece para os membros e o e-mail nunca) e o resultado, com o código de 8 caracteres e o link do convite, cada um com \"Copiar\" (o link já no estado \"Copiado\"). O link leva utm_source=group, utm_medium=invite e utm_campaign com o id do grupo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarLightRED132Titulo": {
+      "x": 81120,
+      "y": -300,
+      "text": "Grupos · criar, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposCriarLightRED132Nota": {
+      "x": 81120,
+      "y": 660,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneDarkRED132Titulo": {
+      "x": 82480,
+      "y": -300,
+      "text": "Grupos · criar, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposCriarPhoneDarkRED132Nota": {
+      "x": 82480,
+      "y": 1200,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneLightRED132Titulo": {
+      "x": 82920,
+      "y": -300,
+      "text": "Grupos · criar, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposCriarPhoneLightRED132Nota": {
+      "x": 82920,
+      "y": 1200,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarDarkRED132Titulo": {
+      "x": 83520,
+      "y": -300,
+      "text": "Grupos · entrar com código (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposEntrarDarkRED132Nota": {
+      "x": 83520,
+      "y": 540,
+      "w": 1280,
+      "text": "Campo do código com 8 caracteres em fonte monoespaçada, anel de foco vermelho e botão \"Entrar no grupo\". O aviso lembra que o nome de usuário e os pontos ficam visíveis ao grupo. As mensagens de erro desta tela estão no quadro \"Grupos · erros\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarLightRED132Titulo": {
+      "x": 84880,
+      "y": -300,
+      "text": "Grupos · entrar com código, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposEntrarLightRED132Nota": {
+      "x": 84880,
+      "y": 540,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneDarkRED132Titulo": {
+      "x": 86240,
+      "y": -300,
+      "text": "Grupos · entrar com código, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposEntrarPhoneDarkRED132Nota": {
+      "x": 86240,
+      "y": 760,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneLightRED132Titulo": {
+      "x": 86680,
+      "y": -300,
+      "text": "Grupos · entrar com código, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposEntrarPhoneLightRED132Nota": {
+      "x": 86680,
+      "y": 760,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingDarkRED132Titulo": {
+      "x": 87280,
+      "y": -300,
+      "text": "Grupos · ranking do grupo (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposRankingDarkRED132Nota": {
+      "x": 87280,
+      "y": 940,
+      "w": 1280,
+      "text": "Ranking do grupo com as três abas \"Semana\", \"Melhor temporada\" e \"Carreira\" (mesmos pontos e regras do ranking público). Linhas: posição, variação, nome de usuário com time e pontos; a linha da própria conta fica destacada (lpansarini, 21 pontos, valor real do banco local). Quem ainda não jogou aparece no fim com 0 ponto. À direita, código e link com \"Copiar\" e \"Sair do grupo\". O dono do grupo leva o selo \"Dono\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingLightRED132Titulo": {
+      "x": 88640,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposRankingLightRED132Nota": {
+      "x": 88640,
+      "y": 940,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneDarkRED132Titulo": {
+      "x": 90000,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposRankingPhoneDarkRED132Nota": {
+      "x": 90000,
+      "y": 1540,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneLightRED132Titulo": {
+      "x": 90440,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposRankingPhoneLightRED132Nota": {
+      "x": 90440,
+      "y": 1540,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoDarkRED132Titulo": {
+      "x": 91040,
+      "y": -300,
+      "text": "Grupos · gestão do dono (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposDonoDarkRED132Nota": {
+      "x": 91040,
+      "y": 1100,
+      "w": 1280,
+      "text": "A mesma tela vista pelo dono: \"Remover\" em todas as linhas menos a própria, \"Trocar código\" no cartão do convite, a confirmação de remoção (abaixo da tabela) e a confirmação da troca de código, mais a mensagem de sucesso \"Código trocado. O código antigo não vale mais.\". Remover tira a pessoa das três abas na hora.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoLightRED132Titulo": {
+      "x": 92400,
+      "y": -300,
+      "text": "Grupos · gestão do dono, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposDonoLightRED132Nota": {
+      "x": 92400,
+      "y": 1100,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneDarkRED132Titulo": {
+      "x": 93760,
+      "y": -300,
+      "text": "Grupos · gestão do dono, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposDonoPhoneDarkRED132Nota": {
+      "x": 93760,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneLightRED132Titulo": {
+      "x": 94200,
+      "y": -300,
+      "text": "Grupos · gestão do dono, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposDonoPhoneLightRED132Nota": {
+      "x": 94200,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConviteDarkRED132Titulo": {
+      "x": 94800,
+      "y": -300,
+      "text": "Grupos · convite por link (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposConviteDarkRED132Nota": {
+      "x": 94800,
+      "y": 520,
+      "w": 1280,
+      "text": "Página pública /group/<código>, fora do /play. Visitante sem sessão: só \"Você foi convidado para um grupo no Redzone Boss.\" com \"Entrar\" e \"Criar conta\", sem nome do grupo nem confirmação de que o código existe; ao entrar ele volta para a confirmação do mesmo código. Jogador com sessão: nome do grupo, número de membros e \"Entrar no grupo\" em um toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConviteLightRED132Titulo": {
+      "x": 96160,
+      "y": -300,
+      "text": "Grupos · convite por link, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposConviteLightRED132Nota": {
+      "x": 96160,
+      "y": 520,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneDarkRED132Titulo": {
+      "x": 97520,
+      "y": -300,
+      "text": "Grupos · convite por link, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposConvitePhoneDarkRED132Nota": {
+      "x": 97520,
+      "y": 900,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneLightRED132Titulo": {
+      "x": 97960,
+      "y": -300,
+      "text": "Grupos · convite por link, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposConvitePhoneLightRED132Nota": {
+      "x": 97960,
+      "y": 900,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosDarkRED132Titulo": {
+      "x": 98560,
+      "y": -300,
+      "text": "Grupos · erros (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposErrosDarkRED132Nota": {
+      "x": 98560,
+      "y": 1160,
+      "w": 1280,
+      "text": "Sete estados: código errado, grupo cheio (20 de 20), bloqueio por tentativas (campo e botão desativados, com os minutos que faltam), já em 3 grupos, já é membro, nome de usuário não escolhido (leva a escolher) e a visão do membro removido (\"Grupo não encontrado.\"). Textos do FR-023.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosLightRED132Titulo": {
+      "x": 99920,
+      "y": -300,
+      "text": "Grupos · erros, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposErrosLightRED132Nota": {
+      "x": 99920,
+      "y": 1160,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneDarkRED132Titulo": {
+      "x": 101280,
+      "y": -300,
+      "text": "Grupos · erros, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposErrosPhoneDarkRED132Nota": {
+      "x": 101280,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneLightRED132Titulo": {
+      "x": 101720,
+      "y": -300,
+      "text": "Grupos · erros, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposErrosPhoneLightRED132Nota": {
+      "x": 101720,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposChromeRED132Titulo": {
+      "x": 76000,
+      "y": 2100,
+      "text": "Componente · GruposChrome (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposScreenRED132Titulo": {
+      "x": 77360,
+      "y": 2100,
+      "text": "Componente · GruposScreen (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposChromeRED132Nota": {
+      "x": 76000,
+      "y": 2544,
+      "w": 1280,
+      "text": "Barra da carreira com a nova aba \"Grupos\" depois de Market (no jogo: HQ, Roster, Schedule, Standings, News, Job, Market, e Renewals e Draft quando valem). Cópia do CareerChrome com as 7 abas reais mais a nova; a prop \"phone\" esconde os textos de Admin e do tema.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposScreenRED132Nota": {
+      "x": 77360,
+      "y": 2240,
+      "w": 1280,
+      "text": "Componente de tela usado pelos 28 quadros de Grupos (props: view, theme, phone, clip). Não editar sem atualizar os quadros.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralDarkRED141Titulo": {
+      "x": 102160,
+      "y": -300,
+      "text": "Ideias · mural (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMuralDarkRED141Nota": {
+      "x": 102160,
+      "y": 1120,
+      "w": 1280,
+      "text": "Página /play/ideas, sem barra da carreira (não é página de carreira). Aviso fixo \"Votar não garante que a ideia será feita.\" acima da lista; ideias ordenadas por votos, com desempate por data (as duas de 31 votos: a mais antiga primeiro). Cada linha tem votos e botão (Votar, Votado com fundo vermelho e aria-pressed, e Encerrada, apagado, na ideia \"Feito\"), título, selo de status, descrição, autor (nome de usuário ou \"Anônimo\") e data. No topo, \"Enviar ideia\" e \"Minhas ideias\". Abaixo da lista, o estado vazio com \"Ainda não há ideias. Envie a primeira.\". Dados de exemplo; lpansarini é a conta local.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralLightRED141Titulo": {
+      "x": 103520,
+      "y": -300,
+      "text": "Ideias · mural, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMuralLightRED141Nota": {
+      "x": 103520,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneDarkRED141Titulo": {
+      "x": 104880,
+      "y": -300,
+      "text": "Ideias · mural, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneDarkRED141Nota": {
+      "x": 104880,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLightRED141Titulo": {
+      "x": 105320,
+      "y": -300,
+      "text": "Ideias · mural, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMuralPhoneLightRED141Nota": {
+      "x": 105320,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarDarkRED141Titulo": {
+      "x": 105920,
+      "y": -300,
+      "text": "Ideias · enviar (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasEnviarDarkRED141Nota": {
+      "x": 105920,
+      "y": 970,
+      "w": 1280,
+      "text": "Formulário de /play/ideas/new: título (3 a 80) e descrição (10 a 500) com contador de caracteres restantes, escolha entre \"Mostrar meu nome de usuário\" e \"Anônimo\" (padrão: Anônimo) e o botão \"Enviar ideia\". À esquerda o formulário preenchido; à direita o mesmo com erro de validação (título curto, descrição acima de 500: campo vermelho, mensagem e contador \"a mais\"). Abaixo, a confirmação \"Ideia enviada. Ela aparece no mural depois de aprovada.\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarLightRED141Titulo": {
+      "x": 107280,
+      "y": -300,
+      "text": "Ideias · enviar, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasEnviarLightRED141Nota": {
+      "x": 107280,
+      "y": 970,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneDarkRED141Titulo": {
+      "x": 108640,
+      "y": -300,
+      "text": "Ideias · enviar, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneDarkRED141Nota": {
+      "x": 108640,
+      "y": 1500,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLightRED141Titulo": {
+      "x": 109080,
+      "y": -300,
+      "text": "Ideias · enviar, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasEnviarPhoneLightRED141Nota": {
+      "x": 109080,
+      "y": 1500,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasDarkRED141Titulo": {
+      "x": 109680,
+      "y": -300,
+      "text": "Ideias · minhas ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMinhasDarkRED141Nota": {
+      "x": 109680,
+      "y": 1020,
+      "w": 1280,
+      "text": "Página privada /play/ideas/mine: só o autor vê. Quatro ideias: \"Aguardando aprovação\", \"Recusada: motivo\" (com o motivo do admin em destaque) e duas \"No mural\", com votos e status. O contador \"1 de 3 ideias nos últimos 7 dias\" ajuda a entender o limite. Abaixo, o estado vazio \"Você ainda não enviou nenhuma ideia.\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasLightRED141Titulo": {
+      "x": 111040,
+      "y": -300,
+      "text": "Ideias · minhas ideias, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMinhasLightRED141Nota": {
+      "x": 111040,
+      "y": 1020,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneDarkRED141Titulo": {
+      "x": 112400,
+      "y": -300,
+      "text": "Ideias · minhas ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneDarkRED141Nota": {
+      "x": 112400,
+      "y": 1260,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLightRED141Titulo": {
+      "x": 112840,
+      "y": -300,
+      "text": "Ideias · minhas ideias, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMinhasPhoneLightRED141Nota": {
+      "x": 112840,
+      "y": 1260,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosDarkRED141Titulo": {
+      "x": 113440,
+      "y": -300,
+      "text": "Ideias · erros e estados (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasErrosDarkRED141Nota": {
+      "x": 113440,
+      "y": 1120,
+      "w": 1280,
+      "text": "Seis estados: carregando (esqueleto), falha ao carregar com \"Tentar de novo\", limite semanal (texto do spec, com a data em que abre uma vaga, botão desativado), nome de usuário não escolhido (com o link para escolher; \"Anônimo\" continua valendo), voto recusado (\"Esta ideia não está disponível para voto.\", botão volta ao estado sem voto) e envio recusado (campos mantidos e mensagem genérica). Textos de carregando, falha e envio recusado são propostas, não estão no spec.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosLightRED141Titulo": {
+      "x": 114800,
+      "y": -300,
+      "text": "Ideias · erros e estados, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasErrosLightRED141Nota": {
+      "x": 114800,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneDarkRED141Titulo": {
+      "x": 116160,
+      "y": -300,
+      "text": "Ideias · erros e estados, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneDarkRED141Nota": {
+      "x": 116160,
+      "y": 1700,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLightRED141Titulo": {
+      "x": 116600,
+      "y": -300,
+      "text": "Ideias · erros e estados, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasErrosPhoneLightRED141Nota": {
+      "x": 116600,
+      "y": 1700,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuDarkRED141Titulo": {
+      "x": 117200,
+      "y": -300,
+      "text": "Menu da conta · Ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMenuDarkRED141Nota": {
+      "x": 117200,
+      "y": 1120,
+      "w": 1280,
+      "text": "Menu da conta do cabeçalho do jogo aberto, com o novo item \"Ideias\" entre \"What's new\" e \"Sign Out\" (aqui com foco: anel vermelho). Abre /play/ideas e vale para qualquer conta, com ou sem carreira; a barra da carreira não muda. O resto do menu fica em inglês, como no jogo; o item novo está em português.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuLightRED141Titulo": {
+      "x": 118560,
+      "y": -300,
+      "text": "Menu da conta · Ideias, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasMenuLightRED141Nota": {
+      "x": 118560,
+      "y": 1120,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneDarkRED141Titulo": {
+      "x": 119920,
+      "y": -300,
+      "text": "Menu da conta · Ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneDarkRED141Nota": {
+      "x": 119920,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Uma coluna, botão de voto e botões com pelo menos 44 px de altura de toque; palavras longas quebram dentro da caixa.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLightRED141Titulo": {
+      "x": 120360,
+      "y": -300,
+      "text": "Menu da conta · Ideias, celular, tema claro (RED-141)",
+      "kind": "title1",
+      "maxW": 360,
+      "page": "carreira"
+    },
+    "IdeiasMenuPhoneLightRED141Nota": {
+      "x": 120360,
+      "y": 1680,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Uma coluna, botões com pelo menos 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasChromeRED141Titulo": {
+      "x": 102160,
+      "y": 2100,
+      "text": "Componente · IdeiasChrome (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasScreenRED141Titulo": {
+      "x": 103520,
+      "y": 2100,
+      "text": "Componente · IdeiasScreen (RED-141)",
+      "kind": "title1",
+      "maxW": 1280,
+      "page": "carreira"
+    },
+    "IdeiasChromeRED141Nota": {
+      "x": 102160,
+      "y": 2496,
+      "w": 1280,
+      "text": "Cabeçalho do jogo com o menu da conta (props: theme, phone, menuOpen). Mostra \"Admin\", a conta \"lpansarini\" com o menu, e o seletor de tema; menuOpen abre o menu com o item novo \"Ideias\". Sem a barra da carreira.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasScreenRED141Nota": {
+      "x": 103520,
+      "y": 3340,
+      "w": 1280,
+      "text": "Componente de tela usado pelos 20 quadros de Ideias do jogo (props: view = board, send, mine, errors, menu; theme; phone; clip). Não editar sem atualizar os quadros.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "IdeiasAdminLightRED141Titulo": {
+      "x": 15178,
+      "y": -300,
+      "text": "Admin · Ideias (RED-141)",
+      "kind": "title1",
+      "maxW": 1280
+    },
+    "IdeiasAdminLightRED141Nota": {
+      "x": 15178,
+      "y": 1700,
+      "w": 1280,
+      "text": "Fila de /admin/ideas no tema do admin (barra lateral escura, conteúdo claro). Item \"Ideias\" na barra lateral com o número de pendentes (4). Filtros \"Pendentes\" (padrão), \"Aprovadas\" e \"Recusadas\", cada um do mais antigo para o mais novo. Cada ideia mostra título, estado, autor pelo nome de usuário (também quando anônima no mural; nenhum e-mail), data e texto, com os botões Aprovar, Recusar com motivo, Editar título e, nas aprovadas, a escolha do status e os votos. Aqui, no mesmo quadro: linha normal, recusa aberta com o erro \"Escreva o motivo da recusa.\", edição de título, duas aprovadas e o estado vazio.",
+      "fill": "gray"
+    },
+    "IdeiasAdminPhoneLightRED141Titulo": {
+      "x": 16538,
+      "y": -300,
+      "text": "Admin · Ideias, celular (RED-141)",
+      "kind": "title1",
+      "maxW": 360
+    },
+    "IdeiasAdminPhoneLightRED141Nota": {
+      "x": 16538,
+      "y": 2640,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px: a barra lateral vira bloco no topo, como no admin, e a fila fica em uma coluna com botões de 44 px de altura de toque.",
+      "fill": "gray"
+    },
+    "IdeiasAdminRED141Titulo": {
+      "x": 16978,
+      "y": -300,
+      "text": "Componente · IdeiasAdmin (RED-141)",
+      "kind": "title1",
+      "maxW": 1280
+    },
+    "IdeiasAdminRED141Nota": {
+      "x": 16978,
+      "y": 940,
+      "w": 1280,
+      "text": "Componente da tela de admin usado pelos dois quadros de Admin · Ideias (props: phone, clip). Não editar sem atualizar os quadros.",
+      "fill": "gray"
+    }
+  },
+  "designSystems": []
+}

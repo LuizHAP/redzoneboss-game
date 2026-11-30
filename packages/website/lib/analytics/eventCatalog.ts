@@ -62,6 +62,11 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       'The public coach ranking was opened on a board (week, season or career), by a signed-in coach or a visitor',
   },
+  ideas_viewed: {
+    source: 'browser',
+    description:
+      'The ideas board was opened by a signed-in player, with how many ideas were on screen and how many the player had already voted for',
+  },
   market_viewed: {
     source: 'browser',
     description: 'The market page was shown on its Cap tab or its Free agents tab',
@@ -260,6 +265,16 @@ export const EVENT_CATALOG: EventCatalog = {
       'An admin deleted their career from the Central: restart, change team or reset season',
     offDashboard:
       'An admin tool: the dashboards filter admin accounts out, so it is read in the event list',
+  },
+  idea_submitted: {
+    source: 'server',
+    description:
+      'A player sent an idea for approval, with whether they chose to be anonymous and how many ideas the account has sent in the last 7 days, this one included',
+  },
+  idea_voted: {
+    source: 'server',
+    description:
+      "A player's vote on an idea was added or taken back, with the idea's id, which of the two it was and the idea's status",
   },
   card_generated: {
     source: 'server',
