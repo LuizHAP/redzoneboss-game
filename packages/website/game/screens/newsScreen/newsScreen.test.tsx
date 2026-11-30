@@ -82,11 +82,32 @@ describe('the league news page', () => {
       'Playoffs',
       'Market',
       'Coaching',
+      'Injuries',
     ]);
     expect(filters.getByRole('link', { name: 'Market' })).toHaveAttribute(
       'href',
       `${gamePaths.news}?type=market`
     );
+  });
+
+  it('ends the filters with Injuries and shows an injury item with its label', () => {
+    const item = makeNewsItem({
+      id: 'inj',
+      week: 8,
+      title: 'Pat Passer out 5 weeks with a knee injury',
+      type: 'injury',
+      importance: 1,
+    });
+    render(<NewsScreen news={page({ items: [item], type: 'injury' })} source="menu" />);
+
+    const filters = within(screen.getByRole('navigation', { name: 'News type' }));
+    expect(filters.getByRole('link', { name: 'Injuries' })).toHaveAttribute(
+      'href',
+      `${gamePaths.news}?type=injury`
+    );
+    expect(filters.getByRole('link', { name: 'Injuries' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Injury')).toBeInTheDocument();
+    expect(screen.getByText('Pat Passer out 5 weeks with a knee injury')).toBeInTheDocument();
   });
 
   it('counts a chosen type, or all', () => {
@@ -99,13 +120,13 @@ describe('the league news page', () => {
     expect(trackEvent).toHaveBeenCalledWith('news_filtered', { type: 'all' });
   });
 
-  it('ends the chips with Coaching, links it, marks it when current and counts the click', () => {
+  it('has a Coaching chip before Injuries, links it, marks it when current and counts the click', () => {
     render(<NewsScreen news={page({ type: 'coaching' })} source="menu" />);
 
     const chips = within(screen.getByRole('navigation', { name: 'News type' })).getAllByRole(
       'link'
     );
-    const coaching = chips.at(-1)!;
+    const coaching = chips.at(-2)!;
     expect(coaching).toHaveTextContent('Coaching');
     expect(coaching).toHaveAttribute('href', `${gamePaths.news}?type=coaching`);
     expect(coaching).toHaveAttribute('aria-current', 'page');

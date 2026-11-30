@@ -1,4 +1,5 @@
 import type { NewPlay } from '@endzone/database/schema/schema';
+import type { GameInjury } from '@endzone/shared/types/injury';
 
 import type { FinalScore } from '../../gameFinalization/types';
 
@@ -14,7 +15,7 @@ export interface GameRowUpdate {
 export type SnapWrite =
   | { kind: 'play'; row: NewPlay }
   | { kind: 'game'; row: GameRowUpdate }
-  | { kind: 'complete'; finalScore: FinalScore };
+  | { kind: 'complete'; finalScore: FinalScore; injuries?: GameInjury[] };
 
 export interface SnapSink {
   gameId: string;

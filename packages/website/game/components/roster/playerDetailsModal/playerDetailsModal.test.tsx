@@ -1,3 +1,4 @@
+import type { OpenInjury } from '@endzone/league/repositories/injury/types';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -5,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PlayerDetailsModal } from './playerDetailsModal';
 
 import type { Player } from '@game/lib/roster/types';
+
+vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
 
 const readPlayerDevelopment = vi.fn();
 vi.mock('@game/server/actions/roster/readPlayerDevelopment', () => ({
@@ -43,10 +46,24 @@ const onClose = vi.fn();
 const onUpdateStatus = vi.fn();
 const onRelease = vi.fn();
 
-function renderModal(overrides: Partial<Player> = {}) {
+const HURT: OpenInjury = {
+  id: 'i1',
+  playerId: 'player-1',
+  name: 'knee',
+  weeksLeft: 5,
+  seasonEnding: false,
+  returnWeek: 9,
+  irWeek: null,
+  irWeeksLeft: null,
+  canActivate: false,
+  activateBlockedBy: null,
+};
+
+function renderModal(overrides: Partial<Player> = {}, injury?: OpenInjury) {
   return render(
     <PlayerDetailsModal
       player={{ ...player, ...overrides }}
+      injury={injury}
       isOpen
       onClose={onClose}
       onUpdateStatus={onUpdateStatus}
@@ -102,11 +119,19 @@ describe('OVR analysis', () => {
 });
 
 describe('status actions', () => {
-  it('offers the bench and IR actions for an active player', () => {
+  it('offers the bench action for a healthy player and no IR action', () => {
     renderModal();
 
     expect(screen.getByRole('button', { name: /Bench Player/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Place on IR/i })).not.toBeInTheDocument();
+  });
+
+  it('offers the bench and IR actions for a hurt player', () => {
+    renderModal({}, HURT);
+
+    expect(screen.getByRole('button', { name: /Bench Player/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Place on IR/i })).toBeInTheDocument();
+    expect(screen.getByText(/Injured for .+: Place on IR is available\./)).toBeVisible();
   });
 
   it('sends the chosen status to onUpdateStatus', async () => {
@@ -122,7 +147,7 @@ describe('status actions', () => {
 
   it('sends injured_reserve for the IR action', async () => {
     const user = userEvent.setup();
-    renderModal();
+    renderModal({}, HURT);
 
     await user.click(screen.getByRole('button', { name: /Place on IR/i }));
 

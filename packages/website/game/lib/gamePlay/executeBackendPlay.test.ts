@@ -457,3 +457,64 @@ describe('executeBackendPlay', () => {
     expect(result.event.details.fieldPosition).toBe(spot);
   });
 });
+
+describe('a play that hurt a player', () => {
+  it('adds an injury event after the play, and none when nobody was hurt', async () => {
+    const play = {
+      quarter: 2,
+      time: '8:12',
+      down: 1,
+      distance: 10,
+      yardLine: 30,
+      playType: 'run',
+      result: 'rush',
+      yardsGained: 4,
+      description: 'Runs for 4 yards',
+      points: 0,
+    };
+    const rest = {
+      gameState: {
+        homeScore: 0,
+        awayScore: 0,
+        quarter: 2,
+        timeRemaining: '8:05',
+        down: 2,
+        distance: 6,
+        yardLine: 34,
+        possession: 'home',
+        isCompleted: false,
+        homeTimeouts: 3,
+        awayTimeouts: 3,
+      },
+      nextDown: { down: 2, distance: 6, yardLine: 34, possession: 'home' },
+    };
+    const injury = {
+      playerId: 'p1',
+      playerName: 'A Player',
+      side: 'away',
+      position: 'WR',
+      injury: 'ankle',
+      weeks: 2,
+    };
+    const call = () =>
+      executeBackendPlay(
+        'game-1',
+        'run',
+        undefined,
+        team('home-1', 'TB'),
+        team('away-1', 'ATL'),
+        { teamId: 'home-1', isHome: true },
+        null
+      );
+
+    serve({ play: { ...play, injuries: [injury] }, ...rest });
+    const hurt = played(await call());
+    serve({ play: { ...play, injuries: [] }, ...rest });
+    const none = played(await call());
+
+    expect(hurt.followUpEvents.map((event) => [event.eventType, event.description])).toEqual([
+      ['injury', 'A Player is hurt (ankle) and will not return.'],
+    ]);
+    expect(none.followUpEvents).toEqual([]);
+  });
+});

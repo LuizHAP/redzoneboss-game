@@ -8,7 +8,7 @@ import type {
   PlayOutcome,
 } from '@endzone/shared/types/simulation';
 
-import { followUpEventsOf, playEventOf } from './backendPlayEvents';
+import { followUpEventsOf, injuryEventOf, playEventOf } from './backendPlayEvents';
 import { fallbackPlayDescription } from './fallbackPlayDescription';
 import { fieldHighlightsOf } from './fieldHighlights';
 import type { LiveStatusGame } from './mergeLiveStatus';
@@ -83,7 +83,16 @@ export async function executeBackendPlay(
       event,
       outcome: event.details.outcome as PlayOutcome,
       newState: simulationStateOf(gameId, gameState, nextDown, teamId),
-      followUpEvents: followUpEventsOf(followUps, gameState, context),
+      followUpEvents: [
+        ...followUpEventsOf(followUps, gameState, context),
+        ...(play.injuries ?? []).map((injury) =>
+          injuryEventOf(
+            injury,
+            { quarter: gameState.quarter, clock: gameState.timeRemaining },
+            gameId
+          )
+        ),
+      ],
       highlights: fieldHighlightsOf(play, followUps, {
         quarter: gameState.quarter,
         homeScore: gameState.homeScore,

@@ -76,3 +76,39 @@ describe('lineupStrength', () => {
     expect(lineupStrength([])).toBe(0);
   });
 });
+
+describe('lineupStrength with injuries', () => {
+  function team(): LineupPlayer[] {
+    return [
+      ...STARTING_LINEUP.map(([position, rating]) =>
+        player(position, position === 'QB' ? 99 : rating, true)
+      ),
+      player('QB', 40),
+    ];
+  }
+  const withStarterHurt = (roster: LineupPlayer[]) =>
+    roster.map((p) => (p.position === 'QB' && p.isStarter ? { ...p, injured: true } : p));
+
+  it('is as before when nobody is hurt', () => {
+    expect(lineupStrength(team())).toBe(
+      lineupStrength(team().map((p) => ({ ...p, injured: false })))
+    );
+  });
+
+  it('chooses the starters again with the backup when a marked starting QB is hurt', () => {
+    const roster = team();
+
+    const healthy = lineupStrength(roster);
+    const hurt = lineupStrength(withStarterHurt(roster));
+
+    expect(healthy).toBe(Math.round((70 * 21 + 99) / 22));
+    expect(hurt).toBe(Math.round((70 * 21 + 40) / 22));
+  });
+
+  it('never counts a hurt player, marked or not', () => {
+    const roster = [player('QB', 90, true), player('WR', 80, true), player('WR', 99, false)];
+    const hurt = roster.map((p) => (p.overallRating === 99 ? { ...p, injured: true } : p));
+
+    expect(lineupStrength(hurt)).toBe(lineupStrength(roster.slice(0, 2)));
+  });
+});

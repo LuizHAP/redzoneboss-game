@@ -38,6 +38,7 @@ export const decidedPlays = pgTable(
     highlight: jsonb('highlight'),
     lastScoringTeam: text('last_scoring_team', { enum: ['home', 'away'] }),
     revealed: boolean('revealed').notNull().default(false),
+    injuries: jsonb('injuries'),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.gameId, table.ordinal] }),

@@ -1,5 +1,6 @@
 import type { ILeagueRulesRepository } from '../../repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '../../repositories/player/iPlayerRepository';
+import type { InjuryGate } from '../injury/injuryGate';
 
 // Type for player status
 type PlayerStatus =
@@ -26,7 +27,8 @@ export interface RosterValidationResult {
 export class RosterValidationService {
   constructor(
     private readonly playerRepository: IPlayerRepository,
-    private readonly leagueRulesRepository: ILeagueRulesRepository
+    private readonly leagueRulesRepository: ILeagueRulesRepository,
+    private readonly injuryGate?: InjuryGate
   ) {}
 
   /**
@@ -82,6 +84,9 @@ export class RosterValidationService {
       errors.push(`Player '${playerId}' not found on team '${teamId}'`);
       return { isValid: false, errors, warnings };
     }
+
+    const blocked = await this.injuryGate?.blockedBy(playerId, player.status, newStatus);
+    if (blocked != null) errors.push(blocked);
 
     const rules = await this.leagueRulesRepository.getRules();
 

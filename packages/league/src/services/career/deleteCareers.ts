@@ -4,6 +4,7 @@ import type { Database } from '@endzone/database/types';
 import { inArray } from 'drizzle-orm';
 
 import { deleteGames } from './careerDeletion/deleteGames';
+import { deleteInjuryRows } from './careerDeletion/deleteInjuryRows';
 import { deleteJobAndPressRows } from './careerDeletion/deleteJobAndPressRows';
 import { deleteLiveAndPlayRows } from './careerDeletion/deleteLiveAndPlayRows';
 import { deletePlayerRows } from './careerDeletion/deletePlayerRows';
@@ -23,6 +24,7 @@ export async function deleteCareers(db: Database, userId: string): Promise<Delet
     await deleteJobAndPressRows(tx, scope);
     await deleteTradeAndDraftRows(tx, scope);
     await deleteSeasonRows(tx, scope);
+    await deleteInjuryRows(tx, scope);
     await deleteGames(tx, scope);
     await deletePlayerRows(tx, scope);
     await tx.delete(seasons).where(inArray(seasons.careerId, scope.careerIds));

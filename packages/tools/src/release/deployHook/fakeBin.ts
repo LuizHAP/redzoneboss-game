@@ -44,10 +44,16 @@ export interface DeployFixture {
   cleanup(): void;
 }
 
+// A git hook (the pre-push suite) exports GIT_DIR and friends; inherited, they point the fixture's
+// git at the pushing checkout instead of the temp repo.
+const envWithoutGit = () =>
+  Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
     cwd,
     encoding: 'utf8',
+    env: envWithoutGit(),
   }).trim();
 }
 

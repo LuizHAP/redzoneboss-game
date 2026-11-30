@@ -61,6 +61,7 @@ export async function decideGame(
     }
     const rows = sink.writes.flatMap((write) => (write.kind === 'play' ? [write.row] : []));
     rows.forEach((row, index) => {
+      const isFinal = worker.isCompleted && index === rows.length - 1;
       decided.push({
         gameId: worker.gameId,
         ordinal: decided.length,
@@ -70,7 +71,8 @@ export async function decideGame(
         awayScore: worker.awayScore,
         quarter: worker.quarter,
         timeRemaining: worker.timeRemaining,
-        isFinal: worker.isCompleted && index === rows.length - 1,
+        isFinal,
+        ...(isFinal && worker.injuries !== undefined ? { injuries: worker.injuries } : {}),
         highlight: worker.lastHighlight ?? null,
         lastScoringTeam: worker.lastScoringTeam ?? null,
       });

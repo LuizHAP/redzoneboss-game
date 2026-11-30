@@ -239,7 +239,12 @@ export const EVENT_CATALOG: EventCatalog = {
   },
   roster_status_changed: {
     source: 'server',
-    description: 'A player moved someone on their roster (active, inactive, IR, practice squad)',
+    description:
+      'A player moved someone on their roster (active, inactive, IR, practice squad), and whether the player was injured',
+  },
+  player_injured: {
+    source: 'server',
+    description: "A player of the coach's team was hurt in a game",
   },
   settings_changed: { source: 'server', description: 'A player changed their game settings' },
   admin_career_fast_forwarded: {

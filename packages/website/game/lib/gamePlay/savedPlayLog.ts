@@ -1,8 +1,9 @@
 import type { SimulationEvent } from '@endzone/shared/types/simulation';
 
+import { injuryEventOf } from './backendPlayEvents';
 import { periodLabel } from './periodLabel';
 import type { SavedPlay } from './readLiveGame';
-import type { TeamInfo } from './types';
+import type { LiveInjury, TeamInfo } from './types';
 
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 
@@ -13,9 +14,10 @@ export function savedPlayLog(
   gameId: string,
   plays: SavedPlay[],
   homeTeam: TeamInfo,
-  awayTeam: TeamInfo
+  awayTeam: TeamInfo,
+  injuries: Array<LiveInjury & { afterPlay: number }> = []
 ): SimulationEvent[] {
-  return plays.map((play) => {
+  const log = plays.map((play): SimulationEvent => {
     const quarter = periodLabel(play.quarter);
     const abbreviation = (play.teamId === homeTeam.id ? homeTeam : awayTeam).abbreviation;
     const isTurnover = play.result === 'interception' || play.result === 'fumble';
@@ -48,4 +50,12 @@ export function savedPlayLog(
       details,
     };
   });
+  return log.flatMap((event, index) => [
+    event,
+    ...injuries
+      .filter((injury) => injury.afterPlay === index)
+      .map((injury) =>
+        injuryEventOf(injury, { quarter: plays[index]!.quarter, clock: plays[index]!.time }, gameId)
+      ),
+  ]);
 }

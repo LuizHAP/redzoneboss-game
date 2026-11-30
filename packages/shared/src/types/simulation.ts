@@ -7,6 +7,7 @@
  */
 
 import { PlayType } from './game';
+import type { GameInjury } from './injury';
 
 // ============================================
 // Player Attributes for Simulation
@@ -540,4 +541,5 @@ export interface SimulationResult {
   scoringPlays: SimulationEvent[];
   duration: number; // Simulation time in ms
   config: SimulationConfig;
+  injuries?: GameInjury[];
 }

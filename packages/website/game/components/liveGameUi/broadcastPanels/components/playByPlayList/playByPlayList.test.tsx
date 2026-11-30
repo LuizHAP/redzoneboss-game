@@ -142,3 +142,26 @@ describe('PlayByPlayList', () => {
     expect(screen.getByText('No plays yet')).toBeInTheDocument();
   });
 });
+
+describe('an injury row', () => {
+  const HURT: SimulationEvent = {
+    timestamp: 0,
+    gameId: 'g1',
+    quarter: 4,
+    time: 'Q4 2:30',
+    eventType: 'injury',
+    description: 'Chris Godwin Jr. is hurt (knee) and will not return.',
+    details: { injury: true, side: 'away', position: 'WR', weeks: null, playerId: 'p1' },
+  };
+
+  it('shows the red dot and the Injury tag, with no yards, and is not counted as a play', () => {
+    list([PASS, HURT]);
+
+    const row = within(screen.getByTestId('injury-row'));
+    expect(
+      row.getByText('Chris Godwin Jr. is hurt (knee) and will not return.')
+    ).toBeInTheDocument();
+    expect(row.getByTestId('play-row-tag')).toHaveTextContent('INJURY');
+    expect(screen.getAllByTestId('play-row')).toHaveLength(1);
+  });
+});

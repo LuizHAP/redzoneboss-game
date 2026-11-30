@@ -18,6 +18,8 @@ export function rostersOf(worker: BackgroundGameWorker): LiveRosters {
     sharedHomeRoster: worker.sharedHomeRoster,
     sharedAwayRoster: worker.sharedAwayRoster,
     calibration: worker.calibration,
+    drawInjuries: worker.drawInjuries,
+    startingIds: worker.startingIds,
   };
 }
 

@@ -3,7 +3,7 @@ import type { PlayOutcome, SimulationEvent } from '@endzone/shared/types/simulat
 import { kickReturnYards } from './kickReturnYards';
 import { periodLabel } from './periodLabel';
 import type { ServerGameState } from './serverGameState';
-import type { LiveFollowUpPlay, LivePlay, TeamInfo } from './types';
+import type { LiveFollowUpPlay, LiveInjury, LivePlay, TeamInfo } from './types';
 
 import { fieldPositionLabel } from '@game/lib/fieldPositionLabel';
 
@@ -105,4 +105,27 @@ export function followUpEventsOf(
       ...returnOf(followUp),
     },
   }));
+}
+
+/** A hurt player's line, after the play it came on; it is not a play. */
+export function injuryEventOf(
+  injury: LiveInjury,
+  time: { quarter: number; clock: string },
+  gameId: string
+): SimulationEvent {
+  return {
+    timestamp: Date.now(),
+    gameId,
+    quarter: time.quarter,
+    time: `${periodLabel(time.quarter)} ${time.clock}`,
+    eventType: 'injury',
+    description: `${injury.playerName} is hurt (${injury.injury}) and will not return.`,
+    details: {
+      injury: true,
+      side: injury.side,
+      position: injury.position,
+      weeks: injury.weeks,
+      playerId: injury.playerId,
+    },
+  };
 }

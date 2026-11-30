@@ -13,4 +13,9 @@ describe('the news type labels', () => {
     expect(NEWS_TYPE_LABELS.market).toBe('Market');
     expect(NEWS_FILTER_LABELS.market).toBe('Market');
   });
+
+  it('calls the injury type Injury and its filter Injuries', () => {
+    expect(NEWS_TYPE_LABELS.injury).toBe('Injury');
+    expect(NEWS_FILTER_LABELS.injury).toBe('Injuries');
+  });
 });

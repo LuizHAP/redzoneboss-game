@@ -1,11 +1,13 @@
 import type { DecidedPlay, NewPlay } from '@endzone/database/schema/schema';
 import { decidedPlays, games, plays } from '@endzone/database/schema/schema';
 import { formatSeconds } from '@endzone/engine/utils/timeFormatter';
+import type { GameInjury } from '@endzone/shared/types/injury';
 import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
 
 import type { WeekOf } from './types';
 import type { Transaction } from '../../../repositories/game/iGameRepository';
 import { finalizeGame } from '../../gameFinalization/gameFinalization';
+import { recordGameInjuries } from '../../injury/recordGameInjuries';
 
 const ROWS_PER_INSERT = 500;
 
@@ -62,6 +64,7 @@ export async function revealWeekGames(tx: Transaction, week: WeekOf, until: numb
   for (const [gameId, last] of lastByGame) {
     if (last.isFinal) {
       await finalizeGame(gameId, { home: last.homeScore, away: last.awayScore }, tx);
+      await recordGameInjuries(tx, gameId, (last.injuries as GameInjury[] | null) ?? []);
     }
   }
 }

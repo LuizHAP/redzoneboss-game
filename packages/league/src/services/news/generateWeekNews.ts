@@ -1,3 +1,4 @@
+import { careers } from '@endzone/database/schema/careers';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
 import { eq } from 'drizzle-orm';
@@ -5,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { loadPlayoffFacts } from './loadPlayoffFacts';
 import { buildWeekNews } from '../../domains/news/buildWeekNews/buildWeekNews';
 import { seasonBestsBefore } from '../../domains/news/seasonBests/seasonBests';
+import { weekInjuries } from '../../repositories/injury/injuryRows';
 import { loadPlayerNames, loadTeamNames } from '../../repositories/news/loadNewsNames';
 import { loadPlayerLines } from '../../repositories/news/loadPlayerLines';
 import { loadRecordsBefore } from '../../repositories/news/loadRecordsBefore';
@@ -26,6 +28,14 @@ export async function generateWeekNews(
     weekGames.map((game) => game.id)
   );
   const closesRegularSeason = season.status === 'regular' && week >= season.totalWeeks;
+  const injured = await weekInjuries(db, seasonId, week);
+  const [career] =
+    season.careerId === null
+      ? []
+      : await db
+          .select({ teamId: careers.teamId })
+          .from(careers)
+          .where(eq(careers.id, season.careerId));
   const items = buildWeekNews({
     seasonId,
     week,
@@ -34,8 +44,15 @@ export async function generateWeekNews(
     lines,
     bests: seasonBestsBefore(await performanceKeysOf(db, seasonId), week),
     teams: await loadTeamNames(db),
-    players: await loadPlayerNames(db, [...new Set(lines.map((line) => line.playerId))]),
+    players: await loadPlayerNames(db, [
+      ...new Set([
+        ...lines.map((line) => line.playerId),
+        ...injured.map((injury) => injury.playerId),
+      ]),
+    ]),
     playoffFacts: closesRegularSeason ? await loadPlayoffFacts(db, seasonId) : null,
+    injuries: injured,
+    yourTeamId: career?.teamId ?? null,
   });
   return { written: await insertNews(db, seasonId, week, items) };
 }

@@ -86,4 +86,29 @@ describe('a saved situation', () => {
 
     expect(() => parseSituation(partial)).toThrow();
   });
+
+  it('round-trips the injuries and reads a situation saved without any as having none', () => {
+    const worker = midGameWorker();
+    worker.injuries = [
+      {
+        playerId: 'p1',
+        playerName: 'A Player',
+        teamId: 'home-team',
+        position: 'WR',
+        name: 'knee',
+        weeks: null,
+        starter: true,
+        playCount: 12,
+      },
+    ];
+    const saved = JSON.parse(JSON.stringify(toSituation(worker)));
+
+    const after = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    applySituation(after, parseSituation(saved));
+
+    expect(after.injuries).toEqual(worker.injuries);
+    expect(toSituation(midGameWorker())).not.toHaveProperty('injuries');
+    const oldRelease = parseSituation(JSON.parse(JSON.stringify(toSituation(midGameWorker()))));
+    expect(oldRelease.injuries).toBeUndefined();
+  });
 });

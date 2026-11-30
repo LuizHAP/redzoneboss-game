@@ -106,6 +106,9 @@ async function fill(db: Database, career: Written): Promise<string> {
     insert into league_news (id, season_id, week, type, importance, title, body, dedupe_key)
     values (${`news-${id}`}, ${seasonId}, 1, 'result', 1, 'A result', 'Body', ${`news-${id}`})`);
   await db.execute(sql`
+    insert into injuries (id, career_id, season_id, game_id, player_id, team_id, week, name, weeks_out, weeks_left, counted_week, starter)
+    values (${`injury-${id}`}, ${id}, ${seasonId}, ${g1}, ${player}, ${gameA!.home}, 1, 'knee', 3, 3, 1, true)`);
+  await db.execute(sql`
     insert into season_cards (id, user_id, career_id, season_id, username, year, wins, losses, ties, points_for, points_against, finish, city)
     values (${randomBytes(16).toString('base64url')}, ${userId}, ${id}, ${seasonId}, 'coach', 2026, 10, 7, 0, 300, 280, 'missed', 'Green Bay')`);
   return rookieId;

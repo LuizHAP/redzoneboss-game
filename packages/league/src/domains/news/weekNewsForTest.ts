@@ -59,6 +59,8 @@ export function weekInputForTest(input: Partial<WeekNewsInput> = {}): WeekNewsIn
       ['p2', 'Rex Runner'],
     ]),
     playoffFacts: null,
+    injuries: [],
+    yourTeamId: null,
     ...input,
   };
 }

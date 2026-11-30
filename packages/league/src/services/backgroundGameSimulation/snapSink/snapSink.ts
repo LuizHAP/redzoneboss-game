@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import type { SnapSink } from './types';
 import type { Transaction } from '../../../repositories/game/iGameRepository';
 import { finalizeGame } from '../../gameFinalization/gameFinalization';
+import { recordGameInjuries } from '../../injury/recordGameInjuries';
 
 export function createSnapSink(gameId: string): SnapSink {
   return { gameId, writes: [] };
@@ -30,6 +31,7 @@ export async function flushSnapSink(tx: Transaction, sink: SnapSink): Promise<vo
       }
     } else if (write.kind === 'complete') {
       await finalizeGame(sink.gameId, write.finalScore, tx);
+      await recordGameInjuries(tx, sink.gameId, write.injuries ?? []);
     }
   }
 }

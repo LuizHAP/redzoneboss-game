@@ -19,6 +19,7 @@ export const FEATURES = {
   'central.trade_proposals':
     "The Central's agenda row that links the trade offers to the Trades tab",
   'central.roster_cut': "The Central's agenda row that links a roster over the limit to the roster",
+  'roster.injured_player': "The Roster's modal of an injured player opening",
   ranking: 'The public coach ranking page opening',
   press_conference: 'A press conference question answered on the Central',
   'central.simulate_rest': "The week card's button that simulates the rest of the playoffs",

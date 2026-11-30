@@ -39,7 +39,8 @@ it('takes a career from week 1 to alive in the Wild Card, then out of it', async
     (game) => game.playoffRound === null
   );
   const results = regular.map((game) => teamResult(game, TEAM)).join('');
-  expect(results).not.toContain('LL');
+  // The last game is judged on the seeding, so it may be a loss that follows a loss.
+  expect(results.slice(0, -1)).not.toContain('LL');
 
   const out = await scenarioRunForTest(
     db,

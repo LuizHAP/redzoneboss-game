@@ -182,7 +182,8 @@ export interface ServerEventProperties {
   playoffs_started: { year: number; seed: number | null };
   season_completed: { year: number; champion_team: string; finish: PlayoffFinish | 'missed' };
   season_started: { year: number; season_number: number };
-  roster_status_changed: { status: string; position: string };
+  roster_status_changed: { status: string; position: string; injured: boolean };
+  player_injured: { position: string; weeks: number | 'season'; starter: boolean };
   settings_changed: { settings: string[] };
   admin_career_fast_forwarded: {
     career_id: string;

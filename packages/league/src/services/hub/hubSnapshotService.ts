@@ -4,17 +4,17 @@ import type { HubSnapshot, HubTeam } from '@endzone/shared/types/hub';
 import { eq } from 'drizzle-orm';
 
 import { currentOpponentId } from './currentOpponentId';
+import { loadHubPlayers } from './loadHubPlayers';
 import { loadOffseasonRows } from './loadOffseasonRows';
 import { buildHubSnapshot } from '../../domains/hub/buildHubSnapshot/buildHubSnapshot';
-import type { HubPlayer } from '../../domains/hub/buildHubSnapshot/types';
 import { toHubTeamSummary } from '../../domains/hub/toHubGame/toHubTeamSummary';
 import type { HubGameRow } from '../../domains/hub/toHubGame/types';
 import { StandingsCalculatorService } from '../../domains/standings/standingsCalculatorService';
 import { DrizzleGameRepository } from '../../repositories/game/drizzleGameRepository';
+import { openInjuredPlayerIds } from '../../repositories/injury/injuryRows';
 import { DrizzleLeagueRulesRepository } from '../../repositories/leagueRules/drizzleLeagueRulesRepository';
-import { BASE_ROSTER, rosterOf } from '../../repositories/roster/rosterOf';
+import { BASE_ROSTER } from '../../repositories/roster/rosterOf';
 import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
-import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleSeasonRepository } from '../../repositories/season/drizzleSeasonRepository';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
 import { loadDraftBlock } from '../draft/loadDraftBlock';
@@ -43,23 +43,6 @@ async function loadTeam(db: Database, teamId: string): Promise<HubTeam | null> {
     division: row.team.division,
     stadium: row.stadium ? { name: row.stadium.name, capacity: row.stadium.capacity } : null,
   };
-}
-
-function loadPlayers(db: Database, scope: RosterScope, teamId: string): Promise<HubPlayer[]> {
-  const roster = rosterOf(db, scope);
-  return db
-    .select({
-      id: roster.id,
-      firstName: roster.firstName,
-      lastName: roster.lastName,
-      position: roster.position,
-      number: roster.number,
-      overallRating: roster.overallRating,
-      salary: roster.salary,
-      isStarter: roster.isStarter,
-    })
-    .from(roster)
-    .where(eq(roster.teamId, teamId));
 }
 
 function loadSeasonGames(db: Database, seasonId: string): Promise<HubGameRow[]> {
@@ -95,7 +78,9 @@ export async function loadHubSnapshot(
 
   const scope =
     careerSeasonId === undefined ? BASE_ROSTER : await rosterScopeOfSeason(db, careerSeasonId);
-  const teamPlayers = await loadPlayers(db, scope, teamId);
+  const injured =
+    scope.careerId === null ? new Set<string>() : await openInjuredPlayerIds(db, scope.careerId);
+  const teamPlayers = await loadHubPlayers(db, scope, teamId, injured);
   const { salaryCap, salaryFloor } = await new DrizzleLeagueRulesRepository(db).getRules();
   const seasonId = await resolveCurrentSeasonId(db, careerSeasonId);
   const season =
@@ -133,7 +118,8 @@ export async function loadHubSnapshot(
   );
   const opponentId = currentOpponentId(seasonGames, season, teamId);
   const offseasonRows = await loadOffseasonRows(db, season, seasonGames, teamId);
-  const opponentPlayers = opponentId !== null ? await loadPlayers(db, scope, opponentId) : [];
+  const opponentPlayers =
+    opponentId !== null ? await loadHubPlayers(db, scope, opponentId, injured) : [];
 
   const newsThrough = (season.currentWeek ?? 1) - 1;
   return buildHubSnapshot({

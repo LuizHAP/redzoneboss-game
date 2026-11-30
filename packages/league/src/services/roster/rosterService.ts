@@ -16,6 +16,7 @@ import { ApiError } from '../../errors/apiError';
 import type { ILeagueRulesRepository } from '../../repositories/leagueRules/iLeagueRulesRepository';
 import type { IPlayerRepository } from '../../repositories/player/iPlayerRepository';
 import type { ITeamRepository } from '../../repositories/team/iTeamRepository';
+import type { InjuryGate } from '../injury/injuryGate';
 
 export class RosterValidationError extends ApiError {
   constructor(message: string) {
@@ -39,7 +40,9 @@ export class RosterService {
     private readonly teamRepo: ITeamRepository,
     private readonly salaryCapService: SalaryCapService,
     private readonly rosterValidationService: RosterValidationService,
-    private readonly leagueRulesRepository: ILeagueRulesRepository
+    private readonly leagueRulesRepository: ILeagueRulesRepository,
+    private readonly injuryGate?: InjuryGate,
+    private readonly transact?: <T>(work: (service: RosterService) => Promise<T>) => Promise<T>
   ) {}
 
   async getTeamRoster(options: RosterOptions): Promise<TeamRosterResult> {
@@ -95,7 +98,19 @@ export class RosterService {
     };
   }
 
-  async updatePlayerStatus(playerId: string, teamId: string, status: string) {
+  async updatePlayerStatus(
+    playerId: string,
+    teamId: string,
+    status: string
+  ): ReturnType<RosterService['moveToStatus']> {
+    // The status and the week the player went on injured reserve are written together
+    if (status === 'injured_reserve' && this.transact !== undefined) {
+      return this.transact((service) => service.moveToStatus(playerId, teamId, status));
+    }
+    return this.moveToStatus(playerId, teamId, status);
+  }
+
+  private async moveToStatus(playerId: string, teamId: string, status: string) {
     const validation = await this.rosterValidationService.validateRosterEligibility(
       playerId,
       teamId,
@@ -116,6 +131,7 @@ export class RosterService {
         | 'suspended',
       updatedAt: new Date().toISOString(),
     });
+    if (status === 'injured_reserve') await this.injuryGate?.placedOnReserve(playerId);
     return { message: `Player status updated to '${status}'`, player: updatedPlayer };
   }
 

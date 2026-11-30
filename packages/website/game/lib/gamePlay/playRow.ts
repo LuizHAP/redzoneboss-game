@@ -12,7 +12,7 @@ export interface PlayRow {
   /** "1ST & 10 · ATL 27"; "KICKOFF", "EXTRA POINT", "2-PT TRY" for the follow-ups */
   situation: string;
   tag: string;
-  tone: 'highlight' | 'loss' | 'plain';
+  tone: 'highlight' | 'loss' | 'plain' | 'injury';
   team: TeamSide | null;
   description: string;
 }
@@ -58,6 +58,17 @@ function tagOf(details: Record<string, unknown>, isScoring: boolean): string {
 /** A play-by-play row from a play of the game's log, the teams' abbreviations where they go. */
 export function playRowOf(event: SimulationEvent, homeTeam: TeamInfo, awayTeam: TeamInfo): PlayRow {
   const { details } = event;
+  if (details.injury === true) {
+    const side = details.side === 'home' || details.side === 'away' ? details.side : null;
+    return {
+      clock: /\d{1,2}:\d{2}/.exec(event.time)?.[0] ?? event.time,
+      situation: '',
+      tag: 'INJURY',
+      tone: 'injury',
+      team: side,
+      description: event.description,
+    };
+  }
   const offenseId = text(details.offenseTeamId);
   const team: TeamSide | null =
     offenseId === homeTeam.id ? 'home' : offenseId === awayTeam.id ? 'away' : null;

@@ -1,5 +1,6 @@
 import type { Player } from '@endzone/database/schema/players';
 import type { Team } from '@endzone/database/schema/teams';
+import { startersWithout } from '@endzone/engine/injuries/startersWithout/startersWithout';
 import { convertToSimulationPlayer } from '@endzone/engine/roster/playerConverter';
 import type { SimulationPlayer, SimulationTeamRoster } from '@endzone/shared/types/simulation';
 
@@ -10,7 +11,7 @@ export function buildTeamRoster(team: Team, teamPlayers: Player[]): SimulationTe
     throw new Error(`No players found for team: ${team.id}`);
   }
   const simPlayers: SimulationPlayer[] = teamPlayers.map((p) => convertToSimulationPlayer(p));
-  return {
+  const roster: SimulationTeamRoster = {
     teamId: team.id,
     teamName: team.name,
     teamCity: team.city,
@@ -21,4 +22,11 @@ export function buildTeamRoster(team: Team, teamPlayers: Player[]): SimulationTe
     players: simPlayers,
     starters: determineStarters(simPlayers),
   };
+  // A position with nobody left, every quarterback hurt for one, is filled by a fitting player
+  // instead of left empty, which a pass play cannot resolve.
+  const hasHole = Object.values({
+    ...roster.starters.offense,
+    ...roster.starters.defense,
+  }).includes('');
+  return hasHole ? { ...roster, starters: startersWithout(roster) } : roster;
 }

@@ -1,6 +1,7 @@
 import { callGameAction } from './callGameAction';
 import type { LiveStatusGame } from './mergeLiveStatus';
 import type { ServerGameState, ServerNextDown } from './serverGameState';
+import type { LiveInjury } from './types';
 import { isWatched } from './watchedGames';
 
 import { readLiveState } from '@game/server/actions/games/readLiveState';
@@ -28,6 +29,7 @@ export interface SavedLiveGame {
   plays: SavedPlay[];
   week: LiveStatusGame[];
   nextSnap: number;
+  injuries?: Array<LiveInjury & { afterPlay: number }>;
 }
 
 /** Reads the live game where the server has it, or null when it can't be read. */

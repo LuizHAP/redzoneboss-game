@@ -12,6 +12,7 @@ import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
 import { sendGameFinished } from './sendGameFinished';
+import { sendPlayerInjuries } from './sendPlayerInjuries';
 
 import { getDatabase } from '@game/server/db/database';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
@@ -28,6 +29,7 @@ const run = playerAction(
     const weekGame = await currentWeekGame(player, gameId);
     const finished = await liveChange(() => liveGameFacade().finishLiveGame(gameId));
     if (finished.finishedNow) {
+      sendPlayerInjuries(player, finished.injuries);
       sendGameFinished(player, weekGame, finished.gameState, 'simulated_rest');
     }
     const db = getDatabase();

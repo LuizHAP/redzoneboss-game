@@ -19,6 +19,10 @@ describe('the news page address', () => {
     expect(readNewsQuery({ type: 'coaching' }).type).toBe('coaching');
   });
 
+  it('reads injury as a type', () => {
+    expect(readNewsQuery({ type: 'injury' }).type).toBe('injury');
+  });
+
   it('shows all, the first page and the menu as the source by default', () => {
     expect(readNewsQuery({})).toEqual({ type: null, page: 1, source: 'menu' });
   });

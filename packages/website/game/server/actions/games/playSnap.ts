@@ -8,6 +8,7 @@ import type { ActionResult } from '../types';
 import { currentWeekGame } from './currentWeekGame';
 import { liveChange } from './liveChange';
 import { sendGameFinished } from './sendGameFinished';
+import { sendPlayerInjuries } from './sendPlayerInjuries';
 
 import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { liveGameFacade } from '@game/server/liveGame/liveGameFacade';
@@ -51,6 +52,7 @@ const run = playerAction(
         first_of_game: firstOfGame,
       });
     }
+    if (!played.replayed) sendPlayerInjuries(player, played.play.injuries);
     if (played.gameState.isCompleted && !played.replayed) {
       sendGameFinished(player, game, played.gameState, 'snap');
     }

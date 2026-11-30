@@ -34,6 +34,7 @@ const CAREER_TABLES = [
   'draft_prospects',
   'drafts',
   'games',
+  'injuries',
   'league_news',
   'live_games',
   'offseason_player_changes',

@@ -20,5 +20,6 @@ export async function readWatchedGame(db: Database, gameId: string): Promise<Liv
     plays: gamePlays,
     week: await readWeekScoreboard(db, week, gameId),
     nextSnap: shown,
+    injuries: [],
   };
 }

@@ -1,3 +1,4 @@
+import type { OpenInjury } from '@endzone/league/repositories/injury/types';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -8,6 +9,9 @@ import { makeHubSnapshot } from '@game/__tests__/mocks/hubSnapshot';
 import { resetNavigation } from '@game/__tests__/mocks/nextNavigation';
 import type { Player } from '@game/lib/roster/types';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
+vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 
 const franchise = {
@@ -62,8 +66,9 @@ function player(id: string, firstName: string, status: Player['status'] = 'activ
   };
 }
 
-function rosterOf(players = [player('p1', 'Aaron')]) {
+function rosterOf(players = [player('p1', 'Aaron')], injuries: Record<string, OpenInjury> = {}) {
   return {
+    injuries,
     roster: {
       all: players,
       active: players,
@@ -260,5 +265,82 @@ describe('change team', () => {
     await screen.findByTestId('roster-page');
 
     expect(screen.queryByRole('button', { name: /Change Team/i })).not.toBeInTheDocument();
+  });
+});
+
+const HURT: OpenInjury = {
+  id: 'i1',
+  playerId: 'p1',
+  name: 'hamstring',
+  weeksLeft: 5,
+  seasonEnding: false,
+  returnWeek: 9,
+  irWeek: null,
+  irWeeksLeft: null,
+  canActivate: false,
+  activateBlockedBy: '5 weeks left on the injury',
+};
+
+describe('injuries', () => {
+  const two = () => [player('p1', 'Aaron'), player('p2', 'Kedon')];
+
+  it('marks the hurt player in the list and the grid, and nobody else, and still counts him active', async () => {
+    const user = userEvent.setup();
+    render(<RosterScreen {...rosterOf(two(), { p1: HURT })} />);
+
+    expect(await screen.findByLabelText('Out for 5 weeks')).toHaveTextContent('Out · 5 wks');
+    expect(screen.getAllByLabelText(/^Out for/)).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: /Active/ })).toHaveTextContent('2');
+
+    await user.click(screen.getByRole('button', { name: 'Grid' }));
+
+    expect(screen.getAllByLabelText(/^Out for/)).toHaveLength(1);
+  });
+
+  it("shows the hurt player's injury, offers Place on IR with its hint and counts the view", async () => {
+    const user = userEvent.setup();
+    render(<RosterScreen {...rosterOf(two(), { p1: HURT })} />);
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+
+    const section = await screen.findByTestId('player-injury-section');
+    expect(within(section).getByText('Hamstring')).toBeInTheDocument();
+    expect(within(section).getByText('Week 9')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Place on IR/ })).toHaveAttribute(
+      'title',
+      'Injured for 5 more weeks: Place on IR is available.'
+    );
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'roster.injured_player' });
+  });
+
+  it('shows a healthy player no section and no Place on IR, and sends nothing', async () => {
+    const user = userEvent.setup();
+    render(<RosterScreen {...rosterOf(two(), { p1: HURT })} />);
+
+    await user.click((await screen.findAllByText(/Kedon/))[0]!);
+
+    expect(await screen.findByRole('button', { name: /Bench Player/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('player-injury-section')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Place on IR/ })).not.toBeInTheDocument();
+    expect(trackEvent).not.toHaveBeenCalledWith('feature_used', {
+      feature: 'roster.injured_player',
+    });
+  });
+
+  it("shows the server's refusal of an activation in an alert and keeps the window open", async () => {
+    setPlayerStatus.mockResolvedValue({
+      ok: false,
+      error: 'not_allowed',
+      message: "Can't activate yet: 3 weeks left on the injury.",
+    });
+    const user = userEvent.setup();
+    const onIr = { ...player('p1', 'Aaron', 'injured_reserve') };
+    render(<RosterScreen {...rosterOf([onIr], { p1: { ...HURT, weeksLeft: 3 } })} />);
+
+    await user.click((await screen.findAllByText(/Aaron/))[0]!);
+    await user.click(await screen.findByRole('button', { name: /Activate/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Can't activate yet: 3 weeks left");
+    expect(screen.getByTestId('player-details-modal')).toBeInTheDocument();
   });
 });

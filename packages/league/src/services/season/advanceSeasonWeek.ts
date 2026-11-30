@@ -18,6 +18,7 @@ import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamReposi
 import { revealWeekToEnd } from '../backgroundGameSimulation/revealWeekGames/revealWeekToEnd';
 import { readyForWeekOne } from '../draft/readyForWeekOne';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
+import { closeWeekInjuries } from '../injury/closeWeekInjuries';
 import { completeEmployedOffer } from '../job/employedOffer/completeEmployedOffer';
 import { closeCoachingWeek } from '../job/leagueCoaches/closeCoachingWeek';
 import { recordWeekJob } from '../job/recordWeekJob';
@@ -146,6 +147,7 @@ export async function advanceSeasonWeek(db: Database, request: AdvanceSeasonWeek
     // The news reads the week's plays and standings: after every game is final, before a career's
     // other games lose their plays and before the playoffs take the regular season's place.
     await generateWeekNews(tx, targetSeasonId, currentWeek);
+    if (seasonRow.careerId !== null) await closeWeekInjuries(tx, seasonRow.careerId, currentWeek);
     // The career team's game is final here: its coach's trust moves once, and a dismissal is decided.
     const job = await recordWeekJob(tx, targetSeasonId, currentWeek);
     const press = await recordWeekPress(tx, job);

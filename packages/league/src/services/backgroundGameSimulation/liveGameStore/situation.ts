@@ -32,6 +32,9 @@ export function toSituation(worker: BackgroundGameWorker): Situation {
     awayStats: worker.awayStats,
     playersWithStats: [...worker.playersWithStats],
     modifiers: worker.sharedModifiers,
+    ...(worker.injuries !== undefined && worker.injuries.length > 0
+      ? { injuries: worker.injuries }
+      : {}),
     ...(worker.seedVariation !== undefined && worker.seedVariation > 0
       ? { seedVariation: worker.seedVariation }
       : {}),

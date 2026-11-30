@@ -30,6 +30,13 @@ export function PlayerActions({ actions, busy, onAction }: PlayerActionsProps) {
           </Button>
         ))}
       </div>
+      {actions.map((action) =>
+        action.hint !== undefined ? (
+          <p key={action.action} className="text-xs text-muted-foreground">
+            {action.hint}
+          </p>
+        ) : null
+      )}
     </div>
   );
 }

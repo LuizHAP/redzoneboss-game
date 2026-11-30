@@ -5,13 +5,14 @@ import { draftPicks } from '@endzone/database/schema/draftPicks';
 import { draftProspects } from '@endzone/database/schema/draftProspects';
 import { drafts } from '@endzone/database/schema/drafts';
 import { games } from '@endzone/database/schema/games';
+import { injuries } from '@endzone/database/schema/injuries';
 import { offseasonPlayerChanges } from '@endzone/database/schema/offseasonPlayerChanges';
 import { players } from '@endzone/database/schema/players';
 import { seasons, teamStats } from '@endzone/database/schema/seasons';
 import { QueryCounter } from '@endzone/database/testing/queryCounter';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
-import { count, eq, isNull } from 'drizzle-orm';
+import { count, eq, isNull, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { runOffseason } from './runOffseason';
@@ -19,6 +20,7 @@ import { JOB_START } from '../../domains/job/jobThresholds/jobThresholds';
 import { rosterOf } from '../../repositories/roster/rosterOf';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
 import { employedOfferForTest } from '../../testing/employedOfferForTest';
+import { hurtInWeek, injuryForTest } from '../../testing/injuriesForTest';
 
 const LONG = 120_000;
 let db: Database;
@@ -225,4 +227,30 @@ describe('the offseason of one career', () => {
       LONG
     );
   });
+});
+
+describe('the offseason and injuries', () => {
+  it(
+    'heals every open injury of its career, a season-ending one included, and leaves another career',
+    async () => {
+      const ids = (await db.execute(
+        sql`select id from players where career_id is null and team_id = 'team-gb' and position = 'WR' order by id limit 3`
+      )) as unknown as { rows: Array<{ id: string }> };
+      await hurtInWeek(db, one, 3, [
+        injuryForTest(ids.rows[0]!.id, { weeks: 6 }),
+        injuryForTest(ids.rows[1]!.id, { weeks: null, name: 'torn ACL' }),
+      ]);
+      await hurtInWeek(db, two, 3, [injuryForTest(ids.rows[2]!.id)]);
+
+      await runOffseason(db, one.id, one.seasonId, { coachRenewals: 'automatic' });
+
+      const rows = await db.select().from(injuries);
+      expect(rows.filter((row) => row.careerId === one.id).map((row) => row.status)).toEqual([
+        'healed',
+        'healed',
+      ]);
+      expect(rows.find((row) => row.careerId === two.id)?.status).toBe('open');
+    },
+    LONG
+  );
 });

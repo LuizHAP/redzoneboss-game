@@ -5,4 +5,6 @@ import type { Team } from '@endzone/database/schema/teams';
 export interface WeekRosters {
   teams: Map<string, Team>;
   activeByTeam: Map<string, Player[]>;
+  /** The career the games belong to; a base-season game has none and draws no injury */
+  careerId: string | null;
 }

@@ -1,3 +1,4 @@
+import type { InjuryName } from '@endzone/shared/types/injury';
 import type { NewsImportance, NewsType } from '@endzone/shared/types/news';
 
 export interface NewsTeam {
@@ -49,6 +50,18 @@ export interface PlayoffFacts {
   topSeeds: Array<TeamRecord & { teamId: string; conference: 'AFC' | 'NFC' }>;
 }
 
+export interface WeekInjury {
+  id: string;
+  gameId: string;
+  playerId: string;
+  teamId: string;
+  position: string;
+  name: InjuryName;
+  weeksOut: number | null;
+  returnWeek: number | null;
+  starter: boolean;
+}
+
 export interface WeekNewsInput {
   seasonId: string;
   week: number;
@@ -61,6 +74,9 @@ export interface WeekNewsInput {
   players: Map<string, string>;
   // Only the week that closes the regular season has one.
   playoffFacts: PlayoffFacts | null;
+  injuries: WeekInjury[];
+  // The coach's team; its starters' injuries are stories at any length
+  yourTeamId: string | null;
 }
 
 export interface NewsDraft {

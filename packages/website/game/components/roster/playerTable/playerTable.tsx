@@ -2,6 +2,7 @@ import { Star } from 'lucide-react';
 
 import type { PlayerTableProps } from './types';
 
+import { InjuryChip } from '@game/components/roster/injuryChip/injuryChip';
 import { OvrChip } from '@game/components/roster/ovrChip/ovrChip';
 import { PlayerPhoto } from '@game/components/roster/playerPhoto/playerPhoto';
 import { PlayerStatusChip } from '@game/components/roster/playerStatusChip/playerStatusChip';
@@ -10,7 +11,7 @@ import { formatHeight, formatSalary } from '@game/lib/roster/formatPlayer';
 const TH = 'px-2 py-2.5 font-semibold';
 const NUM = 'px-2 py-2.5 text-right tabular-nums';
 
-export function PlayerTable({ groups, onOpen }: PlayerTableProps) {
+export function PlayerTable({ groups, injuries, onOpen }: PlayerTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[860px] border-collapse text-sm">
@@ -88,7 +89,10 @@ export function PlayerTable({ groups, onOpen }: PlayerTableProps) {
                   <OvrChip rating={player.overallRating} />
                 </td>
                 <td className="px-2 py-2.5">
-                  <PlayerStatusChip status={player.status} />
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <PlayerStatusChip status={player.status} />
+                    {injuries[player.id] && <InjuryChip injury={injuries[player.id]!} />}
+                  </span>
                 </td>
                 <td className={NUM}>{player.age}</td>
                 <td className={NUM}>{formatHeight(player.height)}</td>

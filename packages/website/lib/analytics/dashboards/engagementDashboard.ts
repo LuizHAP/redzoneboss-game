@@ -207,6 +207,26 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'player_injuries_by_weeks',
+        name: 'Lesões por semanas fora',
+        description: 'Lesões de jogadores do elenco do treinador, pelas semanas que ficam fora.',
+      },
+      { series: [{ event: 'player_injured' }], breakdown: 'weeks', display: 'ActionsBarValue' }
+    ),
+    trendsChart(
+      {
+        key: 'roster_ir_moves_by_injury',
+        name: 'Movimentos no elenco, com e sem lesão',
+        description: 'Mudanças de situação no elenco, por jogador lesionado ou não.',
+      },
+      {
+        series: [{ event: 'roster_status_changed' }],
+        breakdown: 'injured',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
         key: 'settings_changed',
         name: 'Configurações alteradas',
         description: 'Quais configurações as pessoas mudam.',

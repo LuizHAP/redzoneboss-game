@@ -37,6 +37,7 @@ function decided(
     highlight: null,
     lastScoringTeam: null,
     revealed: false,
+    injuries: null,
     ...extra,
   };
 }

@@ -260,6 +260,13 @@
       "when": 1795902588451,
       "tag": "20261128214948_ai_coach_firings",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795957238998,
+      "tag": "20261129130038_game_injuries",
+      "breakpoints": true
     }
   ]
 }

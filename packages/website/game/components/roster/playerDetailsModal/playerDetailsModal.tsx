@@ -4,6 +4,7 @@ import * as React from 'react';
 import { PlayerActions } from './components/playerActions/playerActions';
 import { PlayerDetailsSections } from './components/playerDetailsSections/playerDetailsSections';
 import { PlayerHeader } from './components/playerHeader/playerHeader';
+import { PlayerInjurySection } from './components/playerInjurySection/playerInjurySection';
 import { playerActionOptions } from './playerActionOptions';
 import type { PlayerDetailsModalProps } from './types';
 import { usePlayerDevelopment } from './usePlayerDevelopment';
@@ -19,8 +20,11 @@ import {
 } from '@game/components/ui/underlineTabs/underlineTabs';
 import type { Player } from '@game/lib/roster/types';
 
+import { trackEvent } from '@/lib/analytics/trackEvent';
+
 export function PlayerDetailsModal({
   player,
+  injury,
   isOpen,
   onClose,
   onUpdateStatus,
@@ -30,6 +34,10 @@ export function PlayerDetailsModal({
   const [error, setError] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<'details' | 'ovr'>('details');
   const { development, isLoading } = usePlayerDevelopment(player?.id ?? null, isOpen);
+  const hurtPlayerId = isOpen && injury ? injury.playerId : null;
+  React.useEffect(() => {
+    if (hurtPlayerId !== null) trackEvent('feature_used', { feature: 'roster.injured_player' });
+  }, [hurtPlayerId]);
 
   if (!player) return null;
 
@@ -56,7 +64,7 @@ export function PlayerDetailsModal({
         className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-y-auto p-0"
         data-testid="player-details-modal"
       >
-        <PlayerHeader player={player} />
+        <PlayerHeader player={player} injury={injury} />
         {error !== null && (
           <Alert variant="destructive" className="mx-5 mt-4 w-auto">
             <AlertCircle className="h-4 w-4" />
@@ -72,6 +80,7 @@ export function PlayerDetailsModal({
             </UnderlineTabsTrigger>
           </UnderlineTabsList>
           <TabsContent value="details" className="mt-0 px-5 py-4">
+            {injury && <PlayerInjurySection injury={injury} />}
             <PlayerDetailsSections player={player} />
           </TabsContent>
           <TabsContent value="ovr" className="mt-0 px-5 py-4">
@@ -94,7 +103,7 @@ export function PlayerDetailsModal({
           </TabsContent>
         </Tabs>
         <PlayerActions
-          actions={playerActionOptions(player.status)}
+          actions={playerActionOptions(player.status, injury)}
           busy={isUpdating}
           onAction={(status) => void handleAction(status)}
         />

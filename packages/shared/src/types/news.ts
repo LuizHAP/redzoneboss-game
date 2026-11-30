@@ -7,6 +7,7 @@ export const NEWS_TYPES = [
   'playoffs',
   'market',
   'coaching',
+  'injury',
 ] as const;
 export type NewsType = (typeof NEWS_TYPES)[number];
 

@@ -16,7 +16,7 @@ export function reopenedGameState(
   const teamId = (side: 'home' | 'away') => (side === 'home' ? homeTeam.id : awayTeam.id);
   return {
     gameState: simulationStateOf(gameId, saved.gameState, saved.nextDown, teamId),
-    plays: savedPlayLog(gameId, saved.plays, homeTeam, awayTeam),
+    plays: savedPlayLog(gameId, saved.plays, homeTeam, awayTeam, saved.injuries),
     backgroundGames: mergeWeek(backgroundGames, saved.week),
     fieldHighlights: [],
     ceremonyPhase: 'none',

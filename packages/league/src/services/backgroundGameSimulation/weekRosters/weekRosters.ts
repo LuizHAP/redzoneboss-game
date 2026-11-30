@@ -1,8 +1,9 @@
 import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
 
 import type { WeekRosters } from './types';
+import { openInjuredPlayerIds } from '../../../repositories/injury/injuryRows';
 import { rosterOf } from '../../../repositories/roster/rosterOf';
 import { rosterScopeOfSeason } from '../../../repositories/roster/rosterScopeOfSeason';
 
@@ -14,7 +15,10 @@ export async function loadWeekRosters(
   seasonId: string,
   teamIds?: string[]
 ): Promise<WeekRosters> {
-  const roster = rosterOf(db, await rosterScopeOfSeason(db, seasonId));
+  const scope = await rosterScopeOfSeason(db, seasonId);
+  const roster = rosterOf(db, scope);
+  const injured =
+    scope.careerId === null ? new Set<string>() : await openInjuredPlayerIds(db, scope.careerId);
   const [players, rows] = await Promise.all([
     db
       .select()
@@ -22,6 +26,7 @@ export async function loadWeekRosters(
       .where(
         and(
           eq(roster.status, 'active'),
+          injured.size === 0 ? undefined : notInArray(roster.id, [...injured]),
           teamIds === undefined ? undefined : inArray(roster.teamId, teamIds)
         )
       )
@@ -36,5 +41,9 @@ export async function loadWeekRosters(
     if (player.teamId === null) continue;
     activeByTeam.set(player.teamId, [...(activeByTeam.get(player.teamId) ?? []), player]);
   }
-  return { teams: new Map(rows.map((team) => [team.id, team])), activeByTeam };
+  return {
+    teams: new Map(rows.map((team) => [team.id, team])),
+    activeByTeam,
+    careerId: scope.careerId,
+  };
 }

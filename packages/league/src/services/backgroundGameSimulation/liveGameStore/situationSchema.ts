@@ -1,4 +1,5 @@
 import type { OvertimeState } from '@endzone/engine/overtime/overtime';
+import { INJURY_NAMES } from '@endzone/shared/types/injury';
 import type { GameModifiers } from '@endzone/shared/types/simulation';
 import { z } from 'zod';
 
@@ -21,6 +22,18 @@ const teamGameStats = z.object({
   penaltyYards: z.number(),
   timeOfPossessionSeconds: z.number(),
   possessions: z.number(),
+});
+
+const gameInjury = z.object({
+  playerId: z.string(),
+  playerName: z.string(),
+  teamId: z.string(),
+  position: z.string(),
+  name: z.enum(INJURY_NAMES),
+  weeks: z.number().nullable(),
+  starter: z.boolean(),
+  playCount: z.number(),
+  afterKickoff: z.boolean().optional(),
 });
 
 export const situationSchema = z.object({
@@ -53,4 +66,5 @@ export const situationSchema = z.object({
   playersWithStats: z.array(z.string()),
   modifiers: z.custom<GameModifiers>(isObject).optional(),
   seedVariation: z.number().int().positive().optional(),
+  injuries: z.array(gameInjury).optional(),
 });

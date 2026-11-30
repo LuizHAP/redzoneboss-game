@@ -1,6 +1,7 @@
-import { MAX_NEWS_PER_WEEK } from '../newsThresholds/newsThresholds';
+import { MAX_INJURY_NEWS_PER_WEEK, MAX_NEWS_PER_WEEK } from '../newsThresholds/newsThresholds';
 import { blowoutNews } from '../rules/blowout/blowout';
 import { closeFinishNews } from '../rules/closeFinish/closeFinish';
+import { injuryNews } from '../rules/injury/injury';
 import { overtimeWinNews } from '../rules/overtimeWin/overtimeWin';
 import { performanceNews } from '../rules/performance/performance';
 import { playoffPictureNews } from '../rules/playoffPicture/playoffPicture';
@@ -16,6 +17,7 @@ const RULES = [
   recordNews,
   performanceNews,
   playoffPictureNews,
+  injuryNews,
 ];
 
 function mergeByFact(drafts: NewsDraft[]): NewsDraft[] {
@@ -32,10 +34,18 @@ export function buildWeekNews(input: WeekNewsInput): BuiltNews[] {
   merged.sort(
     (a, b) =>
       b.importance - a.importance ||
+      Number(a.type === 'injury') - Number(b.type === 'injury') ||
       a.type.localeCompare(b.type) ||
       a.subject.localeCompare(b.subject)
   );
-  return merged.slice(0, MAX_NEWS_PER_WEEK).map(({ subject, factKey: _factKey, ...draft }) => ({
+  let injuryStories = 0;
+  const capped = merged.filter(
+    (draft) =>
+      draft.type !== 'injury' ||
+      (input.yourTeamId !== null && draft.teamIds.includes(input.yourTeamId)) ||
+      ++injuryStories <= MAX_INJURY_NEWS_PER_WEEK
+  );
+  return capped.slice(0, MAX_NEWS_PER_WEEK).map(({ subject, factKey: _factKey, ...draft }) => ({
     ...draft,
     dedupeKey: `${input.seasonId}:${input.week}:${draft.type}:${subject}`,
   }));

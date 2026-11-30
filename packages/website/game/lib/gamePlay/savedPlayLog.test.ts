@@ -161,3 +161,43 @@ describe('savedPlayLog', () => {
     ]);
   });
 });
+
+describe('the injuries of a reopened game', () => {
+  const plays = [
+    saved({ time: '14:50', yardLine: 25, playType: 'run', result: 'gain', description: 'Run' }),
+    saved({
+      time: '14:10',
+      yardLine: 30,
+      playType: 'pass',
+      result: 'complete',
+      description: 'Pass',
+    }),
+  ];
+  const hurt = {
+    playerId: 'p1',
+    playerName: 'A Player',
+    side: 'away' as const,
+    position: 'WR',
+    injury: 'ankle',
+    weeks: 2,
+    afterPlay: 0,
+  };
+
+  it('puts the injury line after the play it came on', () => {
+    const log = savedPlayLog('g1', plays, CHI, ATL, [hurt]);
+
+    expect(log.map((event) => event.description)).toEqual([
+      'Run',
+      'A Player is hurt (ankle) and will not return.',
+      'Pass',
+    ]);
+    expect(log[1]!.eventType).toBe('injury');
+  });
+
+  it('reads a game with none as before', () => {
+    expect(savedPlayLog('g1', plays, CHI, ATL).map((event) => event.description)).toEqual([
+      'Run',
+      'Pass',
+    ]);
+  });
+});

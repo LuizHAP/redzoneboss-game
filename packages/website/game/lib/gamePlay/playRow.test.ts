@@ -1,6 +1,7 @@
 import type { SimulationEvent } from '@endzone/shared/types/simulation';
 import { describe, expect, it } from 'vitest';
 
+import { injuryEventOf } from './backendPlayEvents';
 import { playRowOf } from './playRow';
 import type { TeamInfo } from './types';
 
@@ -148,5 +149,31 @@ describe('playRowOf', () => {
         ATL
       )
     ).toMatchObject({ clock: '15:00', situation: 'KICKOFF', tag: 'RET 27', team: null });
+  });
+});
+
+describe('an injury event', () => {
+  const hurt = injuryEventOf(
+    {
+      playerId: 'p1',
+      playerName: 'Chris Godwin Jr.',
+      side: 'away',
+      position: 'WR',
+      injury: 'knee',
+      weeks: null,
+    },
+    { quarter: 2, clock: '8:12' },
+    'g1'
+  );
+
+  it('says who is hurt and with what, in an injury row with no yards tag', () => {
+    expect(playRowOf(hurt, CHI, ATL)).toEqual({
+      clock: '8:12',
+      situation: '',
+      tag: 'INJURY',
+      tone: 'injury',
+      team: 'away',
+      description: 'Chris Godwin Jr. is hurt (knee) and will not return.',
+    });
   });
 });

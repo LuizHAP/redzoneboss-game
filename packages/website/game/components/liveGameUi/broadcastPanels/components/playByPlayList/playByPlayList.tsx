@@ -12,6 +12,7 @@ const TAG_INK: Record<PlayRow['tone'], string> = {
   highlight: 'text-broadcast-amber',
   loss: 'text-broadcast-loss',
   plain: 'text-broadcast-ink',
+  injury: 'text-broadcast-loss',
 };
 
 /** The game's plays newest first, the play on the field lit; it only shows, a row replays nothing. */
@@ -57,7 +58,7 @@ export function PlayByPlayList({
             return (
               <li
                 key={index}
-                data-testid="play-row"
+                data-testid={row.tone === 'injury' ? 'injury-row' : 'play-row'}
                 aria-current={isLit ? 'true' : undefined}
                 className={cn(
                   'flex gap-3 border-b border-broadcast-line',
@@ -71,6 +72,12 @@ export function PlayByPlayList({
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1 pb-[11px] pr-4 pt-2.5">
                   <div className="flex items-baseline gap-2.5 tabular-nums">
+                    {row.tone === 'injury' && (
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 flex-none self-center rounded-full bg-broadcast-loss"
+                      />
+                    )}
                     <span className="font-display text-sm text-broadcast-ink">{row.clock}</span>
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold tracking-[0.04em] text-broadcast-muted">
                       {row.situation}

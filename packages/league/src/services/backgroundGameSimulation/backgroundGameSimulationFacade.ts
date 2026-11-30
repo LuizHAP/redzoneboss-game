@@ -39,6 +39,7 @@ import { clientPlayCall } from './clientPlayCall';
 import { decideWeekGames } from './decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
 import type { WeekGamePlayer } from './decideWeekGames/types';
+import { drawKickoffInjury, drawWorkerInjury } from './drawWorkerInjury';
 import { elapsedSeconds } from './elapsedSeconds';
 import { lockLiveGame, saveLiveGame } from './liveGameStore/liveGameStore';
 import { applyRosters, rostersOf } from './liveGameStore/liveRosters';
@@ -47,6 +48,7 @@ import { StaleSnapError } from './liveGameStore/staleSnapError';
 import { startOverWithoutSituation } from './liveGameStore/startOver';
 import type { LiveRosters } from './liveGameStore/types';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
+import { injuriesAfterPlays, injuryViewsOf } from './liveInjuryViews';
 import { liveSketch } from './liveSketch';
 import {
   continueOvertime,
@@ -82,6 +84,7 @@ import type {
   BackgroundGameWorker,
   FollowUpPlayView,
   LiveGameStateView,
+  LiveInjuryView,
   LiveKickoff,
   LivePlayView,
   LiveGameRead,
@@ -95,6 +98,7 @@ import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeo
 import { createWorker } from './workerUtils';
 import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
+import { recordGameInjuries } from '../injury/recordGameInjuries';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
@@ -155,6 +159,7 @@ export class BackgroundGameSimulationFacade {
     // Execute the play using the same logic as live games
     const playResult = this.playExecutionService.executePlay(worker, playType, call);
     const recordedType = recordedPlayType(playType, playResult);
+    drawWorkerInjury(worker, recordedType);
     callTimeoutAfterPlay(worker, playResult);
     const summary = summarizePlay(worker, recordedType, playResult);
     if (summary.safety) playResult.description = `${playResult.description}, SAFETY!`;
@@ -228,6 +233,7 @@ export class BackgroundGameSimulationFacade {
     nextSnap: number;
     finishedNow: boolean;
     kept: boolean;
+    injuries: LiveInjuryView[];
   }> {
     const db = this.db;
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
@@ -247,8 +253,10 @@ export class BackgroundGameSimulationFacade {
     nextSnap: number;
     finishedNow: boolean;
     kept: boolean;
+    injuries: LiveInjuryView[];
   }> {
     const { gameId } = worker;
+    let injuriesBefore = 0;
     const week = { seasonId: worker.seasonId, week: worker.week };
     let finishedNow = false;
     let nextSnap = 0;
@@ -257,6 +265,7 @@ export class BackgroundGameSimulationFacade {
         const record = await lockLiveGame(tx, gameId);
         if (record === null) throw new Error('Game is over');
         applySituation(worker, record.situation);
+        injuriesBefore = worker.injuries?.length ?? 0;
         if (steer !== undefined) worker.seedVariation = steer.seedVariation;
         finishedNow = !worker.isCompleted;
         worker.sink = createSnapSink(gameId);
@@ -275,7 +284,14 @@ export class BackgroundGameSimulationFacade {
         await flushSnapSink(tx, worker.sink);
         delete worker.sink;
         await revealWeekGames(tx, week, Infinity);
-        await saveLiveGame(tx, gameId, snap, toSituation(worker), answer);
+        await saveLiveGame(
+          tx,
+          gameId,
+          snap,
+          toSituation(worker),
+          answer,
+          worker.rostersChanged === true ? rostersOf(worker) : undefined
+        );
         const finalScore = { home: worker.homeScore, away: worker.awayScore };
         if (steer !== undefined && !(await steer.keep(tx, finalScore))) {
           throw new RejectedAttemptError();
@@ -289,18 +305,35 @@ export class BackgroundGameSimulationFacade {
         nextSnap,
         finishedNow: false,
         kept: false,
+        injuries: [],
       };
     }
-    return { gameState: this.formatLiveGameState(worker), nextSnap, finishedNow, kept: true };
+    return {
+      gameState: this.formatLiveGameState(worker),
+      nextSnap,
+      finishedNow,
+      kept: true,
+      injuries: injuryViewsOf(worker, injuriesBefore),
+    };
   }
 
-  private async finishSnapBySnap(
-    gameId: string
-  ): Promise<{ gameState: LiveGameStateView; nextSnap: number; finishedNow: boolean }> {
+  private async finishSnapBySnap(gameId: string): Promise<{
+    gameState: LiveGameStateView;
+    nextSnap: number;
+    finishedNow: boolean;
+    injuries: LiveInjuryView[];
+  }> {
+    const injuries: LiveInjuryView[] = [];
     for (let play = 0; play < MAX_PLAYS_TO_FINISH; play++) {
       try {
-        const { gameState, nextSnap, replayed } = await this.executeLivePlay(gameId, 'auto');
-        if (gameState.isCompleted) return { gameState, nextSnap, finishedNow: !replayed };
+        const {
+          gameState,
+          nextSnap,
+          replayed,
+          play: played,
+        } = await this.executeLivePlay(gameId, 'auto');
+        if (!replayed) injuries.push(...played.injuries);
+        if (gameState.isCompleted) return { gameState, nextSnap, finishedNow: !replayed, injuries };
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
         if (message !== 'Game is over' && message !== 'Game is already completed') throw error;
@@ -308,7 +341,12 @@ export class BackgroundGameSimulationFacade {
       }
     }
     const { worker, snap } = await this.rebuildLiveWorker(gameId);
-    return { gameState: this.formatLiveGameState(worker), nextSnap: snap, finishedNow: false };
+    return {
+      gameState: this.formatLiveGameState(worker),
+      nextSnap: snap,
+      finishedNow: false,
+      injuries,
+    };
   }
 
   async executeLivePlay(
@@ -356,6 +394,7 @@ export class BackgroundGameSimulationFacade {
       throw new Error('Database not available');
     }
     const gameId = worker.gameId;
+    const injuriesBefore = worker.injuries?.length ?? 0;
 
     // 2. Execute opening kickoff if this is the first play
     if (worker.playCount === 0 && !hasKickedOff(worker)) {
@@ -409,6 +448,7 @@ export class BackgroundGameSimulationFacade {
       call
     );
     const recordedType = recordedPlayType(finalPlayType as PlayCall, playResult);
+    drawWorkerInjury(worker, recordedType);
     callTimeoutAfterPlay(worker, playResult);
     const summary = summarizePlay(worker, recordedType, playResult);
     if (summary.safety) playResult.description = `${playResult.description}, SAFETY!`;
@@ -454,6 +494,7 @@ export class BackgroundGameSimulationFacade {
         ...(playResult.sharedOutcome?.result === 'field_goal_blocked' ? { blocked: true } : {}),
       }),
       sketch: liveSketch(worker, recordedType, playResult),
+      injuries: [],
     };
     rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);
 
@@ -474,6 +515,7 @@ export class BackgroundGameSimulationFacade {
 
     // 13. Handle end of quarter
     await this.handleEndOfQuarter(db, worker);
+    playResponse.injuries = injuryViewsOf(worker, injuriesBefore);
     const followUps = worker.followUps;
     delete worker.followUps;
 
@@ -564,6 +606,7 @@ export class BackgroundGameSimulationFacade {
     worker.down = 1;
     worker.distance = 10;
     worker.yardLine = kickoff.startingYardLine;
+    drawKickoffInjury(worker, kickoff);
 
     worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, kickoff.timeElapsed);
 
@@ -725,7 +768,7 @@ export class BackgroundGameSimulationFacade {
         current + 1,
         toSituation(worker),
         answer,
-        record === null ? rostersOf(worker) : undefined
+        record === null || worker.rostersChanged === true ? rostersOf(worker) : undefined
       );
       return {
         answer: answer as A,
@@ -797,6 +840,7 @@ export class BackgroundGameSimulationFacade {
       plays: gamePlays,
       week: await readWeekScoreboard(db, { seasonId: worker.seasonId, week: worker.week }, gameId),
       nextSnap: snap,
+      injuries: injuriesAfterPlays(worker, gamePlays),
     };
   }
 
@@ -1417,11 +1461,18 @@ export class BackgroundGameSimulationFacade {
     finalScore: { home: number; away: number }
   ): Promise<void> {
     if (worker.sink) {
-      worker.sink.writes.push({ kind: 'complete', finalScore });
+      worker.sink.writes.push({
+        kind: 'complete',
+        finalScore,
+        ...(worker.injuries !== undefined ? { injuries: worker.injuries } : {}),
+      });
       return;
     }
     try {
-      await finalizeGame(worker.gameId, finalScore, this.db);
+      await this.db.transaction(async (tx) => {
+        await finalizeGame(worker.gameId, finalScore, tx);
+        await recordGameInjuries(tx, worker.gameId, worker.injuries ?? []);
+      });
     } catch (error) {
       console.error(`[BackgroundSim] Error finalizing game ${worker.gameId}:`, error);
     }

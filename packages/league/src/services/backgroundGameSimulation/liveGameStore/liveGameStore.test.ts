@@ -52,4 +52,26 @@ describe('the live game store', () => {
     expect(record?.situation.homeScore).toBe(7);
     expect(record?.answer).toEqual({ play: 2 });
   });
+
+  it('writes the rosters again on a later save only when it is given them', async () => {
+    const db = await initTestDatabase();
+    const gameId = (await db.select({ id: games.id }).from(games).limit(1))[0]!.id;
+    const worker = createWorker(gameId, 'h', 'a', 's', 1);
+    const rosters = { playerNames: [], playerOVRs: [], drawInjuries: true };
+    const read = async () =>
+      (await db.execute(
+        sql`select rosters from live_games where game_id = ${gameId}`
+      )) as unknown as {
+        rows: Array<{ rosters: unknown }>;
+      };
+
+    await db.transaction((tx) =>
+      saveLiveGame(tx, gameId, 1, toSituation(worker), null, { ...rosters, drawInjuries: false })
+    );
+    await db.transaction((tx) => saveLiveGame(tx, gameId, 2, toSituation(worker), null));
+    expect((await read()).rows[0]?.rosters).toMatchObject({ drawInjuries: false });
+
+    await db.transaction((tx) => saveLiveGame(tx, gameId, 3, toSituation(worker), null, rosters));
+    expect((await read()).rows[0]?.rosters).toMatchObject({ drawInjuries: true });
+  });
 });

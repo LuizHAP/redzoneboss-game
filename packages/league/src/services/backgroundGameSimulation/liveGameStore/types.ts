@@ -28,4 +28,7 @@ export interface LiveRosters {
   sharedAwayRoster?: SimulationTeamRoster | undefined;
   // The tuning numbers the game started with, so a later change of the database leaves it alone
   calibration?: Calibration | undefined;
+  // A career game draws injuries; the choice is made once, at the kickoff
+  drawInjuries?: boolean | undefined;
+  startingIds?: string[] | undefined;
 }

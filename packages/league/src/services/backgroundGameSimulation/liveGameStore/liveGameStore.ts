@@ -30,8 +30,9 @@ export async function saveLiveGame(
   rosters?: LiveRosters
 ): Promise<void> {
   const values = { snap, situation, answer, updatedAt: new Date().toISOString() };
+  const withRosters = rosters === undefined ? values : { ...values, rosters };
   await tx
     .insert(liveGames)
-    .values({ gameId, ...values, ...(rosters === undefined ? {} : { rosters }) })
-    .onConflictDoUpdate({ target: liveGames.gameId, set: values });
+    .values({ gameId, ...withRosters })
+    .onConflictDoUpdate({ target: liveGames.gameId, set: withRosters });
 }

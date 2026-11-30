@@ -12,6 +12,7 @@ import {
 import { recordGameResult } from '../../domains/season/recordGameResult/recordGameResult';
 import { toPlayerSeasonUpdates } from '../../domains/season/recordGameResult/toPlayerSeasonUpdates';
 import type { RecordGameResultDeps } from '../../domains/season/recordGameResult/types';
+import { recordGameInjuries } from '../injury/recordGameInjuries';
 
 /**
  * Builds the season-domain dependencies for the instant/bulk simulation path.
@@ -59,6 +60,8 @@ export async function saveSimulationResultIn(
       updates: toPlayerSeasonUpdates(p),
     })),
   });
+
+  await recordGameInjuries(db, result.gameId, result.injuries ?? []);
 
   // Instant-path extras: box-score team game stats and scoring plays.
   await saveTeamGameStats(db, result.homeTeamStats, result.gameId);

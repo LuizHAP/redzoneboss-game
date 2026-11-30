@@ -7,11 +7,19 @@ import { requireTeamPlayer } from '@game/server/session/requirePlayer';
 
 export default async function RosterPage() {
   const player = await requireTeamPlayer(gamePaths.roster);
-  const [hub, { roster, rosterCounts }] = await Promise.all([getHub(player), getRoster(player)]);
+  const [hub, { roster, rosterCounts, injuries }] = await Promise.all([
+    getHub(player),
+    getRoster(player),
+  ]);
   return (
     <>
       <CareerHub snapshot={hub} />
-      <RosterScreen roster={roster} rosterCounts={rosterCounts} hubRoster={hub?.roster ?? null} />
+      <RosterScreen
+        roster={roster}
+        rosterCounts={rosterCounts}
+        hubRoster={hub?.roster ?? null}
+        injuries={injuries}
+      />
     </>
   );
 }

@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 
 import { prepareTeamRoster } from './prepareTeamRoster';
 import { saveSimulationResultIn } from './saveInstantGame';
+import { openInjuredPlayerIds } from '../../repositories/injury/injuryRows';
 import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeason';
 import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 
@@ -49,8 +50,10 @@ export async function simulateGame(
 
   // Prepare rosters
   const scope = await rosterScopeOfSeason(db, game.seasonId);
-  const homeRoster = await prepareTeamRoster(db, game.homeTeamId, scope);
-  const awayRoster = await prepareTeamRoster(db, game.awayTeamId, scope);
+  const injured =
+    scope.careerId === null ? new Set<string>() : await openInjuredPlayerIds(db, scope.careerId);
+  const homeRoster = await prepareTeamRoster(db, game.homeTeamId, scope, injured);
+  const awayRoster = await prepareTeamRoster(db, game.awayTeamId, scope, injured);
 
   // No seasonId: given one, the engine writes each play to the season stats, and
   // saveSimulationResult writes the game's totals again.
@@ -61,6 +64,7 @@ export async function simulateGame(
     isPostseason: game.playoffRound !== null,
     config: {
       enableDetailedLogging: true,
+      enableInjuries: scope.careerId !== null,
       ...options?.config,
     },
   });

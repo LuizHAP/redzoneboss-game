@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { generateWeekNews } from './generateWeekNews';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
+import { hurtInWeek, injuryForTest } from '../../testing/injuriesForTest';
 import { advanceSeasonWeek } from '../season/advanceSeasonWeek';
 
 let db: Database;
@@ -142,5 +143,33 @@ describe('generateWeekNews', () => {
 
     await advanceSeasonWeek(db, { seasonId, week: 1 });
     expect(await news()).toHaveLength(rows.length);
+  });
+});
+
+describe('generateWeekNews and injuries', () => {
+  it('writes a story for each injury that matters, once, with the drawn weeks and the player linked', async () => {
+    await completeWeek(1);
+    const [career] = (await db.select().from(seasons).where(eq(seasons.id, seasonId))).map(
+      (season) => ({ id: season.careerId!, seasonId })
+    );
+    const wrs = await db
+      .select()
+      .from(players)
+      .where(and(eq(players.position, 'WR'), eq(players.teamId, 'team-gb')))
+      .limit(2);
+    await hurtInWeek(db, career!, 1, [
+      injuryForTest(wrs[0]!.id, { weeks: 6, name: 'knee' }),
+      injuryForTest(wrs[1]!.id, { weeks: 1, starter: false }),
+    ]);
+
+    await generateWeekNews(db, seasonId, 1);
+    await generateWeekNews(db, seasonId, 1);
+
+    const stories = (await news()).filter((row) => row.type === 'injury');
+    expect(stories).toHaveLength(1);
+    expect(stories[0]).toMatchObject({
+      playerIds: [wrs[0]!.id],
+      title: expect.stringContaining('out 6 weeks with a knee injury'),
+    });
   });
 });

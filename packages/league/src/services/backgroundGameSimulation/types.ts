@@ -1,6 +1,7 @@
 import type { KickoffResult } from '@endzone/engine/kickoff/kickoff';
 import type { OvertimeState, OvertimeConfig } from '@endzone/engine/overtime/overtime';
 import type { RandomGenerator } from '@endzone/engine/randomGenerator';
+import type { GameInjury, InjuryName } from '@endzone/shared/types/injury';
 import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
@@ -109,6 +110,13 @@ export interface BackgroundGameWorker {
   sink?: SnapSink;
   /** Chosen by an admin's scenario run; absent means the game's own seed */
   seedVariation?: number;
+  /** A career game draws injuries; a base-season game never does */
+  drawInjuries?: boolean;
+  injuries?: GameInjury[];
+  /** The lineup the game kicked off with, to tell a starter's injury from a backup's */
+  startingIds?: string[];
+  /** An injury changed the rosters, so the saved copy is written again */
+  rostersChanged?: boolean;
 }
 
 export interface TeamGameStats {
@@ -168,6 +176,18 @@ export interface GameHighlight extends PlayHighlight {
   time: string;
 }
 
+/** A player hurt in a live game, as the response names him */
+export interface LiveInjuryView {
+  playerId: string;
+  playerName: string;
+  side: 'home' | 'away';
+  teamId: string;
+  position: string;
+  injury: InjuryName;
+  weeks: number | null;
+  starter: boolean;
+}
+
 /** A live play as the endpoint returns it: the situation before the snap and what happened. */
 export interface LivePlayView {
   quarter: number;
@@ -192,6 +212,8 @@ export interface LivePlayView {
   sketch: import('@endzone/shared/types/playSketch').PlaySketch | null;
   playerName?: string;
   teamAbbreviation?: string;
+  /** Drawn on this play or on the kickoff that followed it */
+  injuries: LiveInjuryView[];
 }
 
 /** A play the worker ran right after a live play: the try after a touchdown, a kickoff. */
@@ -240,4 +262,5 @@ export interface LiveGameRead {
   plays: import('@endzone/database/schema/schema').Play[];
   week: import('./weekScoreboard').WeekScoreboardGame[];
   nextSnap: number;
+  injuries: Array<LiveInjuryView & { afterPlay: number }>;
 }

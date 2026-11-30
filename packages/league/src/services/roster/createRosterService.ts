@@ -8,15 +8,25 @@ import { DrizzlePlayerRepository } from '../../repositories/player/drizzlePlayer
 import { BASE_ROSTER } from '../../repositories/roster/rosterOf';
 import type { RosterScope } from '../../repositories/roster/types';
 import { DrizzleTeamRepository } from '../../repositories/team/drizzleTeamRepository';
+import { createInjuryGate } from '../injury/injuryGate';
 
-export function createRosterService(db: Database, scope: RosterScope = BASE_ROSTER): RosterService {
+export function createRosterService(
+  db: Database,
+  scope: RosterScope = BASE_ROSTER,
+  inTransaction = false
+): RosterService {
   const playerRepo = new DrizzlePlayerRepository(db, scope);
   const leagueRulesRepo = new DrizzleLeagueRulesRepository(db);
+  const injuryGate = scope.careerId === null ? undefined : createInjuryGate(db, scope.careerId);
   return new RosterService(
     playerRepo,
     new DrizzleTeamRepository(db),
     new SalaryCapService(playerRepo, leagueRulesRepo),
-    new RosterValidationService(playerRepo, leagueRulesRepo),
-    leagueRulesRepo
+    new RosterValidationService(playerRepo, leagueRulesRepo, injuryGate),
+    leagueRulesRepo,
+    injuryGate,
+    scope.careerId === null || inTransaction
+      ? undefined
+      : (work) => db.transaction((tx) => work(createRosterService(tx, scope, true)))
   );
 }

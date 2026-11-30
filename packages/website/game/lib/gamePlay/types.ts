@@ -89,6 +89,18 @@ export interface LivePlay {
   sketch?: PlaySketch | null;
   playerName?: string;
   teamAbbreviation?: string;
+  /** Drawn on this play or on the kickoff that followed it */
+  injuries?: LiveInjury[];
+}
+
+/** A player hurt in a live game, as the server names him */
+export interface LiveInjury {
+  playerId: string;
+  playerName: string;
+  side: 'home' | 'away';
+  position: string;
+  injury: string;
+  weeks: number | null;
 }
 
 /** A play the server ran right after a live play: the try after a touchdown, a kickoff. */

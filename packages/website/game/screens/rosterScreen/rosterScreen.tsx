@@ -46,7 +46,7 @@ async function updatePlayerStatus(playerId: string, newStatus: Player['status'])
 const VIEW_BUTTON =
   'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold';
 
-export function RosterScreen({ roster, rosterCounts, hubRoster }: RosterScreenProps) {
+export function RosterScreen({ roster, rosterCounts, hubRoster, injuries }: RosterScreenProps) {
   const { selectedFranchise, isLoading } = useFranchise();
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [releasing, setReleasing] = useState<Player | null>(null);
@@ -141,15 +141,16 @@ export function RosterScreen({ roster, rosterCounts, hubRoster }: RosterScreenPr
               </p>
             </div>
           ) : view === 'list' ? (
-            <PlayerTable groups={groups} onOpen={setSelectedPlayer} />
+            <PlayerTable groups={groups} injuries={injuries} onOpen={setSelectedPlayer} />
           ) : (
-            <PlayerGrid groups={groups} onOpen={setSelectedPlayer} />
+            <PlayerGrid groups={groups} injuries={injuries} onOpen={setSelectedPlayer} />
           )}
         </HqBlock>
       </main>
       <div data-tutorial-target="player-details-modal">
         <PlayerDetailsModal
           player={selectedPlayer}
+          injury={selectedPlayer ? injuries[selectedPlayer.id] : undefined}
           isOpen={selectedPlayer !== null}
           onClose={() => setSelectedPlayer(null)}
           onUpdateStatus={updatePlayerStatus}

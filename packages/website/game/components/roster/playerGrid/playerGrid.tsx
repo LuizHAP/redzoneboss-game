@@ -1,10 +1,11 @@
 import type { PlayerGridProps } from './types';
 
+import { InjuryChip } from '@game/components/roster/injuryChip/injuryChip';
 import { OvrChip } from '@game/components/roster/ovrChip/ovrChip';
 import { PlayerStatusChip } from '@game/components/roster/playerStatusChip/playerStatusChip';
 import { formatHeight, formatSalary } from '@game/lib/roster/formatPlayer';
 
-export function PlayerGrid({ groups, onOpen }: PlayerGridProps) {
+export function PlayerGrid({ groups, injuries, onOpen }: PlayerGridProps) {
   return (
     <div className="flex flex-col gap-5 p-4">
       {groups.map((group) => (
@@ -35,6 +36,7 @@ export function PlayerGrid({ groups, onOpen }: PlayerGridProps) {
                   </span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                     <PlayerStatusChip status={player.status} />
+                    {injuries[player.id] && <InjuryChip injury={injuries[player.id]!} />}
                     <span>{`Age ${player.age}`}</span>
                     <span>{`${formatHeight(player.height)} · ${player.weight} lb`}</span>
                     <span>{`${formatSalary(player.salary)} · ${player.contractYears} yrs`}</span>

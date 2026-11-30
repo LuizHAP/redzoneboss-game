@@ -1,12 +1,13 @@
 import { careers } from '@endzone/database/schema/careers';
 import { coachFirings } from '@endzone/database/schema/coachFirings';
 import { games } from '@endzone/database/schema/games';
+import { injuries } from '@endzone/database/schema/injuries';
 import { leagueNews } from '@endzone/database/schema/leagueNews';
 import { decidedPlays } from '@endzone/database/schema/liveGames';
 import { seasons } from '@endzone/database/schema/seasons';
 import { createTestDatabase } from '@endzone/database/testing/testDatabase';
 import type { Database } from '@endzone/database/types';
-import { and, eq, isNotNull, lte } from 'drizzle-orm';
+import { and, eq, isNotNull, lte, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { advanceSeasonWeek } from './advanceSeasonWeek';
@@ -15,6 +16,7 @@ import {
   missPlayoffsForTest,
   seasonRow,
 } from '../../testing/careerSeasonForTest';
+import { hurtInWeek, injuryForTest } from '../../testing/injuriesForTest';
 import { weekPlayerForTest } from '../../testing/weekPlayerForTest';
 import { decideWeekGames } from '../backgroundGameSimulation/decideWeekGames/decideWeekGames';
 
@@ -182,5 +184,24 @@ describe('advancing a playoff round without the player in it', () => {
       })
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(await db.select().from(decidedPlays)).toHaveLength(0);
+  });
+});
+
+describe('advancing a week and injuries', () => {
+  it('takes one week off an open injury and none when the same week is advanced again', async () => {
+    const [season] = await db.select().from(seasons).where(eq(seasons.id, seasonId));
+    const careerId = season!.careerId;
+    const { rows } = (await db.execute(
+      sql`select id from players where career_id is null and team_id = 'team-gb' limit 1`
+    )) as unknown as { rows: Array<{ id: string }> };
+    await hurtInWeek(db, { id: careerId!, seasonId }, 2, [
+      injuryForTest(rows[0]!.id, { weeks: 3 }),
+    ]);
+
+    await advanceSeasonWeek(db, { seasonId, week: 3 });
+    await advanceSeasonWeek(db, { seasonId, week: 3 }).catch(() => undefined);
+
+    const [row] = await db.select().from(injuries);
+    expect(row).toMatchObject({ weeksLeft: 2, countedWeek: 3 });
   });
 });

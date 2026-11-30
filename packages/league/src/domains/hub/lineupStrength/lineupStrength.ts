@@ -2,9 +2,13 @@ import { determineStarters } from '@endzone/engine/roster/starterSelector';
 
 import type { LineupPlayer } from './types';
 
-function startingPlayers(roster: LineupPlayer[]): LineupPlayer[] {
+// A hurt player never counts. When one of the marked starters is hurt, the starters are chosen
+// again from the healthy players.
+function startingPlayers(all: LineupPlayer[]): LineupPlayer[] {
+  const roster = all.filter((p) => p.injured !== true);
   const marked = roster.filter((p) => p.isStarter);
-  if (marked.length > 0) return marked;
+  const markedHurt = all.some((p) => p.injured === true && p.isStarter);
+  if (marked.length > 0 && !markedHurt) return marked;
 
   const { offense, defense, specialTeams } = determineStarters(roster);
   // determineStarters repeats a player in a slot it cannot fill (WR3 is WR1 again), so ids are

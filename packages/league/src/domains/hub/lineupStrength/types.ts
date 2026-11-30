@@ -3,4 +3,5 @@ export interface LineupPlayer {
   position: string;
   overallRating: number;
   isStarter: boolean;
+  injured?: boolean;
 }

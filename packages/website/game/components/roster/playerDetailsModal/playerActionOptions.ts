@@ -1,3 +1,4 @@
+import type { OpenInjury } from '@endzone/league/repositories/injury/types';
 import { AlertCircle, Pause, Play, UserMinus, Users, type LucideIcon } from 'lucide-react';
 
 import type { PlayerStatus } from '@game/lib/roster/types';
@@ -8,6 +9,7 @@ export interface PlayerActionOption {
   icon: LucideIcon;
   variant: 'default' | 'destructive' | 'outline';
   description: string;
+  hint?: string;
 }
 
 const option = (
@@ -30,7 +32,27 @@ const TO_PS = option('practice_squad', 'Move to PS', Users, 'outline', 'Move to 
 const CUT = option('free_agent', 'Cut Player', UserMinus, 'destructive', 'Release this player');
 const ACTIVATE = option('active', 'Activate', Play, 'default', 'Move to active roster');
 
-export function playerActionOptions(status: PlayerStatus): PlayerActionOption[] {
+function irHint(injury: Pick<OpenInjury, 'weeksLeft' | 'seasonEnding'>): string {
+  if (injury.seasonEnding) return 'Injured for the season: Place on IR is available.';
+  const weeks = `${injury.weeksLeft} more ${injury.weeksLeft === 1 ? 'week' : 'weeks'}`;
+  return `Injured for ${weeks}: Place on IR is available.`;
+}
+
+// Only a player with an open injury can be placed on injured reserve.
+export function playerActionOptions(
+  status: PlayerStatus,
+  injury?: Pick<OpenInjury, 'weeksLeft' | 'seasonEnding'>
+): PlayerActionOption[] {
+  const options = statusOptions(status);
+  if (injury === undefined) return options.filter((entry) => entry.action !== 'injured_reserve');
+  return options.map((entry) =>
+    entry.action === 'injured_reserve'
+      ? { ...entry, description: irHint(injury), hint: irHint(injury) }
+      : entry
+  );
+}
+
+function statusOptions(status: PlayerStatus): PlayerActionOption[] {
   switch (status) {
     case 'active':
       return [BENCH, TO_IR, TO_PS, CUT];
