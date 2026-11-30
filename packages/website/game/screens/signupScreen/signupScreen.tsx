@@ -8,6 +8,7 @@
 
 import { Loader2, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState, useCallback, useEffect, type FormEvent } from 'react';
 
 import { signUpErrorText } from './signUpErrorText';
@@ -27,11 +28,13 @@ import {
 import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
 import { useAuth } from '@game/lib/auth';
-import { gamePaths } from '@game/navigation/gamePaths';
+import { gamePaths, isGameReturnUrl, loginWithReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
 
 export function SignupScreen({ providers = [] }: SignupScreenProps) {
   const { signUp, isLoading, error, clearError, isConfigured, user } = useAuth();
+  const asked = useSearchParams().get('returnUrl');
+  const returnUrl = isGameReturnUrl(asked) ? asked : undefined;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,9 +45,9 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
   // Redirect if already authenticated
   useEffect(() => {
     if (user) {
-      loadPage(gamePaths.entry);
+      loadPage(returnUrl ?? gamePaths.entry);
     }
-  }, [user]);
+  }, [user, returnUrl]);
 
   const handleSubmit = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {
@@ -71,7 +74,7 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
         return;
       }
 
-      const { error: signUpError } = await signUp(email, password);
+      const { error: signUpError } = await signUp(email, password, returnUrl);
 
       if (!signUpError) {
         setSuccessMessage(
@@ -83,7 +86,7 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
         setConfirmPassword('');
       }
     },
-    [email, password, confirmPassword, signUp, clearError]
+    [email, password, confirmPassword, signUp, clearError, returnUrl]
   );
 
   if (user) {
@@ -132,7 +135,11 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
                 </AlertDescription>
               </Alert>
             )}
-            <OAuthButtons returnUrl={null} providers={providers} disabled={isLoading} />
+            <OAuthButtons
+              returnUrl={returnUrl ?? null}
+              providers={providers}
+              disabled={isLoading}
+            />
             {successMessage != null && (
               <Alert variant="success">
                 <CheckCircle className="h-4 w-4" />
@@ -205,7 +212,7 @@ export function SignupScreen({ providers = [] }: SignupScreenProps) {
             <p className="text-sm text-muted-foreground text-center">
               Already have an account?{' '}
               <Link
-                href={gamePaths.login}
+                href={returnUrl === undefined ? gamePaths.login : loginWithReturnUrl(returnUrl)}
                 className="text-primary hover:underline font-medium"
                 data-testid="login-link"
               >

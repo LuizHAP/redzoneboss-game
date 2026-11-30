@@ -1,3 +1,5 @@
+import type { RankingBoardKind } from '@endzone/shared/types/ranking';
+
 const ENTRY = '/play';
 const RESOLVE_BASE = 'http://game.invalid';
 
@@ -32,6 +34,12 @@ export const gamePaths = {
   market: `${ENTRY}/market`,
   renewals: `${ENTRY}/renewals`,
   draft: `${ENTRY}/draft`,
+  groups: `${ENTRY}/groups`,
+  groupsNew: `${ENTRY}/groups/new`,
+  groupsJoin: (code?: string): string =>
+    `${ENTRY}/groups/join${code === undefined ? '' : `?${new URLSearchParams({ code }).toString()}`}`,
+  group: (groupId: string, board: RankingBoardKind = 'week'): string =>
+    `${ENTRY}/groups/${encodeURIComponent(groupId)}${board === 'week' ? '' : `?board=${board}`}`,
   fired: `${ENTRY}/fired`,
   jobOffer: `${ENTRY}/job-offer`,
   profile: `${ENTRY}/profile`,

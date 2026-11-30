@@ -199,3 +199,24 @@ describe('the sign-in provider buttons', () => {
     expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument();
   });
 });
+
+describe('the link to sign up', () => {
+  it('keeps a return address under /play', () => {
+    setSearchParams('returnUrl=/play/groups/join?code=K7M4QX9P');
+
+    render(<LoginScreen />);
+
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
+      'href',
+      `/play/signup?returnUrl=${encodeURIComponent('/play/groups/join?code=K7M4QX9P')}`
+    );
+  });
+
+  it('drops a return address outside /play', () => {
+    setSearchParams('returnUrl=https://evil.example.com');
+
+    render(<LoginScreen />);
+
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/play/signup');
+  });
+});

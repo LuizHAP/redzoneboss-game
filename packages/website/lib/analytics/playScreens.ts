@@ -7,6 +7,7 @@ export const PLAY_SCREENS = [
   'forgot-password',
   'franchise',
   'game',
+  'groups',
   'help',
   'job',
   'job-offer',

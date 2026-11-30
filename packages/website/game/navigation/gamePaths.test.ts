@@ -68,3 +68,32 @@ describe("the What's new address", () => {
     expect(gamePaths.aboutWhatsNew).toBe('/play/about#whats-new');
   });
 });
+
+describe('the groups addresses', () => {
+  it('builds the list, the create page and the join page, with or without a code', () => {
+    expect(gamePaths.groups).toBe('/play/groups');
+    expect(gamePaths.groupsNew).toBe('/play/groups/new');
+    expect(gamePaths.groupsJoin()).toBe('/play/groups/join');
+    expect(gamePaths.groupsJoin('K7M4QX9P')).toBe('/play/groups/join?code=K7M4QX9P');
+  });
+
+  it('builds a group page, with the board in the query unless it is the week', () => {
+    expect(gamePaths.group('abc-1')).toBe('/play/groups/abc-1');
+    expect(gamePaths.group('abc-1', 'week')).toBe('/play/groups/abc-1');
+    expect(gamePaths.group('abc-1', 'season')).toBe('/play/groups/abc-1?board=season');
+    expect(gamePaths.group('a/b')).toBe('/play/groups/a%2Fb');
+  });
+
+  it('are all return addresses the game accepts', () => {
+    for (const path of [
+      gamePaths.groups,
+      gamePaths.groupsNew,
+      gamePaths.groupsJoin(),
+      gamePaths.groupsJoin('K7M4QX9P'),
+      gamePaths.group('abc-1'),
+      gamePaths.group('abc-1', 'career'),
+    ]) {
+      expect(isGameReturnUrl(path)).toBe(true);
+    }
+  });
+});

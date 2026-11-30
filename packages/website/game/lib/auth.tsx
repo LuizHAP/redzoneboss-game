@@ -12,7 +12,7 @@ import { E2E_SESSION_COOKIE, E2E_USER_ID } from './e2eIdentity';
 import { env } from './env';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 
-import { gamePaths } from '@game/navigation/gamePaths';
+import { gamePaths, loginWithReturnUrl } from '@game/navigation/gamePaths';
 
 /** localStorage flag so the mock session survives full page reloads (like Supabase). */
 const E2E_SESSION_KEY = 'e2e-auth-session';
@@ -79,7 +79,11 @@ export interface AuthState {
  */
 export interface AuthContextValue extends AuthState {
   /** Sign up with email and password */
-  signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    returnUrl?: string
+  ) => Promise<{ error: AuthError | null }>;
   /** Sign in with email and password */
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   /** Sign out the current user */
@@ -200,7 +204,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Sign up with email and password
    */
   const signUp = useCallback(
-    async (email: string, password: string): Promise<{ error: AuthError | null }> => {
+    async (
+      email: string,
+      password: string,
+      returnUrl?: string
+    ): Promise<{ error: AuthError | null }> => {
       // [E2E test-auth] Sign-up logs straight in as the fixed test user.
       if (env.e2eAuth) {
         const { user, session } = makeE2ESession();
@@ -221,7 +229,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}${gamePaths.entry}` },
+        options: {
+          emailRedirectTo: `${window.location.origin}${
+            returnUrl === undefined
+              ? gamePaths.entry
+              : loginWithReturnUrl(returnUrl, gamePaths.entry)
+          }`,
+        },
       });
 
       if (error) {

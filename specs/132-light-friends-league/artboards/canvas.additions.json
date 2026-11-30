@@ -1,0 +1,772 @@
+{
+  "boards": {
+    "GruposListaDark.dc.html": {
+      "x": 76000,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Grupos · lista (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposListaLight.dc.html": {
+      "x": 77360,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Grupos · lista, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposListaPhoneDark.dc.html": {
+      "x": 78720,
+      "y": 0,
+      "w": 360,
+      "h": 960,
+      "title": "Grupos · lista, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposListaPhoneLight.dc.html": {
+      "x": 79160,
+      "y": 0,
+      "w": 360,
+      "h": 960,
+      "title": "Grupos · lista, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposCriarDark.dc.html": {
+      "x": 79760,
+      "y": 0,
+      "w": 1280,
+      "h": 620,
+      "title": "Grupos · criar (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposCriarLight.dc.html": {
+      "x": 81120,
+      "y": 0,
+      "w": 1280,
+      "h": 620,
+      "title": "Grupos · criar, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposCriarPhoneDark.dc.html": {
+      "x": 82480,
+      "y": 0,
+      "w": 360,
+      "h": 1160,
+      "title": "Grupos · criar, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneLight.dc.html": {
+      "x": 82920,
+      "y": 0,
+      "w": 360,
+      "h": 1160,
+      "title": "Grupos · criar, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposEntrarDark.dc.html": {
+      "x": 83520,
+      "y": 0,
+      "w": 1280,
+      "h": 500,
+      "title": "Grupos · entrar com código (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposEntrarLight.dc.html": {
+      "x": 84880,
+      "y": 0,
+      "w": 1280,
+      "h": 500,
+      "title": "Grupos · entrar com código, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposEntrarPhoneDark.dc.html": {
+      "x": 86240,
+      "y": 0,
+      "w": 360,
+      "h": 720,
+      "title": "Grupos · entrar com código, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneLight.dc.html": {
+      "x": 86680,
+      "y": 0,
+      "w": 360,
+      "h": 720,
+      "title": "Grupos · entrar com código, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposRankingDark.dc.html": {
+      "x": 87280,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Grupos · ranking do grupo (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposRankingLight.dc.html": {
+      "x": 88640,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Grupos · ranking do grupo, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposRankingPhoneDark.dc.html": {
+      "x": 90000,
+      "y": 0,
+      "w": 360,
+      "h": 1500,
+      "title": "Grupos · ranking do grupo, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneLight.dc.html": {
+      "x": 90440,
+      "y": 0,
+      "w": 360,
+      "h": 1500,
+      "title": "Grupos · ranking do grupo, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposDonoDark.dc.html": {
+      "x": 91040,
+      "y": 0,
+      "w": 1280,
+      "h": 1060,
+      "title": "Grupos · gestão do dono (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposDonoLight.dc.html": {
+      "x": 92400,
+      "y": 0,
+      "w": 1280,
+      "h": 1060,
+      "title": "Grupos · gestão do dono, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposDonoPhoneDark.dc.html": {
+      "x": 93760,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · gestão do dono, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneLight.dc.html": {
+      "x": 94200,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · gestão do dono, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposConviteDark.dc.html": {
+      "x": 94800,
+      "y": 0,
+      "w": 1280,
+      "h": 480,
+      "title": "Grupos · convite por link (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposConviteLight.dc.html": {
+      "x": 96160,
+      "y": 0,
+      "w": 1280,
+      "h": 480,
+      "title": "Grupos · convite por link, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposConvitePhoneDark.dc.html": {
+      "x": 97520,
+      "y": 0,
+      "w": 360,
+      "h": 860,
+      "title": "Grupos · convite por link, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneLight.dc.html": {
+      "x": 97960,
+      "y": 0,
+      "w": 360,
+      "h": 860,
+      "title": "Grupos · convite por link, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposErrosDark.dc.html": {
+      "x": 98560,
+      "y": 0,
+      "w": 1280,
+      "h": 1120,
+      "title": "Grupos · erros (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposErrosLight.dc.html": {
+      "x": 99920,
+      "y": 0,
+      "w": 1280,
+      "h": 1120,
+      "title": "Grupos · erros, tema claro (RED-132)",
+      "page": "carreira",
+      "expand": "fill"
+    },
+    "GruposErrosPhoneDark.dc.html": {
+      "x": 101280,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · erros, celular (RED-132)",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneLight.dc.html": {
+      "x": 101720,
+      "y": 0,
+      "w": 360,
+      "h": 1960,
+      "title": "Grupos · erros, celular, tema claro (RED-132)",
+      "page": "carreira"
+    },
+    "GruposChrome.dc.html": {
+      "x": 76000,
+      "y": 2400,
+      "w": 1280,
+      "h": 104,
+      "title": "Componente · GruposChrome (RED-132)",
+      "page": "carreira"
+    },
+    "GruposScreen.dc.html": {
+      "x": 77360,
+      "y": 2400,
+      "w": 1280,
+      "h": 800,
+      "title": "Componente · GruposScreen (RED-132)",
+      "page": "carreira"
+    }
+  },
+  "order": [
+    "GruposListaDark.dc.html",
+    "GruposListaLight.dc.html",
+    "GruposListaPhoneDark.dc.html",
+    "GruposListaPhoneLight.dc.html",
+    "GruposCriarDark.dc.html",
+    "GruposCriarLight.dc.html",
+    "GruposCriarPhoneDark.dc.html",
+    "GruposCriarPhoneLight.dc.html",
+    "GruposEntrarDark.dc.html",
+    "GruposEntrarLight.dc.html",
+    "GruposEntrarPhoneDark.dc.html",
+    "GruposEntrarPhoneLight.dc.html",
+    "GruposRankingDark.dc.html",
+    "GruposRankingLight.dc.html",
+    "GruposRankingPhoneDark.dc.html",
+    "GruposRankingPhoneLight.dc.html",
+    "GruposDonoDark.dc.html",
+    "GruposDonoLight.dc.html",
+    "GruposDonoPhoneDark.dc.html",
+    "GruposDonoPhoneLight.dc.html",
+    "GruposConviteDark.dc.html",
+    "GruposConviteLight.dc.html",
+    "GruposConvitePhoneDark.dc.html",
+    "GruposConvitePhoneLight.dc.html",
+    "GruposErrosDark.dc.html",
+    "GruposErrosLight.dc.html",
+    "GruposErrosPhoneDark.dc.html",
+    "GruposErrosPhoneLight.dc.html",
+    "GruposChrome.dc.html",
+    "GruposScreen.dc.html"
+  ],
+  "notes": {
+    "GruposListaDarkRED132Titulo": {
+      "x": 76000,
+      "y": -300,
+      "text": "Grupos · lista (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposListaDarkRED132Nota": {
+      "x": 76000,
+      "y": 800,
+      "w": 1280,
+      "text": "A aba \"Grupos\" entra no fim da barra da carreira (depois de Market) e abre /play/groups. A tela mostra os grupos da conta (no máximo 3; aqui 2, com \"2 de 3 grupos\"), cada um com nome, selo \"Dono\" quando for o caso, número de membros e a posição própria na semana, e os botões \"Criar grupo\" e \"Entrar com código\". Abaixo, o estado vazio: \"Você ainda não está em nenhum grupo.\" com os mesmos dois botões. Dados: lpansarini (conta local, Packers); os grupos e os outros nomes são de exemplo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaLightRED132Titulo": {
+      "x": 77360,
+      "y": -300,
+      "text": "Grupos · lista, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposListaLightRED132Nota": {
+      "x": 77360,
+      "y": 800,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaPhoneDarkRED132Titulo": {
+      "x": 78720,
+      "y": -300,
+      "text": "Grupos · lista, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposListaPhoneDarkRED132Nota": {
+      "x": 78720,
+      "y": 1000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposListaPhoneLightRED132Titulo": {
+      "x": 79160,
+      "y": -300,
+      "text": "Grupos · lista, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposListaPhoneLightRED132Nota": {
+      "x": 79160,
+      "y": 1000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarDarkRED132Titulo": {
+      "x": 79760,
+      "y": -300,
+      "text": "Grupos · criar (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposCriarDarkRED132Nota": {
+      "x": 79760,
+      "y": 660,
+      "w": 1280,
+      "text": "Duas etapas lado a lado: o formulário (nome de 3 a 30 caracteres, aviso de que o nome de usuário aparece para os membros e o e-mail nunca) e o resultado, com o código de 8 caracteres e o link do convite, cada um com \"Copiar\" (o link já no estado \"Copiado\"). O link leva utm_source=group, utm_medium=invite e utm_campaign com o id do grupo.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarLightRED132Titulo": {
+      "x": 81120,
+      "y": -300,
+      "text": "Grupos · criar, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposCriarLightRED132Nota": {
+      "x": 81120,
+      "y": 660,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneDarkRED132Titulo": {
+      "x": 82480,
+      "y": -300,
+      "text": "Grupos · criar, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposCriarPhoneDarkRED132Nota": {
+      "x": 82480,
+      "y": 1200,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposCriarPhoneLightRED132Titulo": {
+      "x": 82920,
+      "y": -300,
+      "text": "Grupos · criar, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposCriarPhoneLightRED132Nota": {
+      "x": 82920,
+      "y": 1200,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarDarkRED132Titulo": {
+      "x": 83520,
+      "y": -300,
+      "text": "Grupos · entrar com código (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposEntrarDarkRED132Nota": {
+      "x": 83520,
+      "y": 540,
+      "w": 1280,
+      "text": "Campo do código com 8 caracteres em fonte monoespaçada, anel de foco vermelho e botão \"Entrar no grupo\". O aviso lembra que o nome de usuário e os pontos ficam visíveis ao grupo. As mensagens de erro desta tela estão no quadro \"Grupos · erros\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarLightRED132Titulo": {
+      "x": 84880,
+      "y": -300,
+      "text": "Grupos · entrar com código, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposEntrarLightRED132Nota": {
+      "x": 84880,
+      "y": 540,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneDarkRED132Titulo": {
+      "x": 86240,
+      "y": -300,
+      "text": "Grupos · entrar com código, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposEntrarPhoneDarkRED132Nota": {
+      "x": 86240,
+      "y": 760,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposEntrarPhoneLightRED132Titulo": {
+      "x": 86680,
+      "y": -300,
+      "text": "Grupos · entrar com código, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposEntrarPhoneLightRED132Nota": {
+      "x": 86680,
+      "y": 760,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingDarkRED132Titulo": {
+      "x": 87280,
+      "y": -300,
+      "text": "Grupos · ranking do grupo (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposRankingDarkRED132Nota": {
+      "x": 87280,
+      "y": 940,
+      "w": 1280,
+      "text": "Ranking do grupo com as três abas \"Semana\", \"Melhor temporada\" e \"Carreira\" (mesmos pontos e regras do ranking público). Linhas: posição, variação, nome de usuário com time e pontos; a linha da própria conta fica destacada (lpansarini, 21 pontos, valor real do banco local). Quem ainda não jogou aparece no fim com 0 ponto. À direita, código e link com \"Copiar\" e \"Sair do grupo\". O dono do grupo leva o selo \"Dono\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingLightRED132Titulo": {
+      "x": 88640,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposRankingLightRED132Nota": {
+      "x": 88640,
+      "y": 940,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneDarkRED132Titulo": {
+      "x": 90000,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposRankingPhoneDarkRED132Nota": {
+      "x": 90000,
+      "y": 1540,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposRankingPhoneLightRED132Titulo": {
+      "x": 90440,
+      "y": -300,
+      "text": "Grupos · ranking do grupo, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposRankingPhoneLightRED132Nota": {
+      "x": 90440,
+      "y": 1540,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoDarkRED132Titulo": {
+      "x": 91040,
+      "y": -300,
+      "text": "Grupos · gestão do dono (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposDonoDarkRED132Nota": {
+      "x": 91040,
+      "y": 1100,
+      "w": 1280,
+      "text": "A mesma tela vista pelo dono: \"Remover\" em todas as linhas menos a própria, \"Trocar código\" no cartão do convite, a confirmação de remoção (abaixo da tabela) e a confirmação da troca de código, mais a mensagem de sucesso \"Código trocado. O código antigo não vale mais.\". Remover tira a pessoa das três abas na hora.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoLightRED132Titulo": {
+      "x": 92400,
+      "y": -300,
+      "text": "Grupos · gestão do dono, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposDonoLightRED132Nota": {
+      "x": 92400,
+      "y": 1100,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneDarkRED132Titulo": {
+      "x": 93760,
+      "y": -300,
+      "text": "Grupos · gestão do dono, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposDonoPhoneDarkRED132Nota": {
+      "x": 93760,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposDonoPhoneLightRED132Titulo": {
+      "x": 94200,
+      "y": -300,
+      "text": "Grupos · gestão do dono, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposDonoPhoneLightRED132Nota": {
+      "x": 94200,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConviteDarkRED132Titulo": {
+      "x": 94800,
+      "y": -300,
+      "text": "Grupos · convite por link (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposConviteDarkRED132Nota": {
+      "x": 94800,
+      "y": 520,
+      "w": 1280,
+      "text": "Página pública /group/<código>, fora do /play. Visitante sem sessão: só \"Você foi convidado para um grupo no Redzone Boss.\" com \"Entrar\" e \"Criar conta\", sem nome do grupo nem confirmação de que o código existe; ao entrar ele volta para a confirmação do mesmo código. Jogador com sessão: nome do grupo, número de membros e \"Entrar no grupo\" em um toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConviteLightRED132Titulo": {
+      "x": 96160,
+      "y": -300,
+      "text": "Grupos · convite por link, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposConviteLightRED132Nota": {
+      "x": 96160,
+      "y": 520,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneDarkRED132Titulo": {
+      "x": 97520,
+      "y": -300,
+      "text": "Grupos · convite por link, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposConvitePhoneDarkRED132Nota": {
+      "x": 97520,
+      "y": 900,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposConvitePhoneLightRED132Titulo": {
+      "x": 97960,
+      "y": -300,
+      "text": "Grupos · convite por link, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposConvitePhoneLightRED132Nota": {
+      "x": 97960,
+      "y": 900,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosDarkRED132Titulo": {
+      "x": 98560,
+      "y": -300,
+      "text": "Grupos · erros (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposErrosDarkRED132Nota": {
+      "x": 98560,
+      "y": 1160,
+      "w": 1280,
+      "text": "Sete estados: código errado, grupo cheio (20 de 20), bloqueio por tentativas (campo e botão desativados, com os minutos que faltam), já em 3 grupos, já é membro, nome de usuário não escolhido (leva a escolher) e a visão do membro removido (\"Grupo não encontrado.\"). Textos do FR-023.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosLightRED132Titulo": {
+      "x": 99920,
+      "y": -300,
+      "text": "Grupos · erros, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposErrosLightRED132Nota": {
+      "x": 99920,
+      "y": 1160,
+      "w": 1280,
+      "text": "O mesmo quadro em 1280 px, tema claro (fundo branco, bordas #dbdbdb).",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneDarkRED132Titulo": {
+      "x": 101280,
+      "y": -300,
+      "text": "Grupos · erros, celular (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposErrosPhoneDarkRED132Nota": {
+      "x": 101280,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema escuro. Cabeçalho e barra da carreira como no jogo no celular: a barra rola de lado e aqui está rolada até a aba \"Grupos\".",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposErrosPhoneLightRED132Titulo": {
+      "x": 101720,
+      "y": -300,
+      "text": "Grupos · erros, celular, tema claro (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 360
+    },
+    "GruposErrosPhoneLightRED132Nota": {
+      "x": 101720,
+      "y": 2000,
+      "w": 360,
+      "text": "O mesmo quadro em 360 px, tema claro. Colunas viram uma só, botões e linhas com 44 px de altura de toque.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposChromeRED132Titulo": {
+      "x": 76000,
+      "y": 2100,
+      "text": "Componente · GruposChrome (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposScreenRED132Titulo": {
+      "x": 77360,
+      "y": 2100,
+      "text": "Componente · GruposScreen (RED-132)",
+      "kind": "title1",
+      "page": "carreira",
+      "maxW": 1280
+    },
+    "GruposChromeRED132Nota": {
+      "x": 76000,
+      "y": 2544,
+      "w": 1280,
+      "text": "Barra da carreira com a nova aba \"Grupos\" depois de Market (no jogo: HQ, Roster, Schedule, Standings, News, Job, Market, e Renewals e Draft quando valem). Cópia do CareerChrome com as 7 abas reais mais a nova; a prop \"phone\" esconde os textos de Admin e do tema.",
+      "fill": "gray",
+      "page": "carreira"
+    },
+    "GruposScreenRED132Nota": {
+      "x": 77360,
+      "y": 2240,
+      "w": 1280,
+      "text": "Componente de tela usado pelos 28 quadros de Grupos (props: view, theme, phone, clip). Não editar sem atualizar os quadros.",
+      "fill": "gray",
+      "page": "carreira"
+    }
+  }
+}

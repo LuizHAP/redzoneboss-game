@@ -6,6 +6,7 @@ import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { and, desc, eq, inArray, notExists, sql } from 'drizzle-orm';
 
+import { weekStartSql } from './weekStartSql';
 import { toHubTeamSummary } from '../../domains/hub/toHubGame/toHubTeamSummary';
 import type { PointBucket, RankedUser } from '../../domains/ranking/buildBoards/types';
 
@@ -16,7 +17,7 @@ export async function insertPoints(db: Database, row: CareerGamePoints): Promise
 // One row per visible user, season and calendar week (Monday, UTC). Admins and users who left the
 // ranking never reach it.
 export async function readPointBuckets(db: Database): Promise<PointBucket[]> {
-  const weekStart = sql<string>`to_char(date_trunc('week', (${careerGamePoints.recordedAt})::timestamptz at time zone 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+  const weekStart = weekStartSql();
   const rows = await db
     .select({
       userId: careerGamePoints.userId,

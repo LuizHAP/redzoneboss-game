@@ -54,6 +54,38 @@ describe("the capture of the first visit's origin", () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('keeps nothing for a group invite link while the switch is off', () => {
+    origin.on = false;
+    window.history.replaceState(
+      null,
+      '',
+      '/group/K7M4QX9P?utm_source=group&utm_medium=invite&utm_campaign=2f8c1d7e-0000-4000-8000-000000000001'
+    );
+
+    render(<AccountOriginCapture />);
+
+    expect(keptOrigin()).toBeNull();
+  });
+
+  it("keeps a group invite link's three values once, and the first one when opened again", () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/group/K7M4QX9P?utm_source=group&utm_medium=invite&utm_campaign=2f8c1d7e-0000-4000-8000-000000000001'
+    );
+    render(<AccountOriginCapture />);
+    window.history.replaceState(null, '', '/group/OTHERONE?utm_source=group&utm_campaign=other');
+
+    render(<AccountOriginCapture />);
+
+    expect(keptOrigin()).toEqual({
+      utmSource: 'group',
+      utmMedium: 'invite',
+      utmCampaign: '2f8c1d7e-0000-4000-8000-000000000001',
+      referrerDomain: null,
+    });
+  });
+
   it("keeps the address's campaign", () => {
     window.history.replaceState(null, '', '/?utm_source=x&utm_medium=social&utm_campaign=perfil');
 

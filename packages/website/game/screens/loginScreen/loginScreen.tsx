@@ -28,7 +28,7 @@ import {
 import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
 import { useAuth } from '@game/lib/auth';
-import { gamePaths, isGameReturnUrl } from '@game/navigation/gamePaths';
+import { gamePaths, isGameReturnUrl, loginWithReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
 import { recordSignIn } from '@game/server/actions/me/recordSignIn';
 
@@ -186,7 +186,11 @@ export function LoginScreen({ providers = [] }: LoginScreenProps) {
             <p className="text-sm text-muted-foreground text-center">
               Don't have an account?{' '}
               <Link
-                href={gamePaths.signup}
+                href={
+                  isGameReturnUrl(returnUrl)
+                    ? loginWithReturnUrl(returnUrl, gamePaths.signup)
+                    : gamePaths.signup
+                }
                 className="text-primary hover:underline font-medium"
                 data-testid="signup-link"
               >

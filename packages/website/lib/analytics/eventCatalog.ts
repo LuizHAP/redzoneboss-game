@@ -281,4 +281,19 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       "A coach deleted their season card, from the Central or the card's page; its link answers not-found",
   },
+  group_created: {
+    source: 'server',
+    description:
+      'A coach created a friends group, with its id and how many groups the account is in after it',
+  },
+  group_joined: {
+    source: 'server',
+    description:
+      "A coach joined a friends group, by typing its code or by an invite link, with the group's id and its member count after joining",
+  },
+  group_invite_opened: {
+    source: 'browser',
+    description:
+      "A group's invite link was opened by a visitor or a signed-in player; the group's id is the link's utm_campaign",
+  },
 };

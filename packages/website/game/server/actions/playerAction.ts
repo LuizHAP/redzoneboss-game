@@ -56,7 +56,7 @@ function answerOf<Schema extends z.ZodType, Data>(
     if (player === null) {
       return { ok: false, error: 'not_signed_in' };
     }
-    if (gated && player.career?.fastForwarding === true) {
+    if (gated && options.allowBusy !== true && player.career?.fastForwarding === true) {
       return { ok: false, error: 'career_busy', message: CAREER_BUSY };
     }
     if (player.career?.dismissed === true && options.allowDismissed !== true) {

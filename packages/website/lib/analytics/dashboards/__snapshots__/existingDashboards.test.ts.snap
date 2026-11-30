@@ -1608,6 +1608,166 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "group_created",
+      "group_joined",
+      "group_invite_opened",
+    ],
+    "key": "groups_created_joined_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Criados",
+            "event": "group_created",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "group_created",
+          },
+          {
+            "custom_name": "Entradas",
+            "event": "group_joined",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "group_joined",
+          },
+          {
+            "custom_name": "Convites abertos",
+            "event": "group_invite_opened",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "group_invite_opened",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "group_joined",
+    ],
+    "key": "group_joins_by_via",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "via",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "group_joined",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "group_joined",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "group_invite_opened",
+      "group_joined",
+    ],
+    "key": "group_invite_to_join_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 7,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "group_invite_opened",
+            "kind": "EventsNode",
+            "name": "group_invite_opened",
+          },
+          {
+            "event": "group_joined",
+            "kind": "EventsNode",
+            "name": "group_joined",
+            "properties": [
+              {
+                "key": "via",
+                "operator": "exact",
+                "type": "event",
+                "value": "link",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "group_joined",
+    ],
+    "key": "group_size_at_join",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "member_count",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "group_joined",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "group_joined",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

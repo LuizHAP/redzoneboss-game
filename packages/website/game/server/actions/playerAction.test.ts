@@ -2,6 +2,8 @@ import { teams } from '@endzone/database/schema/teams';
 import type { Database } from '@endzone/database/types';
 import { BadRequestError, ConflictError } from '@endzone/league/errors/apiError';
 import { CareerBusyError } from '@endzone/league/errors/careerBusyError';
+import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
+import { takeMark } from '@endzone/league/services/fastForward/fastForwardMark/fastForwardMark';
 import { sql } from 'drizzle-orm';
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +117,56 @@ describe('a player action', () => {
     expect(
       await playerAction(schema, change, { allowDismissed: true })({ amount: 3 })
     ).toMatchObject({ ok: true });
+  });
+
+  describe('for a player whose career an admin is fast-forwarding', () => {
+    beforeEach(async () => {
+      const seeded = await openServerTestDatabase();
+      const team = (await seeded.select({ id: teams.id }).from(teams).limit(1))[0]!.id;
+      await signUpForTest(seeded, PLAYER, team);
+      const career = (await readActiveCareer(seeded, PLAYER))!;
+      const now = new Date();
+      await takeMark(
+        seeded,
+        career.id,
+        {
+          adminUserId: PLAYER,
+          target: { kind: 'superBowl' },
+          fromYear: 2026,
+          fromWeek: 1,
+          startedAt: now.toISOString(),
+          touchedAt: now.toISOString(),
+        },
+        now
+      );
+      change.mockClear();
+      signInForTest(PLAYER);
+    });
+
+    it('answers career_busy as before', async () => {
+      expect(await playerAction(schema, change)({ amount: 3 })).toMatchObject({
+        ok: false,
+        error: 'career_busy',
+      });
+      expect(change).not.toHaveBeenCalled();
+    });
+
+    it('does the change when the action allows a busy career', async () => {
+      expect(await playerAction(schema, change, { allowBusy: true })({ amount: 3 })).toEqual({
+        ok: true,
+        data: { who: PLAYER, amount: 3 },
+      });
+    });
+
+    it('still answers game_closed to a player neither invited nor admin', async () => {
+      closeGameForTest();
+
+      expect(await playerAction(schema, change, { allowBusy: true })({ amount: 3 })).toEqual({
+        ok: false,
+        error: 'game_closed',
+      });
+      expect(change).not.toHaveBeenCalled();
+    });
   });
 
   it('answers invalid_input with the schema message when the input fails its schema', async () => {

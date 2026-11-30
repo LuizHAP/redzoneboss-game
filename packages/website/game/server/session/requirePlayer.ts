@@ -8,6 +8,19 @@ import { verifyPlayer } from './verifyPlayer';
 
 import { gamePaths, loginWithReturnUrl } from '@game/navigation/gamePaths';
 
+// For pages that work for every signed-in account: no career, a dismissed coach and a career an
+// admin is fast-forwarding all pass.
+export async function requireSessionPlayer(returnUrl: string): Promise<VerifiedPlayer> {
+  const player = await verifyPlayer();
+  if (player === null) {
+    redirect(loginWithReturnUrl(returnUrl));
+  }
+  if (!(await mayPlay(player))) {
+    redirect(gamePaths.maintenance);
+  }
+  return player;
+}
+
 export async function requirePlayer(returnUrl: string): Promise<VerifiedPlayer> {
   const player = await verifyPlayer();
   if (player === null) {

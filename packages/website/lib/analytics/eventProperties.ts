@@ -107,6 +107,7 @@ export interface BrowserEventProperties extends TutorialEventProperties {
     place: SeasonCardPlace;
   };
   card_link_opened: { card_id: string; is_owner: boolean; signed_in: boolean };
+  group_invite_opened: { signed_in: boolean };
 }
 
 export interface AccountOriginProperties {
@@ -213,4 +214,6 @@ export interface ServerEventProperties {
   };
   card_generated: { card_id: string; year: number; finish: SeasonCardFinish; ranked: boolean };
   card_deleted: { card_id: string; place: SeasonCardPlace };
+  group_created: { group_id: string; groups_of_account: number };
+  group_joined: { group_id: string; via: 'code' | 'link'; member_count: number };
 }

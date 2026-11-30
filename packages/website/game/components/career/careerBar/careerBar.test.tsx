@@ -73,6 +73,29 @@ describe('CareerBar', () => {
     expect(screen.getByRole('link', { name: 'Renewals' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('keeps Grupos last, after Renewals and Draft when they show', () => {
+    career = ready({
+      ...makeHubSnapshot(),
+      draft: draftBlock,
+      renewals: {
+        window: 'open',
+        total: 3,
+        renewed: 0,
+        space: 1,
+        leaving: 3,
+        leavingPlayers: [],
+        topLeaving: null,
+      },
+    });
+
+    renderAt('/play/dashboard');
+
+    const tabs = within(screen.getByTestId('career-bar'))
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(tabs.slice(-3)).toEqual(['Renewals', 'Draft', 'Grupos']);
+  });
+
   it('has no Draft tab without a draft', () => {
     renderAt('/play/dashboard');
 
@@ -169,10 +192,10 @@ describe('CareerBar', () => {
       within(bar).getByText(`${new Date().getFullYear()} Season · Not started`)
     ).toBeInTheDocument();
     expect(within(bar).queryByText(/^Week /)).not.toBeInTheDocument();
-    expect(within(bar).getAllByRole('link')).toHaveLength(7);
+    expect(within(bar).getAllByRole('link')).toHaveLength(8);
   });
 
-  it('has exactly the HQ, Roster, Schedule, Standings, News, Job and Market tabs', () => {
+  it('has exactly the HQ, Roster, Schedule, Standings, News, Job, Market and Grupos tabs', () => {
     renderAt('/play/schedule');
 
     const links = within(screen.getByTestId('career-bar')).getAllByRole('link');
@@ -184,6 +207,7 @@ describe('CareerBar', () => {
       'News',
       'Job',
       'Market',
+      'Grupos',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/play/dashboard',
@@ -193,6 +217,7 @@ describe('CareerBar', () => {
       '/play/news',
       '/play/job',
       '/play/market',
+      '/play/groups',
     ]);
   });
 
@@ -246,7 +271,7 @@ describe('CareerBar', () => {
     renderAt('/play/roster');
 
     const bar = screen.getByTestId('career-bar');
-    expect(within(bar).getAllByRole('link')).toHaveLength(7);
+    expect(within(bar).getAllByRole('link')).toHaveLength(8);
     expect(within(bar).queryByText('Green Bay Packers')).not.toBeInTheDocument();
     expect(within(bar).queryByText(/^Week /)).not.toBeInTheDocument();
   });

@@ -11,6 +11,21 @@ describe("the first visit's origin read from the address", () => {
     ).toEqual({ utmSource: 'x', utmMedium: 'social', utmCampaign: 'perfil', referrerDomain: null });
   });
 
+  it("keeps a group invite link's campaign, with the group id as the campaign", () => {
+    expect(
+      readAccountOrigin(
+        '?utm_source=group&utm_medium=invite&utm_campaign=2f8c1d7e-0000-4000-8000-000000000001',
+        '',
+        OWN
+      )
+    ).toEqual({
+      utmSource: 'group',
+      utmMedium: 'invite',
+      utmCampaign: '2f8c1d7e-0000-4000-8000-000000000001',
+      referrerDomain: null,
+    });
+  });
+
   it("lets a partner's ref win over utm_source", () => {
     expect(readAccountOrigin('?ref=quarta-pra-uma&utm_source=x', '', OWN)).toMatchObject({
       utmSource: 'quarta-pra-uma',

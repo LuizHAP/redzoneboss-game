@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grupos (RED-132)</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;family=Barlow:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div style="{{s.root}}">
+        <sc-if value="{{showCareerBar}}" hint-placeholder-val="{{true}}">
+          <dc-import
+            name="GruposChrome"
+            active="grupos"
+            theme="{{theme}}"
+            phone="{{phone}}"
+            hint-size="100%,104px"
+          ></dc-import>
+        </sc-if>
+        <sc-if value="{{isPublic}}" hint-placeholder-val="{{false}}">
+          <header
+            style="display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; border-bottom: 1px solid {{t.border}}; box-sizing: border-box;"
+          >
+            <span style="display: flex; align-items: center; gap: 6px">
+              <span
+                style="
+                  font-family: Oswald, 'Arial Narrow', sans-serif;
+                  font-weight: 700;
+                  font-size: 20px;
+                  letter-spacing: 0.5px;
+                "
+                >REDZONE</span
+              >
+              <span
+                style="
+                  font-family: Oswald, 'Arial Narrow', sans-serif;
+                  font-weight: 700;
+                  font-size: 20px;
+                  letter-spacing: 0.5px;
+                  color: #ffffff;
+                  background: #dc2626;
+                  padding: 0 6px;
+                  border-radius: 3px;
+                "
+                >BOSS</span
+              >
+            </span>
+            <span style="font-size: 13px; color: {{t.sub}};">redzoneboss.com/group/&hellip;</span>
+          </header>
+        </sc-if>
+        <main style="{{s.main}}">
+          <sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+            <div style="{{s.head}}">
+              <div>
+                <h1 style="{{s.h1}}">Grupos</h1>
+                <p style="{{s.sub}}">
+                  Compare seus pontos com amigos. Cada um joga na sua carreira.
+                  <strong style="color: {{t.text}};">2 de 3 grupos</strong>
+                </p>
+              </div>
+              <div style="{{s.actions}}">
+                <a href="#" style="{{s.btnP}}">Criar grupo</a>
+                <a href="#" style="{{s.btnG}}">Entrar com código</a>
+              </div>
+            </div>
+            <section aria-label="Seus grupos" style="{{s.card}}">
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+                  <li style="{{g.style}}">
+                    <div style="min-width: 0; flex: 1">
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                        <span
+                          style="
+                            font-family: Oswald, 'Arial Narrow', sans-serif;
+                            font-size: 18px;
+                            font-weight: 600;
+                            letter-spacing: 0.3px;
+                          "
+                          >{{g.name}}</span
+                        >
+                        <sc-if value="{{g.owner}}" hint-placeholder-val="{{false}}"
+                          ><span style="{{s.pill}}">Dono</span></sc-if
+                        >
+                      </div>
+                      <p style="margin: 2px 0 0; font-size: 13px; color: {{t.sub}};">{{g.meta}}</p>
+                    </div>
+                    <a href="#" style="{{s.link}}">Abrir &rarr;</a>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+            <p
+              style="margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: {{t.sub}};"
+            >
+              Estado vazio: conta sem grupos
+            </p>
+            <section aria-label="Sem grupos" style="{{s.cardPad}}">
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 12px;
+                  text-align: center;
+                  padding: 12px 0;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="display: inline-flex; width: 44px; height: 44px; border-radius: 999px; align-items: center; justify-content: center; background: {{t.soft}}; color: {{t.sub}};"
+                  ><svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9.5" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></svg
+                ></span>
+                <p style="margin: 0; font-size: 16px; font-weight: 600">
+                  Você ainda não está em nenhum grupo.
+                </p>
+                <div style="{{s.actions}}">
+                  <a href="#" style="{{s.btnP}}">Criar grupo</a>
+                  <a href="#" style="{{s.btnG}}">Entrar com código</a>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{isCreate}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Grupos</a>
+                <h1 style="{{s.h1}}">Criar grupo</h1>
+              </div>
+            </div>
+            <div style="{{s.two}}">
+              <section style="{{s.cardPad}}">
+                <p style="{{s.cap}}">1. Nome</p>
+                <label for="gname" style="{{s.label}}">Nome do grupo</label>
+                <input id="gname" type="text" value="Os Cornetas" style="{{s.input}}" />
+                <p style="margin: 6px 0 14px; font-size: 12px; color: {{t.sub}};">
+                  De 3 a 30 caracteres. Os membros veem o nome do grupo.
+                </p>
+                <p style="margin: 0 0 14px; font-size: 13px; color: {{t.sub}};">
+                  Seu nome de usuário <strong style="color: {{t.text}};">lpansarini</strong> aparece
+                  para os membros. Seu e-mail nunca aparece.
+                </p>
+                <a href="#" style="{{s.btnP}}">Criar grupo</a>
+              </section>
+              <section style="{{s.cardPad}}">
+                <p style="{{s.cap}}">2. Resultado</p>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px">
+                  <span
+                    aria-hidden="true"
+                    style="display: inline-flex; width: 24px; height: 24px; border-radius: 999px; align-items: center; justify-content: center; background: {{t.goodBg}}; color: {{t.good}};"
+                    ><svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M5 12l5 5 9-10" /></svg
+                  ></span>
+                  <h2
+                    style="
+                      margin: 0;
+                      font-family: Oswald, 'Arial Narrow', sans-serif;
+                      font-size: 20px;
+                      font-weight: 600;
+                    "
+                  >
+                    Os Cornetas
+                  </h2>
+                  <span style="{{s.pill}}">Dono</span>
+                </div>
+                <p style="{{s.label}}">Código do grupo</p>
+                <div style="{{s.copyRow}}">
+                  <span style="{{s.code}}">K7M4QX9P</span><a href="#" style="{{s.btnG}}">Copiar</a>
+                </div>
+                <p style="{{s.label}}">Link do convite</p>
+                <div style="{{s.copyRow}}">
+                  <span style="{{s.linkText}}"
+                    >redzoneboss.com/group/K7M4QX9P?utm_source=group&amp;utm_medium=invite&amp;utm_campaign=2f8c&hellip;</span
+                  ><a href="#" style="{{s.btnDone}}">Copiado</a>
+                </div>
+                <p style="margin: 10px 0 14px; font-size: 12px; color: {{t.sub}};">
+                  Quem tiver o código entra no grupo. Máximo de 20 pessoas.
+                </p>
+                <a href="#" style="{{s.btnP}}">Abrir o grupo</a>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isJoin}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Grupos</a>
+                <h1 style="{{s.h1}}">Entrar com código</h1>
+              </div>
+            </div>
+            <section style="{{s.cardNarrow}}">
+              <label for="gcode" style="{{s.label}}">Código do grupo</label>
+              <input
+                id="gcode"
+                type="text"
+                value="H3TWR8NB"
+                maxlength="8"
+                autocapitalize="characters"
+                style="{{s.codeInput}}"
+              />
+              <p style="margin: 6px 0 14px; font-size: 12px; color: {{t.sub}};">
+                8 caracteres. Maiúsculas e minúsculas valem igual.
+              </p>
+              <a href="#" style="{{s.btnP}}">Entrar no grupo</a>
+              <p style="margin: 14px 0 0; font-size: 13px; color: {{t.sub}};">
+                Ao entrar, seu nome de usuário e seus pontos aparecem para os membros do grupo.
+              </p>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{isGroup}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Grupos</a>
+                <h1 style="{{s.h1}}">{{groupName}}</h1>
+                <p style="{{s.sub}}">{{groupMeta}}</p>
+              </div>
+            </div>
+            <div style="{{s.split}}">
+              <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+                <nav aria-label="Ranking do grupo" style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <sc-for list="{{boards}}" as="b" hint-placeholder-count="3">
+                    <a href="#" aria-current="{{b.current}}" style="{{b.style}}">{{b.label}}</a>
+                  </sc-for>
+                </nav>
+                <p style="margin: 0; font-size: 13px; color: {{t.sub}};">
+                  Pontos desta semana, de segunda 00:00 UTC até agora. Todos os membros aparecem,
+                  com 0 ponto quando ainda não jogaram.
+                </p>
+                <section style="{{s.card}}">
+                  <div style="overflow-x: auto">
+                    <table
+                      style="
+                        width: 100%;
+                        min-width: 300px;
+                        border-collapse: collapse;
+                        font-size: 14px;
+                      "
+                    >
+                      <caption style="position: absolute; left: -9999px">
+                        Membros do grupo
+                      </caption>
+                      <thead>
+                        <tr
+                          style="text-align: left; font-size: 11px; letter-spacing: 0.7px; text-transform: uppercase; color: {{t.sub}};"
+                        >
+                          <th scope="col" style="{{s.th}}">Pos</th>
+                          <th scope="col" style="{{s.thMid}}">Var.</th>
+                          <th scope="col" style="{{s.th}}">Técnico</th>
+                          <th scope="col" style="{{s.thR}}">Pontos</th>
+                          <sc-if value="{{owner}}" hint-placeholder-val="{{false}}"
+                            ><th scope="col" style="{{s.thR}}">
+                              <span style="position: absolute; left: -9999px">Ações</span>
+                            </th></sc-if
+                          >
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                          <tr aria-current="{{r.cur}}" style="{{r.style}}">
+                            <td style="{{s.pos}}">{{r.pos}}</td>
+                            <td style="{{s.tdMid}}">
+                              <span style="{{r.chStyle}}">{{r.change}}</span>
+                            </td>
+                            <td style="{{s.td}}">
+                              <div
+                                style="display: flex; align-items: center; gap: 10px; min-width: 0"
+                              >
+                                <sc-if value="{{r.logo}}" hint-placeholder-val="{{true}}"
+                                  ><img
+                                    src="{{r.logo}}"
+                                    alt=""
+                                    style="
+                                      width: 24px;
+                                      height: 24px;
+                                      object-fit: contain;
+                                      flex-shrink: 0;
+                                    "
+                                /></sc-if>
+                                <sc-if value="{{r.noLogo}}" hint-placeholder-val="{{false}}"
+                                  ><span style="width: 24px; height: 24px; flex-shrink: 0"></span
+                                ></sc-if>
+                                <div style="min-width: 0">
+                                  <div
+                                    style="
+                                      font-weight: 600;
+                                      white-space: nowrap;
+                                      overflow: hidden;
+                                      text-overflow: ellipsis;
+                                    "
+                                  >
+                                    {{r.name}}<sc-if
+                                      value="{{r.isOwner}}"
+                                      hint-placeholder-val="{{false}}"
+                                      ><span style="{{s.pillSm}}">Dono</span></sc-if
+                                    >
+                                  </div>
+                                  <div
+                                    style="font-size: 12px; color: {{t.sub}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+                                  >
+                                    {{r.team}}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style="{{s.pts}}">{{r.points}}</td>
+                            <sc-if value="{{owner}}" hint-placeholder-val="{{false}}">
+                              <td style="{{s.tdR}}">
+                                <sc-if value="{{r.canRemove}}" hint-placeholder-val="{{false}}"
+                                  ><a href="#" style="{{s.btnRm}}">Remover</a></sc-if
+                                >
+                              </td>
+                            </sc-if>
+                          </tr>
+                        </sc-for>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+                <sc-if value="{{confirmRemove}}" hint-placeholder-val="{{false}}">
+                  <section role="alertdialog" aria-label="Confirmar remoção" style="{{s.confirm}}">
+                    <p style="margin: 0 0 4px; font-weight: 700">Remover tiago_punt do grupo?</p>
+                    <p style="margin: 0 0 12px; font-size: 13px; color: {{t.sub}};">
+                      Ele sai das três abas do ranking agora e perde o acesso ao código. Pode entrar
+                      de novo com o código, se houver vaga.
+                    </p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <a href="#" style="{{s.btnG}}">Cancelar</a
+                      ><a href="#" style="{{s.btnDanger}}">Remover</a>
+                    </div>
+                  </section>
+                </sc-if>
+              </div>
+              <aside style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+                <section style="{{s.cardPad}}">
+                  <p style="{{s.cap}}">Convite</p>
+                  <p style="{{s.label}}">Código</p>
+                  <div style="{{s.copyRow}}">
+                    <span style="{{s.code}}">{{code}}</span
+                    ><a href="#" style="{{s.btnG}}">Copiar</a>
+                  </div>
+                  <p style="{{s.label}}">Link do convite</p>
+                  <div style="{{s.copyRow}}">
+                    <span style="{{s.linkText}}"
+                      >redzoneboss.com/group/{{code}}?utm_source=group&amp;utm_medium=invite&hellip;</span
+                    ><a href="#" style="{{s.btnG}}">Copiar</a>
+                  </div>
+                  <sc-if value="{{owner}}" hint-placeholder-val="{{false}}">
+                    <div
+                      style="margin-top: 14px; padding-top: 14px; border-top: 1px solid {{t.border}};"
+                    >
+                      <a href="#" style="{{s.btnG}}">Trocar código</a>
+                    </div>
+                  </sc-if>
+                </section>
+                <sc-if value="{{owner}}" hint-placeholder-val="{{false}}">
+                  <section
+                    role="alertdialog"
+                    aria-label="Confirmar troca de código"
+                    style="{{s.confirm}}"
+                  >
+                    <p style="margin: 0 0 4px; font-weight: 700">Trocar o código do grupo?</p>
+                    <p style="margin: 0 0 12px; font-size: 13px; color: {{t.sub}};">
+                      O código e o link atuais param de funcionar na hora. Os membros continuam no
+                      grupo.
+                    </p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <a href="#" style="{{s.btnG}}">Cancelar</a
+                      ><a href="#" style="{{s.btnP}}">Trocar código</a>
+                    </div>
+                  </section>
+                  <p
+                    style="margin: 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: {{t.sub}};"
+                  >
+                    Depois de confirmar
+                  </p>
+                  <div role="status" style="{{s.okMsg}}">
+                    Código trocado. O código antigo não vale mais. Novo código:
+                    <strong style="font-family: 'Courier New', monospace; letter-spacing: 2px"
+                      >R5NXC2HK</strong
+                    >
+                  </div>
+                </sc-if>
+                <a href="#" style="{{s.btnLeave}}">Sair do grupo</a>
+              </aside>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isInvite}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.two}}">
+              <section style="{{s.cardPad}}">
+                <p style="{{s.cap}}">Visitante, sem sessão</p>
+                <h1 style="{{s.h2}}">Você foi convidado para um grupo no Redzone Boss.</h1>
+                <p style="{{s.sub}}">
+                  Entre ou crie sua conta para continuar. Depois você volta para entrar no grupo com
+                  este mesmo código.
+                </p>
+                <div style="{{s.actions}}">
+                  <a href="#" style="{{s.btnP}}">Entrar</a
+                  ><a href="#" style="{{s.btnG}}">Criar conta</a>
+                </div>
+              </section>
+              <section style="{{s.cardPad}}">
+                <p style="{{s.cap}}">Jogador com sessão</p>
+                <p style="margin: 0 0 4px; font-size: 13px; color: {{t.sub}};">
+                  Você foi convidado para o grupo
+                </p>
+                <h1 style="{{s.h2}}">Os Cornetas</h1>
+                <p style="{{s.sub}}">
+                  8 de 20 membros. Ao entrar, seu nome de usuário
+                  <strong style="color: {{t.text}};">lpansarini</strong> e seus pontos aparecem para
+                  o grupo.
+                </p>
+                <div style="{{s.actions}}">
+                  <a href="#" style="{{s.btnP}}">Entrar no grupo</a
+                  ><a href="#" style="{{s.btnG}}">Agora não</a>
+                </div>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isErrors}}" hint-placeholder-val="{{false}}">
+            <div style="{{s.head}}">
+              <div>
+                <a href="#" style="{{s.back}}">&larr; Grupos</a>
+                <h1 style="{{s.h1}}">Erros e bloqueios</h1>
+                <p style="{{s.sub}}">
+                  As mensagens saem do formulário de código e do convite por link, com o mesmo
+                  texto.
+                </p>
+              </div>
+            </div>
+            <div style="{{s.errGrid}}">
+              <sc-for list="{{errors}}" as="e" hint-placeholder-count="7">
+                <section style="{{s.cardPad}}">
+                  <p style="{{s.cap}}">{{e.title}}</p>
+                  <sc-if value="{{e.input}}" hint-placeholder-val="{{true}}">
+                    <p style="{{s.label}}">Código do grupo</p>
+                    <input
+                      type="text"
+                      value="{{e.value}}"
+                      disabled="{{e.locked}}"
+                      style="{{e.inputStyle}}"
+                    />
+                  </sc-if>
+                  <div role="alert" style="{{e.msgStyle}}">{{e.message}}</div>
+                  <sc-if value="{{e.action}}" hint-placeholder-val="{{true}}"
+                    ><div style="margin-top: 12px">
+                      <a href="#" style="{{e.actionStyle}}">{{e.action}}</a>
+                    </div></sc-if
+                  >
+                </section>
+              </sc-for>
+            </div>
+          </sc-if>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"view":{"editor":"enum","options":["list","create","join","ranking","owner","invite","errors"],"default":"list"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"phone":{"editor":"boolean","default":false},"clip":{"editor":"number","default":0},"$preview":{"width":1280,"height":800}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          const dark = (this.props.theme ?? 'dark') === 'dark';
+          const phone = String(this.props.phone) === 'true';
+          const view = this.props.view ?? 'list';
+          const clip = Number(this.props.clip ?? 0);
+          const t = dark
+            ? { bg: '#0a0a0a', card: '#121212', soft: '#1c1c1c', text: '#fafafa', sub: '#a3a3a3', border: '#262626', line: '#1c1c1c', link: '#f87171', good: '#4ade80', goodBg: 'rgba(74,222,128,0.14)', bad: '#f87171', badBg: 'rgba(248,113,113,0.12)', mid: '#fbbf24', midBg: 'rgba(251,191,36,0.12)', own: 'rgba(220,38,38,0.14)', ring: 'rgba(220,38,38,0.45)' }
+            : { bg: '#ffffff', card: '#ffffff', soft: '#f1f1f1', text: '#171717', sub: '#666666', border: '#dbdbdb', line: '#ededed', link: '#dc2626', good: '#15803d', goodBg: 'rgba(21,128,61,0.10)', bad: '#b91c1c', badBg: 'rgba(185,28,28,0.08)', mid: '#b45309', midBg: 'rgba(180,83,9,0.10)', own: 'rgba(220,38,38,0.08)', ring: 'rgba(220,38,38,0.35)' };
+          const pad = phone ? 16 : 20;
+          const btn = 'display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-family: Barlow, system-ui, sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; box-sizing: border-box;';
+          const field = 'width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; box-sizing: border-box; background: ' + t.bg + '; color: ' + t.text + '; font-family: Barlow, system-ui, sans-serif; font-size: 15px; ';
+          const cellPad = phone ? '10px 8px' : '10px 12px';
+          const s = {
+            root: 'background: ' + t.bg + '; color: ' + t.text + '; font-family: Barlow, system-ui, sans-serif; overflow: hidden; ' + (clip > 0 ? 'height: ' + clip + 'px;' : 'min-height: 100vh;'),
+            main: (phone ? 'padding: 16px 16px 24px;' : 'max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px;') + ' box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;',
+            head: 'display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;',
+            h1: 'margin: 4px 0 0; font-family: Oswald, \'Arial Narrow\', sans-serif; font-weight: 700; font-size: ' + (phone ? 26 : 30) + 'px; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.4px;',
+            h2: 'margin: 0 0 8px; font-family: Oswald, \'Arial Narrow\', sans-serif; font-weight: 700; font-size: ' + (phone ? 22 : 26) + 'px; line-height: 1.2;',
+            sub: 'margin: 6px 0 0; font-size: 15px; color: ' + t.sub + '; max-width: 640px;',
+            back: 'display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; font-weight: 600; color: ' + t.link + '; text-decoration: none;',
+            actions: 'display: flex; flex-wrap: wrap; gap: 8px;' + (phone ? ' width: 100%;' : ''),
+            card: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; overflow: hidden;',
+            cardPad: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; padding: ' + pad + 'px; box-sizing: border-box; min-width: 0;',
+            cardNarrow: 'background: ' + t.card + '; border: 1px solid ' + t.border + '; border-radius: 8px; padding: ' + pad + 'px; box-sizing: border-box; max-width: 480px; width: 100%;',
+            two: phone ? 'display: flex; flex-direction: column; gap: 16px;' : 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;',
+            split: phone ? 'display: flex; flex-direction: column; gap: 16px;' : 'display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start;',
+            errGrid: phone ? 'display: flex; flex-direction: column; gap: 12px;' : 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start;',
+            btnP: btn + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;' + (phone ? ' flex: 1;' : ''),
+            btnG: btn + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';' + (phone ? ' flex: 1;' : ''),
+            btnDone: btn + 'background: ' + t.goodBg + '; color: ' + t.good + '; border: 1px solid ' + t.good + ';',
+            btnDanger: btn + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;',
+            btnRm: 'display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 700; color: ' + t.bad + '; text-decoration: none;',
+            btnLeave: btn + 'background: transparent; color: ' + t.bad + '; border: 1px solid ' + t.border + ';',
+            link: 'display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: ' + t.link + '; text-decoration: none; white-space: nowrap;',
+            pill: 'display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ' + t.mid + '; background: ' + t.midBg + ';',
+            pillSm: 'display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ' + t.mid + '; background: ' + t.midBg + ';',
+            cap: 'margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: ' + t.sub + ';',
+            label: 'display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600;',
+            input: field + 'border: 1px solid ' + t.border + ';',
+            codeInput: field + 'border: 2px solid #dc2626; box-shadow: 0 0 0 3px ' + t.ring + '; font-family: \'Courier New\', monospace; font-size: 22px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase;',
+            copyRow: 'display: flex; align-items: center; gap: 8px; margin-bottom: 12px;',
+            code: 'flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 8px; box-sizing: border-box; background: ' + t.soft + '; border: 1px solid ' + t.border + '; font-family: \'Courier New\', monospace; font-size: 20px; font-weight: 700; letter-spacing: 4px;',
+            linkText: 'flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 8px; box-sizing: border-box; background: ' + t.soft + '; border: 1px solid ' + t.border + '; font-size: 12px; color: ' + t.sub + '; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 42px;',
+            th: 'padding: 10px ' + (phone ? '8px' : '12px') + '; font-weight: 700; width: 36px;',
+            thMid: 'padding: 10px 8px; font-weight: 700; width: ' + (phone ? 44 : 64) + 'px;',
+            thR: 'padding: 10px ' + (phone ? '8px' : '12px') + '; font-weight: 700; text-align: right;',
+            pos: 'padding: ' + cellPad + '; font-family: Oswald, \'Arial Narrow\', sans-serif; font-size: 17px; font-weight: 700;',
+            td: 'padding: ' + cellPad + '; max-width: 0;',
+            tdMid: 'padding: ' + cellPad + '; font-size: 13px; white-space: nowrap;',
+            tdR: 'padding: 0 4px; text-align: right;',
+            pts: 'padding: ' + cellPad + '; text-align: right; font-family: Oswald, \'Arial Narrow\', sans-serif; font-size: 17px; font-weight: 700;',
+            confirm: 'background: ' + t.midBg + '; border: 1px solid ' + t.mid + '; border-radius: 8px; padding: 14px 16px; box-sizing: border-box; font-size: 14px;',
+            okMsg: 'background: ' + t.goodBg + '; border: 1px solid ' + t.good + '; color: ' + t.text + '; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.4;',
+          };
+
+          const groups = [
+            { name: 'Os Cornetas', meta: '8 membros · você é o 4º da semana', owner: false },
+            { name: 'Liga da Firma', meta: '5 membros · você é o 1º da semana', owner: true },
+          ].map((g, i) => ({ ...g, style: 'display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px ' + pad + 'px; border-top: ' + (i === 0 ? '0' : '1px solid ' + t.line) + ';' }));
+
+          const L = '/_blob/4af0895c786e0c5be6f65fa253544d95';
+          const D = '/_blob/f49ab5e7430b37f4ebbf9ed00212c927';
+          const ownerView = view === 'owner';
+          const raw = ownerView
+            ? [
+              ['lpansarini', L, 'Green Bay Packers', 21, '–', true, false],
+              ['rafa_endzone', D, 'Detroit Lions', 14, '▲ 1', false, false],
+              ['bia_redzone', L, 'Green Bay Packers', 9, '▼ 1', false, false],
+              ['tiago_punt', D, 'Detroit Lions', 3, 'New', false, false],
+              ['nanda_qb', '', 'Sem carreira ainda', 0, '–', false, false],
+            ]
+            : [
+              ['maria_blitz', D, 'Detroit Lions', 34, '▲ 2', false, true],
+              ['dudu_sack', L, 'Green Bay Packers', 29, '–', false, false],
+              ['caio_hail_mary', D, 'Detroit Lions', 25, '▼ 1', false, false],
+              ['lpansarini', L, 'Green Bay Packers', 21, '▲ 1', true, false],
+              ['bia_redzone', L, 'Green Bay Packers', 12, 'New', false, false],
+              ['tiago_punt', D, 'Detroit Lions', 8, '▼ 2', false, false],
+              ['nanda_qb', '', 'Sem carreira ainda', 0, '–', false, false],
+              ['gui_kicker', '', 'Sem carreira ainda', 0, '–', false, false],
+            ];
+          const rows = raw.map((r, i) => {
+            const [name, logo, team, points, change, me, isOwner] = r;
+            const tone = change.startsWith('▲') ? t.good : change.startsWith('▼') ? t.bad : t.sub;
+            return {
+              pos: i + 1, name, logo, noLogo: logo === '', team, points, change, isOwner,
+              cur: me ? 'true' : 'false',
+              canRemove: ownerView && !me,
+              chStyle: 'font-weight: 600; color: ' + tone + ';',
+              style: 'border-top: 1px solid ' + t.line + ';' + (me ? ' background: ' + t.own + ';' : ''),
+            };
+          });
+
+          const boards = [['Semana', true], ['Melhor temporada', false], ['Carreira', false]].map(([label, on]) => ({
+            label, current: on ? 'page' : 'false',
+            style: 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; box-sizing: border-box; ' + (on ? 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;' : 'color: ' + t.text + '; border: 1px solid ' + t.border + ';'),
+          }));
+
+          const inp = (c, extra) => field + 'border: 1px solid ' + c + '; font-family: \'Courier New\', monospace; font-size: 18px; font-weight: 700; letter-spacing: 4px; ' + (extra ?? '');
+          const msg = (c, bg) => 'border: 1px solid ' + c + '; background: ' + bg + '; color: ' + t.text + '; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 14px; line-height: 1.4; border-left-width: 4px;';
+          const errors = [
+            { title: 'Código errado', input: true, value: 'H3TWR8NA', locked: false, inputStyle: inp(t.bad), msgStyle: msg(t.bad, t.badBg), message: 'Código não encontrado. Confira com quem te convidou.', action: '' },
+            { title: 'Grupo cheio', input: true, value: 'C9FZ2DJV', locked: false, inputStyle: inp(t.bad), msgStyle: msg(t.bad, t.badBg), message: 'Este grupo está cheio (20 de 20).', action: '' },
+            { title: 'Bloqueio por tentativas', input: true, value: 'H3TWR8NB', locked: true, inputStyle: inp(t.border, 'opacity: 0.55;'), msgStyle: msg(t.mid, t.midBg), message: 'Muitas tentativas. Tente de novo em 12 minutos.', action: '' },
+            { title: 'Já está em 3 grupos', input: false, value: '', locked: false, inputStyle: '', msgStyle: msg(t.mid, t.midBg), message: 'Você já está em 3 grupos. Saia de um para criar ou entrar em outro.', action: 'Ver meus grupos', actionStyle: btn + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';' },
+            { title: 'Já é membro', input: false, value: '', locked: false, inputStyle: '', msgStyle: msg(t.sub, t.soft), message: 'Você já está neste grupo.', action: 'Abrir o grupo', actionStyle: btn + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';' },
+            { title: 'Nome de usuário não escolhido', input: false, value: '', locked: false, inputStyle: '', msgStyle: msg(t.mid, t.midBg), message: 'Escolha seu nome de usuário antes de entrar em um grupo, ele aparece para os membros.', action: 'Escolher nome de usuário', actionStyle: btn + 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;' },
+            { title: 'Membro removido, endereço antigo do grupo', input: false, value: '', locked: false, inputStyle: '', msgStyle: msg(t.sub, t.soft), message: 'Grupo não encontrado.', action: 'Voltar para Grupos', actionStyle: btn + 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.border + ';' },
+          ];
+
+          return {
+            t, s, theme: this.props.theme ?? 'dark', phone,
+            showCareerBar: view !== 'invite',
+            isPublic: view === 'invite',
+            isList: view === 'list', isCreate: view === 'create', isJoin: view === 'join',
+            isGroup: view === 'ranking' || view === 'owner', owner: ownerView, isInvite: view === 'invite', isErrors: view === 'errors',
+            confirmRemove: ownerView,
+            groups, rows, boards, errors,
+            groupName: ownerView ? 'Liga da Firma' : 'Os Cornetas',
+            groupMeta: ownerView ? '5 de 20 membros · você é o dono' : '8 de 20 membros · dono: maria_blitz',
+            code: ownerView ? 'H3TWR8NB' : 'K7M4QX9P',
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

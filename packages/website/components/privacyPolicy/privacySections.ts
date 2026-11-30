@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '25 de outubro de 2026';
+export const PRIVACY_UPDATED_AT = '29 de novembro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -17,6 +17,7 @@ export const privacySections: PolicySection[] = [
       'Lista de novidades: nome, email, idioma do navegador, endereço IP, descrição do navegador (user agent), a origem do cadastro (o parceiro ou a campanha do link pelo qual você chegou) e a data.',
       'Programa de parceiros: nome, email, link do perfil, plataforma, faixa de audiência, a mensagem que você escrever, a data do consentimento, a origem, o endereço IP, a descrição do navegador e a data.',
       'Contas do jogo: email, nome de usuário, a senha (guardada cifrada pela Supabase), a franquia, as carreiras e os jogos. Enquanto o jogo não abre ao público, guardamos também a lista de emails convidados para jogar.',
+      'Grupos de amigos: o nome do grupo, o código do convite, quem criou o grupo, quem entrou e quando, e as tentativas de código errado (a sua conta e a hora, nunca o código digitado), que apagamos depois de 7 dias.',
       'Entrada com Google, Apple ou Discord: o serviço que você escolher nos passa o seu email, o seu nome e a foto do perfil, que a Supabase guarda junto da conta, além do identificador da sua conta nesse serviço. O jogo usa o email para conferir o convite e manter a conta; a senha desse serviço nunca chega até nós. A Apple pode passar um email de retransmissão no lugar do seu, se você escolher ocultá-lo.',
     ],
   },
@@ -35,6 +36,8 @@ export const privacySections: PolicySection[] = [
       'Saber de onde vêm os cadastros, para medir parceiros e campanhas.',
       'Proteger os formulários contra abuso, com o endereço IP.',
       'Entender como o site é usado, com as ferramentas de análise.',
+      'Mostrar o seu nome de usuário, o seu time e os seus pontos aos membros dos grupos em que você entrar. O seu email nunca aparece.',
+      'Limitar as tentativas de código para entrar em grupos.',
     ],
   },
   {
@@ -55,6 +58,7 @@ export const privacySections: PolicySection[] = [
       'Lista de novidades: até você pedir para sair ou até a lista acabar.',
       'Candidaturas de parceiros: até 12 meses depois do último contato.',
       'Contas do jogo: até você pedir a remoção da conta.',
+      'Grupos de amigos: até você sair do grupo ou ser removido dele; o grupo acaba quando o último membro sai.',
       'Dados das ferramentas de análise: pelos prazos de cada ferramenta.',
     ],
   },
