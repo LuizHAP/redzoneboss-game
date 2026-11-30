@@ -43,8 +43,12 @@ Depois disso, não insista.
    `quarta-pra-uma`.
 4. Mande o link: `https://redzoneboss.com/?ref=quarta-pra-uma`. Para o parceiro levar a uma página
    específica, o `ref` funciona em qualquer endereço do site (`/partners?ref=quarta-pra-uma`).
-5. Combine a data do post e lembre do rótulo de parceria paga ou #publi.
-6. Quando o parceiro trouxer gente, acrescente o nome dele em
+5. Para um prospecto de fora do X, a fila (`/admin/partners/queue`) faz o link: depois de "Aprovar",
+   use "Gerar link" e "Copiar link", e cole o link na mensagem que você manda. O `?ref=` feito à mão
+   acima fica para o parceiro que se candidata em `/partners`. Como a origem aparece no PostHog e no
+   painel está em [SIGNUP_ATTRIBUTION.md](SIGNUP_ATTRIBUTION.md).
+6. Combine a data do post e lembre do rótulo de parceria paga ou #publi.
+7. Quando o parceiro trouxer gente, acrescente o nome dele em
    `packages/website/lib/supporters/supporters.ts` para aparecer em `/supporters`.
 
 ## Regras que valem para todo parceiro

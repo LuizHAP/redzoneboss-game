@@ -11,6 +11,7 @@ import { listApplications } from '@admin/server/data/listApplications';
 import { listProspects } from '@admin/server/data/listProspects';
 import { listSignupSources } from '@admin/server/data/listSignupSources';
 import { changeProspectStatus } from '@admin/server/prospects/changeProspectStatus';
+import { eraseProspect } from '@admin/server/prospects/queueChanges';
 import { adminForTest } from '@admin/server/testing/adminForTest';
 import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase';
 import { signUpForTest } from '@game/server/testing/signUpForTest';
@@ -148,9 +149,117 @@ describe('the partner pipeline', () => {
     await signUpThrough(db, 'd@example.test', 'website');
 
     expect(await listSignupSources(db)).toEqual([
-      { source: 'x', signups: 2, lastAt: expect.any(String), prospectHandle: null },
-      { source: 'marcus-rovere', signups: 1, lastAt: expect.any(String), prospectHandle: 'marcus' },
+      {
+        source: 'x',
+        signups: 2,
+        lastAt: expect.any(String),
+        prospectHandle: null,
+        prospectName: null,
+        prospectChannel: null,
+      },
+      {
+        source: 'marcus-rovere',
+        signups: 1,
+        lastAt: expect.any(String),
+        prospectHandle: 'marcus',
+        prospectName: 'Marcus',
+        prospectChannel: 'x',
+      },
     ]);
+  });
+
+  describe('the sources of prospects off X', () => {
+    async function addOffX(
+      handle: string,
+      ref: string | null,
+      status: 'approved' | 'do_not_contact' = 'approved'
+    ) {
+      const [row] = await db
+        .insert(partnerProspects)
+        .values({
+          handle,
+          name: 'r/Football GM',
+          kind: 'community',
+          channel: 'reddit',
+          status,
+          ref,
+          score: 3,
+          band: 'unknown',
+          source: 'paste',
+        })
+        .returning({ id: partnerProspects.id });
+      return row!.id;
+    }
+
+    it('lists an off-X prospect by its name and channel', async () => {
+      await addOffX('reddit-football-gm', 'reddit-football-gm');
+      await signUpThrough(db, 'a@example.test', 'reddit-football-gm');
+      await signUpThrough(db, 'b@example.test', 'reddit-football-gm');
+
+      expect(await listSignupSources(db)).toContainEqual({
+        source: 'reddit-football-gm',
+        signups: 2,
+        lastAt: expect.any(String),
+        prospectHandle: 'reddit-football-gm',
+        prospectName: 'r/Football GM',
+        prospectChannel: 'reddit',
+      });
+    });
+
+    it('lists a prospect whose link has no sign-up yet, with 0', async () => {
+      await addOffX('reddit-football-gm', 'reddit-football-gm');
+
+      expect(await listSignupSources(db)).toContainEqual({
+        source: 'reddit-football-gm',
+        signups: 0,
+        lastAt: null,
+        prospectHandle: 'reddit-football-gm',
+        prospectName: 'r/Football GM',
+        prospectChannel: 'reddit',
+      });
+    });
+
+    it('does not list an erased prospect and keeps its old sign-ups under their source', async () => {
+      const id = await addOffX('reddit-football-gm', 'reddit-football-gm');
+      const idle = await addOffX('discord-idle', 'discord-idle');
+      await addOffX('forum-silenced', 'forum-silenced', 'do_not_contact');
+      await signUpThrough(db, 'a@example.test', 'reddit-football-gm');
+      await eraseProspect(db, { id, adminId: ADMIN });
+      await eraseProspect(db, { id: idle, adminId: ADMIN });
+
+      const rows = await listSignupSources(db);
+
+      expect(rows.map((row) => row.source)).not.toContain('discord-idle');
+      expect(rows.map((row) => row.source)).not.toContain('forum-silenced');
+      expect(rows.find((row) => row.source === 'reddit-football-gm')).toEqual({
+        source: 'reddit-football-gm',
+        signups: 1,
+        lastAt: expect.any(String),
+        prospectHandle: null,
+        prospectName: null,
+        prospectChannel: null,
+      });
+    });
+
+    it('does not list sign-ups from website', async () => {
+      await signUpThrough(db, 'a@example.test', 'website');
+
+      expect((await listSignupSources(db)).map((row) => row.source)).not.toContain('website');
+    });
+
+    it('orders by sign-ups, then source', async () => {
+      await addOffX('forum-b', 'forum-b');
+      await addOffX('forum-a', 'forum-a');
+      await addOffX('forum-c', 'forum-c');
+      await signUpThrough(db, 'a@example.test', 'forum-c');
+
+      expect((await listSignupSources(db)).map((row) => row.source)).toEqual([
+        'forum-c',
+        'forum-a',
+        'forum-b',
+        'marcus-rovere',
+      ]);
+    });
   });
 
   it('lists the /partners applications newest first', async () => {

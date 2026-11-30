@@ -8,6 +8,7 @@ import type { ProspectRow } from '@admin/lib/prospects/types';
 
 const actions = vi.hoisted(() => ({
   approveProspect: vi.fn(),
+  createProspectLink: vi.fn(),
   discardProspect: vi.fn(),
   eraseProspect: vi.fn(),
   markProspectContacted: vi.fn(),
@@ -15,6 +16,9 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('@admin/server/actions/approveProspect', () => ({
   approveProspect: actions.approveProspect,
+}));
+vi.mock('@admin/server/actions/createProspectLink', () => ({
+  createProspectLink: actions.createProspectLink,
 }));
 vi.mock('@admin/server/actions/discardProspect', () => ({
   discardProspect: actions.discardProspect,
@@ -131,5 +135,77 @@ describe('the queue screen', () => {
     render(<QueueScreen rows={[]} waiting={0} />);
 
     expect(screen.getByText(/Ninguém na fila/)).toBeVisible();
+  });
+
+  describe('the prospect link', () => {
+    const LINK =
+      'https://redzoneboss.com/?ref=discord-gm-games&utm_source=discord-gm-games&utm_medium=discord&utm_campaign=prospeccao';
+
+    it('offers to make the link of an approved prospect with none', () => {
+      render(<QueueScreen rows={[row({ status: 'approved' })]} waiting={0} />);
+
+      expect(screen.getByRole('button', { name: 'Gerar link' })).toBeVisible();
+    });
+
+    it.each(['new', 'qualified'] as const)(
+      'offers no link before the prospect is approved (%s)',
+      (status) => {
+        render(<QueueScreen rows={[row({ status })]} waiting={0} />);
+
+        expect(screen.queryByRole('button', { name: 'Gerar link' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Copiar link' })).toBeNull();
+      }
+    );
+
+    it('shows the stored link and no Gerar link button', () => {
+      render(
+        <QueueScreen rows={[row({ status: 'approved', ref: 'discord-gm-games' })]} waiting={0} />
+      );
+
+      expect(screen.getByText(LINK)).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Copiar link' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Gerar link' })).toBeNull();
+    });
+
+    it('shows the link at once after making it', async () => {
+      const user = userEvent.setup();
+      actions.createProspectLink.mockResolvedValue({ ok: true, data: { ref: 'discord-gm-games' } });
+      render(<QueueScreen rows={[row({ status: 'approved' })]} waiting={0} />);
+
+      await user.click(screen.getByRole('button', { name: 'Gerar link' }));
+
+      expect(actions.createProspectLink).toHaveBeenCalledWith({ id: 'p1' });
+      expect(await screen.findByText(LINK)).toBeVisible();
+      expect(screen.getByText('Link gerado.')).toBeVisible();
+    });
+
+    it('shows the refusal', async () => {
+      const user = userEvent.setup();
+      actions.createProspectLink.mockResolvedValue({
+        ok: false,
+        error: 'not_allowed',
+        message: 'Só um prospecto aprovado, fora do X, recebe link.',
+      });
+      render(<QueueScreen rows={[row({ status: 'approved' })]} waiting={0} />);
+
+      await user.click(screen.getByRole('button', { name: 'Gerar link' }));
+
+      expect(
+        await screen.findByText('Só um prospecto aprovado, fora do X, recebe link.')
+      ).toBeVisible();
+      expect(screen.queryByText(LINK)).toBeNull();
+    });
+
+    it('does not touch the saved message', async () => {
+      const user = userEvent.setup();
+      actions.createProspectLink.mockResolvedValue({ ok: true, data: { ref: 'discord-gm-games' } });
+      render(<QueueScreen rows={[row({ status: 'approved' })]} waiting={0} />);
+
+      await user.click(screen.getByRole('button', { name: 'Gerar link' }));
+      await screen.findByText(LINK);
+
+      expect(actions.saveProspectDraft).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Mensagem')).toHaveValue('Oi!');
+    });
   });
 });

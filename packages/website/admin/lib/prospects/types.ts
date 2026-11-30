@@ -90,6 +90,9 @@ export interface ApplicationRow {
 export interface SignupSourceRow {
   source: string;
   signups: number;
-  lastAt: string;
+  /** Null when the prospect's link has no sign-up yet */
+  lastAt: string | null;
   prospectHandle: string | null;
+  prospectName: string | null;
+  prospectChannel: ProspectChannel | null;
 }

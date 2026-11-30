@@ -1,5 +1,12 @@
 import { formatAdminDate } from '@admin/lib/formatAdminDate';
+import { CHANNEL_LABELS } from '@admin/lib/prospects/prospectLabels';
 import type { SignupSourceRow } from '@admin/lib/prospects/types';
+
+function prospectCell(row: SignupSourceRow): string {
+  if (row.prospectHandle === null || row.prospectChannel === null) return '—';
+  if (row.prospectChannel === 'x') return `@${row.prospectHandle}`;
+  return `${row.prospectName} · ${CHANNEL_LABELS[row.prospectChannel]}`;
+}
 
 export function SignupSourcesScreen({ rows }: { rows: SignupSourceRow[] }) {
   return (
@@ -36,9 +43,7 @@ export function SignupSourcesScreen({ rows }: { rows: SignupSourceRow[] }) {
                   <td className="px-[22px] py-3.5">
                     <code className="text-[13px] text-[#e8dede]">{row.source}</code>
                   </td>
-                  <td className="px-3 py-3.5 text-admin-soft">
-                    {row.prospectHandle === null ? '—' : `@${row.prospectHandle}`}
-                  </td>
+                  <td className="px-3 py-3.5 text-admin-soft">{prospectCell(row)}</td>
                   <td className="px-3 py-3.5 text-right font-display text-lg font-semibold tabular-nums">
                     {row.signups}
                   </td>

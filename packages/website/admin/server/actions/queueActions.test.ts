@@ -3,6 +3,7 @@ import type { Database } from '@endzone/database/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { approveProspect } from './approveProspect';
+import { createProspectLink } from './createProspectLink';
 import { discardProspect } from './discardProspect';
 import { eraseProspect } from './eraseProspect';
 import { markProspectContacted } from './markProspectContacted';
@@ -26,6 +27,7 @@ describe('the queue actions', () => {
     discardProspect({ id, reason: 'x' }),
     markProspectContacted({ id }),
     eraseProspect({ id }),
+    createProspectLink({ id }),
   ];
 
   beforeEach(async () => {
@@ -58,7 +60,7 @@ describe('the queue actions', () => {
       expect(result).toEqual({ ok: false, error: 'not_found' });
     }
     const [row] = await db.select().from(partnerProspects);
-    expect(row).toMatchObject({ status: 'new', dm: 'Oi!', name: 'Fórum A' });
+    expect(row).toMatchObject({ status: 'new', dm: 'Oi!', name: 'Fórum A', ref: null });
   });
 
   it('refuse a bad id or an empty reason for an admin, before touching anything', async () => {
@@ -83,5 +85,37 @@ describe('the queue actions', () => {
     expect(await markProspectContacted({ id })).toEqual({ ok: true, data: null });
     const [row] = await db.select().from(partnerProspects);
     expect(row?.status).toBe('contacted');
+  });
+
+  it('let an admin make the link of an approved prospect, twice', async () => {
+    signInForTest(ADMIN);
+    await approveProspect({ id });
+
+    const first = await createProspectLink({ id });
+    const second = await createProspectLink({ id });
+
+    expect(first).toEqual({ ok: true, data: { ref: 'forum-a' } });
+    expect(second).toEqual(first);
+    const [row] = await db.select().from(partnerProspects);
+    expect(row?.ref).toBe('forum-a');
+  });
+
+  it('refuse the link of a prospect that is not approved', async () => {
+    signInForTest(ADMIN);
+
+    expect(await createProspectLink({ id })).toEqual({
+      ok: false,
+      error: 'not_allowed',
+      message: 'Só um prospecto aprovado, fora do X, recebe link.',
+    });
+  });
+
+  it('refuse a bad id for the link', async () => {
+    signInForTest(ADMIN);
+
+    expect(await createProspectLink({ id: 'nope' })).toMatchObject({
+      ok: false,
+      error: 'invalid_input',
+    });
   });
 });

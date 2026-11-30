@@ -5,12 +5,14 @@ import { useState, useTransition } from 'react';
 import { ProspectMessages } from '../prospectMessages/prospectMessages';
 import { StatusAuthor } from './components/statusAuthor/statusAuthor';
 
+import { CopyLinkButton } from '@admin/components/copyLinkButton/copyLinkButton';
 import {
   BAND_LABELS,
   CHANNEL_LABELS,
   KIND_LABELS,
   STATUS_LABELS,
 } from '@admin/lib/prospects/prospectLabels';
+import { buildProspectLink } from '@admin/lib/prospects/prospectLink';
 import { PROSPECT_STATUSES } from '@admin/lib/prospects/prospectValues';
 import type { ProspectRow as Row, ProspectStatus } from '@admin/lib/prospects/types';
 import { setProspectStatus } from '@admin/server/actions/setProspectStatus';
@@ -89,6 +91,7 @@ export function ProspectRow({ row }: { row: Row }) {
             <div className="flex flex-col gap-0.5">
               <code className="text-[13px] text-[#e8dede]">{row.ref}</code>
               <span className="text-xs text-admin-muted">{signupsOf(row.signups)}</span>
+              <CopyLinkButton link={buildProspectLink(row.ref, row.channel)} />
             </div>
           )}
         </td>

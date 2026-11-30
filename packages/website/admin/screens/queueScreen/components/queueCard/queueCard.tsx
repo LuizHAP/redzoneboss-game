@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 
 import type { QueueCardProps } from '../../types';
+import { ProspectLinkBlock } from './components/prospectLinkBlock/prospectLinkBlock';
 
 import { CHANNEL_LABELS, KIND_LABELS, STATUS_LABELS } from '@admin/lib/prospects/prospectLabels';
 import { approveProspect } from '@admin/server/actions/approveProspect';
@@ -144,6 +145,7 @@ export function QueueCard({ row }: QueueCardProps) {
           Apagar dados
         </button>
       </div>
+      <ProspectLinkBlock row={row} />
       {discarding && (
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={`why-${row.id}`} className="sr-only">

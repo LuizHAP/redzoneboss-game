@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PartnersScreen } from './partnersScreen';
 
+import { buildProspectLink } from '@admin/lib/prospects/prospectLink';
 import type { ProspectRow } from '@admin/lib/prospects/types';
 
 const setProspectStatus = vi.fn();
@@ -157,5 +158,57 @@ describe('the partner pipeline screen', () => {
     render(<PartnersScreen rows={[]} />);
 
     expect(screen.getByText(/Nenhum prospecto ainda/)).toBeInTheDocument();
+  });
+
+  describe('the prospect link', () => {
+    const REDDIT = row({
+      id: 'p3',
+      handle: 'reddit-football-gm',
+      name: 'r/Football GM',
+      channel: 'reddit',
+      url: 'https://www.reddit.com/r/Football_GM/',
+      ref: 'reddit-football-gm',
+      signups: 0,
+    });
+
+    it('copies the link of a prospect with a ref', async () => {
+      const user = userEvent.setup();
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+      render(<PartnersScreen rows={[REDDIT]} />);
+
+      await user.click(screen.getByRole('button', { name: 'Copiar link' }));
+
+      expect(writeText).toHaveBeenCalledWith(buildProspectLink('reddit-football-gm', 'reddit'));
+      expect(await screen.findByText('Link copiado.')).toBeVisible();
+    });
+
+    it('copies the link of a prospect on X that has a ref', async () => {
+      const user = userEvent.setup();
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+      render(<PartnersScreen rows={[row({})]} />);
+
+      await user.click(screen.getByRole('button', { name: 'Copiar link' }));
+
+      expect(writeText).toHaveBeenCalledWith(buildProspectLink('marcus-rovere', 'x'));
+    });
+
+    it('offers no link without a ref', () => {
+      render(<PartnersScreen rows={[ROWS[1]!]} />);
+
+      expect(screen.queryByRole('button', { name: 'Copiar link' })).toBeNull();
+    });
+
+    it('says so and keeps the text visible when the clipboard refuses', async () => {
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+      render(<PartnersScreen rows={[REDDIT]} />);
+
+      await user.click(screen.getByRole('button', { name: 'Copiar link' }));
+
+      expect(
+        await screen.findByText('Não deu para copiar; selecione o texto e copie.')
+      ).toBeVisible();
+      expect(screen.getByText(buildProspectLink('reddit-football-gm', 'reddit'))).toBeVisible();
+    });
   });
 });
