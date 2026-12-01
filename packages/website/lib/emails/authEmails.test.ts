@@ -1,12 +1,41 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { toPlainText } from '@react-email/render';
 import { describe, expect, it } from 'vitest';
 
 import { AUTH_EMAILS } from './authEmails';
 import { renderAuthEmail } from './renderAuthEmail';
 
 const SUPABASE = path.resolve(__dirname, '../../../../supabase');
+
+const ENGLISH_WORDS = [
+  'the',
+  'your',
+  'you',
+  'if',
+  'this',
+  'email',
+  'password',
+  'account',
+  'confirm',
+  'button',
+];
+
+const SUBJECTS = {
+  confirmation: 'Confirme sua conta no Redzone Boss',
+  recovery: 'Redefina sua senha do Redzone Boss',
+  email_change: 'Confirme seu novo e-mail',
+  invite: 'Você foi convidado para o Redzone Boss',
+};
+
+function englishWordsIn(text: string): string[] {
+  const words = text
+    .replace(/\{\{[^}]*\}\}/g, ' ')
+    .toLowerCase()
+    .split(/[^\p{L}-]+/u);
+  return ENGLISH_WORDS.filter((word) => words.includes(word));
+}
 
 describe('the account emails Supabase sends', () => {
   it.each(AUTH_EMAILS)(
@@ -40,5 +69,18 @@ describe('the account emails Supabase sends', () => {
       );
       expect(config).toMatch(section);
     }
+  });
+
+  it.each(AUTH_EMAILS)('writes $name in Brazilian Portuguese', async (template) => {
+    const html = await renderAuthEmail(template);
+
+    expect(html).toContain('lang="pt-BR"');
+    expect(englishWordsIn(toPlainText(html))).toEqual([]);
+  });
+
+  it('gives each email its Portuguese subject', () => {
+    expect(Object.fromEntries(AUTH_EMAILS.map(({ name, subject }) => [name, subject]))).toEqual(
+      SUBJECTS
+    );
   });
 });

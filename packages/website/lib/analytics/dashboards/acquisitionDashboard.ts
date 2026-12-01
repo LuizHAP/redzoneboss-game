@@ -71,6 +71,23 @@ export const ACQUISITION_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'auth_errors_by_code',
+        name: 'Erros nas telas de conta, por código',
+        description: 'Erros mostrados no login, cadastro e troca de senha, pelo código do erro.',
+      },
+      { series: [{ event: 'auth_error_shown' }], breakdown: 'code', display: 'ActionsBar' }
+    ),
+    trendsChart(
+      {
+        key: 'career_limit_refusals',
+        name: 'Carreiras barradas pelo limite',
+        description:
+          'Escolhas de time recusadas pelo limite de carreiras, por conta ou do jogo todo.',
+      },
+      { series: [{ event: 'career_limit_reached' }], breakdown: 'scope' }
+    ),
+    trendsChart(
+      {
         key: 'season_cards',
         name: 'Cards da temporada',
         description:

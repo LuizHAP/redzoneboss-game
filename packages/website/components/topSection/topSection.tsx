@@ -18,13 +18,22 @@ const CTA = 'h-[52px] font-display text-[17px] tracking-[0.12em]';
 
 export function TopSection() {
   const t = getSiteCopy();
-  const seeGame = (
-    <a
-      href="#preview"
-      className={cn(siteButtonVariants({ tone: 'outline' }), CTA, 'px-[22px] font-medium')}
-    >
-      {t.ctaSee}
+  const join = (tone: 'red' | 'outline', size: string) => (
+    <a href="#signup" className={cn(siteButtonVariants({ tone }), CTA, size)}>
+      {t.ctaJoin}
     </a>
+  );
+  const joinOpen = join('outline', 'px-[22px] font-medium');
+  const closed = (
+    <>
+      {join('red', 'px-[26px] font-semibold')}
+      <a
+        href="#preview"
+        className={cn(siteButtonVariants({ tone: 'outline' }), CTA, 'px-[22px] font-medium')}
+      >
+        {t.ctaSee}
+      </a>
+    </>
   );
 
   return (
@@ -43,14 +52,8 @@ export function TopSection() {
           </h1>
           <p className="m-0 max-w-[520px] text-lg text-site-lede [text-wrap:pretty]">{t.lede}</p>
           <div className="mt-1.5 flex flex-wrap gap-3">
-            <a
-              href="#signup"
-              className={cn(siteButtonVariants({ tone: 'red' }), CTA, 'px-[26px] font-semibold')}
-            >
-              {t.ctaJoin}
-            </a>
-            <Suspense fallback={seeGame}>
-              <GameButtonSlot placement="top" closed={seeGame} />
+            <Suspense fallback={closed}>
+              <GameButtonSlot placement="top" secondary={joinOpen} closed={closed} />
             </Suspense>
           </div>
         </div>

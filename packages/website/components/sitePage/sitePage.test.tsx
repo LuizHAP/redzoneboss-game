@@ -40,10 +40,12 @@ async function renderSitePage(state: GameButtonState | null = null): Promise<HTM
   return document.body;
 }
 
-// jsdom does not run the inline script that moves a streamed boundary into its slot.
+// jsdom does not run the inline script that moves a streamed boundary into its slot and drops
+// the fallback rendered next to it.
 function settleStreamed(container: HTMLElement): void {
   container.querySelectorAll<HTMLElement>('div[hidden][id^="S:"]').forEach((streamed) => {
     const slot = container.querySelector(`template#B\\:${streamed.id.slice(2)}`);
+    while (slot?.nextSibling && !(slot.nextSibling instanceof Comment)) slot.nextSibling.remove();
     slot?.replaceWith(...streamed.childNodes);
     streamed.remove();
   });
@@ -203,6 +205,7 @@ describe('SitePage', () => {
 
   it('puts the game button in the header and in place of “Ver o jogo” once the game is open', async () => {
     const container = await renderSitePage({ hasSession: false });
+    settleStreamed(container);
 
     const header = container.querySelector('header') as HTMLElement;
     const top = container.querySelector('section#top') as HTMLElement;
@@ -213,7 +216,7 @@ describe('SitePage', () => {
   });
 
   it('says “Continuar” in both places to a player with a session', async () => {
-    await renderSitePage({ hasSession: true });
+    settleStreamed(await renderSitePage({ hasSession: true }));
 
     expect(screen.getAllByRole('link', { name: 'Continuar' })).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'VER O JOGO' })).toBeNull();

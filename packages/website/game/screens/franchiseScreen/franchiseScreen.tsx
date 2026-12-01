@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, useMemo, useTransition } from 'react';
+import { useEffect, useState, useMemo, useTransition } from 'react';
 
 import { CareerDeletedNotice } from './components/careerDeletedNotice/careerDeletedNotice';
+import { TeamPickRefusal } from './components/teamPickRefusal/teamPickRefusal';
 
 import {
   FranchiseFilters,
@@ -32,8 +33,12 @@ export function FranchiseScreen({
 }: FranchiseScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { selectFranchise } = useFranchise();
+  const { selectFranchise, error: pickRefusal, clearError } = useFranchise();
   const [isLoadingDetails, startLoadingDetails] = useTransition();
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -130,7 +135,8 @@ export function FranchiseScreen({
         router.push(gamePaths.dashboard);
       } catch (error) {
         console.error('[Franchise] Error selecting franchise:', error);
-        // Don't navigate if there was an error
+        // Don't navigate if there was an error; close the details so the refusal shows.
+        handleCloseModal();
       }
     } else {
       console.error('[Franchise] Team not found for ID:', teamId);
@@ -166,6 +172,7 @@ export function FranchiseScreen({
       </header>
 
       <main className="page-content">
+        {pickRefusal !== null && <TeamPickRefusal message={pickRefusal} />}
         {/* Filters */}
         <div>
           <FranchiseFilters

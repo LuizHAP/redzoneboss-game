@@ -82,6 +82,17 @@ describe("the player's franchise in the browser", () => {
     expect(result.current.selectedFranchise).toBeNull();
   });
 
+  it("shows the server's words when the refusal carries a message", async () => {
+    const message = 'You started 5 franchises in the last 24 hours. Try again in about 4 hours.';
+    chooseTeam.mockResolvedValue({ ok: false, error: 'not_allowed', message });
+    const { result } = renderFranchise(GB);
+
+    await act(() => expect(result.current.selectFranchise(CHI)).rejects.toThrow(/not_allowed/));
+
+    expect(result.current.error).toBe(message);
+    expect(result.current.selectedFranchise?.id).toBe('GB');
+  });
+
   it('has no franchise for a browser that is not signed in', () => {
     auth.user = null;
     const { result } = renderFranchise(GB);

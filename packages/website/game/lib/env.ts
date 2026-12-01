@@ -15,6 +15,8 @@ export interface EnvConfig {
    * login/logout hermetically. NEVER enabled in production builds.
    */
   e2eAuth: boolean;
+  /** Cloudflare Turnstile's public key; without it the account forms show no CAPTCHA */
+  turnstileSiteKey?: string;
 }
 
 function presentOrUndefined(value: string | undefined): string | undefined {
@@ -24,6 +26,7 @@ function presentOrUndefined(value: string | undefined): string | undefined {
 // Next inlines a NEXT_PUBLIC_ variable into the browser bundle only where it is written out in full.
 const supabaseUrl = presentOrUndefined(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const supabaseAnonKey = presentOrUndefined(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+const turnstileSiteKey = presentOrUndefined(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 const mode = (process.env.NODE_ENV ?? 'development') as EnvConfig['mode'];
 
 export const env: EnvConfig = {
@@ -33,6 +36,7 @@ export const env: EnvConfig = {
   e2eAuth: process.env.NEXT_PUBLIC_E2E_AUTH === '1',
   ...(supabaseUrl !== undefined ? { supabaseUrl } : {}),
   ...(supabaseAnonKey !== undefined ? { supabaseAnonKey } : {}),
+  ...(turnstileSiteKey !== undefined ? { turnstileSiteKey } : {}),
 };
 
 export default env;

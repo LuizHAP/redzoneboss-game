@@ -7,6 +7,10 @@ export const EVENT_CATALOG: EventCatalog = {
     description: "Someone joined the site's waiting list",
   },
   link_clicked: { source: 'browser', description: 'A link on the site was clicked' },
+  auth_error_shown: {
+    source: 'browser',
+    description: 'An account screen showed an error, with its screen and code',
+  },
   live_speed_changed: {
     source: 'browser',
     description: 'The player changed the speed of a live game',
@@ -109,6 +113,10 @@ export const EVENT_CATALOG: EventCatalog = {
     description: 'A player whose account came from a sign-in provider chose their username',
   },
   franchise_chosen: { source: 'server', description: 'A player chose their franchise' },
+  career_limit_reached: {
+    source: 'server',
+    description: 'A team pick was refused by a career limit, per account or for the whole game',
+  },
   game_started: { source: 'server', description: "A player's live game kicked off" },
   play_called: {
     source: 'server',

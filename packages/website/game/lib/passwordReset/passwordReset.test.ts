@@ -23,10 +23,30 @@ describe('the password reset', () => {
     });
   });
 
-  it('reports a request that failed outright, such as too many in a row', async () => {
-    resetPasswordForEmail.mockResolvedValue({ data: null, error: { message: 'Rate limit' } });
+  it("sends the CAPTCHA's token only when the form has one", async () => {
+    await requestPasswordReset('coach@example.test', 'token-1');
 
-    expect(await requestPasswordReset('coach@example.test')).toEqual({ error: 'Rate limit' });
+    expect(resetPasswordForEmail).toHaveBeenCalledWith('coach@example.test', {
+      redirectTo: `${window.location.origin}/play/reset-password`,
+      captchaToken: 'token-1',
+    });
+    expect(Object.keys(resetPasswordForEmail.mock.calls[0]![1])).toEqual([
+      'redirectTo',
+      'captchaToken',
+    ]);
+  });
+
+  it('sends no captchaToken key without a token', async () => {
+    await requestPasswordReset('coach@example.test');
+
+    expect(Object.keys(resetPasswordForEmail.mock.calls[0]![1])).toEqual(['redirectTo']);
+  });
+
+  it('reports a request that failed outright, such as too many in a row', async () => {
+    const error = { code: 'over_email_send_rate_limit', message: 'Rate limit' };
+    resetPasswordForEmail.mockResolvedValue({ data: null, error });
+
+    expect(await requestPasswordReset('coach@example.test')).toEqual({ error });
   });
 
   it('saves the new password on the signed-in account', async () => {

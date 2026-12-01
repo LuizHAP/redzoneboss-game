@@ -34,11 +34,9 @@ describe('signing in with a provider', () => {
   });
 
   it('reports a provider Supabase refuses to start', async () => {
-    signInWithOAuth.mockResolvedValue({
-      data: null,
-      error: { message: 'provider is not enabled' },
-    });
+    const error = { code: 'provider_disabled', message: 'provider is not enabled' };
+    signInWithOAuth.mockResolvedValue({ data: null, error });
 
-    expect(await signInWithProvider('apple', null)).toEqual({ error: 'provider is not enabled' });
+    expect(await signInWithProvider('apple', null)).toEqual({ error });
   });
 });

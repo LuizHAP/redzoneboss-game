@@ -9,7 +9,7 @@ export interface AuthEmailProps {
   /** Supabase fills it in when it sends the email */
   url: string;
   note: string;
-  /** The email's language; the account emails are in English */
+  /** The email's language; the account emails are in Brazilian Portuguese */
   lang?: string;
   /** The line above the link spelled out, for when the button does not work */
   fallbackText?: string;

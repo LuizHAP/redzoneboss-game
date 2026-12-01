@@ -76,6 +76,7 @@ describe('proxy', () => {
     '/play/forgot-password',
     '/play/reset-password',
     '/play/auth/callback',
+    '/play/auth/confirm',
   ])('lets %s through while the game is closed', async (path) => {
     const response = await proxy(requestTo(path));
 

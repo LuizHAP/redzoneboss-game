@@ -39,6 +39,8 @@ export interface FranchiseContextValue extends FranchiseState {
   selectFranchise: (franchise: SelectedFranchise) => Promise<void>;
   /** Refresh franchise from database */
   refreshFranchise: () => Promise<void>;
+  /** Forget the last refusal, so a screen opened later does not show it */
+  clearError: () => void;
 }
 
 /**
@@ -52,6 +54,7 @@ const defaultFranchiseContext: FranchiseContextValue = {
   isAuthenticated: false,
   selectFranchise: async () => {},
   refreshFranchise: async () => {},
+  clearError: () => {},
 };
 
 /**
@@ -87,12 +90,14 @@ export function FranchiseProvider({ team, children }: FranchiseProviderProps) {
       const result = await chooseTeam({ teamId: franchise.id });
       if (!result.ok) {
         setSelected(serverTeam);
-        setError('Failed to save franchise selection');
+        setError(result.message ?? 'Failed to save franchise selection');
         throw new Error(`Saving the franchise failed: ${result.error}`);
       }
     },
     [serverTeam]
   );
+
+  const clearError = useCallback(() => setError(null), []);
 
   const refreshFranchise = useCallback(async () => {
     router.refresh();
@@ -107,6 +112,7 @@ export function FranchiseProvider({ team, children }: FranchiseProviderProps) {
     isAuthenticated,
     selectFranchise,
     refreshFranchise,
+    clearError,
   };
 
   return <FranchiseContext.Provider value={value}>{children}</FranchiseContext.Provider>;

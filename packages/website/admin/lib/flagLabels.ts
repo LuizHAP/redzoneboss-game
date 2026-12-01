@@ -3,7 +3,7 @@ import type { FlagLabel } from './types';
 function providerFlag(name: string): FlagLabel {
   return {
     title: `Entrar com ${name}`,
-    description: `Mostra o botão "Continue with ${name}" no login e no cadastro do jogo, se o ${name} estiver conectado na Supabase (Authentication → Providers). Desligar só esconde o botão.`,
+    description: `Mostra o botão "Continuar com ${name}" no login e no cadastro do jogo, se o ${name} estiver conectado na Supabase (Authentication → Providers). Desligar só esconde o botão.`,
   };
 }
 

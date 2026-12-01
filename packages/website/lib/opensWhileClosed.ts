@@ -10,6 +10,7 @@ const ACCOUNT_PATHS: readonly string[] = [
   gamePaths.forgotPassword,
   gamePaths.resetPassword,
   gamePaths.authCallback,
+  gamePaths.authConfirm,
 ];
 
 /**

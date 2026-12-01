@@ -12,6 +12,8 @@ vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'))
 const franchise = {
   selectFranchise: vi.fn(),
   selectedFranchise: null as Record<string, string> | null,
+  error: null as string | null,
+  clearError: vi.fn(),
 };
 vi.mock('@game/lib/franchise', () => ({ useFranchise: () => franchise }));
 
@@ -38,6 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetNavigation();
   franchise.selectedFranchise = null;
+  franchise.error = null;
   franchise.selectFranchise.mockResolvedValue(undefined);
 });
 
@@ -140,5 +143,25 @@ describe('selecting a franchise', () => {
       expect(franchise.selectFranchise).toHaveBeenCalled();
     });
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('a refused pick', () => {
+  it('shows the refusal above the teams and stays on the screen', () => {
+    franchise.error =
+      'Too many new franchises are starting right now. Try again in about 40 minutes.';
+
+    renderScreen();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Too many new franchises are starting right now. Try again in about 40 minutes.'
+    );
+    expect(screen.getByTestId('division-NFC-North')).toBeInTheDocument();
+  });
+
+  it('shows no alert without a refusal', () => {
+    renderScreen();
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

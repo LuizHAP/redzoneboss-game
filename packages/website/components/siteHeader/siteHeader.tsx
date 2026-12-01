@@ -8,9 +8,17 @@ import { getSiteCopy } from '@/lib/siteCopy/getSiteCopy';
 import { cn } from '@/lib/utils';
 
 const NAV_LINK = 'text-site-lede transition-colors hover:text-white';
+const NEWSLETTER = 'hidden h-[38px] px-4 min-[760px]:inline-flex';
 
 export function SiteHeader() {
   const t = getSiteCopy();
+  const newsletter = (tone: 'red' | 'outline', weight: string) => (
+    <a href="/#signup" className={cn(siteButtonVariants({ tone }), NEWSLETTER, weight)}>
+      {t.navCta}
+    </a>
+  );
+  const newsletterOpen = newsletter('outline', 'font-medium');
+  const newsletterClosed = newsletter('red', 'font-semibold');
 
   return (
     <header className="sticky top-0 z-10 border-b border-site-rule bg-site-header px-5">
@@ -33,18 +41,13 @@ export function SiteHeader() {
               {t.faqTitle}
             </a>
           </div>
-          <Suspense>
-            <GameButtonSlot placement="header" />
+          <Suspense fallback={newsletterClosed}>
+            <GameButtonSlot
+              placement="header"
+              secondary={newsletterOpen}
+              closed={newsletterClosed}
+            />
           </Suspense>
-          <a
-            href="/#signup"
-            className={cn(
-              siteButtonVariants({ tone: 'red' }),
-              'hidden h-[38px] px-4 font-semibold min-[760px]:inline-flex'
-            )}
-          >
-            {t.navCta}
-          </a>
         </nav>
       </div>
     </header>

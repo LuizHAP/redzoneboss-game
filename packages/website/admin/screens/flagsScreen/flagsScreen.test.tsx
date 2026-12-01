@@ -77,7 +77,7 @@ describe('the feature flags screen', () => {
       'aria-checked',
       'false'
     );
-    expect(screen.getByText(/Mostra o botão "Continue with Google"/)).toBeInTheDocument();
+    expect(screen.getByText(/Mostra o botão "Continuar com Google"/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('switch', { name: 'Entrar com Google' }));
 

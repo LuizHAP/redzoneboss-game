@@ -54,6 +54,8 @@
     "db:demo-league": "yarn workspace @endzone/tools run db:demo-league",
     "db:real-rosters": "yarn workspace @endzone/tools run db:real-rosters",
     "db:player-photos": "yarn workspace @endzone/tools run db:player-photos",
+    "db:career-footprint": "yarn workspace @endzone/tools run db:career-footprint",
+    "auth:signup-burst": "yarn workspace @endzone/tools run auth:signup-burst",
     "db:studio": "open http://localhost:54423",
     "hooks:install": "bash scripts/hooks/install-hooks.sh",
     "postinstall": "bash scripts/hooks/install-hooks.sh 2>/dev/null || true",

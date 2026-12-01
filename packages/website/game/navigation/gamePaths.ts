@@ -14,6 +14,7 @@ export const gamePaths = {
   forgotPassword: `${ENTRY}/forgot-password`,
   resetPassword: `${ENTRY}/reset-password`,
   authCallback: `${ENTRY}/auth/callback`,
+  authConfirm: `${ENTRY}/auth/confirm`,
   username: `${ENTRY}/username`,
   dashboard: `${ENTRY}/dashboard`,
   dashboardRecap: (week: number, from?: 'game'): string =>

@@ -78,14 +78,19 @@ export interface AuthState {
  * Authentication context value interface
  */
 export interface AuthContextValue extends AuthState {
-  /** Sign up with email and password */
+  /** Sign up with email and password; the CAPTCHA token only when the form has one */
   signUp: (
     email: string,
     password: string,
-    returnUrl?: string
+    returnUrl?: string,
+    captchaToken?: string
   ) => Promise<{ error: AuthError | null }>;
-  /** Sign in with email and password */
-  signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
+  /** Sign in with email and password; the CAPTCHA token only when the form has one */
+  signIn: (
+    email: string,
+    password: string,
+    captchaToken?: string
+  ) => Promise<{ error: AuthError | null }>;
   /** Sign out the current user */
   signOut: () => Promise<{ error: AuthError | null }>;
   /** Refresh the current session */
@@ -207,7 +212,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     async (
       email: string,
       password: string,
-      returnUrl?: string
+      returnUrl?: string,
+      captchaToken?: string
     ): Promise<{ error: AuthError | null }> => {
       // [E2E test-auth] Sign-up logs straight in as the fixed test user.
       if (env.e2eAuth) {
@@ -232,9 +238,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         options: {
           emailRedirectTo: `${window.location.origin}${
             returnUrl === undefined
-              ? gamePaths.entry
-              : loginWithReturnUrl(returnUrl, gamePaths.entry)
+              ? gamePaths.authConfirm
+              : loginWithReturnUrl(returnUrl, gamePaths.authConfirm)
           }`,
+          ...(captchaToken === undefined ? {} : { captchaToken }),
         },
       });
 
@@ -253,7 +260,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Sign in with email and password
    */
   const signIn = useCallback(
-    async (email: string, password: string): Promise<{ error: AuthError | null }> => {
+    async (
+      email: string,
+      password: string,
+      captchaToken?: string
+    ): Promise<{ error: AuthError | null }> => {
       // [E2E test-auth] Any credentials succeed and log in the fixed test user.
       if (env.e2eAuth) {
         const { user, session } = makeE2ESession();
@@ -281,6 +292,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
+        ...(captchaToken === undefined ? {} : { options: { captchaToken } }),
       });
 
       if (error) {

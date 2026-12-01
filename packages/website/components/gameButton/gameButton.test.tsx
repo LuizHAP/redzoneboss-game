@@ -1,10 +1,32 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GameButton } from './gameButton';
 
+const trackEvent = vi.fn();
+vi.mock('@/lib/analytics/trackEvent', () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+
 afterEach(cleanup);
+beforeEach(() => {
+  trackEvent.mockClear();
+});
+
+function renderBoth() {
+  render(
+    <>
+      <GameButton hasSession={false} placement="top" />
+      <GameButton hasSession placement="header" />
+    </>
+  );
+  return {
+    top: screen.getByRole('link', { name: 'Jogar' }),
+    header: screen.getByRole('link', { name: 'Continuar' }),
+  };
+}
 
 describe('GameButton', () => {
   it('invites a visitor without a session to play the game', () => {
@@ -19,37 +41,52 @@ describe('GameButton', () => {
     expect(screen.getByRole('link', { name: 'Continuar' }).getAttribute('href')).toBe('/play');
   });
 
-  it('takes the outline look, taller in the top section than in the header', () => {
-    render(
-      <>
-        <GameButton hasSession={false} placement="top" />
-        <GameButton hasSession placement="header" />
-      </>
-    );
+  it('is the red primary button, taller and wider in the top section than in the header', () => {
+    const { top, header } = renderBoth();
 
-    const top = screen.getByRole('link', { name: 'Jogar' }).className;
-    const header = screen.getByRole('link', { name: 'Continuar' }).className;
-
-    expect(top).toContain('border-site-outline');
-    expect(top).toContain('h-[52px]');
-    expect(header).toContain('border-site-outline');
-    expect(header).toContain('h-[38px]');
+    expect(top.className).toContain('bg-site-red');
+    expect(top.className).not.toContain('border-site-outline');
+    expect(top.className).toContain('h-[52px]');
+    expect(top.className.split(' ')).toContain('px-[26px]');
+    expect(header.className).toContain('bg-site-red');
+    expect(header.className).toContain('h-[38px]');
   });
 
-  it('hides from narrow screens in the header, like the signup link next to it', () => {
-    render(
-      <>
-        <GameButton hasSession={false} placement="top" />
-        <GameButton hasSession placement="header" />
-      </>
-    );
+  it('shows in the header at every width', () => {
+    const { top, header } = renderBoth();
 
-    const top = screen.getByRole('link', { name: 'Jogar' }).className.split(' ');
-    const header = screen.getByRole('link', { name: 'Continuar' }).className.split(' ');
+    expect(header.className.split(' ')).not.toContain('hidden');
+    expect(header.className.split(' ')).toContain('inline-flex');
+    expect(top.className.split(' ')).not.toContain('hidden');
+  });
 
-    expect(header).toEqual(expect.arrayContaining(['hidden', 'min-[760px]:inline-flex']));
-    expect(header).not.toContain('inline-flex');
-    expect(top).toContain('inline-flex');
-    expect(top).not.toContain('hidden');
+  it('records the click with its place on the page', () => {
+    const { top, header } = renderBoth();
+
+    fireEvent.click(header);
+    fireEvent.click(top);
+
+    expect(trackEvent.mock.calls).toEqual([
+      [
+        'link_clicked',
+        {
+          from_page: '/',
+          to_page: '/play',
+          link_url: '/play',
+          link_target: 'header',
+          link_text: 'Continuar',
+        },
+      ],
+      [
+        'link_clicked',
+        {
+          from_page: '/',
+          to_page: '/play',
+          link_url: '/play',
+          link_target: 'top',
+          link_text: 'Jogar',
+        },
+      ],
+    ]);
   });
 });

@@ -826,6 +826,7 @@ __metadata:
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@hookform/resolvers": "npm:5.2.2"
+    "@marsidev/react-turnstile": "npm:1.6.3"
     "@next/env": "npm:16.4.6"
     "@next/third-parties": "npm:16.4.6"
     "@posthog/nextjs-config": "npm:1.11.1"
@@ -2143,6 +2144,16 @@ __metadata:
     "@jridgewell/resolve-uri": "npm:^3.1.0"
     "@jridgewell/sourcemap-codec": "npm:^1.4.14"
   checksum: 10c0/4b30ec8cd56c5fd9a661f088230af01e0c1a3888d11ffb6b47639700f71225be21d1f7e168048d6d4f9449207b978a235c07c8f15c07705685d16dc06280e9d9
+  languageName: node
+  linkType: hard
+
+"@marsidev/react-turnstile@npm:1.6.3":
+  version: 1.6.3
+  resolution: "@marsidev/react-turnstile@npm:1.6.3"
+  peerDependencies:
+    react: ^17.0.2 || ^18.0.0 || ^19.0
+    react-dom: ^17.0.2 || ^18.0.0 || ^19.0
+  checksum: 10c0/814ed76639207b0841849d7e387730b93a606b88ec23046d6b94848627f5b28b360be3ebcb3b7ce60c722072fc0418dff2f7286dedde65b448ed4ac56b8d66e4
   languageName: node
   linkType: hard
 

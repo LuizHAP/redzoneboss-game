@@ -1,19 +1,16 @@
 'use client';
 
-/**
- * Signup Page Route
- *
- * Provides user registration via email and password.
- */
-
-import { Loader2, CheckCircle } from 'lucide-react';
+import { CheckCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState, useCallback, useEffect, type FormEvent } from 'react';
+import { useEffect } from 'react';
 
-import { signUpErrorText } from './signUpErrorText';
 import type { SignupScreenProps } from './types';
+import { useSignupForm } from './useSignupForm';
 
+import { AuthErrorAlert } from '@game/components/auth/authErrorAlert/authErrorAlert';
+import { AuthUnavailableCard } from '@game/components/auth/authUnavailableCard/authUnavailableCard';
+import { CaptchaCheck } from '@game/components/auth/captchaCheck/captchaCheck';
 import { OAuthButtons } from '@game/components/auth/oauthButtons/oauthButtons';
 import { Alert, AlertDescription } from '@game/components/ui/alert/alert';
 import { Button } from '@game/components/ui/button/button';
@@ -27,203 +24,133 @@ import {
 } from '@game/components/ui/card/card';
 import { Input } from '@game/components/ui/input/input';
 import { Label } from '@game/components/ui/label/label';
+import { getAccountCopy } from '@game/lib/accountCopy/getAccountCopy';
 import { useAuth } from '@game/lib/auth';
 import { gamePaths, isGameReturnUrl, loginWithReturnUrl } from '@game/navigation/gamePaths';
 import { loadPage } from '@game/navigation/loadPage';
 
 export function SignupScreen({ providers = [] }: SignupScreenProps) {
-  const { signUp, isLoading, error, clearError, isConfigured, user } = useAuth();
+  const { isConfigured, user } = useAuth();
   const asked = useSearchParams().get('returnUrl');
   const returnUrl = isGameReturnUrl(asked) ? asked : undefined;
+  const form = useSignupForm(returnUrl);
+  const { common, signup } = getAccountCopy();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  // Redirect if already authenticated
   useEffect(() => {
     if (user) {
       loadPage(returnUrl ?? gamePaths.entry);
     }
   }, [user, returnUrl]);
 
-  const handleSubmit = useCallback(
-    async (e: FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      setLocalError(null);
-      setSuccessMessage(null);
-      clearError();
-
-      // Validate inputs
-      if (!email.trim()) {
-        setLocalError('Email is required');
-        return;
-      }
-      if (!password) {
-        setLocalError('Password is required');
-        return;
-      }
-      if (password.length < 6) {
-        setLocalError('Password must be at least 6 characters');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setLocalError('Passwords do not match');
-        return;
-      }
-
-      const { error: signUpError } = await signUp(email, password, returnUrl);
-
-      if (!signUpError) {
-        setSuccessMessage(
-          'Account created successfully! Please check your email to verify your account.'
-        );
-        // Clear form
-        setEmail('');
-        setPassword('');
-        setConfirmPassword('');
-      }
-    },
-    [email, password, confirmPassword, signUp, clearError, returnUrl]
-  );
-
   if (user) {
     return null;
   }
 
   if (!isConfigured) {
-    return (
-      <div className="main-container">
-        <Card className="w-full max-w-md glass">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl text-primary">Authentication Unavailable</CardTitle>
-            <CardDescription>
-              Supabase is not configured. Please set up your environment variables.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="justify-center">
-            <Link href={gamePaths.site}>
-              <Button variant="gradient">Return Home</Button>
-            </Link>
-          </CardFooter>
-        </Card>
-      </div>
-    );
+    return <AuthUnavailableCard />;
   }
 
   return (
     <div className="main-container">
       <Card className="w-full max-w-md glass">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl text-primary">Create Account</CardTitle>
-          <CardDescription>Join Redzone Boss and start your franchise</CardDescription>
+          <CardTitle className="text-2xl text-primary">{signup.title}</CardTitle>
+          <CardDescription>{signup.description}</CardDescription>
         </CardHeader>
-        <form
-          onSubmit={(e) => {
-            handleSubmit(e).catch((err) =>
-              setLocalError(err instanceof Error ? err.message : 'Sign-up failed')
-            );
-          }}
-        >
+        <form onSubmit={form.handleSubmit}>
           <CardContent className="space-y-4">
-            {(error || localError != null) && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {localError ?? (error ? signUpErrorText(error.message) : null)}
-                </AlertDescription>
-              </Alert>
-            )}
+            <AuthErrorAlert screen="signup" error={form.error} />
             <OAuthButtons
               returnUrl={returnUrl ?? null}
               providers={providers}
-              disabled={isLoading}
+              screen="signup"
+              disabled={form.isLoading}
             />
-            {successMessage != null && (
+            {form.succeeded && (
               <Alert variant="success">
                 <CheckCircle className="h-4 w-4" />
-                <AlertDescription>{successMessage}</AlertDescription>
+                <AlertDescription>{signup.success}</AlertDescription>
               </Alert>
             )}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-muted-foreground">
-                Email
+                {common.emailLabel}
               </Label>
               <Input
                 id="email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                value={form.email}
+                onChange={(e) => form.setEmail(e.target.value)}
+                placeholder={common.emailPlaceholder}
                 autoComplete="email"
-                disabled={isLoading}
+                disabled={form.isLoading}
                 data-testid="signup-email"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password" className="text-muted-foreground">
-                Password
+                {signup.passwordLabel}
               </Label>
               <Input
                 id="password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                value={form.password}
+                onChange={(e) => form.setPassword(e.target.value)}
+                placeholder={signup.passwordPlaceholder}
                 autoComplete="new-password"
-                disabled={isLoading}
+                disabled={form.isLoading}
                 data-testid="signup-password"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword" className="text-muted-foreground">
-                Confirm Password
+                {signup.confirmLabel}
               </Label>
               <Input
                 id="confirmPassword"
                 type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm your password"
+                value={form.confirmPassword}
+                onChange={(e) => form.setConfirmPassword(e.target.value)}
+                placeholder={signup.confirmPlaceholder}
                 autoComplete="new-password"
-                disabled={isLoading}
+                disabled={form.isLoading}
                 data-testid="signup-confirm-password"
               />
             </div>
+            <CaptchaCheck captcha={form.captcha} />
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
             <Button
               type="submit"
               variant="gradient"
               className="w-full"
-              disabled={isLoading}
+              disabled={form.isLoading}
               data-testid="signup-submit"
             >
-              {isLoading ? (
+              {form.isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating account...
+                  {signup.submitting}
                 </>
               ) : (
-                'Create Account'
+                signup.submit
               )}
             </Button>
             <p className="text-sm text-muted-foreground text-center">
-              Already have an account?{' '}
+              {signup.haveAccount}{' '}
               <Link
                 href={returnUrl === undefined ? gamePaths.login : loginWithReturnUrl(returnUrl)}
                 className="text-primary hover:underline font-medium"
                 data-testid="login-link"
               >
-                Sign in
+                {signup.loginLink}
               </Link>
             </p>
             <Link
               href={gamePaths.site}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Back to Home
+              {common.backHome}
             </Link>
           </CardFooter>
         </form>

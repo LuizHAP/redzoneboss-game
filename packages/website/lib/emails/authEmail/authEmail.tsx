@@ -39,9 +39,9 @@ export function AuthEmail({
   buttonLabel,
   url,
   note,
-  lang = 'en',
-  fallbackText = 'Button not working? Paste this link into your browser:',
-  footer = 'You got this email because of a Redzone Boss account.',
+  lang = 'pt-BR',
+  fallbackText = 'O botão não funcionou? Copie este link no navegador:',
+  footer = 'Você recebeu este e-mail por causa de uma conta no Redzone Boss.',
 }: AuthEmailProps) {
   return (
     <Html lang={lang}>

@@ -20,3 +20,16 @@ export interface DeletedCareers {
   /** The active career as it was before the delete; null when the user had only ended ones */
   active: { careerId: string; teamId: string; year: number; week: number } | null;
 }
+
+export interface ChooseCareerTeamOptions {
+  limited?: boolean;
+  now?: Date;
+}
+
+export type CareerLimitScope = 'account' | 'game';
+
+export interface CareerLimitHit {
+  scope: CareerLimitScope;
+  /** When a pick would pass again: the oldest counted start plus the window. */
+  retryAt: Date;
+}

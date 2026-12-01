@@ -1,3 +1,4 @@
+import type { CareerLimitScope } from '@endzone/league/services/career/types';
 import type { ScenarioKey } from '@endzone/league/services/fastForward/scenario/scenarioKey';
 import type { DraftState } from '@endzone/shared/types/draft';
 import type { IdeaStatus } from '@endzone/shared/types/ideas';
@@ -13,6 +14,8 @@ import type { TradeGap, TradeReason } from '@endzone/shared/types/trade';
 import type { FeatureName } from './featureCatalog';
 import type { PlayScreen } from './playScreens';
 import type { TutorialEventProperties } from './tutorialEventProperties';
+
+import type { AuthScreen } from '@game/lib/authErrors/types';
 
 type NoProperties = Record<never, never>;
 
@@ -66,6 +69,7 @@ export interface BrowserEventProperties extends TutorialEventProperties {
     link_target: string;
     link_text: string;
   };
+  auth_error_shown: { screen: AuthScreen; code: string };
   live_speed_changed: { speed: 'instant' | 'fast' | 'normal' | 'detailed' };
   live_play_replayed: { speed: 'normal' | 'slow'; play_type: string };
   live_paused: NoProperties;
@@ -124,6 +128,7 @@ export interface ServerEventProperties {
   game_login: { method: SignInMethod };
   username_chosen: NoProperties;
   franchise_chosen: { team_id: string; team: string };
+  career_limit_reached: { scope: CareerLimitScope };
   game_started: { game_id: string; week: number };
   play_called: { game_id: string; week: number; play_type: string; first_of_game: boolean };
   game_finished: {

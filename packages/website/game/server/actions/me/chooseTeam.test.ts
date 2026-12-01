@@ -2,6 +2,8 @@ import { careers } from '@endzone/database/schema/careers';
 import { seasons } from '@endzone/database/schema/seasons';
 import type { Database } from '@endzone/database/types';
 import { readActiveCareer } from '@endzone/league/services/career/readActiveCareer';
+import { accountForTest } from '@endzone/league/testing/accountForTest';
+import { countRowsForTest } from '@endzone/league/testing/countRowsForTest';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -17,6 +19,30 @@ import {
   rowsOf,
   twoPlayersForTest,
 } from '@game/server/testing/twoPlayersForTest';
+
+const OTHER = '7a1c2b3a-0000-4000-8000-0000000000cc';
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+let seeded = 0;
+
+async function seedEndedCareers(
+  db: Database,
+  userId: string,
+  count: number,
+  ago: number
+): Promise<void> {
+  const at = new Date(Date.now() - ago).toISOString();
+  await db.insert(careers).values(
+    Array.from({ length: count }, () => ({
+      id: `career-seeded-${++seeded}`,
+      userId,
+      teamId: 'team-buf',
+      status: 'ended' as const,
+      startedAt: at,
+      endedAt: at,
+    }))
+  );
+}
 
 describe('choosing a team', () => {
   let db: Database;
@@ -98,5 +124,61 @@ describe('choosing a team', () => {
       error: 'not_signed_in',
     });
     expect(await readActiveCareer(db, PLAYER_A)).toEqual(career);
+  });
+
+  describe('career start limits', () => {
+    it('refuses a non-admin with 5 careers in 24 hours, writes nothing and says when to retry', async () => {
+      signInForTest(PLAYER_B);
+      await seedEndedCareers(db, PLAYER_B, 4, 20 * HOUR);
+      const career = await readActiveCareer(db, PLAYER_B);
+      const before = await countRowsForTest(db);
+
+      expect(await chooseTeam({ teamId: teamIds[2]! })).toEqual({
+        ok: false,
+        error: 'not_allowed',
+        message: 'You started 5 franchises in the last 24 hours. Try again in about 4 hours.',
+      });
+
+      expect(await countRowsForTest(db)).toEqual(before);
+      expect(await readActiveCareer(db, PLAYER_B)).toEqual(career);
+      expect(serverEventsForTest('career_limit_reached')).toEqual([
+        {
+          person: expect.objectContaining({ authUserId: PLAYER_B }),
+          event: 'career_limit_reached',
+          properties: { scope: 'account' },
+        },
+      ]);
+      expect(serverEventsForTest('franchise_chosen')).toEqual([]);
+    });
+
+    it('refuses a non-admin once 200 careers started in the hour across the game', async () => {
+      await accountForTest(db, OTHER);
+      await seedEndedCareers(db, OTHER, 199, 20 * MINUTE);
+      signInForTest(PLAYER_B);
+      const before = await countRowsForTest(db);
+
+      expect(await chooseTeam({ teamId: teamIds[2]! })).toEqual({
+        ok: false,
+        error: 'not_allowed',
+        message: 'Too many new franchises are starting right now. Try again in about 40 minutes.',
+      });
+
+      expect(await countRowsForTest(db)).toEqual(before);
+      expect(serverEventsForTest('career_limit_reached')).toEqual([
+        expect.objectContaining({ properties: { scope: 'game' } }),
+      ]);
+    });
+
+    it('never refuses an admin, past both limits', async () => {
+      await accountForTest(db, OTHER);
+      await seedEndedCareers(db, OTHER, 200, 20 * MINUTE);
+      await seedEndedCareers(db, PLAYER_A, 5, 10 * HOUR);
+      signInForTest(PLAYER_A);
+
+      expect(await chooseTeam({ teamId: teamIds[2]! })).toMatchObject({ ok: true });
+
+      expect(await readActiveCareer(db, PLAYER_A)).toMatchObject({ teamId: teamIds[2] });
+      expect(serverEventsForTest('career_limit_reached')).toEqual([]);
+    });
   });
 });

@@ -17,70 +17,70 @@ const strong = (value: string) => <strong style={{ color: '#ffffff' }}>{value}</
 export const AUTH_EMAILS: AuthEmailTemplate[] = [
   {
     name: 'confirmation',
-    subject: 'Confirm your Redzone Boss account',
+    subject: 'Confirme sua conta no Redzone Boss',
     email: (
       <AuthEmail
-        preview="One click and your first season starts."
-        heading="Confirm your email"
+        preview="Um clique e sua primeira temporada começa."
+        heading="Confirme seu e-mail"
         paragraphs={[
-          "You're one step from your first season. Confirm this email to finish creating your Redzone Boss account.",
+          'Falta um passo para a sua primeira temporada. Confirme este e-mail para terminar de criar sua conta no Redzone Boss.',
         ]}
-        buttonLabel="Confirm email"
+        buttonLabel="Confirmar e-mail"
         url={LINK}
-        note="If you didn't create an account, ignore this email."
+        note="Abra o link neste navegador para entrar direto no jogo. Se você não criou uma conta, ignore este e-mail."
       />
     ),
   },
   {
     name: 'recovery',
-    subject: 'Reset your Redzone Boss password',
+    subject: 'Redefina sua senha do Redzone Boss',
     email: (
       <AuthEmail
-        preview="Choose a new password and get back to the sideline."
-        heading="Reset your password"
+        preview="Escolha uma nova senha e volte para a beira do campo."
+        heading="Redefina sua senha"
         paragraphs={[
-          <>We got a request to reset the password for {strong('{{ .Email }}')}.</>,
-          'Choose a new one and get back to the sideline.',
+          <>Recebemos um pedido para redefinir a senha de {strong('{{ .Email }}')}.</>,
+          'Escolha uma nova e volte para a beira do campo.',
         ]}
-        buttonLabel="Choose a new password"
+        buttonLabel="Escolher nova senha"
         url={LINK}
-        note="The link works once and expires in 1 hour. If you didn't ask for it, ignore this email: your password stays the same."
+        note="O link funciona uma vez e expira em 1 hora. Abra o link neste navegador. Se você não pediu, ignore este e-mail: sua senha continua a mesma."
       />
     ),
   },
   {
     name: 'email_change',
-    subject: 'Confirm your new email',
+    subject: 'Confirme seu novo e-mail',
     email: (
       <AuthEmail
-        preview="Confirm the new email for your Redzone Boss account."
-        heading="Confirm your new email"
+        preview="Confirme o novo e-mail da sua conta no Redzone Boss."
+        heading="Confirme seu novo e-mail"
         paragraphs={[
           <>
-            Confirm that {strong('{{ .NewEmail }}')} is the new email for your Redzone Boss account,
-            which used {strong('{{ .Email }}')} until now.
+            Confirme que {strong('{{ .NewEmail }}')} é o novo e-mail da sua conta no Redzone Boss,
+            que usava {strong('{{ .Email }}')} até agora.
           </>,
         ]}
-        buttonLabel="Confirm new email"
+        buttonLabel="Confirmar novo e-mail"
         url={LINK}
-        note="If you didn't ask for this change, ignore this email and your account keeps its current email."
+        note="Se você não pediu essa troca, ignore este e-mail e sua conta continua com o e-mail atual."
       />
     ),
   },
   {
     name: 'invite',
-    subject: "You're invited to Redzone Boss",
+    subject: 'Você foi convidado para o Redzone Boss',
     email: (
       <AuthEmail
-        preview="Your franchise is waiting for its head coach."
-        heading="Your franchise is waiting"
+        preview="Sua franquia está esperando o head coach."
+        heading="Sua franquia está esperando"
         paragraphs={[
-          "You're invited to coach in Redzone Boss, the football franchise manager: pick a team, call the big 4th downs and take it through the season.",
-          'Accept the invite to create your account.',
+          'Você foi convidado para comandar um time no Redzone Boss, o simulador de gestão de futebol americano: escolha uma franquia, chame os 4th downs decisivos e leve o time até o fim da temporada.',
+          'Aceite o convite para criar sua conta.',
         ]}
-        buttonLabel="Accept invite"
+        buttonLabel="Aceitar convite"
         url={LINK}
-        note="If you weren't expecting this invite, ignore this email."
+        note="Se você não esperava este convite, ignore este e-mail."
       />
     ),
   },

@@ -230,6 +230,78 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "auth_error_shown",
+    ],
+    "key": "auth_errors_by_code",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "code",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "auth_error_shown",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "auth_error_shown",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBar",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "career_limit_reached",
+    ],
+    "key": "career_limit_refusals",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "scope",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "career_limit_reached",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "career_limit_reached",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "card_generated",
       "card_shared",
       "card_deleted",
