@@ -1,5 +1,6 @@
 import type { DraftBlockData } from './draft';
 import type { JobStanding } from './job';
+import type { LeagueWeekView } from './leagues';
 import type { MarketBlock } from './market';
 import type { HubNewsItem } from './news';
 import type { PressView } from './press';
@@ -206,6 +207,8 @@ export interface HubWeekRecap {
 }
 
 export interface HubSnapshot {
+  /** Set by the site's read when the player plays a friends league */
+  league?: LeagueWeekView | null;
   team: HubTeam;
   season: HubSeason | null;
   record: HubRecord;

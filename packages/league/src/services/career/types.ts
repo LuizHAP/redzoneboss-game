@@ -6,7 +6,11 @@ export interface ActiveCareer {
   fastForwarding?: boolean;
   /** The coach was dismissed and has not taken an offer: nothing plays until then */
   dismissed?: boolean;
+  /** Set when the world is a friends league's shared one */
+  league?: { id: string; groupId: string; deadlineAt: string | null };
 }
+
+export type WorldOwner = { userId: string; teamId: string } | { leagueId: string; teamId: string };
 
 export interface BaseSeason {
   id: string;

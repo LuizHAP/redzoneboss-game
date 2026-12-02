@@ -12,6 +12,7 @@ export const FEATURES = {
   'market.recommended': "The free agents' Recommended view, or the week 1 box's link to it",
   draft: 'The draft page opening',
   groups: 'The groups page opening',
+  friends_league: "The league's week card opening",
   'central.draft': "The Central's agenda row that links the draft to the draft page",
   'draft.recommended': "The big board's Recommended chip",
   renewals: 'The renewals page opening',

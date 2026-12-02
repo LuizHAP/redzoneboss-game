@@ -20,7 +20,7 @@ async function completedCareer(teamId: string): Promise<CreateSeasonCardInput> {
     .where(eq(careers.id, career.id));
   await db.execute(sql`update seasons set status = 'completed' where id = ${career.seasonId}`);
   return {
-    userId: owner!.userId,
+    userId: owner!.userId!,
     username: 'mestre_do_blitz',
     careerId: career.id,
     seasonId: career.seasonId,

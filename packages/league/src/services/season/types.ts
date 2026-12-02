@@ -1,5 +1,8 @@
 import type { TeamWithStats } from '../../repositories/season/iSeasonRepository';
 import type { WeekGamePlayer } from '../backgroundGameSimulation/decideWeekGames/types';
+import type { closeCoachingWeek } from '../job/leagueCoaches/closeCoachingWeek';
+import type { recordWeekJob } from '../job/recordWeekJob';
+import type { recordWeekPress } from '../press/recordWeekPress';
 
 export interface AdvanceSeasonWeekRequest {
   seasonId?: string | undefined;
@@ -7,6 +10,8 @@ export interface AdvanceSeasonWeekRequest {
   week?: number | undefined;
   /** Plays a playoff week's scheduled games before it closes; without it, the caller has. */
   weekPlayer?: WeekGamePlayer | undefined;
+  /** A league's close: the AI plays every scheduled game left of the week, whatever the stage. */
+  playRemaining?: boolean | undefined;
 }
 
 export interface CreateSeasonRequest {
@@ -37,4 +42,10 @@ export interface PlayoffBracket {
   playoffGamesGenerated: number;
   afcSeeding: Array<{ seed: number; team: string; abbreviation: string }>;
   nfcSeeding: Array<{ seed: number; team: string; abbreviation: string }>;
+}
+
+export interface CloseWeekStepsResult {
+  dismissal: Awaited<ReturnType<typeof recordWeekJob>>['dismissal'];
+  pressExpired: Awaited<ReturnType<typeof recordWeekPress>>['expired'];
+  blackMonday: Awaited<ReturnType<typeof closeCoachingWeek>>;
 }

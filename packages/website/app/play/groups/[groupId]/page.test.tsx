@@ -4,15 +4,21 @@ import GroupPage from './page';
 
 import { GroupNotFoundScreen } from '@game/screens/groupNotFoundScreen/groupNotFoundScreen';
 import { GroupScreen } from '@game/screens/groupScreen/groupScreen';
+import { LeagueScreen } from '@game/screens/leagueScreen/leagueScreen';
 
 const verifyPlayer = vi.fn();
 const getHub = vi.fn();
 const getGroupPage = vi.fn();
+const getLeaguePage = vi.fn();
 vi.mock('@game/server/session/verifyPlayer', () => ({ verifyPlayer: () => verifyPlayer() }));
 vi.mock('@game/server/data/hub/getHub', () => ({ getHub: (p: unknown) => getHub(p) }));
 vi.mock('@game/server/data/groups/getGroupPage', () => ({
   getGroupPage: (p: unknown, id: unknown) => getGroupPage(p, id),
 }));
+vi.mock('@game/server/data/leagues/getLeaguePage', () => ({
+  getLeaguePage: (p: unknown, id: unknown) => getLeaguePage(p, id),
+}));
+vi.mock('@game/screens/leagueScreen/leagueScreen', () => ({ LeagueScreen: () => null }));
 vi.mock('@game/lib/career/careerHub', () => ({ CareerHub: () => null }));
 vi.mock('@game/screens/groupScreen/groupScreen', () => ({ GroupScreen: () => null }));
 vi.mock('@game/screens/groupNotFoundScreen/groupNotFoundScreen', () => ({
@@ -20,6 +26,8 @@ vi.mock('@game/screens/groupNotFoundScreen/groupNotFoundScreen', () => ({
 }));
 
 const ID = '2f8c1d7e-0000-4000-8000-000000000001';
+const findType = (page: { props: { children: { type: unknown }[] } }, type: unknown) =>
+  page.props.children[1]?.type === type;
 const redirectTo = (path: string) =>
   expect.objectContaining({ digest: expect.stringContaining(`;${path};`) });
 const career = { id: 'c', teamId: 't', seasonId: 's' };
@@ -33,6 +41,7 @@ describe('the group page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getGroupPage.mockResolvedValue({ group: { id: ID } });
+    getLeaguePage.mockResolvedValue(null);
   });
 
   it('sends a visitor without a session to sign in, back to this group after', async () => {
@@ -87,5 +96,30 @@ describe('the group page', () => {
     expect(hub.props.snapshot).toEqual({ team: 't' });
     expect(body.type).toBe(GroupNotFoundScreen);
     expect(body.type).not.toBe(GroupScreen);
+  });
+
+  it('renders the league screen for a league group and reads no group board', async () => {
+    verifyPlayer.mockResolvedValue(player);
+    getLeaguePage.mockResolvedValue({ groupId: ID, name: 'A liga' });
+
+    const page = await GroupPage(props());
+
+    expect(JSON.stringify(page)).toContain('"name":"A liga"');
+    expect(findType(page, LeagueScreen)).toBe(true);
+    expect(findType(page, GroupScreen)).toBe(false);
+    expect(getGroupPage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plain group page for a group with no league', async () => {
+    verifyPlayer.mockResolvedValue(player);
+
+    expect(findType(await GroupPage(props()), GroupScreen)).toBe(true);
+  });
+
+  it("shows the group not-found screen when neither the league nor the group is the player's", async () => {
+    verifyPlayer.mockResolvedValue(player);
+    getGroupPage.mockResolvedValue(null);
+
+    expect(findType(await GroupPage(props()), GroupNotFoundScreen)).toBe(true);
   });
 });

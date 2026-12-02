@@ -2,7 +2,7 @@ import { careers } from '@endzone/database/schema/careers';
 import { games, plays } from '@endzone/database/schema/games';
 import { decidedPlays } from '@endzone/database/schema/liveGames';
 import type { Database } from '@endzone/database/types';
-import { and, eq, inArray, lte, ne } from 'drizzle-orm';
+import { and, eq, inArray, lte, notInArray } from 'drizzle-orm';
 
 // A career keeps the play-by-play of its own team's games only: everything the standings show of
 // the others was saved when each of them ended. Every finished week up to this one, since a player
@@ -11,7 +11,8 @@ export async function removeOtherGamesPlays(
   db: Database,
   careerId: string,
   seasonId: string,
-  week: number
+  week: number,
+  keepTeamIds?: string[]
 ): Promise<void> {
   const [career] = await db
     .select({ teamId: careers.teamId })
@@ -21,6 +22,7 @@ export async function removeOtherGamesPlays(
   if (career === undefined) {
     return;
   }
+  const kept = keepTeamIds ?? [career.teamId];
   const others = await db
     .select({ id: games.id })
     .from(games)
@@ -29,8 +31,8 @@ export async function removeOtherGamesPlays(
         eq(games.seasonId, seasonId),
         lte(games.week, week),
         eq(games.status, 'completed'),
-        ne(games.homeTeamId, career.teamId),
-        ne(games.awayTeamId, career.teamId)
+        notInArray(games.homeTeamId, kept),
+        notInArray(games.awayTeamId, kept)
       )
     );
   const ids = others.map((game) => game.id);

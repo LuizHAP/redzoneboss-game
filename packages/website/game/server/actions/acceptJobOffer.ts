@@ -32,7 +32,7 @@ const run = playerAction(
     }
     return { teamId };
   },
-  { name: 'acceptJobOffer', allowDismissed: true }
+  { name: 'acceptJobOffer', allowDismissed: true, soloOnly: true }
 );
 
 export async function acceptJobOffer(

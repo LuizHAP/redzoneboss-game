@@ -40,7 +40,7 @@ const run = playerAction(
     }
     return { seasonId: next.seasonId, year: next.year };
   },
-  { name: 'startNextSeason' }
+  { name: 'startNextSeason', soloOnly: true }
 );
 
 export async function startNextSeason(): Promise<ActionResult<{ seasonId: string; year: number }>> {

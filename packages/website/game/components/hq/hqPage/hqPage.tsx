@@ -19,7 +19,14 @@ import type { Agenda } from '@game/server/data/hub/agenda/types';
 
 const NO_AGENDA: Agenda = { items: [], pendingCount: 0 };
 
-export function HqPage({ bracket, agenda, employedOffer, readId, seasonCard }: HqPageProps) {
+export function HqPage({
+  bracket,
+  agenda,
+  employedOffer,
+  readId,
+  seasonCard,
+  league = null,
+}: HqPageProps) {
   const router = useRouter();
   const { restored } = useFreshCentral(readId);
   const { snapshot, status, reload } = useCareer();
@@ -65,6 +72,7 @@ export function HqPage({ bracket, agenda, employedOffer, readId, seasonCard }: H
         readId={readId}
         bracket={bracket}
         seasonCard={seasonCard}
+        league={league}
         cardActions={{
           onOpenGame: openGame,
           onAdvance: () => void advanceWeek(),

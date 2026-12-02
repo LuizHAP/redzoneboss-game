@@ -10,6 +10,7 @@ import { weekCardHeaderFor } from './components/weekCardHeader/weekCardHeaderFor
 import { WeekPlayedView } from './components/weekPlayedView/weekPlayedView';
 import type { WeekGameCardProps } from './types';
 
+import { LeagueWeekCard } from '@game/components/leagues/leagueWeekCard/leagueWeekCard';
 import { Card } from '@game/components/ui/card/card';
 import { divisionPositionLabel } from '@game/lib/career/divisionPositionLabel';
 import { playoffStakes } from '@game/lib/career/playoffStakes';
@@ -27,6 +28,7 @@ export function WeekGameCard({
   draftOpen = false,
   renewalsLeaving = [],
   seasonCard,
+  league = null,
   ...advance
 }: WeekGameCardProps) {
   const { state, game, nextGame, strength, offWeek } = weekCard;
@@ -67,14 +69,14 @@ export function WeekGameCard({
               />
             )}
             {nextGame && <UpNext game={nextGame} teamId={team.id} />}
-            {weekCard.playoffChoices && playoff && (
+            {league === null && weekCard.playoffChoices && playoff && (
               <PlayoffChoicesAction
                 choices={weekCard.playoffChoices}
                 isAdvancing={advance.isAdvancing}
                 {...playoff}
               />
             )}
-            {weekCard.advance && (
+            {league === null && weekCard.advance && (
               <AdvanceAction
                 label={weekCard.advance.label}
                 {...advance}
@@ -95,6 +97,7 @@ export function WeekGameCard({
         {(state === 'noGames' || (state === 'seasonComplete' && !seasonResult)) && (
           <NoGamesView team={team} season={season} record={record} />
         )}
+        {league !== null && <LeagueWeekCard week={league} />}
       </div>
     </Card>
   );

@@ -37,6 +37,7 @@ export const gamePaths = {
   draft: `${ENTRY}/draft`,
   groups: `${ENTRY}/groups`,
   groupsNew: `${ENTRY}/groups/new`,
+  leagueNew: `${ENTRY}/groups/league/new`,
   groupsJoin: (code?: string): string =>
     `${ENTRY}/groups/join${code === undefined ? '' : `?${new URLSearchParams({ code }).toString()}`}`,
   group: (groupId: string, board: RankingBoardKind = 'week'): string =>

@@ -33,7 +33,7 @@ export async function generateWeekNews(
     season.careerId === null
       ? []
       : await db
-          .select({ teamId: careers.teamId })
+          .select({ teamId: careers.teamId, leagueId: careers.leagueId })
           .from(careers)
           .where(eq(careers.id, season.careerId));
   const items = buildWeekNews({
@@ -52,7 +52,7 @@ export async function generateWeekNews(
     ]),
     playoffFacts: closesRegularSeason ? await loadPlayoffFacts(db, seasonId) : null,
     injuries: injured,
-    yourTeamId: career?.teamId ?? null,
+    yourTeamId: career === undefined || career.leagueId !== null ? null : career.teamId,
   });
   return { written: await insertNews(db, seasonId, week, items) };
 }

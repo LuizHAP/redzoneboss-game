@@ -8,11 +8,13 @@ import type { z } from 'zod';
 import { ActionRefusal } from './actionRefusal';
 import type { ActionResult, PlayerActionOptions } from './types';
 
+import { healOverdueLeagueWeek } from '@game/server/league/healOverdueLeagueWeek';
 import type { VerifiedPlayer } from '@game/server/session/types';
 import { verifyPlayer } from '@game/server/session/verifyPlayer';
 import { countQueries, type QueryCount } from '@game/server/telemetry/queryCount';
 
 import { isGameOpen } from '@/lib/gameAvailability';
+import { leagueRefusalMessage } from '@/lib/leagues/leagueMessages';
 
 const CAREER_DISMISSED = 'You were dismissed: pick an offer first';
 const CAREER_BUSY = 'Your career is being updated, try again in a few minutes';
@@ -61,6 +63,13 @@ function answerOf<Schema extends z.ZodType, Data>(
     }
     if (player.career?.dismissed === true && options.allowDismissed !== true) {
       return { ok: false, error: 'career_dismissed', message: CAREER_DISMISSED };
+    }
+    const league = player.career?.league;
+    if (options.soloOnly === true && league !== undefined) {
+      return new ActionRefusal('not_allowed', leagueRefusalMessage('solo_only')).toFailure();
+    }
+    if (league?.deadlineAt != null && Date.parse(league.deadlineAt) <= Date.now()) {
+      await healOverdueLeagueWeek(league);
     }
     const parsed = schema.safeParse(input);
     if (!parsed.success) {

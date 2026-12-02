@@ -64,4 +64,19 @@ describe('the market page', () => {
     expect(getHub).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't' }));
     expect(JSON.stringify(result)).toContain('"poolCount":37');
   });
+
+  it('sends a league member to the Central before reading anything', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      invited: true,
+      teamId: 't',
+      career: { ...career, league: { id: 'l', groupId: 'g', deadlineAt: null } },
+    });
+
+    await expect(MarketPage({ searchParams: Promise.resolve({}) })).rejects.toEqual(
+      redirectTo('/play/dashboard')
+    );
+    expect(getMarketPage).not.toHaveBeenCalled();
+  });
 });

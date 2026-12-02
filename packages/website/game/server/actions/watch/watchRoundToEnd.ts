@@ -15,7 +15,7 @@ const run = playerAction(
   watchRoundToEndInput,
   async (player, { week }) =>
     revealWatchedRound(await watchGuard(player, week), week, Infinity, 'skipped_to_end'),
-  { name: 'watchRoundToEnd', refreshes: false }
+  { name: 'watchRoundToEnd', refreshes: false, soloOnly: true }
 );
 
 export async function watchRoundToEnd(

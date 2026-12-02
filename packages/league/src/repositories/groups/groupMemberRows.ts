@@ -1,5 +1,6 @@
 import { admins } from '@endzone/database/schema/admins';
 import { groupMembers, groups, type Group } from '@endzone/database/schema/groups';
+import { leagues } from '@endzone/database/schema/leagues';
 import { users } from '@endzone/database/schema/users';
 import type { Database } from '@endzone/database/types';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
@@ -87,4 +88,13 @@ export async function isGroupMember(
     .from(groupMembers)
     .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
   return row !== undefined;
+}
+
+export async function selectLeagueGroupIdOf(db: Database, userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ groupId: groupMembers.groupId })
+    .from(groupMembers)
+    .innerJoin(leagues, eq(leagues.groupId, groupMembers.groupId))
+    .where(eq(groupMembers.userId, userId));
+  return row?.groupId ?? null;
 }

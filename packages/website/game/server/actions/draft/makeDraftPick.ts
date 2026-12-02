@@ -26,7 +26,7 @@ const run = playerAction(
     captureCoachOutcomes(player, scope.teamId, result.coach, result.coachRookies);
     return { completed: result.completed };
   },
-  { name: 'makeDraftPick' }
+  { name: 'makeDraftPick', soloOnly: true }
 );
 
 export async function makeDraftPick(

@@ -45,7 +45,7 @@ const run = playerAction(
     }
     return { id: card.id, year: card.year };
   },
-  { name: 'createSeasonCard' }
+  { name: 'createSeasonCard', soloOnly: true }
 );
 
 export async function createSeasonCard(): Promise<ActionResult<OwnSeasonCard>> {

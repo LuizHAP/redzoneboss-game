@@ -262,6 +262,11 @@ everyone else gets the not-found page, whatever the game's flag. Admins also pla
 closed, and the game's header links them to `/admin`. `yarn db:reset` makes the local account an
 admin.
 
+A friends league (`specs/020-friends-league`) is one shared world, a `careers` row owned by the league
+instead of a user. `verifyPlayer` returns it as the active career of a member who plays it. Its
+deadline is closed by `/api/internal/leagues/close-due` with the `LEAGUE_CRON_TOKEN` bearer
+(`docs/LEAGUE_DEADLINE_TRIGGER.md`).
+
 ## Analytics (PostHog)
 
 Every feature ships its events and dashboard changes (constitution principle VI); the spec's

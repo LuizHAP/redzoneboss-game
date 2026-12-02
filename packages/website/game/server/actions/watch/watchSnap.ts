@@ -41,7 +41,7 @@ const run = playerAction(
     }
     return { ...rest, play, replayed: false };
   },
-  { name: 'watchSnap', refreshes: false }
+  { name: 'watchSnap', refreshes: false, soloOnly: true }
 );
 
 export async function watchSnap(

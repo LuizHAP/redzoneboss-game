@@ -54,7 +54,9 @@ export async function readRankedUsers(
     .where(inArray(careers.userId, userIds))
     .orderBy(desc(sql`${careers.status} = 'active'`), desc(careers.startedAt));
   const teamOf = new Map<string, string>();
-  for (const row of careerRows) if (!teamOf.has(row.userId)) teamOf.set(row.userId, row.teamId);
+  for (const row of careerRows) {
+    if (row.userId !== null && !teamOf.has(row.userId)) teamOf.set(row.userId, row.teamId);
+  }
   const teamRows = await db
     .select()
     .from(teams)

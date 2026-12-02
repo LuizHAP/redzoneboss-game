@@ -39,3 +39,4 @@ export * from './leagueNews';
 export * from './seasonCards';
 export * from './injuries';
 export * from './groups';
+export * from './leagues';

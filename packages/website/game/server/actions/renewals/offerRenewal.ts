@@ -43,7 +43,7 @@ const run = playerAction(
     });
     return result;
   },
-  { name: 'offerRenewal' }
+  { name: 'offerRenewal', soloOnly: true }
 );
 
 export async function offerRenewal(

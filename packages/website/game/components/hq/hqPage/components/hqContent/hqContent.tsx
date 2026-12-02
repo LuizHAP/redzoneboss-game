@@ -24,6 +24,7 @@ export function HqContent({
   readId,
   bracket = null,
   seasonCard,
+  league = null,
   cardActions,
 }: HqContentProps) {
   const { team, season, record, weekCard } = snapshot;
@@ -55,6 +56,7 @@ export function HqContent({
               draftOpen={draftOpen}
               renewalsLeaving={snapshot.renewals?.leavingPlayers ?? []}
               seasonCard={seasonCard}
+              league={league}
               onOpenGame={draftOpen ? () => router.push(gamePaths.draft) : cardActions.onOpenGame}
             />
           </div>

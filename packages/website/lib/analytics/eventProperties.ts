@@ -223,6 +223,23 @@ export interface ServerEventProperties {
   idea_voted: { idea_id: string; voted: boolean; status: IdeaStatus };
   card_generated: { card_id: string; year: number; finish: SeasonCardFinish; ranked: boolean };
   card_deleted: { card_id: string; place: SeasonCardPlace };
-  group_created: { group_id: string; groups_of_account: number };
-  group_joined: { group_id: string; via: 'code' | 'link'; member_count: number };
+  group_created: { group_id: string; groups_of_account: number; league?: boolean };
+  group_joined: {
+    group_id: string;
+    via: 'code' | 'link';
+    member_count: number;
+    league?: boolean;
+  };
+  league_created: { group_id: string; deadline_hour: number };
+  league_club_taken: { group_id: string; humans: number; after_start: boolean };
+  league_started: { group_id: string; humans: number };
+  league_ready_set: { group_id: string; week: number; ready: boolean; game_played: boolean };
+  league_week_closed: {
+    group_id: string;
+    week: number;
+    via: 'all_ready' | 'deadline' | 'owner';
+    humans: number;
+    humans_ready: number;
+    ai_played: number;
+  };
 }

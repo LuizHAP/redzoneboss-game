@@ -23,7 +23,7 @@ async function careerInput(teamId: string): Promise<CreateSeasonCardInput> {
     .from(careers)
     .where(eq(careers.id, career.id));
   return {
-    userId: owner!.userId,
+    userId: owner!.userId!,
     username: 'mestre_do_blitz',
     careerId: career.id,
     seasonId: career.seasonId,

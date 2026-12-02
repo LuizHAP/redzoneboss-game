@@ -183,7 +183,7 @@ describe('an employed offer through a season', () => {
       const hub = await loadHubSnapshot(db, offer.teamId, seasonId);
       const [user] = await db.select().from(careers).where(eq(careers.id, careerId));
       const { card } = await createSeasonCard(db, {
-        userId: user!.userId,
+        userId: user!.userId!,
         username: 'coach',
         careerId,
         seasonId,

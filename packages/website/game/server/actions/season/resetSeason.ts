@@ -31,7 +31,7 @@ const run = playerAction(
     }
     return { seasonId: career.seasonId };
   },
-  { name: 'resetSeason', allowDismissed: true, refreshes: false }
+  { name: 'resetSeason', allowDismissed: true, refreshes: false, soloOnly: true }
 );
 
 export async function resetSeason(): Promise<ActionResult<{ seasonId: string }>> {

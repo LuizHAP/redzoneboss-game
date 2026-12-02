@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { admins } from '@endzone/database/schema/admins';
-import { careers } from '@endzone/database/schema/careers';
 import { gameInvites } from '@endzone/database/schema/gameInvites';
 import { seasons } from '@endzone/database/schema/seasons';
 import { users } from '@endzone/database/schema/users';
@@ -10,6 +9,18 @@ import type { FastForwardMark } from '@endzone/league/services/fastForward/types
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { cache } from 'react';
 
+import {
+  activeWorldColumns,
+  effectiveCareerId,
+  leagueOn,
+  playingSeat,
+  seatOn,
+  soloCareerOn,
+  soloCareer,
+  worldCareer,
+  worldCareerOn,
+  worldLeague,
+} from './activeWorldSql';
 import { readSessionUserId } from './readSessionUserId';
 import type { VerifiedPlayer } from './types';
 
@@ -25,8 +36,8 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
   if (authUserId === null) {
     return null;
   }
-  // The user, their invite, their admin row and their active career's latest season in one round
-  // trip.
+  // The user, their invite, their admin row and the latest season of their active world (the league's
+  // when they play it, else their own career) in one round trip.
   const db = getDatabase();
   const [row] = await db
     .select({
@@ -34,10 +45,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
       username: users.username,
       usernameChosen: users.usernameChosen,
       signupCountedAt: users.signupCountedAt,
-      careerId: careers.id,
-      teamId: careers.teamId,
-      fastForward: careers.fastForward,
-      dismissed: sql<boolean>`exists (select 1 from career_dismissals d where d.career_id = ${careers.id} and d.resolved_at is null)`,
+      ...activeWorldColumns,
       seasonId: seasons.id,
       invite: gameInvites.email,
       admin: admins.userId,
@@ -48,8 +56,11 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
       and(eq(gameInvites.email, sql`lower(${users.email})`), isNull(gameInvites.revokedAt))
     )
     .leftJoin(admins, eq(admins.userId, users.id))
-    .leftJoin(careers, and(eq(careers.userId, users.id), eq(careers.status, 'active')))
-    .leftJoin(seasons, eq(seasons.careerId, careers.id))
+    .leftJoin(playingSeat, seatOn)
+    .leftJoin(worldLeague, leagueOn)
+    .leftJoin(worldCareer, worldCareerOn)
+    .leftJoin(soloCareer, soloCareerOn)
+    .leftJoin(seasons, eq(seasons.careerId, effectiveCareerId))
     .where(eq(users.id, authUserId))
     .orderBy(desc(seasons.year))
     .limit(1);
@@ -66,6 +77,15 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
             ? { fastForwarding: true }
             : {}),
           ...(row.dismissed ? { dismissed: true } : {}),
+          ...(row.leagueId !== null && row.leagueGroupId !== null
+            ? {
+                league: {
+                  id: row.leagueId,
+                  groupId: row.leagueGroupId,
+                  deadlineAt: row.leagueDeadlineAt,
+                },
+              }
+            : {}),
         }
       : null;
   const player: VerifiedPlayer = {

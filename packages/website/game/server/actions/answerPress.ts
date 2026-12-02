@@ -34,7 +34,7 @@ const run = playerAction(
     }
     return view;
   },
-  { name: 'answerPress' }
+  { name: 'answerPress', soloOnly: true }
 );
 
 export async function answerPress(

@@ -88,7 +88,7 @@ describe('starting a fast-forward', () => {
 
     expect(refused).toMatchObject({ ok: false, error: 'confirm_owner' });
     expect(await readMark(db, theirs.id)).toBeNull();
-    const [user] = await db.select().from(users).where(eq(users.id, owner!.userId));
+    const [user] = await db.select().from(users).where(eq(users.id, owner!.userId!));
     expect(
       await startFastForward({ careerId: theirs.id, target, confirmOwner: user!.username })
     ).toMatchObject({ ok: true });

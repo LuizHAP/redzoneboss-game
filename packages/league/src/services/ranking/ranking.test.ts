@@ -21,7 +21,7 @@ beforeEach(async () => {
 async function coach(teamId: string) {
   const career = await careerSeasonForTest(db, teamId);
   const [row] = await db.select().from(careers).where(eq(careers.id, career.id));
-  return { ...career, userId: row!.userId, teamId };
+  return { ...career, userId: row!.userId!, teamId };
 }
 
 async function result(seasonId: string, teamId: string, week: number, own: number, other: number) {

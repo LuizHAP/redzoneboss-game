@@ -6,10 +6,10 @@ import { gamePaths } from '@game/navigation/gamePaths';
 import { RenewalsScreen } from '@game/screens/renewalsScreen/renewalsScreen';
 import { getHub } from '@game/server/data/hub/getHub';
 import { getRenewalsPage } from '@game/server/data/renewals/getRenewalsPage';
-import { requireTeamPlayer } from '@game/server/session/requirePlayer';
+import { requireSoloPlayer } from '@game/server/session/requirePlayer';
 
 export default async function RenewalsPage() {
-  const player = await requireTeamPlayer(gamePaths.renewals);
+  const player = await requireSoloPlayer(gamePaths.renewals);
   const [hub, page] = await Promise.all([getHub(player), getRenewalsPage(player)]);
   if (page === null) redirect(gamePaths.dashboard);
   return (

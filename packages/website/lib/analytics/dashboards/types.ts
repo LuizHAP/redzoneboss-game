@@ -43,8 +43,8 @@ export interface ChartBreakdown {
 export interface TrendSeries {
   /** `null` counts every event, for "anyone active". */
   event: EventName | null;
-  math?: 'total' | 'dau' | 'sum' | 'median';
-  /** The numeric property `sum` adds up or `median` takes the middle of. */
+  math?: 'total' | 'dau' | 'sum' | 'median' | 'avg';
+  /** The numeric property `sum` adds up, `avg` averages or `median` takes the middle of. */
   mathProperty?: string;
   label?: string;
   /** Only the events whose properties have these values. */

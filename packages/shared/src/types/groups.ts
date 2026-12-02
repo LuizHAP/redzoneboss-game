@@ -18,6 +18,8 @@ export interface GroupSummary {
   memberCount: number;
   /** The viewer's place on the week board; null when they are not listed (an admin account) */
   weekPosition: number | null;
+  /** Present only for the group of a friends league */
+  league?: true;
 }
 
 export interface GroupRankingRow {
@@ -55,4 +57,6 @@ export interface GroupPage {
 export interface GroupInvitePreview {
   name: string;
   memberCount: number;
+  /** Present only for the group of a friends league */
+  league?: true;
 }

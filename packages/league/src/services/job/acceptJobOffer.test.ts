@@ -54,7 +54,7 @@ beforeEach(async () => {
   seasonId = career.seasonId;
   careerId = career.id;
   const [row] = await db.select().from(careers).where(eq(careers.id, careerId));
-  userId = row!.userId;
+  userId = row!.userId!;
 });
 
 describe('a dismissed career', () => {

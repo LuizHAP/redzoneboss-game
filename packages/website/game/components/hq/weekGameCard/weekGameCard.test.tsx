@@ -17,6 +17,8 @@ import {
 import { trackEvent } from '@/lib/analytics/trackEvent';
 
 vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
+vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
+vi.mock('@game/server/actions/leagues/setReady', () => ({ setReady: vi.fn() }));
 
 const startNextSeason = vi.fn();
 vi.mock('@game/server/actions/season/startNextSeason', () => ({
@@ -684,6 +686,35 @@ describe('WeekGameCard', () => {
       expect(alert).toHaveTextContent('Database down');
       await user.click(within(alert).getByRole('button', { name: 'Try again' }));
       expect(actions?.onRetry).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('in a friends league', () => {
+    const league = {
+      leagueId: 'l',
+      groupId: 'g',
+      week: 18,
+      deadlineAt: null,
+      seats: [{ username: 'ana', teamId: 'GB', you: true, ready: false, outOfPlayoffs: false }],
+      own: { teamId: 'GB', ready: false, gameState: 'final' as const, againstHuman: false },
+      lastClose: null,
+      closing: false,
+      champion: null,
+      clubNames: { GB: 'Green Bay Packers' },
+    };
+
+    it('replaces the advance action with the league panel', () => {
+      renderCard({ ...weekDoneCard(), league });
+
+      expect(screen.getByTestId('league-week-card')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Advance to/ })).not.toBeInTheDocument();
+    });
+
+    it('leaves a solo career card unchanged', () => {
+      renderCard(weekDoneCard());
+
+      expect(screen.queryByTestId('league-week-card')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Advance to/ })).toBeInTheDocument();
     });
   });
 });

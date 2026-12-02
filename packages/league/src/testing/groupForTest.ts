@@ -60,7 +60,7 @@ export async function pointsForTest(
   await db.insert(careerGamePoints).values({
     id: uuidv4(),
     careerId: career.id,
-    userId: row!.userId,
+    userId: row!.userId!,
     seasonId: career.seasonId,
     teamId: row!.teamId,
     gameId: game!.id,
@@ -84,5 +84,5 @@ export async function coachForTest(
   const career = await careerSeasonForTest(db, teamId);
   const [row] = await db.select().from(careers).where(eq(careers.id, career.id));
   if (earned !== undefined) await pointsForTest(db, career, earned);
-  return { id: career.id, seasonId: career.seasonId, userId: row!.userId };
+  return { id: career.id, seasonId: career.seasonId, userId: row!.userId! };
 }

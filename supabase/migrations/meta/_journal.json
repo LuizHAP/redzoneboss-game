@@ -288,6 +288,13 @@
       "when": 1796081246741,
       "tag": "20261130232726_guided_first_game",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796091875334,
+      "tag": "20261201022435_friends_leagues",
+      "breakpoints": true
     }
   ]
 }

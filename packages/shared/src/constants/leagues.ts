@@ -1,0 +1,6 @@
+export const LEAGUE_DEFAULT_DEADLINE_MINUTES = 1260;
+export const LEAGUE_MIN_WEEK_HOURS = 6;
+export const LEAGUE_MIN_HUMANS = 2;
+export const LEAGUE_CLOSE_LEASE_SECONDS = 120;
+export const LEAGUE_CHAINED_CLOSES = 4;
+export const LEAGUE_CLOSE_BATCH = 3;

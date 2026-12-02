@@ -1,5 +1,6 @@
 import type { HubSeason, HubSnapshot, HubWeekCard } from '@endzone/shared/types/hub';
 import type { EmployedOfferView } from '@endzone/shared/types/job';
+import type { LeagueWeekView } from '@endzone/shared/types/leagues';
 
 import type { WeekGameCardProps } from '@game/components/hq/weekGameCard/types';
 import type { Agenda } from '@game/server/data/hub/agenda/types';
@@ -13,6 +14,7 @@ export interface HqContentProps {
   readId: string;
   bracket?: PlayoffBracketRead | null;
   seasonCard?: OwnSeasonCard | null | undefined;
+  league?: LeagueWeekView | null;
   cardActions: Pick<
     WeekGameCardProps,
     'onOpenGame' | 'onAdvance' | 'isAdvancing' | 'advanceMessage' | 'failure' | 'playoff'

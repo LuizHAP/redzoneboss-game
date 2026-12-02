@@ -43,4 +43,17 @@ describe('the draft page', () => {
 
     await expect(DraftPage()).resolves.toBeTruthy();
   });
+
+  it('sends a league member to the Central before reading anything', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      invited: true,
+      teamId: 't',
+      career: { ...career, league: { id: 'l', groupId: 'g', deadlineAt: null } },
+    });
+
+    await expect(DraftPage()).rejects.toEqual(redirectTo('/play/dashboard'));
+    expect(getDraftPage).not.toHaveBeenCalled();
+  });
 });

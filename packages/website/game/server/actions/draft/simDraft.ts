@@ -27,7 +27,7 @@ const run = playerAction(
     captureCoachOutcomes(player, scope.teamId, result.coach, result.coachRookies);
     return { picks: result.picks, state: result.state };
   },
-  { name: 'simDraft' }
+  { name: 'simDraft', soloOnly: true }
 );
 
 export async function simDraft(

@@ -15,6 +15,7 @@ import { joinGroup } from '@game/server/actions/groups/joinGroup';
 
 import { GROUP_TEXTS } from '@/lib/groups/groupMessages';
 import { readGroupRefusalCode } from '@/lib/groups/groupRefusalCode';
+import { inviteTitle, LEAGUE_TEXTS } from '@/lib/leagues/leagueMessages';
 
 interface Refusal {
   code: ReturnType<typeof readGroupRefusalCode>;
@@ -43,7 +44,11 @@ export function MemberInvite({ code, preview, username }: MemberInviteProps) {
 
   return (
     <>
-      <p className="mb-1 text-[13px] text-muted-foreground">Você foi convidado para o grupo</p>
+      {preview.league === true ? (
+        <p className="mb-1 text-[13px] text-muted-foreground">{inviteTitle(preview.name)}</p>
+      ) : (
+        <p className="mb-1 text-[13px] text-muted-foreground">Você foi convidado para o grupo</p>
+      )}
       <h1 className="font-display text-[22px] font-bold leading-tight sm:text-[26px]">
         {preview.name}
       </h1>
@@ -73,7 +78,7 @@ export function MemberInvite({ code, preview, username }: MemberInviteProps) {
             void join();
           }}
         >
-          Entrar no grupo
+          {preview.league === true ? LEAGUE_TEXTS.joinInvite : 'Entrar no grupo'}
         </Button>
         <Link
           href={gamePaths.groups}

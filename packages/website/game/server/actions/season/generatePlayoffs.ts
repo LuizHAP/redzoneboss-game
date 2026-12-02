@@ -24,7 +24,7 @@ const run = playerAction(
     const bracket = await createPlayoffService(getDatabase()).generatePlayoffBracket(seasonId);
     return { playoffGamesGenerated: bracket.playoffGamesGenerated };
   },
-  { name: 'generatePlayoffs' }
+  { name: 'generatePlayoffs', soloOnly: true }
 );
 
 export async function generatePlayoffs(

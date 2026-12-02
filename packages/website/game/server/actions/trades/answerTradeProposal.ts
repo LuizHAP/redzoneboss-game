@@ -37,7 +37,7 @@ const run = playerAction(
     });
     return result;
   },
-  { name: 'answerTradeProposal' }
+  { name: 'answerTradeProposal', soloOnly: true }
 );
 
 export async function answerTradeProposal(

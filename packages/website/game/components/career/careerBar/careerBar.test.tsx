@@ -291,4 +291,35 @@ describe('CareerBar', () => {
 
     expect(screen.queryByTestId('career-bar-placeholder')).not.toBeInTheDocument();
   });
+
+  it('hides the one-coach tabs when the snapshot carries a league week', () => {
+    career = ready({
+      ...makeHubSnapshot(),
+      league: {
+        leagueId: 'l',
+        groupId: 'g',
+        week: 1,
+        deadlineAt: null,
+        seats: [],
+        own: { teamId: 'team-gb', ready: false, gameState: 'unplayed', againstHuman: false },
+        lastClose: null,
+        closing: false,
+        champion: null,
+        clubNames: {},
+      },
+    });
+    renderAt('/play/dashboard');
+
+    for (const name of ['Job', 'Market', 'Renewals', 'Draft']) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole('link', { name: 'Grupos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Minha carreira' })).toBeInTheDocument();
+  });
+
+  it('shows no world switch for a solo career', () => {
+    renderAt('/play/dashboard');
+
+    expect(screen.queryByRole('button', { name: 'Minha carreira' })).not.toBeInTheDocument();
+  });
 });

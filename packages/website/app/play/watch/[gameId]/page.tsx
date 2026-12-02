@@ -5,11 +5,11 @@ import { gamePaths } from '@game/navigation/gamePaths';
 import { WatchScreen } from '@game/screens/watchScreen/watchScreen';
 import { captureServerEvent } from '@game/server/analytics/captureServerEvent';
 import { getWatchGamePage } from '@game/server/data/games/getWatchGamePage';
-import { requireTeamPlayer } from '@game/server/session/requirePlayer';
+import { requireSoloPlayer } from '@game/server/session/requirePlayer';
 
 export default async function WatchGamePage({ params }: { params: Promise<{ gameId: string }> }) {
   const { gameId } = await params;
-  const player = await requireTeamPlayer(gamePaths.watch(gameId));
+  const player = await requireSoloPlayer(gamePaths.watch(gameId));
   const page = await getWatchGamePage(player, gameId);
   if (page === 'notStarted') redirect(gamePaths.watchRound);
   if (page === null) notFound();

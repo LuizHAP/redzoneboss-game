@@ -20,7 +20,7 @@ const run = playerAction(
     }
     return { seasonId: player.career.seasonId };
   },
-  { name: 'createSeason' }
+  { name: 'createSeason', soloOnly: true }
 );
 
 export async function createSeason(): Promise<ActionResult<{ seasonId: string }>> {

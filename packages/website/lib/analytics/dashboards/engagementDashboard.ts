@@ -3,6 +3,7 @@ import { trendsChart } from './chartQueries';
 import { COACHING_CHARTS } from './coachingCharts';
 import { GROUP_CHARTS } from './groupCharts';
 import { IDEA_CHARTS } from './ideaCharts';
+import { LEAGUE_CHARTS } from './leagueCharts';
 import type { DashboardDefinition } from './types';
 
 export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
@@ -300,6 +301,7 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ...COACHING_CHARTS,
     ...GROUP_CHARTS,
     ...IDEA_CHARTS,
+    ...LEAGUE_CHARTS,
     trendsChart(
       {
         key: 'player_pages_by_source',

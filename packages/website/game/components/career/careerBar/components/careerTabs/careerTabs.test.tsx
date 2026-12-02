@@ -39,4 +39,36 @@ describe('CareerTabs', () => {
 
     expect(screen.getByRole('link', { name: 'Grupos' })).not.toHaveAttribute('aria-current');
   });
+
+  it('hides Job, Market, Renewals and Draft in a league and keeps the rest', () => {
+    setPathname(gamePaths.dashboard);
+    render(<CareerTabs showDraft showRenewals league />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'HQ',
+      'Roster',
+      'Schedule',
+      'Standings',
+      'News',
+      'Grupos',
+    ]);
+  });
+
+  it('shows Job and Market outside a league', () => {
+    setPathname(gamePaths.dashboard);
+    render(<CareerTabs showDraft showRenewals />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'HQ',
+      'Roster',
+      'Schedule',
+      'Standings',
+      'News',
+      'Job',
+      'Market',
+      'Renewals',
+      'Draft',
+      'Grupos',
+    ]);
+  });
 });

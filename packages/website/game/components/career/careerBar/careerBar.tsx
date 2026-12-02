@@ -4,6 +4,7 @@ import { CareerBarPlaceholder } from './components/careerBarPlaceholder/careerBa
 import { CareerTabs } from './components/careerTabs/careerTabs';
 import { seasonLine } from './seasonLine';
 
+import { WorldSwitch } from '@game/components/leagues/worldSwitch/worldSwitch';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { TEAM_TINT_CLASS, teamTint } from '@game/components/team/teamMark/teamTint';
 import { isCareerPath } from '@game/lib/career/careerPaths';
@@ -53,7 +54,16 @@ export function CareerBar() {
             </div>
           </div>
         )}
-        <CareerTabs showDraft={identity?.draft != null} showRenewals={identity?.renewals != null} />
+        {identity?.league != null && (
+          <div className="flex items-center py-1 sm:py-2.5">
+            <WorldSwitch active="league" leagueName="" />
+          </div>
+        )}
+        <CareerTabs
+          showDraft={identity?.draft != null}
+          showRenewals={identity?.renewals != null}
+          league={identity?.league != null}
+        />
       </div>
     </div>
   );

@@ -148,3 +148,22 @@ describe('the invite opened event', () => {
     expect(trackEvent).toHaveBeenCalledWith('group_invite_opened', { signed_in: true });
   });
 });
+
+describe('the invite of a league', () => {
+  it("uses the league's copy and its join button", () => {
+    render(
+      <GroupInvitePage
+        view={{
+          kind: 'ready',
+          code: 'K7M4QX9P',
+          username: 'lpansarini',
+          preview: { name: 'Os Amigos', memberCount: 2, league: true },
+        }}
+      />
+    );
+
+    expect(screen.getByText('Você foi convidado para a liga Os Amigos.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Entrar na liga' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Entrar no grupo' })).toBeNull();
+  });
+});

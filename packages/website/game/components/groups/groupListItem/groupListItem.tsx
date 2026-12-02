@@ -3,7 +3,10 @@ import Link from 'next/link';
 import type { GroupListItemProps } from './types';
 import { OwnerPill } from '../ownerPill/ownerPill';
 
+import { Badge } from '@game/components/ui/badge/badge';
 import { gamePaths } from '@game/navigation/gamePaths';
+
+import { LEAGUE_TEXTS } from '@/lib/leagues/leagueMessages';
 
 export function GroupListItem({ group }: GroupListItemProps) {
   const members = `${group.memberCount} ${group.memberCount === 1 ? 'membro' : 'membros'}`;
@@ -12,6 +15,7 @@ export function GroupListItem({ group }: GroupListItemProps) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-display text-lg font-semibold tracking-wide">{group.name}</span>
+          {group.league === true && <Badge variant="outline">{LEAGUE_TEXTS.groupBadge}</Badge>}
           {group.isOwner && <OwnerPill />}
         </div>
         <p className="mt-0.5 text-[13px] text-muted-foreground">

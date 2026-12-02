@@ -7,6 +7,7 @@ import {
   deleteMember,
   isGroupMember,
 } from '../../repositories/groups/groupMemberRows';
+import { releaseLeagueSeat } from '../leagues/releaseLeagueSeat';
 
 export async function removeMember(
   db: Database,
@@ -19,6 +20,7 @@ export async function removeMember(
     if (input.memberId === group.ownerId) return { status: 'is_owner' };
     if (!(await isGroupMember(tx, group.id, input.memberId))) return { status: 'not_found' };
 
+    await releaseLeagueSeat(tx, { groupId: group.id, userId: input.memberId });
     await deleteMember(tx, group.id, input.memberId);
     return { status: 'removed', memberCount: await countMembers(tx, group.id) };
   });

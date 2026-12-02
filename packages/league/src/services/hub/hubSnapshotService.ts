@@ -24,6 +24,7 @@ import { loadMarketBlock } from '../market/loadMarketBlock';
 import { loadHubNews, loadWeekHighlights } from '../news/loadHubNews';
 import { loadPressQuestion } from '../press/loadPressQuestion';
 import { loadRenewalsBlock } from '../renewal/loadRenewalsBlock';
+import { readWorldKind } from '../season/readWorldKind';
 import { resolveCurrentSeasonId } from '../season/resolveCurrentSeasonId';
 import { loadTradeProposalsBlock } from '../trade/loadTradeProposalsBlock';
 
@@ -121,6 +122,11 @@ export async function loadHubSnapshot(
   const opponentPlayers =
     opponentId !== null ? await loadHubPlayers(db, scope, opponentId, injured) : [];
 
+  // A league's world has no one coach: its job, press, market, renewals, draft and trades are null.
+  const coachCareerId =
+    season.careerId !== null && !(await readWorldKind(db, season.careerId)).league
+      ? season.careerId
+      : null;
   const newsThrough = (season.currentWeek ?? 1) - 1;
   return buildHubSnapshot({
     team,
@@ -142,38 +148,38 @@ export async function loadHubSnapshot(
     offseasonRows,
     recapWeek,
     seasonResultTeamId:
-      season.careerId !== null && season.status === 'completed'
-        ? await teamPlayedWith(db, season.careerId, season.id, teamId)
+      coachCareerId !== null && season.status === 'completed'
+        ? await teamPlayedWith(db, coachCareerId, season.id, teamId)
         : undefined,
     news: await loadHubNews(db, season.id, newsThrough, teamId),
-    press: season.careerId === null ? null : await loadPressQuestion(db, season.careerId),
+    press: coachCareerId === null ? null : await loadPressQuestion(db, coachCareerId),
     job:
-      season.careerId === null
+      coachCareerId === null
         ? undefined
         : await loadJobStanding(
             db,
-            season.careerId,
+            coachCareerId,
             season.id,
             teamId,
             seasonStats.find((stats) => stats.teamId === teamId) ?? { wins: 0, losses: 0, ties: 0 }
           ),
     market:
-      season.careerId === null
+      coachCareerId === null
         ? undefined
-        : await loadMarketBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
+        : await loadMarketBlock(db, { careerId: coachCareerId, teamId, seasonId: season.id }),
     draft:
-      season.careerId === null
+      coachCareerId === null
         ? null
-        : await loadDraftBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
+        : await loadDraftBlock(db, { careerId: coachCareerId, teamId, seasonId: season.id }),
     renewals:
-      season.careerId === null
+      coachCareerId === null
         ? null
-        : await loadRenewalsBlock(db, { careerId: season.careerId, teamId, seasonId: season.id }),
+        : await loadRenewalsBlock(db, { careerId: coachCareerId, teamId, seasonId: season.id }),
     tradeProposals:
-      season.careerId === null
+      coachCareerId === null
         ? null
         : await loadTradeProposalsBlock(db, {
-            careerId: season.careerId,
+            careerId: coachCareerId,
             teamId,
             seasonId: season.id,
           }),

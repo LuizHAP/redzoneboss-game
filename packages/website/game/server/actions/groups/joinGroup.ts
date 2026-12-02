@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { groupRefusal } from './groupRefusal';
 import type { JoinedGroup } from './types';
+import { leagueRefusal } from '../leagues/leagueRefusal';
 import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
@@ -20,12 +21,17 @@ const run = playerAction(
       code: input.code,
     });
     if (result.status === 'locked') throw groupRefusal('locked', result.minutes);
-    if (result.status === 'refused') throw groupRefusal(result.reason);
+    if (result.status === 'refused') {
+      throw result.reason === 'already_in_league'
+        ? leagueRefusal('already_in_league')
+        : groupRefusal(result.reason);
+    }
     if (result.status === 'joined') {
       captureServerEvent(player, 'group_joined', {
         group_id: result.groupId,
         via: input.via,
         member_count: result.memberCount,
+        ...(result.league === true ? { league: true } : {}),
       });
     }
     return {

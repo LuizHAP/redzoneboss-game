@@ -8,6 +8,7 @@ import { playerAction } from '../playerAction';
 import type { ActionResult } from '../types';
 
 import { getDatabase } from '@game/server/db/database';
+import { closeAfterDeparture } from '@game/server/league/closeAfterDeparture';
 
 const run = playerAction(
   z.object({ groupId: z.uuid() }),
@@ -17,6 +18,7 @@ const run = playerAction(
       groupId: input.groupId,
     });
     if (result.status === 'not_member') throw groupRefusal('not_found');
+    if (!result.groupDeleted) await closeAfterDeparture(player, input.groupId);
     return { groupDeleted: result.groupDeleted };
   },
   { name: 'leaveGroup', allowDismissed: true, ungated: true }

@@ -10,6 +10,7 @@ export function DashboardScreen({
   employedOffer = null,
   readId,
   seasonCard,
+  league = null,
 }: DashboardScreenProps) {
   return (
     <HqPage
@@ -18,6 +19,7 @@ export function DashboardScreen({
       employedOffer={employedOffer}
       readId={readId}
       seasonCard={seasonCard}
+      league={league}
     />
   );
 }

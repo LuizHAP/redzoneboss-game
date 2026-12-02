@@ -25,7 +25,7 @@ async function coach(teamId: string, points: number, recordedAt = THIS_WEEK) {
   const career = await careerSeasonForTest(db, teamId);
   await pointsForTest(db, career, { points, recordedAt });
   const [row] = await db.select().from(careers).where(eq(careers.id, career.id));
-  return { ...career, userId: row!.userId };
+  return { ...career, userId: row!.userId! };
 }
 
 describe('readGroupPointBuckets', () => {

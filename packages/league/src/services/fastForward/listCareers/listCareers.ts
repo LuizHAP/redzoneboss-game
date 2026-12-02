@@ -46,7 +46,7 @@ async function readCareers(
     const mark = (row.mark as FastForwardMark | null) ?? null;
     return {
       careerId: row.careerId,
-      ownerUserId: row.ownerUserId,
+      ownerUserId: row.ownerUserId!,
       ownerUsername: row.ownerUsername,
       ownerIsAdmin: row.adminUserId !== null,
       teamId: row.teamId,

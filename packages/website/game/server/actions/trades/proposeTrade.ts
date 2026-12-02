@@ -41,7 +41,7 @@ const run = playerAction(
     });
     return result;
   },
-  { name: 'proposeTrade' }
+  { name: 'proposeTrade', soloOnly: true }
 );
 
 export async function proposeTrade(

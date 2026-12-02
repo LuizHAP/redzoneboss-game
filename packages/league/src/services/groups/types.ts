@@ -9,8 +9,16 @@ export type CreateGroupResult =
   | { status: 'refused'; reason: 'group_limit' };
 
 export type JoinGroupResult =
-  | { status: 'joined' | 'already_member'; groupId: string; memberCount: number }
-  | { status: 'refused'; reason: 'wrong_code' | 'group_full' | 'group_limit' }
+  | {
+      status: 'joined' | 'already_member';
+      groupId: string;
+      memberCount: number;
+      league?: true;
+    }
+  | {
+      status: 'refused';
+      reason: 'wrong_code' | 'group_full' | 'group_limit' | 'already_in_league';
+    }
   | { status: 'locked'; minutes: number };
 
 export type PreviewInviteResult =

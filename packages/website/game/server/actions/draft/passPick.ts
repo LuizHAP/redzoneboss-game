@@ -21,7 +21,7 @@ const run = playerAction(
     captureCoachOutcomes(player, scope.teamId, result.coach, result.coachRookies);
     return { completed: result.completed };
   },
-  { name: 'passPick' }
+  { name: 'passPick', soloOnly: true }
 );
 
 export async function passPick(

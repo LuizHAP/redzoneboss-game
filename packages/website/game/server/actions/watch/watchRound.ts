@@ -56,7 +56,7 @@ const run = playerAction(
     });
     return { kind: 'round', round };
   },
-  { name: 'watchRound', refreshes: false }
+  { name: 'watchRound', refreshes: false, soloOnly: true }
 );
 
 export async function watchRound(

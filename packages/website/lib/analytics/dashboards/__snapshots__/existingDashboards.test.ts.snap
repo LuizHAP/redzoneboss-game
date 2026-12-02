@@ -2052,6 +2052,196 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "league_created",
+      "league_started",
+      "league_week_closed",
+    ],
+    "key": "league_activity_daily",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Criadas",
+            "event": "league_created",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "league_created",
+          },
+          {
+            "custom_name": "Iniciadas",
+            "event": "league_started",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "league_started",
+          },
+          {
+            "custom_name": "Semanas fechadas",
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "league_week_closed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "league_week_closed",
+    ],
+    "key": "league_week_close_via",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "via",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "league_week_closed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "league_created",
+      "league_club_taken",
+      "league_started",
+      "league_week_closed",
+    ],
+    "key": "league_creation_funnel",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "funnelsFilter": {
+          "funnelOrderType": "ordered",
+          "funnelVizType": "steps",
+          "funnelWindowInterval": 14,
+          "funnelWindowIntervalUnit": "day",
+        },
+        "kind": "FunnelsQuery",
+        "series": [
+          {
+            "event": "league_created",
+            "kind": "EventsNode",
+            "name": "league_created",
+          },
+          {
+            "event": "league_club_taken",
+            "kind": "EventsNode",
+            "name": "league_club_taken",
+            "properties": [
+              {
+                "key": "humans",
+                "operator": "regex",
+                "type": "event",
+                "value": "^([2-9]|[1-9][0-9]+)$",
+              },
+            ],
+          },
+          {
+            "event": "league_started",
+            "kind": "EventsNode",
+            "name": "league_started",
+          },
+          {
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "name": "league_week_closed",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "events": [
+      "league_week_closed",
+      "league_ready_set",
+    ],
+    "key": "league_humans_ready",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Técnicos",
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "math": "avg",
+            "math_property": "humans",
+            "name": "league_week_closed",
+          },
+          {
+            "custom_name": "Prontos",
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "math": "avg",
+            "math_property": "humans_ready",
+            "name": "league_week_closed",
+          },
+          {
+            "custom_name": "IA jogou",
+            "event": "league_week_closed",
+            "kind": "EventsNode",
+            "math": "avg",
+            "math_property": "ai_played",
+            "name": "league_week_closed",
+          },
+          {
+            "custom_name": "Marcações de pronto",
+            "event": "league_ready_set",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "league_ready_set",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

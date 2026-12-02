@@ -98,6 +98,7 @@ import { readWeekScoreboard, type WeekScoreboardGame } from './weekScoreboard';
 import { creditQuarterPoints, quarterScores } from './workerQuarterScores';
 import { callTimeoutAfterPlay, resetTimeouts, timeoutsLeft } from './workerTimeouts';
 import { createWorker } from './workerUtils';
+import { readHumanTeams } from '../../repositories/leagues/readHumanTeams';
 import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { recordGameInjuries } from '../injury/recordGameInjuries';
@@ -743,7 +744,14 @@ export class BackgroundGameSimulationFacade {
     const { worker, saved } = await this.loadLiveWorker(db, gameId);
     const week = { seasonId: worker.seasonId, week: worker.week };
     const weekGames =
-      saved === undefined ? await decideWeekGames(db, worker, this.weekGamePlayer) : [];
+      saved === undefined
+        ? await decideWeekGames(
+            db,
+            worker,
+            this.weekGamePlayer,
+            await readHumanTeams(db, worker.seasonId)
+          )
+        : [];
 
     const outcome = await db.transaction(async (tx) => {
       const record = await lockLiveGame(tx, gameId);

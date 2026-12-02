@@ -12,9 +12,10 @@ import type { WeekOf } from '../../backgroundGameSimulation/revealWeekGames/type
 export async function decideRoundGames(
   db: Database,
   week: WeekOf,
-  player: WeekGamePlayer
+  player: WeekGamePlayer,
+  skipTeamIds: string[] = []
 ): Promise<number> {
-  const decided = await decideWeekGames(db, week, player);
+  const decided = await decideWeekGames(db, week, player, skipTeamIds);
   if (decided.length === 0) return 0;
   return db.transaction(async (tx) => {
     await saveDecidedPlays(tx, decided);

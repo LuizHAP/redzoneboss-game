@@ -9,6 +9,9 @@ const TABS = [
   { to: gamePaths.schedule, label: 'Schedule' },
   { to: gamePaths.standings, label: 'Standings' },
   { to: gamePaths.news, label: 'News' },
+] as const;
+
+const ONE_COACH_TABS = [
   { to: gamePaths.job, label: 'Job' },
   { to: gamePaths.market, label: 'Market' },
 ] as const;
@@ -27,9 +30,11 @@ function isUnder(pathname: string, to: string): boolean {
 export function CareerTabs({
   showDraft = false,
   showRenewals = false,
+  league = false,
 }: {
   showDraft?: boolean;
   showRenewals?: boolean;
+  league?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -41,8 +46,9 @@ export function CareerTabs({
       <ul className="flex h-full w-max gap-1">
         {[
           ...TABS,
-          ...(showRenewals ? [RENEWALS_TAB] : []),
-          ...(showDraft ? [DRAFT_TAB] : []),
+          ...(league ? [] : ONE_COACH_TABS),
+          ...(showRenewals && !league ? [RENEWALS_TAB] : []),
+          ...(showDraft && !league ? [DRAFT_TAB] : []),
           GROUPS_TAB,
         ].map((tab) => {
           const active = isUnder(pathname, tab.to);

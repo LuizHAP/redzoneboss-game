@@ -1,6 +1,8 @@
 import type { GameCardProps } from './types';
 
+import { HumanChip } from '@game/components/standings/humanChip/humanChip';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
+import { useHumanClubs } from '@game/hooks/useHumanClubs/useHumanClubs';
 import { gameDateLabel } from '@game/lib/career/gameDateLabel';
 import { scheduleGameStatus } from '@game/lib/schedule/scheduleGameStatus';
 import type { ScheduleTeamView } from '@game/lib/schedule/types';
@@ -17,10 +19,12 @@ function SideLine({
   showScore: boolean;
   dimmed: boolean;
 }) {
+  const username = useHumanClubs()[team.id];
   return (
     <span className={cn('flex items-center gap-2', dimmed && 'text-muted-foreground')}>
       <TeamMark team={team} size="xs" className="h-[22px] w-[22px]" />
       <span className="flex-1 font-display text-[15px] font-semibold">{team.abbreviation}</span>
+      {username !== undefined && <HumanChip username={username} />}
       {showScore && <span className="font-display text-base font-bold tabular-nums">{score}</span>}
     </span>
   );

@@ -19,7 +19,7 @@ const run = playerAction(
     await watchGameGuard(player, gameId);
     return readWatchedGame(getDatabase(), gameId);
   },
-  { name: 'readWatchState', refreshes: false }
+  { name: 'readWatchState', refreshes: false, soloOnly: true }
 );
 
 export async function readWatchState(

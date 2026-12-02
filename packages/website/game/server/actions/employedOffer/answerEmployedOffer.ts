@@ -28,7 +28,7 @@ const run = playerAction(
     });
     return { status: result.answer === 'accepted' ? ('taken' as const) : ('declined' as const) };
   },
-  { name: 'answerEmployedOffer' }
+  { name: 'answerEmployedOffer', soloOnly: true }
 );
 
 export async function answerEmployedOffer(

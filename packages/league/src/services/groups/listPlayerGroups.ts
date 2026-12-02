@@ -7,6 +7,7 @@ import {
   selectMembershipsOf,
 } from '../../repositories/groups/groupMemberRows';
 import { readGroupPointBuckets } from '../../repositories/groups/groupPointBuckets';
+import { selectLeagueGroupIds } from '../../repositories/leagues/leagueRows';
 import { readRankedUsers } from '../../repositories/ranking/rankingRows';
 
 // The number of reads does not depend on how many groups the account is in.
@@ -24,6 +25,10 @@ export async function listPlayerGroups(
   const listed = [...new Set(members.filter((member) => !member.isAdmin).map((m) => m.userId))];
   const buckets = await readGroupPointBuckets(db, listed);
   const users = await readRankedUsers(db, listed);
+  const leagueGroups = await selectLeagueGroupIds(
+    db,
+    memberships.map(({ group }) => group.id)
+  );
 
   return memberships.map(({ group }) => {
     const inGroup = members.filter((member) => member.groupId === group.id);
@@ -43,6 +48,7 @@ export async function listPlayerGroups(
       isOwner: group.ownerId === userId,
       memberCount: ids.size,
       weekPosition: week.rows.find((row) => row.isMe)?.position ?? null,
+      ...(leagueGroups.has(group.id) ? { league: true as const } : {}),
     };
   });
 }

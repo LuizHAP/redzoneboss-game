@@ -41,4 +41,6 @@ export interface PlayerActionOptions {
    * fast-forward holds back: deleting a season card. It still needs a session.
    */
   ungated?: boolean;
+  /** True for an action that assumes one coach per world: a friends league's member is refused. */
+  soloOnly?: boolean;
 }

@@ -308,6 +308,30 @@ export const EVENT_CATALOG: EventCatalog = {
     description:
       "A coach joined a friends group, by typing its code or by an invite link, with the group's id and its member count after joining",
   },
+  league_created: {
+    source: 'server',
+    description:
+      "A coach created a friends league, with the hour of its daily deadline in the owner's time zone",
+  },
+  league_club_taken: {
+    source: 'server',
+    description:
+      'A coach took a free club in a friends league, with how many humans hold a club after it and whether the league had already started',
+  },
+  league_started: {
+    source: 'server',
+    description: 'The owner started a friends league, with how many humans it began with',
+  },
+  league_ready_set: {
+    source: 'server',
+    description:
+      'A member marked or cleared "ready" for the league\'s week, with the week and whether their own game was already played',
+  },
+  league_week_closed: {
+    source: 'server',
+    description:
+      'A friends league closed a week, by everyone being ready, by the deadline or by the owner, with how many humans it had, how many were ready and for how many the AI played',
+  },
   group_invite_opened: {
     source: 'browser',
     description:

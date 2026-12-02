@@ -1,6 +1,6 @@
 import { games, type NewDecidedPlay } from '@endzone/database/schema/schema';
 import type { Database } from '@endzone/database/types';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, not, or } from 'drizzle-orm';
 
 import { loadSimulationCalibration } from '../../calibration/loadSimulationCalibration';
 import { elapsedSeconds } from '../elapsedSeconds';
@@ -14,12 +14,14 @@ const MAX_SNAPS = 2000;
 
 /**
  * Plays each of the week's scheduled games but the live one to its end in memory, for the reveal
- * to show. Without a live game, every scheduled game of the week.
+ * to show. Without a live game, every scheduled game of the week. A game of a skipped club (a
+ * league's human) stays scheduled until that human plays it.
  */
 export async function decideWeekGames(
   db: Database,
   live: Pick<BackgroundGameWorker, 'seasonId' | 'week'> & { gameId?: string },
-  player: WeekGamePlayer
+  player: WeekGamePlayer,
+  skipTeamIds: string[] = []
 ): Promise<NewDecidedPlay[]> {
   const others = await db
     .select()
@@ -29,7 +31,10 @@ export async function decideWeekGames(
         eq(games.seasonId, live.seasonId),
         eq(games.week, live.week),
         eq(games.status, 'scheduled'),
-        live.gameId === undefined ? undefined : ne(games.id, live.gameId)
+        live.gameId === undefined ? undefined : ne(games.id, live.gameId),
+        skipTeamIds.length === 0
+          ? undefined
+          : not(or(inArray(games.homeTeamId, skipTeamIds), inArray(games.awayTeamId, skipTeamIds))!)
       )
     );
   if (others.length === 0) return [];

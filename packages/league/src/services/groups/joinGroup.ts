@@ -6,8 +6,10 @@ import type { JoinGroupResult } from './types';
 import {
   countGroupsOf,
   insertMember,
+  selectLeagueGroupIdOf,
   selectMembers,
 } from '../../repositories/groups/groupMemberRows';
+import { selectLeagueByGroup } from '../../repositories/leagues/leagueRows';
 
 // Every refusal is a returned value, so the transaction commits and a wrong code's attempt stays.
 export async function joinGroup(
@@ -22,8 +24,18 @@ export async function joinGroup(
     const { group } = found;
 
     const members = await selectMembers(tx, group.id);
+    const league = (await selectLeagueByGroup(tx, group.id)) !== null;
+    const leagueFlag = league ? { league: true as const } : {};
     if (members.some((member) => member.userId === input.userId)) {
-      return { status: 'already_member', groupId: group.id, memberCount: members.length };
+      return {
+        status: 'already_member',
+        groupId: group.id,
+        memberCount: members.length,
+        ...leagueFlag,
+      };
+    }
+    if (league && (await selectLeagueGroupIdOf(tx, input.userId)) !== null) {
+      return { status: 'refused', reason: 'already_in_league' };
     }
     if ((await countGroupsOf(tx, input.userId)) >= GROUPS_PER_ACCOUNT_LIMIT) {
       return { status: 'refused', reason: 'group_limit' };
@@ -31,6 +43,6 @@ export async function joinGroup(
     if (members.length >= GROUP_MEMBER_LIMIT) return { status: 'refused', reason: 'group_full' };
 
     await insertMember(tx, group.id, input.userId);
-    return { status: 'joined', groupId: group.id, memberCount: members.length + 1 };
+    return { status: 'joined', groupId: group.id, memberCount: members.length + 1, ...leagueFlag };
   });
 }

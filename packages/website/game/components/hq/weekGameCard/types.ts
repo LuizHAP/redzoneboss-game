@@ -6,6 +6,7 @@ import type {
   HubTeam,
   HubWeekCard,
 } from '@endzone/shared/types/hub';
+import type { LeagueWeekView } from '@endzone/shared/types/leagues';
 import type { RenewalLeaving } from '@endzone/shared/types/renewal';
 
 import type { PlayoffCardActions } from './components/playoffChoicesAction/types';
@@ -28,4 +29,5 @@ export interface WeekGameCardProps {
   draftOpen?: boolean;
   renewalsLeaving?: RenewalLeaving[];
   seasonCard?: OwnSeasonCard | null | undefined;
+  league?: LeagueWeekView | null;
 }

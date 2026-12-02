@@ -30,6 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           employedOffer={hub?.employedOffer ?? null}
           readId={readId}
           seasonCard={seasonCard}
+          league={hub?.league ?? null}
         />
       </Suspense>
     </>

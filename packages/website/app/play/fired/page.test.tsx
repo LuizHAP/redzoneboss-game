@@ -57,4 +57,17 @@ describe('the fired page', () => {
 
     expect(page.props).toEqual({ dismissal: { id: 'd' } });
   });
+
+  it('sends a league member to the Central before reading anything', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      invited: true,
+      teamId: 't',
+      career: { ...career, league: { id: 'l', groupId: 'g', deadlineAt: null } },
+    });
+
+    await expect(FiredPage()).rejects.toEqual(redirectTo('/play/dashboard'));
+    expect(getDismissal).not.toHaveBeenCalled();
+  });
 });

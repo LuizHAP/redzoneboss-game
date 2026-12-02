@@ -19,7 +19,7 @@ export async function recordWeekPoints(
   const [season] = await db.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
   if (!season || season.careerId === null) return { points: null };
   const [career] = await db.select().from(careers).where(eq(careers.id, season.careerId)).limit(1);
-  if (!career || career.status !== 'active') return { points: null };
+  if (!career || career.userId === null || career.status !== 'active') return { points: null };
 
   const [game] = await db
     .select()

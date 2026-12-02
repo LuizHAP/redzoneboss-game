@@ -76,4 +76,17 @@ describe('the job page', () => {
     getHub.mockResolvedValue(null);
     expect(jobScreenProps(await JobPage())).toMatchObject({ press: null });
   });
+
+  it('sends a league member to the Central before reading anything', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      invited: true,
+      teamId: 't',
+      career: { ...career, league: { id: 'l', groupId: 'g', deadlineAt: null } },
+    });
+
+    await expect(JobPage()).rejects.toEqual(redirectTo('/play/dashboard'));
+    expect(getJobPage).not.toHaveBeenCalled();
+  });
 });

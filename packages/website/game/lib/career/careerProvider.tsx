@@ -53,3 +53,7 @@ export function usePublishCareerHub(): PublishCareerHub {
   }
   return publish;
 }
+
+export function useOptionalCareer(): CareerContextValue | undefined {
+  return useContext(CareerContext);
+}

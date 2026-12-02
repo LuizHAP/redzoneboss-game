@@ -48,7 +48,7 @@ const run = playerAction(
     });
     return result;
   },
-  { name: 'makeOffer' }
+  { name: 'makeOffer', soloOnly: true }
 );
 
 export async function makeOffer(

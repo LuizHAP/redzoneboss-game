@@ -92,7 +92,7 @@ const run = playerAction(
     ).catch((error: unknown) => console.error('[analytics] season transition not sent:', error));
     return { currentWeek: advanced.currentWeek, transition: advanced.transition };
   },
-  { name: 'advanceWeek' }
+  { name: 'advanceWeek', soloOnly: true }
 );
 
 export async function advanceWeek(

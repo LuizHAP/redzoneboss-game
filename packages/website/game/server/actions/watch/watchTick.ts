@@ -19,7 +19,7 @@ const run = playerAction(
   watchTickInput,
   async (player, { week, until }) =>
     revealWatchedRound(await watchGuard(player, week), week, until, 'watched'),
-  { name: 'watchTick', refreshes: false }
+  { name: 'watchTick', refreshes: false, soloOnly: true }
 );
 
 export async function watchTick(

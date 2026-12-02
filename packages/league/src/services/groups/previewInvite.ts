@@ -3,6 +3,7 @@ import type { Database } from '@endzone/database/types';
 import { findGroupForJoin } from './findGroupForJoin';
 import type { PreviewInviteResult } from './types';
 import { countMembers, isGroupMember } from '../../repositories/groups/groupMemberRows';
+import { selectLeagueByGroup } from '../../repositories/leagues/leagueRows';
 
 export async function previewInvite(
   db: Database,
@@ -20,7 +21,11 @@ export async function previewInvite(
     }
     return {
       status: 'ready',
-      preview: { name: group.name, memberCount: await countMembers(tx, group.id) },
+      preview: {
+        name: group.name,
+        memberCount: await countMembers(tx, group.id),
+        ...((await selectLeagueByGroup(tx, group.id)) === null ? {} : { league: true as const }),
+      },
     };
   });
 }

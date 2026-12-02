@@ -45,4 +45,17 @@ describe('the renewals page', () => {
 
     await expect(RenewalsPage()).resolves.toBeTruthy();
   });
+
+  it('sends a league member to the Central before reading anything', async () => {
+    verifyPlayer.mockResolvedValue({
+      authUserId: 'u',
+      userId: 'u',
+      invited: true,
+      teamId: 't',
+      career: { ...career, league: { id: 'l', groupId: 'g', deadlineAt: null } },
+    });
+
+    await expect(RenewalsPage()).rejects.toEqual(redirectTo('/play/dashboard'));
+    expect(getRenewalsPage).not.toHaveBeenCalled();
+  });
 });

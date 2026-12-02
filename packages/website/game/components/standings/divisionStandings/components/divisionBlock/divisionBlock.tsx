@@ -3,8 +3,10 @@ import { winPercentage } from '@endzone/league/domains/standings/winPercentage';
 import type { DivisionBlockProps } from './types';
 
 import { HqBlock } from '@game/components/hq/hqBlock/hqBlock';
+import { HumanChip } from '@game/components/standings/humanChip/humanChip';
 import { YouChip } from '@game/components/standings/youChip/youChip';
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
+import { useHumanClubs } from '@game/hooks/useHumanClubs/useHumanClubs';
 import { pctLabel } from '@game/lib/career/pctLabel';
 import { recordLabel } from '@game/lib/career/recordLabel';
 import { differentialClass, differentialLabel } from '@game/lib/standings/pointDifferential';
@@ -13,6 +15,7 @@ import { cn } from '@game/lib/utils';
 const HEAD = 'py-2 text-xs font-semibold uppercase tracking-wider';
 
 export function DivisionBlock({ title, teams, teamId, onTeamClick }: DivisionBlockProps) {
+  const humans = useHumanClubs();
   return (
     <HqBlock title={title} bodyClassName="p-0">
       <table className="w-full text-sm">
@@ -65,6 +68,9 @@ export function DivisionBlock({ title, teams, teamId, onTeamClick }: DivisionBlo
                     />
                     <span className="font-display font-semibold uppercase">{team.teamName}</span>
                     {isOwn && <YouChip />}
+                    {humans[team.teamId] !== undefined && (
+                      <HumanChip username={humans[team.teamId]!} />
+                    )}
                   </button>
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{recordLabel(team)}</td>
