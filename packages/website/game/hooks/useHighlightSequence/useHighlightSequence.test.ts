@@ -70,6 +70,29 @@ describe('useHighlightSequence', () => {
     expect(result.current.replayKey).not.toBe(restingKey);
   });
 
+  it('keeps a kick drawn with its players for its whole line-up at detailed', () => {
+    const kick: FieldHighlight = {
+      ...highlight('PUNT'),
+      sketch: {
+        formation: 'punt',
+        alignment: 'punt_return',
+        players: [],
+        ball: [],
+        air: null,
+        hotId: null,
+        named: [],
+        endT: 0.95,
+      },
+    };
+    const highlights = [kick];
+    const { result } = renderHook(() => useHighlightSequence(highlights, 'detailed'));
+
+    advance(HIGHLIGHT_REPLAY_MS);
+    expect(result.current.resting).toBe(false);
+    advance(4200 - HIGHLIGHT_REPLAY_MS);
+    expect(result.current.resting).toBe(true);
+  });
+
   it('shows nothing without highlights', () => {
     const none: FieldHighlight[] = [];
     const { result } = renderHook(() => useHighlightSequence(none));

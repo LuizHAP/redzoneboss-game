@@ -3,7 +3,7 @@ import type { PlayPath } from '@endzone/shared/types/playPath';
 import { decisiveKickOf, type PlayAftermath } from './decisiveKick';
 import { scoresAfterEach } from './playScores';
 import { withQuarterEnd } from './quarterEnd';
-import { routineReplayOfFollowUp, routineReplayOfPlay } from './routineHighlight';
+import { followUpSketchOf, routineReplayOfFollowUp, routineReplayOfPlay } from './routineHighlight';
 import type { FieldHighlight, LiveFollowUpPlay, LivePlay, Score, SnapLines } from './types';
 
 const SCRIMMAGE = new Set(['run', 'pass', 'screen', 'draw', 'play_action', 'qb_sneak']);
@@ -37,6 +37,7 @@ export function followUpReplayOf(
     offenseIsHome: followUp.team === 'home',
     teamIsHome: (followUp.scoringTeam ?? followUp.team) === 'home',
     ...(followUp.path ? { path: followUp.path } : {}),
+    ...followUpSketchOf(followUp),
     ...(kick ? { snap: { lineOfScrimmage: kick.from, firstDownMarker: null } } : {}),
     ...(score ? { score } : {}),
     caption: { description: followUp.description, offense: followUp.team },
@@ -59,7 +60,13 @@ export function fieldHighlightsOf(
   const path = pathOf(play);
   if (!play.highlight) {
     const routine = routineReplayOfPlay(play, path, snapOf(play), scores[0]);
-    if (routine) highlights.push(play.sketch ? { ...routine, sketch: play.sketch } : routine);
+    if (routine) {
+      highlights.push({
+        ...routine,
+        playType: play.playType,
+        ...(play.sketch ? { sketch: play.sketch } : {}),
+      });
+    }
   } else {
     const score = scores[0];
     const decisive = after && score ? decisiveKickOf(play, score, followUps, after) : null;
@@ -76,6 +83,7 @@ export function fieldHighlightsOf(
       teamIsHome: madeBy === 'home',
       ...(path ? { path } : {}),
       ...(play.sketch ? { sketch: play.sketch } : {}),
+      playType: play.playType,
       ...(play.isSack ? { isSack: true } : {}),
       ...(decisive ? { decisive } : {}),
       snap: snapOf(play),

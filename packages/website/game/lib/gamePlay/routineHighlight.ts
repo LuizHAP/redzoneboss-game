@@ -32,6 +32,15 @@ export function routineReplayOfPlay(
   };
 }
 
+/** The follow-up's players, its type and the mark that keeps Replay on the snap before it. */
+export function followUpSketchOf(
+  followUp: LiveFollowUpPlay
+): Pick<FieldHighlight, 'sketch' | 'playType' | 'followUp'> {
+  return followUp.sketch
+    ? { sketch: followUp.sketch, playType: followUp.playType, followUp: true }
+    : {};
+}
+
 function lineOf(followUp: LiveFollowUpPlay): number | undefined {
   if (followUp.playType === 'extra_point') return EXTRA_POINT_LINE;
   if (followUp.playType === 'two_point_conversion') return TWO_POINT_LINE;
@@ -55,6 +64,7 @@ export function routineReplayOfFollowUp(
     offenseIsHome,
     teamIsHome: offenseIsHome,
     ...(followUp.path ? { path: followUp.path } : {}),
+    ...followUpSketchOf(followUp),
     ...(line === undefined ? {} : { snap: { lineOfScrimmage: line, firstDownMarker: null } }),
     ...(score ? { score } : {}),
     routine,

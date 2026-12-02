@@ -88,6 +88,7 @@ describe('the plays of a watched game, as the live broadcast reads them', () => 
       ['extra_point', 1, 'home'],
       ['kickoff', 0, 'home'],
     ]);
+    expect(followUps.every((followUp) => followUp.sketch === null)).toBe(true);
   });
 
   it('draws the try of a watched game as the live broadcast does: good, blocked, or not at all', () => {

@@ -22,7 +22,7 @@ export function useSketchReplay(sequence: HighlightSequence, onHold?: (ms: numbe
   const [kept, setKept] = useState<FieldHighlight | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const shown = sequence.highlight;
-  if (shown?.sketch && shown !== kept) setKept(shown);
+  if (shown?.sketch && !shown.followUp && shown !== kept) setKept(shown);
   const current = asked !== null && asked.highlight === kept ? asked : null;
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function useSketchReplay(sequence: HighlightSequence, onHold?: (ms: numbe
     setAsked({ run, highlight: kept, count: (asked?.count ?? 0) + 1 });
     trackEvent('live_play_replayed', {
       speed: slow ? 'slow' : 'normal',
-      play_type: kept.sketch?.air ? 'pass' : 'run',
+      play_type: kept.playType ?? 'unknown',
     });
     trackEvent('feature_used', { feature: 'live.replay' });
   };

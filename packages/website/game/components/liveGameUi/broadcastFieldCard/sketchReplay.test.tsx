@@ -12,6 +12,12 @@ vi.mock('@/lib/analytics/trackEvent', () => ({
   trackEvent: (...args: unknown[]) => trackEvent(...args),
 }));
 
+vi.mock('../fieldPlayers/fieldPlayers', () => ({
+  FieldPlayers: ({ sketch }: { sketch: { formation: string } }) => (
+    <div data-testid="field-players" data-formation={sketch.formation} />
+  ),
+}));
+
 HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
 
 const team = (abbreviation: string): TeamInfo => ({
@@ -34,13 +40,14 @@ const sketch = {
   endT: 0.95,
 };
 
-const highlight = (withSketch: boolean): FieldHighlight => ({
+const highlight = (withSketch: boolean, playType = 'pass'): FieldHighlight => ({
   kind: 'routine',
   label: '',
   quarter: 1,
   offenseIsHome: true,
   teamIsHome: true,
   routine: { badge: [], team: null },
+  playType,
   ...(withSketch ? { sketch } : {}),
 });
 
@@ -122,5 +129,50 @@ describe('the replay after a touchdown', () => {
     fireEvent.click(screen.getByRole('button', { name: '↺ Replay' }));
 
     expect(screen.getByTestId('field-players')).toBeInTheDocument();
+  });
+});
+
+describe('the replay reports the real play type', () => {
+  const props = {
+    gameState: null,
+    homeTeam: team('TB'),
+    awayTeam: team('ATL'),
+    caption: null,
+    ceremonyPhase: 'none' as const,
+    controls: controls(),
+  };
+  const shown = (h: FieldHighlight, key: string) => (
+    <BroadcastFieldCard {...props} sequence={{ highlight: h, replayKey: key, resting: true }} />
+  );
+  const lastReplayed = () =>
+    trackEvent.mock.calls.filter(([name]) => name === 'live_play_replayed').at(-1)![1];
+
+  it.each(['punt', 'field_goal', 'run', 'pass'])('a %s', (playType) => {
+    trackEvent.mockClear();
+    render(shown(highlight(true, playType), playType));
+    fireEvent.click(screen.getByRole('button', { name: '↺ Replay' }));
+    expect(lastReplayed()).toEqual({ speed: 'normal', play_type: playType });
+  });
+
+  it('stays on the touchdown snap while its try and its kickoff are on the field', () => {
+    trackEvent.mockClear();
+    const drawn = (formation: 'shotgun' | 'field_goal' | 'kickoff', playType: string) => ({
+      ...highlight(true, playType),
+      sketch: { ...sketch, formation },
+    });
+    const { rerender } = render(shown(drawn('shotgun', 'pass'), 'td'));
+    rerender(shown({ ...drawn('field_goal', 'extra_point'), followUp: true }, 'try'));
+    rerender(shown({ ...drawn('kickoff', 'kickoff'), followUp: true }, 'kickoff'));
+    expect(screen.getByTestId('field-players').dataset.formation).toBe('kickoff');
+
+    fireEvent.click(screen.getByRole('button', { name: '↺ Replay' }));
+
+    expect(lastReplayed()).toEqual({ speed: 'normal', play_type: 'pass' });
+    expect(screen.getByTestId('field-players').dataset.formation).toBe('shotgun');
+  });
+
+  it('is unavailable while only the opening kickoff has been shown', () => {
+    render(shown({ ...highlight(true, 'kickoff'), followUp: true }, 'opening'));
+    expect(screen.queryByRole('button', { name: '↺ Replay' })).toBeNull();
   });
 });

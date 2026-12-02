@@ -75,6 +75,6 @@ export function sketchFrame(sketch: PlaySketch, t: number, attacksRight: boolean
     players,
     ball: { x, y, lift },
     routes,
-    labelled: sketch.named.filter((n) => t >= n.from).map((n) => n.id),
+    labelled: sketch.named.filter((n) => n.role !== 'rusher' && t >= n.from).map((n) => n.id),
   };
 }

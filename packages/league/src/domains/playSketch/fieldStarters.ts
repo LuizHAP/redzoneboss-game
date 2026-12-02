@@ -39,7 +39,10 @@ function starterOf(roster: SimulationTeamRoster, role: string): string | undefin
   return starters[role];
 }
 
-function best(players: SimulationPlayer[], positions: string[]): SimulationPlayer | undefined {
+export function best(
+  players: SimulationPlayer[],
+  positions: string[]
+): SimulationPlayer | undefined {
   for (const position of positions) {
     const found = players
       .filter((p) => p.position === position)

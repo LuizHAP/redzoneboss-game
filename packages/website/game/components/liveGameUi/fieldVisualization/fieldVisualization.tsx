@@ -104,7 +104,7 @@ export function FieldVisualization({
           <FieldPlayers
             sketch={sketch}
             attacksRight={attacksRight(drawn.offenseIsHome, drawn.quarter)}
-            run={replayRun ?? sketchRunOf(speed, replayMsOf(drawn))}
+            run={replayRun ?? sketchRunOf(speed, replayMsOf(drawn, speed))}
             playKey={replayRun ? `replay-${replayCount}` : sequence.replayKey}
             resting={sequence.resting && !replayRun}
             colors={sketchColors(drawn.offenseIsHome, homeTeam, awayTeam)}
@@ -116,6 +116,7 @@ export function FieldVisualization({
           <SketchBigWord
             key={sequence.replayKey}
             highlight={drawn}
+            speed={speed}
             homeTeam={homeTeam}
             awayTeam={awayTeam}
           />

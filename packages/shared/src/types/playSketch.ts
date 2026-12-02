@@ -4,11 +4,33 @@
  */
 export type SketchKey = [number, number, number];
 
-export type SketchFormation = 'shotgun' | 'singleback' | 'i_form' | 'under_center';
+export type SketchFormation =
+  | 'shotgun'
+  | 'singleback'
+  | 'i_form'
+  | 'under_center'
+  | 'kickoff'
+  | 'punt'
+  | 'field_goal';
 
-export type SketchAlignment = 'base' | 'nickel';
+export type SketchAlignment =
+  | 'base'
+  | 'nickel'
+  | 'kickoff_return'
+  | 'punt_return'
+  | 'field_goal_block';
 
-export type SketchRole = 'passer' | 'carrier' | 'receiver' | 'tackler' | 'sacker' | 'interceptor';
+export type SketchRole =
+  | 'passer'
+  | 'carrier'
+  | 'receiver'
+  | 'tackler'
+  | 'sacker'
+  | 'interceptor'
+  | 'kicker'
+  | 'punter'
+  | 'returner'
+  | 'rusher';
 
 export interface SketchPlayer {
   id: string;

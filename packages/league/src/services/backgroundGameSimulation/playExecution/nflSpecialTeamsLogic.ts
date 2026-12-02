@@ -107,6 +107,11 @@ export function executeNFLPunt(
     nextYardLine: punt.receivingYardLine,
     kickYards: punt.puntDistance,
     returnYards: punt.isTouchback ? 0 : punt.returnYards,
+    punt: {
+      isTouchback: punt.isTouchback,
+      isFairCatch: punt.isFairCatch,
+      isReturnTouchdown: punt.isReturnTouchdown,
+    },
     ...(punter ? { playerId: punter.id } : {}),
   };
 }

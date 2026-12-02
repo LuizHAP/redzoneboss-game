@@ -87,6 +87,23 @@ describe('sketchFrame', () => {
   });
 });
 
+describe('sketchFrame on a kick', () => {
+  it('labels the kicker, the punter and the returner but never a rusher', () => {
+    const kick: PlaySketch = {
+      ...sketch,
+      formation: 'punt',
+      alignment: 'punt_return',
+      named: [
+        { id: 'wr', role: 'punter', from: 0 },
+        { id: 'cb', role: 'returner', from: 0.5 },
+        { id: 'wr', role: 'kicker', from: 0 },
+        { id: 'rush', role: 'rusher', from: 0.4 },
+      ],
+    };
+    expect(sketchFrame(kick, 0.9, true).labelled).toEqual(['wr', 'cb', 'wr']);
+  });
+});
+
 describe('sketch timing', () => {
   it('starts a fast play at the snap and a detailed one at the line-up', () => {
     expect(sketchRunOf('fast', 1200)).toEqual({ from: 0.12, duration: 1200 });

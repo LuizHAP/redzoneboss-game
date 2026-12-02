@@ -7,7 +7,7 @@ export interface SketchRun {
 }
 
 const SNAP_T = 0.12;
-const DETAILED_MS = 4200;
+export const DETAILED_MS = 4200;
 export const SLOW_MOTION = 2.2;
 
 /**

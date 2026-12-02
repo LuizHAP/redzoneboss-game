@@ -49,7 +49,7 @@ export function useLiveGameBroadcast({
     [initializeGame]
   );
 
-  const replay = useFieldReplay(game, homeTeam.id);
+  const replay = useFieldReplay(game, homeTeam.id, game.speed);
   const ui = useBroadcastUiState({
     summaryReady: replay.summaryReady,
     isPaused,

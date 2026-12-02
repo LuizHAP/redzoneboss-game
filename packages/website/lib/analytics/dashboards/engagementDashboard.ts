@@ -184,6 +184,19 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ),
     trendsChart(
       {
+        key: 'live_replays_by_play_type',
+        name: 'Replays do lance por tipo de jogada',
+        description:
+          'Quantas vezes o último lance foi revisto, por corrida, passe, punt ou field goal.',
+      },
+      {
+        series: [{ event: 'live_play_replayed' }],
+        breakdown: 'play_type',
+        display: 'ActionsBarValue',
+      }
+    ),
+    trendsChart(
+      {
         key: 'live_pauses',
         name: 'Pausas na partida',
         description: 'Pausas por dia e jogadores que pausaram.',

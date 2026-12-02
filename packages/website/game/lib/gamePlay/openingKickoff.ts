@@ -1,5 +1,6 @@
 import type { KickoffResult } from '@endzone/shared/types/ceremony';
 import type { PlayPath } from '@endzone/shared/types/playPath';
+import type { PlaySketch } from '@endzone/shared/types/playSketch';
 import type { SimulationEvent, SimulationGameState } from '@endzone/shared/types/simulation';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
@@ -27,6 +28,7 @@ export interface ServedKickoff {
     highlight?: PlayHighlight | null;
     /** In the kicking team's yard lines */
     path?: PlayPath | null;
+    sketch?: PlaySketch | null;
   };
   gameState: ServerScore & {
     quarter: number;

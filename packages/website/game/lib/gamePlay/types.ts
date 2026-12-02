@@ -116,6 +116,7 @@ export interface LiveFollowUpPlay {
   quarter?: number;
   /** In the yard lines of the team that ran it */
   path?: PlayPath | null;
+  sketch?: PlaySketch | null;
 }
 
 /**
@@ -132,6 +133,10 @@ export interface FieldHighlight extends Omit<PlayHighlight, 'kind'> {
   path?: PlayPath;
   /** The snap's players, drawn instead of the ball-only replay */
   sketch?: PlaySketch;
+  /** The snap's or the follow-up's real play type */
+  playType?: string;
+  /** A try or a kickoff the worker ran after the snap: never kept for Replay */
+  followUp?: true;
   /** The quarterback went down behind the line: the replay stars the spot */
   isSack?: boolean;
   /** A field goal that ties the game or takes the lead in its last two minutes, or in overtime */

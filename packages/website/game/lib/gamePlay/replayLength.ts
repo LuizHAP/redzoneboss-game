@@ -1,3 +1,4 @@
+import { DETAILED_MS } from './playSketch/sketchTiming';
 import type { FieldHighlight, SimulationSpeed } from './types';
 
 /** How long the field replays a highlight before the next one, or the next snap. */
@@ -10,7 +11,13 @@ export const ROUTINE_STOP_MS = 900;
 /** A kick that ties or takes the lead late keeps the field longer, for its longer flight */
 export const DECISIVE_REPLAY_MS = 2800;
 
-export function replayMsOf(highlight: FieldHighlight): number {
+const KICK_FORMATIONS = new Set(['kickoff', 'punt', 'field_goal']);
+
+/** At detailed a kick drawn with its players keeps the field for its whole line-up. */
+export function replayMsOf(highlight: FieldHighlight, speed?: SimulationSpeed): number {
+  if (speed === 'detailed' && highlight.sketch && KICK_FORMATIONS.has(highlight.sketch.formation)) {
+    return DETAILED_MS;
+  }
   if (highlight.kind === 'routine') return ROUTINE_REPLAY_MS;
   return highlight.decisive ? DECISIVE_REPLAY_MS : HIGHLIGHT_REPLAY_MS;
 }
@@ -19,5 +26,5 @@ export function replayMsOf(highlight: FieldHighlight): number {
 export function replayPause(speed: SimulationSpeed, highlights: FieldHighlight[]): number {
   return speed === 'instant'
     ? 0
-    : highlights.reduce((total, highlight) => total + replayMsOf(highlight), 0);
+    : highlights.reduce((total, highlight) => total + replayMsOf(highlight, speed), 0);
 }

@@ -2,6 +2,9 @@ import type { SketchAlignment, SketchFormation } from '@endzone/shared/types/pla
 
 import type { SketchRandom, Slot } from './types';
 
+export type ScrimmageAlignment = Extract<SketchAlignment, 'base' | 'nickel'>;
+export type ScrimmageFormation = Exclude<SketchFormation, 'kickoff' | 'punt' | 'field_goal'>;
+
 const LINE: Slot[] = [
   { role: 'lt', dx: -0.8, dy: -5 },
   { role: 'lg', dx: -0.8, dy: -2.5 },
@@ -16,7 +19,7 @@ const WIDE: Slot[] = [
 const TIGHT_END: Slot = { role: 'te', dx: -0.8, dy: 7.6 };
 const SLOT_RECEIVER: Slot = { role: 'wr3', dx: -1, dy: -12.5 };
 
-const BACKFIELD: Record<SketchFormation, Slot[]> = {
+const BACKFIELD: Record<ScrimmageFormation, Slot[]> = {
   shotgun: [
     { role: 'qb', dx: -5, dy: 0 },
     { role: 'rb1', dx: -5, dy: 2.6 },
@@ -45,7 +48,7 @@ export function chooseFormation(
   down: number,
   distance: number,
   random: SketchRandom
-): SketchFormation {
+): ScrimmageFormation {
   const roll = random.next();
   if (playType === 'qb_sneak') return 'under_center';
   if (playType === 'screen') return 'shotgun';
@@ -60,18 +63,18 @@ export function chooseFormation(
 }
 
 /** Eleven offensive slots: two backs take the slot receiver's place. */
-export function offenseSlots(formation: SketchFormation): Slot[] {
+export function offenseSlots(formation: ScrimmageFormation): Slot[] {
   const backs = BACKFIELD[formation];
   const receivers = backs.length === 3 ? WIDE : [...WIDE, SLOT_RECEIVER];
   return [...LINE, ...backs, ...receivers, TIGHT_END];
 }
 
-export function chooseAlignment(formation: SketchFormation): SketchAlignment {
+export function chooseAlignment(formation: ScrimmageFormation): ScrimmageAlignment {
   return offenseSlots(formation).some((slot) => slot.role === 'wr3') ? 'nickel' : 'base';
 }
 
 /** Eleven defensive slots; the corners line up over the wide receivers. */
-export function defenseSlots(alignment: SketchAlignment): Slot[] {
+export function defenseSlots(alignment: ScrimmageAlignment): Slot[] {
   const front: Slot[] = [
     { role: 'de1', dx: 1.3, dy: -6.6 },
     { role: 'dt1', dx: 1.3, dy: -1.8 },

@@ -3,6 +3,7 @@ import type { OvertimeState, OvertimeConfig } from '@endzone/engine/overtime/ove
 import type { RandomGenerator } from '@endzone/engine/randomGenerator';
 import type { GameInjury, InjuryName } from '@endzone/shared/types/injury';
 import type { PlayPath } from '@endzone/shared/types/playPath';
+import type { PlaySketch } from '@endzone/shared/types/playSketch';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { SnapSink } from './snapSink/types';
@@ -27,6 +28,8 @@ export interface PlayResult {
   /** A punt's distance and its return, for the replay */
   kickYards?: number;
   returnYards?: number;
+  /** A punt's engine flags, for the field's drawing; never persisted */
+  punt?: { isTouchback: boolean; isFairCatch: boolean; isReturnTouchdown: boolean };
   /**
    * The raw shared-engine outcome for a skill play (run/pass and variants).
    * Present only when the play was resolved through the shared `playGenerator`.
@@ -167,6 +170,7 @@ export interface LiveKickoff extends KickoffResult {
   highlight: PlayHighlight | null;
   /** In the kicking team's yard lines */
   path: PlayPath;
+  sketch: PlaySketch | null;
 }
 
 /** A highlight with the team that made it and when, as the week's scoreboard shows it. */
@@ -209,7 +213,7 @@ export interface LivePlayView {
   /** The ball's path, for the field's replay */
   path: PlayPath | null;
   /** The 22 players and the ball for the field to draw; null for plays it does not draw */
-  sketch: import('@endzone/shared/types/playSketch').PlaySketch | null;
+  sketch: PlaySketch | null;
   playerName?: string;
   teamAbbreviation?: string;
   /** Drawn on this play or on the kickoff that followed it */
@@ -229,6 +233,7 @@ export interface FollowUpPlayView {
   /** The quarter it happened in: a kickoff that opens a half follows a snap of the quarter before */
   quarter: number;
   path: PlayPath | null;
+  sketch: PlaySketch | null;
 }
 
 /** A live game's situation as the live play endpoint returns it. */

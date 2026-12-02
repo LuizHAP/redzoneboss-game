@@ -11,20 +11,24 @@ import { replayMsOf } from '@game/lib/gamePlay/replayLength';
 import { replaySceneOf } from '@game/lib/gamePlay/replayScene';
 import type { TeamSide } from '@game/lib/gamePlay/replayTypes';
 import { stillSceneOf } from '@game/lib/gamePlay/stillScene';
-import type { FieldHighlight, TeamInfo } from '@game/lib/gamePlay/types';
+import type { FieldHighlight, SimulationSpeed, TeamInfo } from '@game/lib/gamePlay/types';
 import { wordLineText } from '@game/lib/gamePlay/wordLineText';
 
 export interface SketchBigWordProps {
   highlight: FieldHighlight;
+  speed: SimulationSpeed;
   homeTeam: TeamInfo | null;
   awayTeam: TeamInfo | null;
 }
 
 /** A big moment's word over a play drawn with its players, on the ball-only replay's clock. */
-export function SketchBigWord({ highlight, homeTeam, awayTeam }: SketchBigWordProps) {
+export function SketchBigWord({ highlight, speed, homeTeam, awayTeam }: SketchBigWordProps) {
   const [ref, size] = useElementSize<HTMLDivElement>(REPLAY_FALLBACK_SIZE);
   const still = usePrefersReducedMotion();
-  const time = useReplayClock(replayMsOf(highlight), still);
+  const sceneMs = replayMsOf(highlight);
+  const length = replayMsOf(highlight, speed);
+  // The word's timeline is the scene's; a longer line-up stretches it to the sketch's length
+  const time = useReplayClock(length, still) * (sceneMs / length);
   const word = React.useMemo(() => {
     const scene = replaySceneOf(highlight);
     return (still ? stillSceneOf(scene) : scene).word;

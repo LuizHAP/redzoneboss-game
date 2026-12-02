@@ -96,6 +96,7 @@ export function snapViews(rows: DecidedPlay[], from: number, to: number, homeTea
       highlight: view.highlight,
       quarter: view.quarter,
       path: view.path,
+      sketch: null,
     };
   });
   return { play, followUps };

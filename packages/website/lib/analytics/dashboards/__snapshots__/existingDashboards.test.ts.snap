@@ -1059,6 +1059,42 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "live_play_replayed",
+    ],
+    "key": "live_replays_by_play_type",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "play_type",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_play_replayed",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_play_replayed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "live_paused",
     ],
     "key": "live_pauses",

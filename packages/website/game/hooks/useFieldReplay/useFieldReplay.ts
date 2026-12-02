@@ -5,7 +5,7 @@ import { useHighlightSequence } from '@game/hooks/useHighlightSequence/useHighli
 import { useLatestCaption } from '@game/hooks/useLatestCaption/useLatestCaption';
 import { finalHighlightOf, SUMMARY_AFTER_FINAL_MS } from '@game/lib/gamePlay/finalHighlight';
 import { captionOfLastPlay } from '@game/lib/gamePlay/logCaption';
-import type { FieldHighlight } from '@game/lib/gamePlay/types';
+import type { FieldHighlight, SimulationSpeed } from '@game/lib/gamePlay/types';
 
 interface FieldReplayGame {
   fieldHighlights: FieldHighlight[];
@@ -21,7 +21,8 @@ interface FieldReplayGame {
  */
 export function useFieldReplay(
   { fieldHighlights, gameState, openedFinished, plays }: FieldReplayGame,
-  homeTeamId: string
+  homeTeamId: string,
+  speed?: SimulationSpeed
 ) {
   const isOver = gameState?.phase === 'game_over';
   const [lastRunning, setLastRunning] = React.useState(fieldHighlights);
@@ -36,7 +37,7 @@ export function useFieldReplay(
     return fieldHighlights === lastRunning ? [final] : [...fieldHighlights, final];
   }, [isOver, fieldHighlights, lastRunning, quarter, home, away]);
 
-  const sequence = useHighlightSequence(highlights);
+  const sequence = useHighlightSequence(highlights, speed);
   const replayed = useLatestCaption(sequence.highlight);
   // A kneel or a spike has no replay, so the caption reads it from the log
   const caption =

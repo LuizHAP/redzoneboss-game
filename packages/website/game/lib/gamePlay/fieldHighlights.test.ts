@@ -297,6 +297,7 @@ describe('fieldHighlightsOf, every play on the field', () => {
         quarter: 2,
         offenseIsHome: true,
         teamIsHome: true,
+        playType: 'run',
         path: { segments: [{ kind: 'ground', from: 30, to: 36, team: 'offense' }] },
         snap: { lineOfScrimmage: 30, firstDownMarker: 40 },
         routine: { badge: [{ team: 'home' }, ' +6 YARDS'], team: 'home' },
@@ -478,5 +479,52 @@ describe("fieldHighlightsOf, the snap's players", () => {
     expect(
       fieldHighlightsOf(snap({ playType: 'run', yardsGained: 4 }), [])[0]?.sketch
     ).toBeUndefined();
+  });
+});
+
+describe("fieldHighlightsOf, a kick's players", () => {
+  const kickSketch = {
+    formation: 'punt' as const,
+    alignment: 'punt_return' as const,
+    players: [],
+    ball: [],
+    air: [0.28, 0.62] as [number, number],
+    hotId: null,
+    named: [],
+    endT: 0.95,
+  };
+
+  it('carries a punt and its type on the highlight, routine or in full', () => {
+    const routine = fieldHighlightsOf(
+      snap({
+        playType: 'punt',
+        result: 'punt',
+        yardsGained: -37,
+        sketch: kickSketch,
+        highlight: null,
+      }),
+      []
+    );
+    expect(routine[0]).toMatchObject({ sketch: kickSketch, playType: 'punt' });
+  });
+
+  it('carries a field goal and its type on the highlight', () => {
+    const goal = fieldHighlightsOf(
+      snap({
+        playType: 'field_goal',
+        result: 'field_goal',
+        yardsGained: 0,
+        points: 3,
+        scoringTeam: 'home',
+        sketch: kickSketch,
+        highlight: { kind: 'field_goal', label: '47-YARD FIELD GOAL' },
+      }),
+      []
+    );
+    expect(goal[0]).toMatchObject({ sketch: kickSketch, playType: 'field_goal' });
+  });
+
+  it('gives a run and a pass their own type too, for Replay', () => {
+    expect(fieldHighlightsOf(snap({ playType: 'screen' }), [])[0]?.playType).toBe('screen');
   });
 });

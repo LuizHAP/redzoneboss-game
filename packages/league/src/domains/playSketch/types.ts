@@ -1,5 +1,9 @@
 import type { SketchKey, SketchNamed } from '@endzone/shared/types/playSketch';
-import type { PlayOutcome, SimulationPlayer } from '@endzone/shared/types/simulation';
+import type {
+  PlayOutcome,
+  SimulationPlayer,
+  SimulationTeamRoster,
+} from '@endzone/shared/types/simulation';
 
 export interface SketchRandom {
   next(): number;
@@ -49,4 +53,61 @@ export interface OffenseMotion {
   /** The quarterback, for the pass rush */
   passerId: string | null;
   kind: 'run' | 'pass' | 'sack' | 'incomplete' | 'interception';
+}
+
+export type KickInput =
+  | {
+      kind: 'kickoff';
+      kickDistance: number;
+      isTouchback: boolean;
+      isReturnTouchdown: boolean;
+      startingYardLine: number;
+    }
+  | {
+      kind: 'punt';
+      los: number;
+      kickYards: number;
+      returnYards: number;
+      isTouchback: boolean;
+      isFairCatch: boolean;
+      isReturnTouchdown: boolean;
+      receivingYardLine: number;
+      punterId?: string;
+    }
+  | {
+      kind: 'field_goal' | 'extra_point';
+      /** The line of scrimmage; 85 for an extra point */
+      los: number;
+      result: 'good' | 'miss' | 'blocked';
+      missSide?: 'left' | 'right';
+      kickerId?: string;
+    };
+
+export interface KickRosters {
+  kicking: SimulationTeamRoster;
+  receiving: SimulationTeamRoster;
+}
+
+export interface KickSlot {
+  role: string;
+  x: number;
+  y: number;
+  /** The positions that fit it, best first */
+  prefer: string[];
+}
+
+export interface KickPlaced {
+  role: string;
+  player: SimulationPlayer;
+  x: number;
+  y: number;
+}
+
+export interface KickMotion {
+  keys: Map<string, SketchKey[]>;
+  ball: SketchKey[];
+  air: [number, number];
+  hotId: string | null;
+  named: SketchNamed[];
+  endT: number;
 }

@@ -49,6 +49,8 @@ import { startOverWithoutSituation } from './liveGameStore/startOver';
 import type { LiveRosters } from './liveGameStore/types';
 import { createWorkerFromGame } from './liveGameWorkerFactory';
 import { injuriesAfterPlays, injuryViewsOf } from './liveInjuryViews';
+import { liveKickFollowUpSketch } from './liveKickFollowUpSketch';
+import { liveKickSnapSketch } from './liveKickSketch';
 import { liveSketch } from './liveSketch';
 import {
   continueOvertime,
@@ -493,7 +495,9 @@ export class BackgroundGameSimulationFacade {
         ...(playResult.returnYards !== undefined ? { returnYards: playResult.returnYards } : {}),
         ...(playResult.sharedOutcome?.result === 'field_goal_blocked' ? { blocked: true } : {}),
       }),
-      sketch: liveSketch(worker, recordedType, playResult),
+      sketch:
+        liveSketch(worker, recordedType, playResult) ??
+        liveKickSnapSketch(worker, recordedType, playResult),
       injuries: [],
     };
     rememberHighlight(worker, summary.highlight, highlightTeam(worker, summary), playResponse.time);
@@ -556,7 +560,7 @@ export class BackgroundGameSimulationFacade {
     worker: import('./types').BackgroundGameWorker,
     kickingTeam: 'home' | 'away',
     receivingTeam: 'home' | 'away',
-    opts: { time: string; description?: string }
+    opts: { time: string; description?: string; live?: boolean }
   ): Promise<LiveKickoff> {
     const kickoff = resolveKickoff(worker.rng);
     // Overtime ends on the scores it checks after each play, so its kicks are never run back.
@@ -606,6 +610,14 @@ export class BackgroundGameSimulationFacade {
     worker.down = 1;
     worker.distance = 10;
     worker.yardLine = kickoff.startingYardLine;
+    const sketch =
+      worker.followUps !== undefined || opts.live === true
+        ? liveKickFollowUpSketch(
+            worker,
+            { kind: 'kickoff', ...kickoff, isReturnTouchdown },
+            { kicking: kickingTeam, receiving: receivingTeam }
+          )
+        : null;
     drawKickoffInjury(worker, kickoff);
 
     worker.timeRemaining = clockAfter(worker.quarter, worker.timeRemaining, kickoff.timeElapsed);
@@ -627,6 +639,7 @@ export class BackgroundGameSimulationFacade {
       highlight: kickoffHighlight,
       quarter: worker.quarter,
       path,
+      sketch,
     });
 
     const receivingTeamId = receivingTeam === 'home' ? worker.homeTeamId : worker.awayTeamId;
@@ -642,6 +655,7 @@ export class BackgroundGameSimulationFacade {
       description,
       highlight: kickoffHighlight,
       path,
+      sketch,
     };
   }
 
@@ -651,7 +665,8 @@ export class BackgroundGameSimulationFacade {
    */
   private async executeOpeningKickoff(
     db: Database,
-    worker: import('./types').BackgroundGameWorker
+    worker: import('./types').BackgroundGameWorker,
+    live = false
   ): Promise<LiveKickoff> {
     const receivingTeam = worker.possession;
     const kickingTeam = receivingTeam === 'home' ? 'away' : 'home';
@@ -661,6 +676,7 @@ export class BackgroundGameSimulationFacade {
 
     return this.applyKickoff(db, worker, kickingTeam, receivingTeam, {
       time: this.formatTime(worker.timeRemaining),
+      live,
     });
   }
 
@@ -700,7 +716,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     worker.possession = receivingTeam;
-    const kickoff = await this.executeOpeningKickoff(db, worker);
+    const kickoff = await this.executeOpeningKickoff(db, worker, true);
     await this.updateGameInDatabase(worker.gameId, worker);
 
     return { kickoff };
@@ -1229,6 +1245,20 @@ export class BackgroundGameSimulationFacade {
           );
     const kickedBy = kicker?.lastName ?? teamAbbr;
     const xp = extraPointPlayOf(xpOutcome, fallback, kickedBy);
+    const sketch =
+      worker.followUps === undefined
+        ? null
+        : liveKickFollowUpSketch(
+            worker,
+            {
+              kind: 'extra_point',
+              los: 85,
+              result: xp.good ? 'good' : xp.blocked ? 'blocked' : 'miss',
+              ...(xp.missSide === undefined ? {} : { missSide: xp.missSide }),
+              ...(kicker === undefined ? {} : { kickerId: kicker.id }),
+            },
+            { kicking: scoringTeam, receiving: scoringTeam === 'home' ? 'away' : 'home' }
+          );
 
     await this.insertPlay(dbNonNull, worker, {
       id: uuidv4(),
@@ -1256,6 +1286,7 @@ export class BackgroundGameSimulationFacade {
       highlight: null,
       quarter: worker.quarter,
       path: extraPointPathOf(xp.good ? {} : { missSide: xp.missSide, blocked: xp.blocked }),
+      sketch,
     });
   }
 
@@ -1314,6 +1345,7 @@ export class BackgroundGameSimulationFacade {
       highlight: twoPointHighlight,
       quarter: worker.quarter,
       path: twoPointPathOf(good),
+      sketch: null,
     });
   }
 

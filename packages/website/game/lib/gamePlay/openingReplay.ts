@@ -18,6 +18,7 @@ export function openingReplayOf(kickoff: ServedKickoff['kickoff']): FieldHighlig
       ...(kickoff.isReturnTouchdown ? { scoringTeam: kickoff.receivingTeam } : {}),
       highlight: kickoff.highlight ?? null,
       path: kickoff.path ?? null,
+      sketch: kickoff.sketch ?? null,
     },
     1,
     undefined

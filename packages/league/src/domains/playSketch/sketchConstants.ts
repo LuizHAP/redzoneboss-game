@@ -15,3 +15,6 @@ export const SKETCH_SALT = 0x5ce7c4;
 
 export const MIN_X = -10;
 export const MAX_X = 110;
+
+/** Mixed into a follow-up kick's seed, so a try and a kickoff never roll the snap's numbers. */
+export const KICK_SALT = 0x4b1c9d;
