@@ -24,7 +24,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ```bash
 # 1. Fork the repo on GitHub, then clone your fork
-git clone https://github.com/endzone-manager/endzone-simulator.git
+git clone https://github.com/LuizHAP/endzone-simulator.git
 cd endzone-simulator
 
 # 2. Install dependencies

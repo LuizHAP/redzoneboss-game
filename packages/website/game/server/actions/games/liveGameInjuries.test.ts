@@ -14,7 +14,7 @@ import { serverEventsForTest } from '@game/server/testing/testAnalytics';
 // A rate high enough that the coach's team is hurt in every game
 vi.mock('@endzone/engine/injuries/injuryConstants', async (original) => ({
   ...(await original<typeof import('@endzone/engine/injuries/injuryConstants')>()),
-  INJURY_RATE_PER_WEIGHT: 0.004,
+  INJURY_RATE_PER_WEIGHT: 0.008,
 }));
 
 const LONG = 120_000;

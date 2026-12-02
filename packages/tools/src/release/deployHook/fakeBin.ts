@@ -28,7 +28,7 @@ esac
 
 const FAKE_YARN = `#!/usr/bin/env bash
 case "$1" in
-  dlx) if [[ -n "\${FAKE_DEPLOY_OUTPUT:-}" ]]; then printf '%s\\n' "$FAKE_DEPLOY_OUTPUT"; else echo "building"; echo "${ADDRESS}"; fi; exit "\${FAKE_DEPLOY_EXIT:-0}" ;;
+  dlx) echo "$*" >> "$FAKE_DLX_LOG"; if [[ -n "\${FAKE_DEPLOY_OUTPUT:-}" ]]; then printf '%s\\n' "$FAKE_DEPLOY_OUTPUT"; else echo "building"; echo "${ADDRESS}"; fi; exit "\${FAKE_DEPLOY_EXIT:-0}" ;;
   release) shift; echo "release $*" >> "$FAKE_LOG"; echo "\${FAKE_RELEASE_OUTPUT:-Released v1.5.0}"; exit "\${FAKE_RELEASE_EXIT:-0}" ;;
   *) echo "unexpected yarn $*" >&2; exit 99 ;;
 esac
@@ -41,6 +41,8 @@ export interface DeployFixture {
     env?: Record<string, string>
   ): { status: number | null; stdout: string; stderr: string };
   releaseCalls(): string[];
+  dlxCalls(): string[];
+  home: string;
   cleanup(): void;
 }
 
@@ -63,6 +65,7 @@ export function createDeployFixture(): DeployFixture {
   const repo = path.join(dir, 'repo');
   const bin = path.join(dir, 'bin');
   const log = path.join(dir, 'release.log');
+  const dlxLog = path.join(dir, 'dlx.log');
   mkdirSync(bin);
   mkdirSync(path.join(repo, 'scripts'), { recursive: true });
   mkdirSync(path.join(repo, 'packages/website/.vercel'), { recursive: true });
@@ -88,6 +91,7 @@ export function createDeployFixture(): DeployFixture {
     sha,
     run(args = [], env = {}) {
       writeFileSync(log, '');
+      writeFileSync(dlxLog, '');
       const result = spawnSync('bash', ['scripts/deployWebsite.sh', ...args], {
         cwd: repo,
         encoding: 'utf8',
@@ -95,6 +99,7 @@ export function createDeployFixture(): DeployFixture {
           PATH: `${bin}:${process.env.PATH}`,
           HOME: dir,
           FAKE_LOG: log,
+          FAKE_DLX_LOG: dlxLog,
           GITHUB_SHA: sha,
           ...env,
         },
@@ -105,6 +110,11 @@ export function createDeployFixture(): DeployFixture {
       readFileSync(log, 'utf8')
         .split('\n')
         .filter((line) => line !== ''),
+    dlxCalls: () =>
+      readFileSync(dlxLog, 'utf8')
+        .split('\n')
+        .filter((line) => line !== ''),
+    home: dir,
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   };
 }

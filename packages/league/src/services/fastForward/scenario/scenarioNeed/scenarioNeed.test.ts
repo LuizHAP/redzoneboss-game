@@ -37,7 +37,7 @@ describe('the result a scenario needs from the team game', () => {
     expect(scenarioNeed({ kind: 'champion' }, leader)).toBe('win');
   });
 
-  it('follows the conference leader in the regular season for a Wild Card scenario', () => {
+  it('stays one win behind the conference leader in the regular season for a Wild Card scenario', () => {
     const wildCard: FastForwardScenario = { kind: 'eliminated', round: 'wild_card' };
     const aliveWildCard: FastForwardScenario = { kind: 'alive', round: 'wild_card' };
 
@@ -57,6 +57,9 @@ describe('the result a scenario needs from the team game', () => {
       scenarioNeed(aliveWildCard, standingForTest({ winPoints: 7, bestOtherWinPoints: 6 }))
     ).toBe('loss');
     expect(scenarioNeed(wildCard, standingForTest({ winPoints: 5, bestOtherWinPoints: 6 }))).toBe(
+      'loss'
+    );
+    expect(scenarioNeed(wildCard, standingForTest({ winPoints: 4, bestOtherWinPoints: 6 }))).toBe(
       'win'
     );
   });

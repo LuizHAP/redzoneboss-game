@@ -2,8 +2,7 @@
 # Publishes redzoneboss.com: uploads a clean copy of a main commit to the site's Vercel project, which
 # builds it with its own settings and variables.
 #
-# The repository is private and in a GitHub organization, and Vercel's Hobby plan cannot deploy
-# such a repository through Git, so the project stays unconnected and this is how the site goes out.
+# The project is not connected to Git, so this is how the site goes out.
 # The "Publish site" job in ci.yml runs it after a green main; a maintainer runs it as the fallback.
 # While GitHub Actions does not run for the repository (the account's billing), a maintainer runs it
 # after the merge, and a green `local-ci` from `yarn ci:local` stands in for the Actions jobs.
@@ -12,6 +11,9 @@
 set -euo pipefail
 
 VERCEL_CLI="vercel@60.1.3"
+# The machine's default Vercel login can belong to another account; the account that holds the site
+# logs in to this folder, as Supabase keeps one login per account.
+VERCEL_CONFIG="${REDZONE_VERCEL_CONFIG:-$HOME/.vercel-pessoal}"
 ROOT="$(git rev-parse --show-toplevel)"
 LINK="$ROOT/packages/website/.vercel/project.json"
 DRY_RUN=false
@@ -105,7 +107,7 @@ if $IN_CI; then
 else
   if [[ ! -f "$LINK" ]]; then
     refuse "The site's Vercel project is not linked on this machine. Link it once:" \
-      "  cd packages/website && yarn dlx $VERCEL_CLI login && yarn dlx $VERCEL_CLI link"
+      "  cd packages/website && yarn dlx $VERCEL_CLI --global-config $VERCEL_CONFIG login && yarn dlx $VERCEL_CLI --global-config $VERCEL_CONFIG link"
   fi
   git -C "$ROOT" fetch origin main --quiet
   SHA="$(git -C "$ROOT" rev-parse origin/main)"
@@ -131,6 +133,9 @@ if $IN_CI; then
   skip_unless_newest
   DEPLOY+=(--token "$VERCEL_TOKEN")
   SHOWN+=" --token ***"
+elif [[ -d "$VERCEL_CONFIG" ]]; then
+  DEPLOY=(--global-config "$VERCEL_CONFIG" "${DEPLOY[@]}")
+  SHOWN="--global-config $VERCEL_CONFIG $SHOWN"
 fi
 
 echo "Deploying ${SHA:0:7} to production (redzoneboss.com)"

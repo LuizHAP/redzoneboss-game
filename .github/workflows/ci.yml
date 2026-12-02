@@ -118,7 +118,7 @@ jobs:
       checks: read
     env:
       GH_TOKEN: ${{ github.token }}
-      VERCEL_ORG_ID: team_7kyWMjoD4RbIXMxo0T5tcpkY
+      VERCEL_ORG_ID: team_0ufmGTtus2vbLYU0LH4vPyHH
       VERCEL_PROJECT_ID: prj_42gmXZLGcGdgjp5YN7BLuFz7KVw2
     steps:
       - uses: actions/checkout@v4

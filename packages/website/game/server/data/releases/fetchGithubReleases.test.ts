@@ -46,9 +46,7 @@ describe('fetchGithubReleases', () => {
     await fetchGithubReleases(fetchImpl);
 
     const [url, init] = fetchImpl.mock.calls[0]!;
-    expect(url).toBe(
-      'https://api.github.com/repos/endzone-manager/endzone-simulator/releases?per_page=30'
-    );
+    expect(url).toBe('https://api.github.com/repos/LuizHAP/endzone-simulator/releases?per_page=30');
     expect(init.headers).toEqual({
       Authorization: 'Bearer secret-token',
       Accept: 'application/vnd.github+json',

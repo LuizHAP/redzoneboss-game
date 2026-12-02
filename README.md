@@ -42,7 +42,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ```bash
 # Clone the repo
-git clone https://github.com/endzone-manager/endzone-simulator.git
+git clone https://github.com/LuizHAP/endzone-simulator.git
 cd endzone-simulator
 
 # Install dependencies
@@ -125,9 +125,8 @@ starts. Locally, turn it on with
 `psql "$DATABASE_URL" -c "update feature_flags set enabled = true where key = 'game'"`;
 `yarn db:reset` turns it off again.
 
-The site's Vercel project, in the account that holds redzoneboss.com, is **not connected to Git**:
-this repository is private and belongs to a GitHub organization, which Vercel's Hobby plan cannot
-deploy through Git. Instead, every push to `main` whose CI passes publishes that commit: the
+The site's Vercel project, in the account that holds redzoneboss.com, is **not connected to Git**.
+Instead, every push to `main` whose CI passes publishes that commit: the
 "Publish site" job in `.github/workflows/ci.yml` runs `scripts/deployWebsite.sh`, then checks four
 live answers on redzoneboss.com (`/`, `/robots.txt` and `/sitemap.xml` answer 200, `/nao-existe`
 404). The job waits for the commit's `Supabase Preview` check, so the site never goes out ahead of
@@ -161,12 +160,14 @@ builds them with the project's settings and variables. `packages/website/vercel.
 install and build commands.
 
 Once per machine, log in and link the project (the link stays in the git-ignored
-`packages/website/.vercel/`):
+`packages/website/.vercel/`). The login goes to its own folder, `~/.vercel-pessoal`, so the
+machine's default Vercel login can stay on another account; `yarn deploy:website` uses that folder
+when it exists (`REDZONE_VERCEL_CONFIG` points elsewhere):
 
 ```bash
 cd packages/website
-yarn dlx vercel@60.1.3 login
-yarn dlx vercel@60.1.3 link     # pick the existing redzoneboss.com project
+yarn dlx vercel@60.1.3 --global-config ~/.vercel-pessoal login
+yarn dlx vercel@60.1.3 --global-config ~/.vercel-pessoal link     # pick the existing redzoneboss.com project
 ```
 
 Once per repository, the job needs a Vercel token in the `VERCEL_TOKEN` repository secret; the team
@@ -240,7 +241,7 @@ last five as "What's new" (the account menu links to it).
   <address>`, printed by the failure) before the next deploy.
 - **The record states what was published, not what is live.** A Vercel rollback is not recorded.
 - **The site reads the Releases** with `GITHUB_RELEASES_TOKEN`: a fine-grained token for this
-  repository only, resource owner `endzone-manager`, **Contents: Read-only**, with an expiry. Add it
+  repository only, resource owner `LuizHAP`, **Contents: Read-only**, with an expiry. Add it
   to the Vercel project's Production environment (sensitive) before the publish that ships the page;
   a variable added later reaches only later deployments. Without it, or after it expires, the page
   shows no "What's new" and no Version line, and the home shows no highlights area and no
