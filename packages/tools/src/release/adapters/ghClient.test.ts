@@ -27,9 +27,9 @@ describe('createGhClient', () => {
   });
 
   it('reads the repository name', async () => {
-    const { gh, calls } = client(() => ({ stdout: 'endzone-manager/endzone-simulator\n' }));
+    const { gh, calls } = client(() => ({ stdout: 'LuizHAP/redzoneboss-game\n' }));
 
-    expect(await gh.repository()).toBe('endzone-manager/endzone-simulator');
+    expect(await gh.repository()).toBe('LuizHAP/redzoneboss-game');
     expect(calls[0]!.args).toEqual([
       'repo',
       'view',

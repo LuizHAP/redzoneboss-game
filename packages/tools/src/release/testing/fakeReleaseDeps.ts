@@ -26,7 +26,7 @@ interface FakeWorld {
 const MAX_CALLS = 10_000;
 
 export function createFakeReleaseDeps(world: FakeWorld) {
-  const repository = world.repository ?? 'endzone-manager/endzone-simulator';
+  const repository = world.repository ?? 'LuizHAP/redzoneboss-game';
   const local = new Map(Object.entries(world.localTags ?? {}));
   const remote = new Map(Object.entries(world.remoteTags ?? {}));
   const releases = new Map(Object.entries(world.releases ?? {}));

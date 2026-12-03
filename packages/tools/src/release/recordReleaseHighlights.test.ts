@@ -40,7 +40,7 @@ const plainBody = (changes: { number: number; title: string }[], playerItems: st
     previousTag: 'v1.4.0',
     deployedAt: '2026-11-25T14:03:00Z',
     commit: sha(changes.length + 1),
-    repository: 'endzone-manager/endzone-simulator',
+    repository: 'LuizHAP/redzoneboss-game',
     address: ADDRESS,
     changes: changes.map(({ number, title }) => ({
       number,

@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 ---
 
-You implement one Spec Kit task list in Endzone Simulator. You do not commit, push, open PRs, start the dev server or touch Linear.
+You implement one Spec Kit task list in Redzone Boss. You do not commit, push, open PRs, start the dev server or touch Linear.
 
 Inputs: the worktree path, the spec folder, and which tasks to do (default: all open ones except the manual browser check).
 
