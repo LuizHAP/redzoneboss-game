@@ -29,12 +29,7 @@ Esta pasta contém toda a documentação técnica e de processos do projeto Endz
 
 ### 🧮 Simulação e serviços (do antigo backend)
 
-- **[GAME_GENERATION_DOCUMENTATION.md](GAME_GENERATION_DOCUMENTATION.md)** - Geração de jogos
-- **[SIMULATION_FLOWS_DOCUMENTATION.md](SIMULATION_FLOWS_DOCUMENTATION.md)** - Fluxos de simulação
-- **[SIMULATION_ANALYSIS.md](SIMULATION_ANALYSIS.md)** - Análise da simulação
 - **[WEEK_SIMULATION_FLOW.md](WEEK_SIMULATION_FLOW.md)** - Fluxo da simulação da semana
-- **[RECEIVER_STATS_INVESTIGATION.md](RECEIVER_STATS_INVESTIGATION.md)** - Investigação de stats de recebedores
-- **[WR_STATS_DISTRIBUTION_FIX.md](WR_STATS_DISTRIBUTION_FIX.md)** - Distribuição de stats de WR
 - **[OVR_SYSTEM.md](OVR_SYSTEM.md)** - Sistema de OVR
 - **[SERVICES.md](SERVICES.md)** - Serviços de OVR, matchup e depth chart
 

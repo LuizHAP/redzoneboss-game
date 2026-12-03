@@ -110,8 +110,10 @@ describe('edge cases of the draft', () => {
       for (let guard = 0; guard < 10; guard++) {
         const draft = (await db.select().from(drafts).where(eq(drafts.id, passer.draftId)))[0]!;
         if (draft.status === 'complete') break;
-        const sim = await simDraft(db, { ...passer }, 'to_my_pick');
-        if (sim.state === 'complete') break;
+        if (!(await onTheClock(passer))) {
+          const sim = await simDraft(db, { ...passer }, 'to_my_pick');
+          if (sim.state === 'complete') break;
+        }
         await makeCoachPick(db, { ...passer }, await currentPick(passer), { kind: 'pass' });
       }
       const picks = await db
@@ -174,4 +176,15 @@ describe('edge cases of the draft', () => {
 
 async function currentPick(open: Open): Promise<number> {
   return (await db.select().from(drafts).where(eq(drafts.id, open.draftId)))[0]!.currentPick;
+}
+
+// The draft order follows the season's standings, so the coach's team can open the draft.
+async function onTheClock(open: Open): Promise<boolean> {
+  const [slot] = await db
+    .select()
+    .from(draftPicks)
+    .where(
+      and(eq(draftPicks.draftId, open.draftId), eq(draftPicks.overall, await currentPick(open)))
+    );
+  return slot?.teamId === open.teamId;
 }

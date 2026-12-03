@@ -92,7 +92,7 @@ fi
 step "Install" yarn install --immutable
 step "Lint & Format: lint" yarn lint
 step "Lint & Format: prettier" yarn prettier --check .
-for workspace in shared engine database league tools website; do
+for workspace in shared database league tools website; do
   step "Run Tests: @endzone/$workspace" yarn workspace "@endzone/$workspace" run test
 done
 step "Build Workspaces" yarn build

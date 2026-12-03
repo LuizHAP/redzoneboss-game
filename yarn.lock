@@ -749,18 +749,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@endzone/engine@npm:*, @endzone/engine@workspace:packages/engine":
-  version: 0.0.0-use.local
-  resolution: "@endzone/engine@workspace:packages/engine"
-  dependencies:
-    "@endzone/shared": "npm:*"
-    "@types/node": "npm:^20.10.6"
-    "@vitest/coverage-v8": "npm:^3.2.4"
-    fast-check: "npm:4.5.3"
-    typescript: "npm:^5.3.3"
-    vitest: "npm:^3.2.4"
-  languageName: unknown
-  linkType: soft
+"@endzone/engine@npm:@luizhap/endzone-engine@1.0.1":
+  version: 1.0.1
+  resolution: "@luizhap/endzone-engine@npm:1.0.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40luizhap%2Fendzone-engine%2F1.0.1%2Fc251ab12e442dffaf07f876946e8072e455ea89a"
+  peerDependencies:
+    "@endzone/shared": "*"
+  checksum: 10c0/047c066561dbf88b9607441027fbbf24af2a4f7b57be33309ed7583a9f03af9e60efa167c48c615a869c7e2f47319e60f9fc5269dca07fc1ea4bd6482020d433
+  languageName: node
+  linkType: hard
 
 "@endzone/league@npm:*, @endzone/league@workspace:packages/league":
   version: 0.0.0-use.local
@@ -768,7 +764,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:*"
+    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
     "@endzone/shared": "npm:*"
     "@types/node": "npm:^20.10.6"
     drizzle-orm: "npm:^0.45.4"
@@ -797,7 +793,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:*"
+    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@supabase/supabase-js": "npm:2.90.1"
@@ -822,7 +818,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:*"
+    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@hookform/resolvers": "npm:5.2.2"
@@ -6906,15 +6902,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-check@npm:4.5.3":
-  version: 4.5.3
-  resolution: "fast-check@npm:4.5.3"
-  dependencies:
-    pure-rand: "npm:^7.0.0"
-  checksum: 10c0/e50846538de208756ecc3fab9d8bdc5d9677d2e27c611ccbbb3269c44635e819eb0a2323fcf4bf9aae648f7066cc5d7bda339549b25b8e35139831adf4975329
-  languageName: node
-  linkType: hard
-
 "fast-deep-equal@npm:^3.1.1, fast-deep-equal@npm:^3.1.3":
   version: 3.1.3
   resolution: "fast-deep-equal@npm:3.1.3"
@@ -9908,13 +9895,6 @@ __metadata:
   version: 2.3.1
   resolution: "punycode@npm:2.3.1"
   checksum: 10c0/14f76a8206bc3464f794fb2e3d3cc665ae416c01893ad7a02b23766eb07159144ee612ad67af5e84fa4479ccfe67678c4feb126b0485651b302babf66f04f9e9
-  languageName: node
-  linkType: hard
-
-"pure-rand@npm:^7.0.0":
-  version: 7.0.1
-  resolution: "pure-rand@npm:7.0.1"
-  checksum: 10c0/9cade41030f5ec95f5d55a11a71404cd6f46b69becaad892097cd7f58e2c6248cd0a933349ca7d21336ab629f1da42ffe899699b671bc4651600eaf6e57f837e
   languageName: node
   linkType: hard
 

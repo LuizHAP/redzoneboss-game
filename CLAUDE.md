@@ -204,7 +204,6 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/tools` (@endzone/tools) - The repository's tools: scripts that set up, export and check
   the database (`yarn db:*`) and the tests of its migrations, the ship command (`yarn ship`) and the
   release step (`yarn release`, `src/release/`)
-- `packages/engine` (@endzone/engine) - The simulation engine, with no database access
 - `packages/database` (@endzone/database) - The Drizzle schema, the connection and the PGlite test
   database built from the migrations
 - `packages/league` (@endzone/league) - The league's logic over the database (repositories, hub,
@@ -213,9 +212,17 @@ Supabase; the real project is never reached from a developer machine.
 - `packages/website` (@endzone/website) - Landing page at redzoneboss.com and the game under
   `/play` (Next.js, React 19); the App Router names under `app/` are a style guide exception
 
-### Simulation Engine (`packages/engine/src/`)
+### Simulation Engine (`@endzone/engine`, private)
 
-The core game logic is a decoupled, testable simulation engine:
+The match simulation lives in the private repository `LuizHAP/endzone-engine` and is installed as
+`@endzone/engine` (`npm:@luizhap/endzone-engine@<version>` in `league`, `tools` and `website`) from
+GitHub Packages. Its rules, its specs and the rule documents (`GAME_RULES.md`) are there, not here:
+this repository is public. A change to the engine lands there, a new version is published, and this
+repository bumps the dependency. Installing needs `GITHUB_PACKAGES_TOKEN` (`.yarnrc.yml`): on a
+developer machine `export GITHUB_PACKAGES_TOKEN=$(gh auth token)` after
+`gh auth refresh -s read:packages`.
+
+The package ships TypeScript source, read through these modules:
 
 - **GameState** - Immutable game state (quarter, clock, score, down/distance, possession)
 - **PlayGenerator** - Generates play outcomes based on player attributes and play calls

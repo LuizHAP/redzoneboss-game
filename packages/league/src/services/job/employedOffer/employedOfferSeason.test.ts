@@ -125,7 +125,11 @@ describe('an employed offer through a season', () => {
       await closeRegularSeason();
       const offer = (await offerRow())!;
       await answerEmployedOffer(db, careerId, offer.id, 'accept');
-      const [kept] = await readTeamPlayers(db, careerId, offer.teamId);
+      // A player turning 30 or more may retire in the offseason, and a weak one may be cut to the
+      // practice squad, renewed or not: the best young active player stays on the roster.
+      const kept = (await readTeamPlayers(db, careerId, offer.teamId))
+        .filter((p) => p.age < 29 && p.status === 'active')
+        .sort((a, b) => b.overall - a.overall)[0];
       await db
         .update(careerPlayers)
         .set({ contractYears: 1 })

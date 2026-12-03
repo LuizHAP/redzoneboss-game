@@ -15,6 +15,12 @@ import { readScenarioStanding } from '../scenarioStanding/readScenarioStanding';
 
 const TEAM = 'team-kc';
 
+// Staying one win behind the leader can leave the team near .500, and Black Monday may then fire
+// the coach after the last regular-season game, whatever the seed. This test is about steering.
+vi.mock('../../../../domains/job/dismissalRule/dismissalRule', () => ({
+  dismissalReason: () => null,
+}));
+
 it('takes a career from week 1 to alive in the Wild Card, then out of it', async () => {
   const db = await createTestDatabase();
   vi.spyOn(console, 'log').mockImplementation(() => {});

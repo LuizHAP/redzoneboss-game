@@ -12,7 +12,6 @@
     "baseUrl": ".",
     "paths": {
       "@endzone/database/*": ["../database/src/*"],
-      "@endzone/engine/*": ["../engine/src/*"],
       "@endzone/shared": ["../shared/src"],
       "@endzone/shared/*": ["../shared/src/*"]
     }

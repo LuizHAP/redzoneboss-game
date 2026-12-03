@@ -9,6 +9,14 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: read
+
+# The private engine package installs with this run's token (the package grants this repository read access).
+env:
+  GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 jobs:
   lint:
     name: Lint & Format
@@ -34,7 +42,6 @@ jobs:
       matrix:
         workspace:
           - '@endzone/shared'
-          - '@endzone/engine'
           - '@endzone/database'
           - '@endzone/league'
           - '@endzone/tools'
@@ -116,6 +123,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      packages: read
     env:
       GH_TOKEN: ${{ github.token }}
       VERCEL_ORG_ID: team_0ufmGTtus2vbLYU0LH4vPyHH

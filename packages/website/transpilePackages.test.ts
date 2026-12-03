@@ -8,8 +8,18 @@ import { beforeAll, describe, expect, it } from 'vitest';
 // Vitest's esbuild accepts (a non-null assertion as a destructuring target took the game down).
 const SOURCE_PACKAGES = ['database', 'engine', 'league', 'shared'];
 
+const packagesRoot = path.resolve(__dirname, '..');
+
+// The engine is installed from its private package, not a workspace.
+function sourceFolderOf(workspace: string): string {
+  if (workspace === 'engine') {
+    return path.resolve(packagesRoot, '..', 'node_modules', '@endzone', 'engine', 'src');
+  }
+  return path.resolve(packagesRoot, workspace, 'src');
+}
+
 function sourcesOf(workspace: string): string[] {
-  const src = path.resolve(__dirname, '..', workspace, 'src');
+  const src = sourceFolderOf(workspace);
   return readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && !file.endsWith('.d.ts'))
     .map((file) => path.join(src, file));
@@ -23,7 +33,7 @@ async function swcRefusal(file: string): Promise<string | null> {
     });
     return null;
   } catch (error) {
-    return `${path.relative(path.resolve(__dirname, '..'), file)}: ${String(error).split('\n')[0]}`;
+    return `${path.relative(packagesRoot, file)}: ${String(error).split('\n')[0]}`;
   }
 }
 

@@ -2,7 +2,6 @@
   "files": [],
   "references": [
     { "path": "packages/shared" },
-    { "path": "packages/engine" },
     { "path": "packages/database" },
     { "path": "packages/league" },
     { "path": "packages/tools" }

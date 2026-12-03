@@ -175,7 +175,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Site: `@/` → `packages/website/`
 - Game: `@game/` → `packages/website/game/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
-- Engine: `@endzone/engine/<path>` → `packages/engine/src/<path>`
+- Engine: `@endzone/engine/<path>` → the private package `@luizhap/endzone-engine` (`src/<path>`)
 - Database: `@endzone/database/<path>` → `packages/database/src/<path>`
 - League: `@endzone/league/<path>` → `packages/league/src/<path>`
 
@@ -185,7 +185,6 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 packages/
 ├── website/      # Next.js: the site (app/(site)), the game's pages (app/play) and code (game/)
 ├── tools/        # Database scripts (yarn db:*) and the tests of the migrations
-├── engine/       # The simulation engine, no database access
 ├── database/     # Drizzle schema, connection, PGlite test database
 ├── league/       # League logic over the database, used by the site
 └── shared/       # Types, schemas, constants
@@ -211,7 +210,7 @@ packages/
 
 ## Simulation Engine
 
-Located in `packages/engine/src/`:
+A private package (`LuizHAP/endzone-engine`), installed as `@endzone/engine`:
 
 - GameState - Immutable game state
 - PlayGenerator - Play outcomes based on attributes

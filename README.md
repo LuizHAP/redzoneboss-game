@@ -4,7 +4,7 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 **Tech Stack:** React 19 (Next.js App Router, Tailwind CSS, Radix UI), Drizzle ORM + Supabase Postgres (Server Components and Server Actions), Zod schemas (shared), Supabase Auth.
 
-**Workspace:** Monorepo with `@endzone/shared`, `@endzone/engine`, `@endzone/database`, `@endzone/league`, `@endzone/tools` and `@endzone/website` (the site and the game) packages.
+**Workspace:** Monorepo with `@endzone/shared`, `@endzone/database`, `@endzone/league`, `@endzone/tools` and `@endzone/website` (the site and the game) packages. The match engine, `@endzone/engine`, is a private package from [LuizHAP/endzone-engine](https://github.com/LuizHAP/endzone-engine); installing needs read access to it (see [The private engine](#the-private-engine)).
 
 ---
 
@@ -48,6 +48,21 @@ cd endzone-simulator
 # Install dependencies
 yarn install
 ```
+
+### The private engine
+
+The match engine (`@endzone/engine`) is a private package on GitHub Packages, published from
+[LuizHAP/endzone-engine](https://github.com/LuizHAP/endzone-engine). `yarn install` reads it with the
+token in `GITHUB_PACKAGES_TOKEN`, which needs read access to that package:
+
+```bash
+gh auth refresh -h github.com -s read:packages
+export GITHUB_PACKAGES_TOKEN=$(gh auth token)
+```
+
+Without that access the install stops at the engine, so the game can't run from a public clone.
+The site's Vercel project reads the package with a classic token (`read:packages`) in the same
+variable.
 
 ## Local database
 

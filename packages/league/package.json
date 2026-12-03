@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@endzone/database": "*",
-    "@endzone/engine": "*",
+    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1",
     "@endzone/shared": "*",
     "drizzle-orm": "^0.45.4",
     "uuid": "13.0.0",

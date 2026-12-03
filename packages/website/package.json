@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@endzone/database": "*",
-    "@endzone/engine": "*",
+    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1",
     "@endzone/league": "*",
     "@endzone/shared": "*",
     "@hookform/resolvers": "5.2.2",
