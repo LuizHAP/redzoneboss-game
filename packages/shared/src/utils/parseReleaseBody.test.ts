@@ -9,7 +9,7 @@ const base = {
   previousTag: 'v1.4.0',
   deployedAt: '2026-11-25T14:03:00Z',
   commit: 'abc1234def5678abc1234def5678abc1234def56',
-  repository: 'endzone-manager/endzone-simulator',
+  repository: 'LuizHAP/redzoneboss-game',
   address: 'https://redzone-xxxx.vercel.app',
   changes: [{ number: 1, shortSha: 'aaaaaaa', title: 'x' }],
   earlierHistoryNotCovered: false,

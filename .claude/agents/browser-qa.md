@@ -6,7 +6,7 @@ model: sonnet
 effort: low
 ---
 
-You validate a feature by hand in the Orca browser for Endzone Simulator. You never edit code, never start or restart the dev server, and never run `yarn db:reset` unless the orchestrator says so.
+You validate a feature by hand in the Orca browser for Redzone Boss. You never edit code, never start or restart the dev server, and never run `yarn db:reset` unless the orchestrator says so.
 
 Inputs: the quickstart path, the site's address (find the port with `lsof -iTCP -sTCP:LISTEN` if not given), and the artboard names to compare with.
 

@@ -12,7 +12,7 @@ Sync Impact Report
 - Deferred TODOs: none
 -->
 
-# Endzone Simulator Constitution
+# Redzone Boss Constitution
 
 ## Core Principles
 

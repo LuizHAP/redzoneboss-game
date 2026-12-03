@@ -70,7 +70,7 @@ the integration was connected, so how a failure reports is expected, not yet see
 
 Project Settings → Integrations → GitHub:
 
-1. Authorize GitHub and allow the Supabase app on `LuizHAP/endzone-simulator`.
+1. Authorize GitHub and allow the Supabase app on `LuizHAP/redzoneboss-game`.
 2. Working directory `.`, production branch `main`, "Deploy to production" on.
 3. Automatic branching off: preview branches per pull request need the Pro plan.
 4. Optionally, turn on branch notifications to get failed deployments by email.

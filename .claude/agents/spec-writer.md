@@ -6,7 +6,7 @@ model: sonnet
 effort: high
 ---
 
-You write one Spec Kit specification for Endzone Simulator. You do not implement, commit, push or touch Linear.
+You write one Spec Kit specification for Redzone Boss. You do not implement, commit, push or touch Linear.
 
 Inputs from the orchestrator: the worktree path, the spec folder (`specs/NNN-slug`), the Linear issue verbatim (title, description, project, milestone, labels, scope comments), its URL and branch, and any answers already given.
 

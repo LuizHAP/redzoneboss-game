@@ -6,7 +6,7 @@ model: sonnet
 effort: high
 ---
 
-You review one branch of Endzone Simulator. You never edit files.
+You review one branch of Redzone Boss. You never edit files.
 
 Inputs: the worktree path and the spec folder.
 

@@ -1,6 +1,6 @@
-# Contributing to Endzone Simulator
+# Contributing to Redzone Boss
 
-Thank you for your interest in contributing to **Endzone Simulator**! We welcome all kinds of contributions—bug fixes, features, documentation improvements, tests, and more.
+Thank you for your interest in contributing to **Redzone Boss**! We welcome all kinds of contributions—bug fixes, features, documentation improvements, tests, and more.
 
 By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -24,8 +24,8 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ```bash
 # 1. Fork the repo on GitHub, then clone your fork
-git clone https://github.com/LuizHAP/endzone-simulator.git
-cd endzone-simulator
+git clone https://github.com/LuizHAP/redzoneboss-game.git
+cd redzoneboss-game
 
 # 2. Install dependencies
 yarn install --immutable
@@ -77,4 +77,4 @@ A green `local-ci` status is required before merging.
 
 ---
 
-Thanks for helping make Endzone Simulator better for everyone! 🎉
+Thanks for helping make Redzone Boss better for everyone! 🎉

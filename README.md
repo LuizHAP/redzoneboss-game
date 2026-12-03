@@ -1,10 +1,10 @@
-# Endzone Simulator
+# Redzone Boss
 
-Endzone Simulator is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
+Redzone Boss is an NFL football manager simulation game played in the browser. Players manage a franchise, call plays in real time, and compete through seasons.
 
 **Tech Stack:** React 19 (Next.js App Router, Tailwind CSS, Radix UI), Drizzle ORM + Supabase Postgres (Server Components and Server Actions), Zod schemas (shared), Supabase Auth.
 
-**Workspace:** Monorepo with `@endzone/shared`, `@endzone/database`, `@endzone/league`, `@endzone/tools` and `@endzone/website` (the site and the game) packages. The match engine, `@endzone/engine`, is a private package from [LuizHAP/endzone-engine](https://github.com/LuizHAP/endzone-engine); installing needs read access to it (see [The private engine](#the-private-engine)).
+**Workspace:** Monorepo with `@endzone/shared`, `@endzone/database`, `@endzone/league`, `@endzone/tools` and `@endzone/website` (the site and the game) packages. The match engine, `@endzone/engine`, is a private package from [LuizHAP/redzoneboss-engine](https://github.com/LuizHAP/redzoneboss-engine); installing needs read access to it (see [The private engine](#the-private-engine)).
 
 ---
 
@@ -42,8 +42,8 @@ Endzone Simulator is an NFL football manager simulation game played in the brows
 
 ```bash
 # Clone the repo
-git clone https://github.com/LuizHAP/endzone-simulator.git
-cd endzone-simulator
+git clone https://github.com/LuizHAP/redzoneboss-game.git
+cd redzoneboss-game
 
 # Install dependencies
 yarn install
@@ -52,7 +52,7 @@ yarn install
 ### The private engine
 
 The match engine (`@endzone/engine`) is a private package on GitHub Packages, published from
-[LuizHAP/endzone-engine](https://github.com/LuizHAP/endzone-engine). `yarn install` reads it with the
+[LuizHAP/redzoneboss-engine](https://github.com/LuizHAP/redzoneboss-engine). `yarn install` reads it with the
 token in `GITHUB_PACKAGES_TOKEN`, which needs read access to that package:
 
 ```bash

@@ -33,7 +33,7 @@ describe('recordRelease, a new release', () => {
     expect(outcome).toEqual({
       kind: 'recorded',
       version: 'v1.5.0',
-      releaseUrl: 'https://github.com/endzone-manager/endzone-simulator/releases/tag/v1.5.0',
+      releaseUrl: 'https://github.com/LuizHAP/redzoneboss-game/releases/tag/v1.5.0',
       completed: false,
     });
     expect(writes()).toEqual([

@@ -2,7 +2,7 @@
 
 ## Important: Never run the project manually
 
-The Endzone Simulator project is configured to run continuously in a production or persistent development environment. Never run commands like `yarn dev`, `yarn dev:website` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
+The Redzone Boss project is configured to run continuously in a production or persistent development environment. Never run commands like `yarn dev`, `yarn dev:website` or similar, as this may cause conflicts, service interruptions, or duplicate instances.
 
 ## Database Verification
 

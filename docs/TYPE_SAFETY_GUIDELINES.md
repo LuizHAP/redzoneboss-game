@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document establishes strict guidelines for avoiding `any` types and ensuring type safety across the Endzone Simulator codebase. All developers and AI assistants must follow these rules to maintain code quality and prevent runtime errors.
+This document establishes strict guidelines for avoiding `any` types and ensuring type safety across the Redzone Boss codebase. All developers and AI assistants must follow these rules to maintain code quality and prevent runtime errors.
 
 ## Core Principles
 

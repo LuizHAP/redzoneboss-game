@@ -114,7 +114,7 @@ componentName/
 
 ## Project Overview
 
-Endzone Simulator is an NFL football manager simulation game played in the browser. Players can manage a franchise, call plays in real-time games, and compete through seasons.
+Redzone Boss is an NFL football manager simulation game played in the browser. Players can manage a franchise, call plays in real-time games, and compete through seasons.
 
 ## Tech Stack
 
@@ -214,8 +214,8 @@ Supabase; the real project is never reached from a developer machine.
 
 ### Simulation Engine (`@endzone/engine`, private)
 
-The match simulation lives in the private repository `LuizHAP/endzone-engine` and is installed as
-`@endzone/engine` (`npm:@luizhap/endzone-engine@<version>` in `league`, `tools` and `website`) from
+The match simulation lives in the private repository `LuizHAP/redzoneboss-engine` and is installed as
+`@endzone/engine` (`npm:@luizhap/redzoneboss-engine@<version>` in `league`, `tools` and `website`) from
 GitHub Packages. Its rules, its specs and the rule documents (`GAME_RULES.md`) are there, not here:
 this repository is public. A change to the engine lands there, a new version is published, and this
 repository bumps the dependency. Installing needs `GITHUB_PACKAGES_TOKEN` (`.yarnrc.yml`): on a

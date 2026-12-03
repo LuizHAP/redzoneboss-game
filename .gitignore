@@ -95,3 +95,7 @@ logs/security/
 
 # Vercel CLI link and settings
 .vercel
+
+# Local agent tooling
+.serena/
+packages/website/AGENTS.md

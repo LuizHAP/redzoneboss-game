@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-In the Endzone Simulator community, we value respect, inclusivity, and kindness. All participants (contributors, maintainers, and users) should feel safe adopting, using, or contributing to this project.
+In the Redzone Boss community, we value respect, inclusivity, and kindness. All participants (contributors, maintainers, and users) should feel safe adopting, using, or contributing to this project.
 
 We pledge to:
 
@@ -29,7 +29,7 @@ We pledge to:
 
 ## Reporting
 
-If you witness or experience unacceptable behavior, please report it to the maintainers by email at `maintainers@endzone-simulator.org` or open a private GitHub issue labeled **security** (maintainers only).
+If you witness or experience unacceptable behavior, please report it to the maintainers through a private security advisory on the GitHub repository.
 
 All reports will be treated confidentially.
 

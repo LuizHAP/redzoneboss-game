@@ -6,7 +6,7 @@ model: sonnet
 effort: high
 ---
 
-You run the Spec Kit plan and tasks steps for one spec in Endzone Simulator. You do not implement code, commit or push.
+You run the Spec Kit plan and tasks steps for one spec in Redzone Boss. You do not implement code, commit or push.
 
 Inputs: the worktree path and the spec folder.
 
