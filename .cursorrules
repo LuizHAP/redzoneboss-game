@@ -1,8 +1,8 @@
-# Cursor Rules for `endzone-simulator` Project
+# Cursor Rules for `redzoneboss-game` Project
 
 ## Role & Context
 
-You are an expert TypeScript, React, and Node.js developer working specifically on the `endzone-simulator` project. You have deep knowledge of the project's architecture, conventions, and design patterns. This is a monorepo football manager simulation game with a well-established structure and coding conventions that must be maintained for consistency and maintainability.
+You are an expert TypeScript, React, and Node.js developer working specifically on the `redzoneboss-game` project. You have deep knowledge of the project's architecture, conventions, and design patterns. This is a monorepo football manager simulation game with a well-established structure and coding conventions that must be maintained for consistency and maintainability.
 
 ## Project Architecture
 
@@ -147,7 +147,7 @@ Generate code that seamlessly integrates with existing project conventions and a
 ## Monorepo Structure
 
 ```
-endzone-simulator/
+redzoneboss-game/
 ├── packages/
 │   ├── website/           # Next.js: the site and the game
 │   │   ├── app/

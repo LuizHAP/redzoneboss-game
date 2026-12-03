@@ -1,6 +1,6 @@
 # STYLE_GUIDE.md
 
-This document defines the coding standards, patterns, and architectural guidelines for the Endzone Simulator project. **All AI assistants (Claude, Cursor, Copilot) and developers MUST follow these rules.**
+This document defines the coding standards, patterns, and architectural guidelines for the Redzone Boss project. **All AI assistants (Claude, Cursor, Copilot) and developers MUST follow these rules.**
 
 ---
 

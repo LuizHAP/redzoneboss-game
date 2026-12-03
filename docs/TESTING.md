@@ -1,6 +1,6 @@
 # Testing Guide
 
-This document describes the testing strategy and setup for the Endzone Simulator application.
+This document describes the testing strategy and setup for the Redzone Boss application.
 
 ## Overview
 
@@ -14,7 +14,7 @@ The project uses a comprehensive testing approach with:
 ## Test Structure
 
 ```
-endzone-simulator/
+redzoneboss-game/
 ├── packages/
 │   ├── league/
 │   │   └── src/                     # Logic, repositories and the simulation suites

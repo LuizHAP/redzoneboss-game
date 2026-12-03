@@ -1,6 +1,6 @@
 # Services Directory
 
-This directory contains all backend services for the Endzone Simulator.
+This directory contains all backend services for the Redzone Boss.
 
 ## Overall Rating (OVR) System
 

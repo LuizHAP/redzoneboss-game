@@ -4,7 +4,7 @@ This file provides guidance to agentic coding assistants (Claude Code, Cursor, C
 
 ## Project Overview
 
-Endzone Simulator is an NFL football manager simulation game built as a monorepo with:
+Redzone Boss is an NFL football manager simulation game built as a monorepo with:
 
 - **Game and site**: React + Next.js App Router + Tailwind CSS (the game under `/play` in the site's app)
 - **Server**: Drizzle ORM + Supabase Postgres (local Supabase in development), reached through the site's Server Components and Server Actions
@@ -175,7 +175,7 @@ export function ComponentName({ prop1, prop2 }: ComponentProps) {
 - Site: `@/` → `packages/website/`
 - Game: `@game/` → `packages/website/game/`
 - Shared: `@endzone/shared` → `packages/shared/src/`
-- Engine: `@endzone/engine/<path>` → the private package `@luizhap/endzone-engine` (`src/<path>`)
+- Engine: `@endzone/engine/<path>` → the private package `@luizhap/redzoneboss-engine` (`src/<path>`)
 - Database: `@endzone/database/<path>` → `packages/database/src/<path>`
 - League: `@endzone/league/<path>` → `packages/league/src/<path>`
 
@@ -210,7 +210,7 @@ packages/
 
 ## Simulation Engine
 
-A private package (`LuizHAP/endzone-engine`), installed as `@endzone/engine`:
+A private package (`LuizHAP/redzoneboss-engine`), installed as `@endzone/engine`:
 
 - GameState - Immutable game state
 - PlayGenerator - Play outcomes based on attributes

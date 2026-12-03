@@ -1,6 +1,6 @@
-# Documentação do Projeto Endzone Simulator
+# Documentação do Projeto Redzone Boss
 
-Esta pasta contém toda a documentação técnica e de processos do projeto Endzone Simulator.
+Esta pasta contém toda a documentação técnica e de processos do projeto Redzone Boss.
 
 ## 📋 Índice da Documentação
 

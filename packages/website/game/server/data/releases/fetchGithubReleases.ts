@@ -8,7 +8,7 @@ import { parseVersionTag } from '@endzone/shared/utils/versionTag';
 
 import type { GithubReleasesRead, ReleaseHighlights } from './types';
 
-const DEFAULT_REPOSITORY = 'LuizHAP/endzone-simulator';
+const DEFAULT_REPOSITORY = 'LuizHAP/redzoneboss-game';
 const READ_TIMEOUT_MS = 3_000;
 
 interface GithubRelease {

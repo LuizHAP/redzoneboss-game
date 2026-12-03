@@ -1,6 +1,6 @@
 # @endzone/shared
 
-Shared utilities, types, constants, and schemas for Endzone Simulator.
+Shared utilities, types, constants, and schemas for Redzone Boss.
 
 ## ⚠️ Hot Reload Notice
 
