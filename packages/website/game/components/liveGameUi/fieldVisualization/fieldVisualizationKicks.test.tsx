@@ -104,6 +104,57 @@ describe('FieldVisualization, a kick with its players', () => {
   });
 
   it.each([
+    ['the owner field goal from the 2', 91, 'FG GOOD · 19 YDS'],
+    ['a field goal from the 30', 63, 'FG GOOD · 47 YDS'],
+  ])('shows the badge of %s over its players', (_name, from, text) => {
+    shown(
+      kick({
+        kind: 'field_goal',
+        label: '19-YARD FIELD GOAL',
+        sketch: sketch('field_goal'),
+        playType: 'field_goal',
+        path: { segments: [{ kind: 'kick', from, to: 110, team: 'offense' }] },
+      })
+    );
+    act(() => {
+      vi.advanceTimersByTime(1700);
+    });
+    expect(screen.getByTestId('field-players')).toBeInTheDocument();
+    expect(screen.getByTestId('replay-badge')).toHaveTextContent(text);
+    expect(screen.queryByTestId('highlight-replay')).not.toBeInTheDocument();
+  });
+
+  it('shows the badge of a punt over its players', () => {
+    shown(
+      kick({
+        sketch: sketch('punt'),
+        playType: 'punt',
+        path: { segments: [{ kind: 'kick', from: 47, to: 92, team: 'offense' }] },
+      })
+    );
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.getByTestId('replay-badge')).toBeInTheDocument();
+  });
+
+  it('shows no badge over a run drawn with its players', () => {
+    shown(
+      kick({
+        kind: 'big_play',
+        label: '25-YARD RUN',
+        playType: 'run',
+        sketch: { ...sketch('punt'), formation: 'shotgun', alignment: 'nickel' },
+        path: { segments: [{ kind: 'ground', from: 60, to: 85, team: 'offense' }] },
+      })
+    );
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.queryByTestId('replay-badge')).not.toBeInTheDocument();
+  });
+
+  it.each([
     ['NO GOOD', undefined],
     ['BLOCKED', true],
   ])('puts the word %s over a field goal drawn with its players', (word, blocked) => {

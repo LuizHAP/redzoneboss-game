@@ -1,9 +1,20 @@
 import type { ReplayLayerProps } from '../../types';
+import { TeamLine } from '../teamLine/teamLine';
+import type { TeamOf } from '../teamLine/types';
 
 import { toScreen } from '@game/lib/gamePlay/replayGeometry';
 import { markProgress } from '@game/lib/gamePlay/replayTimeline';
-import type { TeamSide } from '@game/lib/gamePlay/replayTypes';
+import type { TeamSide, WordPart } from '@game/lib/gamePlay/replayTypes';
 import { inkOn } from '@game/lib/teamColor/inkOn';
+
+// A logo stands as wide as two letters
+function lengthOf(parts: WordPart[], teamOf: TeamOf): number {
+  return parts.reduce((total, part) => {
+    if (typeof part === 'string') return total + part.length;
+    const team = teamOf(part.team);
+    return total + ((team?.logoUrl ?? '') !== '' ? 2 : (team?.abbreviation.length ?? 0));
+  }, 0);
+}
 
 /**
  * The badge over where the ball stopped, once it stops: rising 6 px as it comes in, below the spot
@@ -15,9 +26,10 @@ export function ReplayBadge({
   size,
   scale,
   colorOf,
-  text,
+  parts,
+  teamOf,
   team,
-}: ReplayLayerProps & { text: string; team: TeamSide | null }) {
+}: ReplayLayerProps & { parts: WordPart[]; teamOf: TeamOf; team: TeamSide | null }) {
   if (time < scene.stop) return null;
 
   const phone = scale < 1;
@@ -27,7 +39,7 @@ export function ReplayBadge({
     ? toScreen(last.to, size, scene.attacksRight)
     : { x: size.width / 2, y: size.height / 2 };
   // Its width as the design measured Oswald 600 caps; it only keeps the badge on the field
-  const width = text.length * (phone ? 6.6 : 7.8) + (phone ? 16 : 22);
+  const width = lengthOf(parts, teamOf) * (phone ? 6.6 : 7.8) + (phone ? 16 : 22);
   const left = Math.min(size.width - width / 2 - 4, Math.max(width / 2 + 4, end.x));
   const above = end.y > 34 * scale;
   const background = colorOf(team);
@@ -49,7 +61,7 @@ export function ReplayBadge({
         padding: phone ? '2px 6px' : '3px 9px',
       }}
     >
-      {text}
+      <TeamLine parts={parts} teamOf={teamOf} />
     </div>
   );
 }

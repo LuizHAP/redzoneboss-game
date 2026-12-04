@@ -188,6 +188,22 @@ describe('ReplayStage, the badge', () => {
     expect(badge.style.color).toBe('rgb(255, 255, 255)');
   });
 
+  it("draws the team's logo in place of its abbreviation, and still reads the abbreviation out", () => {
+    render(
+      <ReplayStage
+        highlight={play([pass])}
+        homeTeam={{ ...HOME, logoUrl: 'https://cdn.example/tb.png' }}
+        awayTeam={AWAY}
+      />
+    );
+    advance(1000);
+    const badge = screen.getByTestId('replay-badge');
+    expect(badge.querySelector('img')).toHaveAttribute('alt', 'TB');
+    expect(badge).toHaveTextContent('+20 YARDS');
+    expect(badge).not.toHaveTextContent('TB');
+    expect(screen.getByRole('status')).toHaveTextContent('TB +20 YARDS');
+  });
+
   it('tells a screen reader what happened from the start', () => {
     stage(play([pass]));
 
