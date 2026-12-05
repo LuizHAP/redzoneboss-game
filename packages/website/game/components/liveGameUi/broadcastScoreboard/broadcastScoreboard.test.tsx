@@ -171,7 +171,7 @@ describe('BroadcastScoreboard', () => {
     it('shows the notice in Portuguese as a status', () => {
       board({
         aggressiveness: levels,
-        notice: { team: 'home', level: 'aggressive', fixed: false, key: 1 },
+        notice: { changes: [{ team: 'home', level: 'aggressive', fixed: false }], key: 1 },
       });
 
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -179,10 +179,28 @@ describe('BroadcastScoreboard', () => {
       );
     });
 
+    it('says both teams in one notice', () => {
+      board({
+        aggressiveness: levels,
+        notice: {
+          changes: [
+            { team: 'home', level: 'conservative', fixed: false },
+            { team: 'away', level: 'aggressive', fixed: true },
+          ],
+          key: 3,
+        },
+      });
+
+      expect(screen.getAllByTestId('level-notice')).toHaveLength(1);
+      expect(screen.getByTestId('level-notice')).toHaveTextContent(
+        'CHI passou para Conservador (modo Automático). ATL passou para Agressivo (nível fixo)'
+      );
+    });
+
     it('says a fixed level in the notice', () => {
       board({
         aggressiveness: levels,
-        notice: { team: 'away', level: 'conservative', fixed: true, key: 2 },
+        notice: { changes: [{ team: 'away', level: 'conservative', fixed: true }], key: 2 },
       });
 
       expect(screen.getByTestId('level-notice')).toHaveTextContent(

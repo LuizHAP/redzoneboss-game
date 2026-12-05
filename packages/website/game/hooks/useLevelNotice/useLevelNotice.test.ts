@@ -37,7 +37,18 @@ describe('useLevelNotice', () => {
 
     rerender({ levels: view('aggressive'), played: {} });
 
-    expect(result.current).toMatchObject({ team: 'home', level: 'aggressive', fixed: false });
+    expect(result.current?.changes).toEqual([{ team: 'home', level: 'aggressive', fixed: false }]);
+  });
+
+  it('announces both teams when both levels changed on the same play', () => {
+    const { result, rerender } = setup();
+
+    rerender({ levels: view('conservative', 'aggressive'), played: {} });
+
+    expect(result.current?.changes).toEqual([
+      { team: 'home', level: 'conservative', fixed: false },
+      { team: 'away', level: 'aggressive', fixed: false },
+    ]);
   });
 
   it('says the level was fixed when the changed team had a fixed level', () => {
@@ -45,7 +56,7 @@ describe('useLevelNotice', () => {
 
     rerender({ levels: view('conservative', 'balanced', true), played: {} });
 
-    expect(result.current).toMatchObject({ level: 'conservative', fixed: true });
+    expect(result.current?.changes).toEqual([{ team: 'home', level: 'conservative', fixed: true }]);
   });
 
   it('leaves after 5 seconds', () => {
@@ -71,7 +82,9 @@ describe('useLevelNotice', () => {
     });
 
     rerender({ levels: view('aggressive', 'conservative'), played: {} });
-    expect(result.current).toMatchObject({ team: 'away', level: 'conservative' });
+    expect(result.current?.changes).toEqual([
+      { team: 'away', level: 'conservative', fixed: false },
+    ]);
 
     act(() => {
       vi.advanceTimersByTime(3000);

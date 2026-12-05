@@ -4,18 +4,24 @@ import type { TeamInfo } from '@game/lib/gamePlay/types';
 
 interface LevelNoticeProps {
   notice: Notice;
-  team: TeamInfo;
+  homeTeam: TeamInfo;
+  awayTeam: TeamInfo;
 }
 
-export function LevelNotice({ notice, team }: LevelNoticeProps) {
-  const mode = notice.fixed ? 'nível fixo' : 'modo Automático';
+export function LevelNotice({ notice, homeTeam, awayTeam }: LevelNoticeProps) {
+  const text = notice.changes
+    .map(({ team, level, fixed }) => {
+      const abbreviation = (team === 'home' ? homeTeam : awayTeam).abbreviation;
+      return `${abbreviation} passou para ${LEVEL_LABELS[level]} (${fixed ? 'nível fixo' : 'modo Automático'})`;
+    })
+    .join('. ');
   return (
     <div
       role="status"
       data-testid="level-notice"
       className="rounded-lg border border-broadcast-line bg-broadcast-raised px-3 py-2 text-center text-sm font-semibold text-broadcast-ink"
     >
-      {team.abbreviation} passou para {LEVEL_LABELS[notice.level]} ({mode})
+      {text}
     </div>
   );
 }

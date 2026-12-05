@@ -148,7 +148,7 @@ export interface ServerEventProperties {
     week: number;
     play_type: string;
     first_of_game: boolean;
-    aggressiveness: AggressivenessLevel;
+    aggressiveness?: AggressivenessLevel;
   };
   game_finished: {
     game_id: string;

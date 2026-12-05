@@ -53,9 +53,7 @@ export function BroadcastScoreboard({
       {aggressiveness !== null && (
         <LevelStrip levels={aggressiveness} awayTeam={awayTeam} homeTeam={homeTeam} />
       )}
-      {notice !== null && (
-        <LevelNotice notice={notice} team={notice.team === 'home' ? homeTeam : awayTeam} />
-      )}
+      {notice !== null && <LevelNotice notice={notice} homeTeam={homeTeam} awayTeam={awayTeam} />}
     </div>
   );
 }

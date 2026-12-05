@@ -4,23 +4,23 @@ Boards (spec, Design source): `PauseMenuRed145`, `PauseMenuRed145Phone`, `Scoreb
 
 ## Copy (Portuguese)
 
-| Place                   | Text                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Menu title              | `Pausa`                                                                                                     |
-| Tabs                    | `Jogadas`, `Estatísticas`, `Decisões`                                                                       |
-| Coach switch            | `IA decide` and its hint (`O técnico decide as 4ª descidas por você`), on and off states via `aria-pressed` |
-| Control label           | `Agressividade`                                                                                             |
-| Choices                 | `Automático`, `Conservador`, `Equilibrado`, `Agressivo`                                                     |
-| Status line             | `Agora: Equilibrado` (the level in force, also with a fixed choice)                                         |
-| Note after a late save  | `Vale a partir da próxima jogada`                                                                           |
-| Refusal text            | `Não foi possível mudar a agressividade. O nível anterior continua.` (game over: `O jogo já terminou.`)     |
-| Control disabled        | `Disponível depois do pontapé inicial`                                                                      |
-| Empty state of Decisões | `Nenhuma decisão pendente` / `As decisões de 4ª descida aparecem aqui quando precisam de você`              |
-| Footer                  | `ESC para voltar ao jogo`; with a decision pending `Decida para continuar`                                  |
-| "Menu" button           | `MENU` in the live controls (visible when not in the ceremony and not final)                                |
-| Chip                    | the level's label; a fixed level adds a lock tag with `fixo`                                                |
-| Notice                  | `<ABBR> passou para <Nível> (modo Automático)`, or `(nível fixo)` when it changed while fixed               |
-| Strip on a phone        | `<ABBR> · <Nível>` under the bar for each team                                                              |
+| Place                   | Text                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Menu title              | `Pausa`                                                                                                                                                                              |
+| Tabs                    | `Jogadas`, `Estatísticas`, `Decisões`                                                                                                                                                |
+| Coach switch            | `IA decide` and its hint (`O técnico decide as 4ª descidas por você`), on and off states via `aria-pressed`                                                                          |
+| Control label           | `Agressividade`                                                                                                                                                                      |
+| Choices                 | `Automático`, `Conservador`, `Equilibrado`, `Agressivo`                                                                                                                              |
+| Status line             | `Agora: Equilibrado` (the level in force, also with a fixed choice)                                                                                                                  |
+| Note after a late save  | `Vale a partir da próxima jogada`                                                                                                                                                    |
+| Refusal text            | `Não foi possível mudar a agressividade. O nível anterior continua.` (game over: `O jogo já terminou.`)                                                                              |
+| Control disabled        | `Disponível depois do pontapé inicial`                                                                                                                                               |
+| Empty state of Decisões | `Nenhuma decisão pendente` / `As decisões de 4ª descida aparecem aqui quando precisam de você`                                                                                       |
+| Footer                  | `ESC para voltar ao jogo`; with a decision pending `Decida para continuar`                                                                                                           |
+| "Menu" button           | `MENU` in the live controls (visible when not in the ceremony and not final)                                                                                                         |
+| Chip                    | the level's label; a fixed level adds a lock tag with `fixo`                                                                                                                         |
+| Notice                  | `<ABBR> passou para <Nível> (modo Automático)`, or `(nível fixo)` when it changed while fixed; when both teams changed on the same play, both sentences joined by `. ` in one notice |
+| Strip on a phone        | `<ABBR> · <Nível>` under the bar for each team                                                                                                                                       |
 
 The tabs' content (play-by-play commentary, statistics, the 4th-down prompt) keeps its text (spec, Assumptions).
 

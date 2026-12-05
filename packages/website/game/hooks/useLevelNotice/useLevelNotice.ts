@@ -6,10 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 
 const NOTICE_MS = 5000;
 
-export interface LevelNotice {
+export interface LevelChange {
   team: 'home' | 'away';
   level: AggressivenessLevel;
   fixed: boolean;
+}
+
+export interface LevelNotice {
+  changes: LevelChange[];
   key: number;
 }
 
@@ -26,11 +30,11 @@ export function useLevelNotice(levels: GameLevelsView | null, played: unknown): 
     const before = previous.current;
     previous.current = { levels, played };
     if (levels === null || before.levels === null || before.played === played) return;
-    const team = (['home', 'away'] as const).find(
-      (side) => levels[side].level !== before.levels![side].level
-    );
-    if (team === undefined) return;
-    setNotice({ team, level: levels[team].level, fixed: levels[team].fixed, key: ++count.current });
+    const changes = (['home', 'away'] as const)
+      .filter((team) => levels[team].level !== before.levels![team].level)
+      .map((team) => ({ team, level: levels[team].level, fixed: levels[team].fixed }));
+    if (changes.length === 0) return;
+    setNotice({ changes, key: ++count.current });
   }, [levels, played]);
 
   useEffect(() => {

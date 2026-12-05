@@ -21,6 +21,10 @@ function downAndDistanceOf(worker: BackgroundGameWorker): DownAndDistance {
   };
 }
 
+function levelForCall(worker: BackgroundGameWorker) {
+  return worker.aggressivenessOff === true ? undefined : levelInForce(worker, worker.possession);
+}
+
 /**
  * Calls a background or live game's play with the same play caller instantly simulated games
  * use, by down, distance, field position, clock and score.
@@ -39,16 +43,6 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
       : worker.awayScore - worker.homeScore;
 
   const timeouts = possessionTimeouts(worker);
-  if (worker.aggressivenessOff === true) {
-    return generateOffensivePlayCall(
-      worker.rng,
-      downAndDistance,
-      clock,
-      scoreDiff,
-      isRedZone(worker.yardLine),
-      timeouts
-    );
-  }
   return generateOffensivePlayCall(
     worker.rng,
     downAndDistance,
@@ -57,15 +51,14 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
     isRedZone(worker.yardLine),
     timeouts,
     undefined,
-    levelInForce(worker, worker.possession)
+    levelForCall(worker)
   );
 }
 
 /** The play a team runs when it has decided to go for it on 4th down. */
 export function chooseConversionPlay(worker: BackgroundGameWorker): OffensivePlayCall {
   const downAndDistance = downAndDistanceOf(worker);
-  if (worker.aggressivenessOff === true) return goForItPlay(worker.rng, downAndDistance);
-  return goForItPlay(worker.rng, downAndDistance, levelInForce(worker, worker.possession));
+  return goForItPlay(worker.rng, downAndDistance, levelForCall(worker));
 }
 
 /** The worker runs plays by type; a play it has none for is a run. */
