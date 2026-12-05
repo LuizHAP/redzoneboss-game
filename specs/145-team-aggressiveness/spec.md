@@ -61,6 +61,13 @@ The owner asked for the recommended option at every decision point.
 - Q: Does the level change defense? → A: No. The issue names the offense's choices: the run and pass mix, deep passes, 4th downs, punts and the clock. A team's level is used on the snaps where it has the ball.
 - Q: Which events? → A: As in the Measurement section.
 
+### Session 2026-12-05 (owner confirmed the plan's defaults)
+
+- Q: Does the change notice announce the coach's own pick? → A: No. It announces only a level that changes by itself with a played snap. The chip and the menu already show the coach's pick.
+- Q: Do the seeded snapshots move? → A: No. The existing seeded tests run with the automatic level off, so they stay byte-identical, and a new snapshot covers the automatic level on.
+- Q: Can the coach pick a level before the opening kickoff? → A: No. The control is disabled until the live game is saved on the server.
+- Q: What if the automatic level moves a league-wide stat out of its NFL band? → A: The work stops and the owner is told. Nothing is retuned unattended.
+
 ## Design source
 
 Artboards on the "Redzone Boss Admin" canvas (https://claude.ai/artifact/8RHuzoLMwmMsGKMcNoQbkz), page Carreira, published 2026-12-05:
