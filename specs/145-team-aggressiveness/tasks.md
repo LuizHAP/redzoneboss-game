@@ -83,7 +83,7 @@ description: 'Task list for RED-145: team aggressiveness in the game, the coach 
 
 ### Implementation
 
-- [ ] T025 [US1] **Waits on T019.** In `BG/chooseBackgroundPlay.ts` pass `levelInForce(worker, worker.possession)` as the engine's trailing argument in `chooseBackgroundPlay` and `chooseConversionPlay`, and nothing when `worker.aggressivenessOff` is set. T020 and T021 pass.
+- [ ] T025 [US1] **Waits on T019.** In `BG/chooseBackgroundPlay.ts` pass `levelInForce(worker, worker.possession)` as the engine's last argument, after `calibration` (`undefined` when there is none), in `chooseBackgroundPlay` and `chooseConversionPlay`, and nothing when `worker.aggressivenessOff` is set. T020 and T021 pass.
 - [ ] T026 [US1] In `BG/backgroundGameSimulationFacade.ts` add the constructor option `aggressiveness?: 'automatic' | 'off'` (default `'automatic'`) and set `worker.aggressivenessOff` where workers are made or loaded (`prepareWeekGame`, `loadLiveWorker`, `rebuildLiveWorker`). A small hunk only (plan, Complexity Tracking). T023 passes.
 - [ ] T027 [P] [US1] **Waits on T019.** Create `L/instantGame/instantLevelResolver.ts` (the per-snap resolver for two rosters, using `automaticLevel`) and pass it as `aggressiveness` in `L/instantGame/simulateInstantGame.ts` (`simulateGame`; `simulateGameQuick` goes through it). T022 passes.
 - [ ] T028 [US1] In `BG/types.ts` add `aggressiveness: AggressivenessLevel` to `LivePlayView`, and set it in `playLivePlay` in the facade where `playResponse` is built (before the state moves). T024 passes. Depends on T017.
