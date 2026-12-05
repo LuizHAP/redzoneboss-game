@@ -19,14 +19,16 @@ The play caller this repository calls from `chooseBackgroundPlay` (`generateOffe
 ```ts
 generateOffensivePlayCall(
   rng, downAndDistance, clock, scoreDiff, isRedZone, timeouts,
-  aggressiveness?: AggressivenessLevel
+  calibration?, aggressiveness?: AggressivenessLevel
 ): OffensivePlayCall
 ```
+
+The seventh argument is the existing `calibration`, so the level is the eighth and last. `chooseBackgroundPlay` passes `undefined` for `calibration` when it has none.
 
 - The level is the **offense's** level at this snap. The defense is not affected (spec, Clarifications).
 - The play for a conversion the coach picked (`goForItPlay`, called from `chooseConversionPlay`) takes the same optional trailing argument, so the conversion play is chosen like the level's other plays. If the engine's spec finds that the conversion play does not depend on the level, it says so and this repository passes nothing there.
 - The 4th-down choice (punt, field goal, go for it) is part of the play caller's answer and follows the level too.
-- Output: the same `OffensivePlayCall` as today. No new field, no new play type.
+- Output: the same `OffensivePlayCall` as today. No new field, no new play type. The clock effect therefore comes from the pass and run mix and from the existing `hurryUp` flag, which the aggressive level sets more often. Conservative's extra clock is small and comes from the mix alone; the engine's plan measures it and sets its margin.
 
 ## Input 2: the whole-game simulation
 
