@@ -22,10 +22,10 @@ description: 'Task list for RED-145: team aggressiveness in the game, the coach 
 
 **Purpose**: the order the plan sets (plan.md, Dependencies). No code before T002.
 
-- [ ] T001 The owner merges PR #1 "chore: rename the project to redzoneboss-game" into `main` (it is open and `local-ci` is green). Verify with `gh pr view 1 --json state` that it reads `MERGED`.
-- [ ] T002 Rebase this branch on `main` with zero conflicts. Check `packages/league/package.json`, `packages/tools/package.json` and `packages/website/package.json` read `"@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"`. Run `export GITHUB_PACKAGES_TOKEN=$(gh auth token)` and `yarn install`. The `specs/145-team-aggressiveness/` folder travels with the branch.
-- [ ] T003 **In the engine repository, not here** (`~/Documents/Projetos/Pessoal/redzoneboss-engine`): write `specs/145-team-aggressiveness-input/` from [contracts/engineAggressivenessInput.md](./contracts/engineAggressivenessInput.md), build it tests first (the same-seed test and the band tests of the contract), run its full suite, bump the version (provisionally `1.1.0`), tag, and let the engine's CI publish to GitHub Packages. These steps are the engine's own plan and tasks; they are not tracked further here.
-- [ ] T004 Confirm the version T003 published (`yarn npm info @luizhap/redzoneboss-engine` lists it) and write its number in plan.md under Dependencies. Every "waits on T004" task starts here.
+- [x] T001 The owner merges PR #1 "chore: rename the project to redzoneboss-game" into `main` (it is open and `local-ci` is green). Verify with `gh pr view 1 --json state` that it reads `MERGED`.
+- [x] T002 Rebase this branch on `main` with zero conflicts. Check `packages/league/package.json`, `packages/tools/package.json` and `packages/website/package.json` read `"@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"`. Run `export GITHUB_PACKAGES_TOKEN=$(gh auth token)` and `yarn install`. The `specs/145-team-aggressiveness/` folder travels with the branch.
+- [x] T003 **In the engine repository, not here** (`~/Documents/Projetos/Pessoal/redzoneboss-engine`): write `specs/145-team-aggressiveness-input/` from [contracts/engineAggressivenessInput.md](./contracts/engineAggressivenessInput.md), build it tests first (the same-seed test and the band tests of the contract), run its full suite, bump the version (provisionally `1.1.0`), tag, and let the engine's CI publish to GitHub Packages. These steps are the engine's own plan and tasks; they are not tracked further here.
+- [x] T004 Confirm the version T003 published (`yarn npm info @luizhap/redzoneboss-engine` lists it) and write its number in plan.md under Dependencies. Every "waits on T004" task starts here.
 
 **Checkpoint**: T002 done unblocks Phases 1 and 2 (they need no engine release). T004 unblocks T019 and the tasks that say so.
 
