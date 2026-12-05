@@ -10,6 +10,7 @@ import type {
 import type { PlayCall } from './playExecutionService';
 import type { BackgroundGameWorker, PlayResult } from './types';
 import { possessionTimeouts } from './workerTimeouts';
+import { levelInForce } from '../teamAggressiveness/levelInForce';
 
 function downAndDistanceOf(worker: BackgroundGameWorker): DownAndDistance {
   return {
@@ -37,19 +38,34 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
       ? worker.homeScore - worker.awayScore
       : worker.awayScore - worker.homeScore;
 
+  const timeouts = possessionTimeouts(worker);
+  if (worker.aggressivenessOff === true) {
+    return generateOffensivePlayCall(
+      worker.rng,
+      downAndDistance,
+      clock,
+      scoreDiff,
+      isRedZone(worker.yardLine),
+      timeouts
+    );
+  }
   return generateOffensivePlayCall(
     worker.rng,
     downAndDistance,
     clock,
     scoreDiff,
     isRedZone(worker.yardLine),
-    possessionTimeouts(worker)
+    timeouts,
+    worker.calibration,
+    levelInForce(worker, worker.possession)
   );
 }
 
 /** The play a team runs when it has decided to go for it on 4th down. */
 export function chooseConversionPlay(worker: BackgroundGameWorker): OffensivePlayCall {
-  return goForItPlay(worker.rng, downAndDistanceOf(worker));
+  const downAndDistance = downAndDistanceOf(worker);
+  if (worker.aggressivenessOff === true) return goForItPlay(worker.rng, downAndDistance);
+  return goForItPlay(worker.rng, downAndDistance, levelInForce(worker, worker.possession));
 }
 
 /** The worker runs plays by type; a play it has none for is a run. */

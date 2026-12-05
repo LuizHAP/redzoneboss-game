@@ -7,6 +7,7 @@ import {
 import type { SimulationResult } from '@endzone/shared/types/simulation';
 import { eq } from 'drizzle-orm';
 
+import { instantLevelResolver } from './instantLevelResolver';
 import { prepareTeamRoster } from './prepareTeamRoster';
 import { saveSimulationResultIn } from './saveInstantGame';
 import { openInjuredPlayerIds } from '../../repositories/injury/injuryRows';
@@ -59,6 +60,7 @@ export async function simulateGame(
   // saveSimulationResult writes the game's totals again.
   const calibration = options?.calibration ?? (await loadSimulationCalibration(db)).calibration;
   const engine = createMatchEngineInstance(gameId, homeRoster, awayRoster, {
+    aggressiveness: instantLevelResolver(homeRoster, awayRoster),
     ...options,
     calibration,
     isPostseason: game.playoffRound !== null,

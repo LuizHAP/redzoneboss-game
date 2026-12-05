@@ -205,6 +205,8 @@ export interface LivePlayView {
   distance: number;
   yardLine: number;
   offense: 'home' | 'away';
+  /** The offense's level at the snap; a replayed play keeps none */
+  aggressiveness?: AggressivenessLevel;
   playType: string;
   result: string;
   yardsGained: number;

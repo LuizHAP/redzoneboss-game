@@ -102,6 +102,7 @@ import { readHumanTeams } from '../../repositories/leagues/readHumanTeams';
 import { loadSimulationCalibration } from '../calibration/loadSimulationCalibration';
 import { finalizeGame } from '../gameFinalization/gameFinalization';
 import { recordGameInjuries } from '../injury/recordGameInjuries';
+import { levelInForce } from '../teamAggressiveness/levelInForce';
 
 // The opening kickoff names the team that receives the 2nd half kickoff.
 const hasKickedOff = (worker: BackgroundGameWorker) => worker.secondHalfReceiver !== undefined;
@@ -120,7 +121,8 @@ export class BackgroundGameSimulationFacade {
 
   constructor(
     private playExecutionService: PlayExecutionService,
-    private readonly db: Database
+    private readonly db: Database,
+    private readonly options: { aggressiveness?: 'automatic' | 'off' } = {}
   ) {}
 
   /** One of the week's other games, ready to be played from its kickoff by the server. */
@@ -139,7 +141,12 @@ export class BackgroundGameSimulationFacade {
       game.playoffRound !== null
     );
     await this.loadPlayersForWorker(db, worker, rosters, calibration);
+    this.markAggressiveness(worker);
     return worker;
+  }
+
+  private markAggressiveness(worker: BackgroundGameWorker): void {
+    if (this.options.aggressiveness === 'off') worker.aggressivenessOff = true;
   }
 
   private async playBackgroundSnap(worker: BackgroundGameWorker, snap: number): Promise<void> {
@@ -481,6 +488,7 @@ export class BackgroundGameSimulationFacade {
       yardLine: worker.yardLine,
       offense: worker.possession,
       playType: recordedType,
+      aggressiveness: levelInForce(worker, worker.possession),
       result: playResult.result,
       yardsGained: playResult.yards,
       description: playResult.description,
@@ -827,6 +835,7 @@ export class BackgroundGameSimulationFacade {
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const worker = createWorkerFromGame(game);
+    this.markAggressiveness(worker);
     const [saved] = await db
       .select({ snap: liveGames.snap, rosters: liveGames.rosters })
       .from(liveGames)
@@ -876,6 +885,7 @@ export class BackgroundGameSimulationFacade {
     const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
     if (game === undefined) throw new Error(`Game ${gameId} not found`);
     const worker = createWorkerFromGame(game);
+    this.markAggressiveness(worker);
     const [row] = await db.select().from(liveGames).where(eq(liveGames.gameId, gameId));
     if (row !== undefined) applySituation(worker, parseSituation(row.situation));
     return { worker, snap: row?.snap ?? 0 };

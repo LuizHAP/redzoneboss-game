@@ -23,7 +23,8 @@ beforeEach(async () => {
 function facadeOn(database: Database) {
   return new BackgroundGameSimulationFacade(
     new PlayExecutionService(new DrizzlePlayerRepository(database)),
-    database
+    database,
+    { aggressiveness: 'off' }
   );
 }
 
