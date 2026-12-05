@@ -25,6 +25,15 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player let the coach call their 4th downs, or took them back',
   },
+  live_aggressiveness_changed: {
+    source: 'browser',
+    description:
+      "The coach fixed the team's aggressiveness in a live game, or went back to automatic",
+  },
+  live_pause_menu_opened: {
+    source: 'browser',
+    description: "The player opened the live game's pause menu",
+  },
   fourth_down_decision: {
     source: 'browser',
     description: 'The player answered a 4th-down prompt',

@@ -1,4 +1,5 @@
 import { AGENDA_CHARTS } from './agendaCharts';
+import { AGGRESSIVENESS_CHARTS } from './aggressivenessCharts';
 import { trendsChart } from './chartQueries';
 import { COACHING_CHARTS } from './coachingCharts';
 import { GROUP_CHARTS } from './groupCharts';
@@ -302,6 +303,7 @@ export const ENGAGEMENT_DASHBOARD: DashboardDefinition = {
     ...GROUP_CHARTS,
     ...IDEA_CHARTS,
     ...LEAGUE_CHARTS,
+    ...AGGRESSIVENESS_CHARTS,
     trendsChart(
       {
         key: 'player_pages_by_source',

@@ -44,12 +44,13 @@ const run = playerAction(
     const { firstOfGame, ...played } = await liveChange(() =>
       liveGameFacade().executeLivePlay(gameId, playType, tacticalDecision, snap)
     );
-    if (!played.replayed) {
+    if (!played.replayed && played.play.aggressiveness !== undefined) {
       captureServerEvent(player, 'play_called', {
         game_id: game.id,
         week: game.week,
         play_type: played.play.playType,
         first_of_game: firstOfGame,
+        aggressiveness: played.play.aggressiveness,
       });
     }
     if (!played.replayed) sendPlayerInjuries(player, played.play.injuries);

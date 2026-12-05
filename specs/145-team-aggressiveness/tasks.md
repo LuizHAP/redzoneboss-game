@@ -165,14 +165,14 @@ description: 'Task list for RED-145: team aggressiveness in the game, the coach 
 ### Tests first
 
 - [ ] T059 [P] [US4] Update `G/server/actions/games/playCalled.test.ts` first (FR-031, scenario 3): every `play_called` read with `serverEventsForTest('play_called')` has `aggressiveness` equal to the offense's level, fixed or automatic; none for a replay or the rest simulated, as today. Seen failing. Run `A/dashboards/catalogCoverage.test.ts` after adding the events without the charts and see it fail (a new event on no chart).
-- [ ] T060 [P] [US4] Add to `G/hooks/useAggressivenessChoice/useAggressivenessChoice.test.ts` and to `G/components/liveGameUi/liveGameBroadcast.test.tsx` first (mock `@/lib/analytics/trackEvent`): exactly one `live_aggressiveness_changed` per accepted change with `from`, `to`, `mode`, `level`, `quarter`, `score_diff` (the player's team's), none for a refusal; exactly one `live_pause_menu_opened` per opening with `trigger` `esc`, `button` or `fourth_down`.
+- [x] T060 [P] [US4] Add to `G/hooks/useAggressivenessChoice/useAggressivenessChoice.test.ts` and to `G/components/liveGameUi/liveGameBroadcast.test.tsx` first (mock `@/lib/analytics/trackEvent`): exactly one `live_aggressiveness_changed` per accepted change with `from`, `to`, `mode`, `level`, `quarter`, `score_diff` (the player's team's), none for a refusal; exactly one `live_pause_menu_opened` per opening with `trigger` `esc`, `button` or `fourth_down`.
 
 ### Implementation
 
-- [ ] T061 [P] [US4] Add the two events and `aggressiveness` on `play_called` to `A/eventProperties.ts`, and the two entries to `A/eventCatalog.ts` (contracts/analyticsEvents.md).
-- [ ] T062 [US4] In `G/server/actions/games/playSnap.ts` send `aggressiveness: played.play.aggressiveness` with `play_called`. T059 passes for the property. Depends on T028, T061.
-- [ ] T063 [US4] Send `live_aggressiveness_changed` from `useAggressivenessChoice.ts` when the action answers `ok` (never for a refusal), and `live_pause_menu_opened` from one small effect that sees the menu go from closed to open, with the trigger T057 kept. T060 passes. Depends on T046, T057, T061.
-- [ ] T064 [P] [US4] Create `A/dashboards/aggressivenessCharts.ts` with the three charts of contracts/analyticsEvents.md (Portuguese names and descriptions) and spread it into `ENGAGEMENT_DASHBOARD` in `A/dashboards/engagementDashboard.ts`. `catalogCoverage.test.ts` passes. Depends on T061.
+- [x] T061 [P] [US4] Add the two events and `aggressiveness` on `play_called` to `A/eventProperties.ts`, and the two entries to `A/eventCatalog.ts` (contracts/analyticsEvents.md).
+- [x] T062 [US4] In `G/server/actions/games/playSnap.ts` send `aggressiveness: played.play.aggressiveness` with `play_called`. T059 passes for the property. Depends on T028, T061.
+- [x] T063 [US4] Send `live_aggressiveness_changed` from `useAggressivenessChoice.ts` when the action answers `ok` (never for a refusal), and `live_pause_menu_opened` from one small effect that sees the menu go from closed to open, with the trigger T057 kept. T060 passes. Depends on T046, T057, T061.
+- [x] T064 [P] [US4] Create `A/dashboards/aggressivenessCharts.ts` with the three charts of contracts/analyticsEvents.md (Portuguese names and descriptions) and spread it into `ENGAGEMENT_DASHBOARD` in `A/dashboards/engagementDashboard.ts`. `catalogCoverage.test.ts` passes. Depends on T061.
 
 **Checkpoint**: all four stories work; the owner can read the events once `/sync-dashboards` runs after the merge.
 

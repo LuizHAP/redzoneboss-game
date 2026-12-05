@@ -8,6 +8,8 @@
 
 import * as React from 'react';
 
+import { usePauseMenuOpenedEvent } from './usePauseMenuOpenedEvent';
+
 export type PauseMenuTrigger = 'esc' | 'button' | 'fourth_down';
 
 export interface UseBroadcastUiStateParams {
@@ -33,6 +35,8 @@ export function useBroadcastUiState({
   const [showPauseModal, setShowPauseModal] = React.useState(false);
   const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
   const menuTrigger = React.useRef<PauseMenuTrigger>('esc');
+
+  usePauseMenuOpenedEvent(showPauseModal, menuTrigger);
 
   // Detect when game is over and show status modal
   React.useEffect(() => {

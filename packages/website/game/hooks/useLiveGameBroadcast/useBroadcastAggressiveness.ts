@@ -2,6 +2,7 @@ import type { useGameSlices } from './useGameSlices';
 
 import { useAggressivenessChoice } from '@game/hooks/useAggressivenessChoice/useAggressivenessChoice';
 import { useLevelNotice } from '@game/hooks/useLevelNotice/useLevelNotice';
+import { scoreSituation } from '@game/lib/aggressiveness/scoreSituation';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 
 export function useBroadcastAggressiveness(
@@ -18,6 +19,9 @@ export function useBroadcastAggressiveness(
     gameId: game.gameId,
     readSnap: game.heldSnap,
     onAnswer: game.applyAggressiveness,
+    userSide,
+    current: game.aggressiveness,
+    situation: scoreSituation(game.gameState, userSide),
     enabled: userSide !== null && game.ceremonyPhase === 'none' && game.aggressiveness !== null,
   });
 
