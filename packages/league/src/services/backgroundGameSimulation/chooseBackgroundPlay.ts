@@ -56,7 +56,7 @@ export function chooseBackgroundPlay(worker: BackgroundGameWorker): OffensivePla
     scoreDiff,
     isRedZone(worker.yardLine),
     timeouts,
-    worker.calibration,
+    undefined,
     levelInForce(worker, worker.possession)
   );
 }

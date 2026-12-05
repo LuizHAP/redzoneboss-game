@@ -19,6 +19,7 @@ vi.mock('@endzone/engine/playGenerator/playCalling/playCalling', async (importOr
 type Db = Awaited<ReturnType<typeof initTestDatabase>>;
 
 const callSpy = vi.mocked(generateOffensivePlayCall);
+const CALIBRATION_ARGUMENT = 6;
 const LEVEL_ARGUMENT = 7;
 const SNAPS = 60;
 
@@ -110,6 +111,15 @@ describe('the level the server hands the play caller', () => {
     }
 
     expect(called).toBeGreaterThan(30);
+  });
+
+  it('passes no calibration to the play caller, as before the level', async () => {
+    const facade = facadeOn();
+    await facade.executeLiveOpeningKickoff(liveGameId, 'home', 0);
+    for (let snap = 0; snap < 20; snap++) await facade.executeLivePlay(liveGameId, 'auto');
+
+    expect(callSpy.mock.calls.length).toBeGreaterThan(10);
+    for (const call of callSpy.mock.calls) expect(call[CALIBRATION_ARGUMENT]).toBeUndefined();
   });
 
   it("passes none with the facade's 'off' option", async () => {
