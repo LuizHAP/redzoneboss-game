@@ -111,4 +111,40 @@ describe('a saved situation', () => {
     const oldRelease = parseSituation(JSON.parse(JSON.stringify(toSituation(midGameWorker()))));
     expect(oldRelease.injuries).toBeUndefined();
   });
+  it("round-trips the coach's levels and reads a situation saved without any as having none", () => {
+    const worker = midGameWorker();
+    worker.coachLevels = { home: 'aggressive' };
+    const saved = JSON.parse(JSON.stringify(toSituation(worker)));
+
+    const after = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    applySituation(after, parseSituation(saved));
+
+    expect(after.coachLevels).toEqual({ home: 'aggressive' });
+    const oldRelease = parseSituation(JSON.parse(JSON.stringify(toSituation(midGameWorker()))));
+    expect(oldRelease.coachLevels).toBeUndefined();
+    const reloaded = createWorker('game-1', 'home-team', 'away-team', 'season-2026', 7);
+    applySituation(reloaded, oldRelease);
+    expect(reloaded).not.toHaveProperty('coachLevels');
+  });
+
+  it('does not write an empty map of levels', () => {
+    const worker = midGameWorker();
+    worker.coachLevels = {};
+    expect(toSituation(worker)).not.toHaveProperty('coachLevels');
+  });
+
+  it('clears the levels a reused worker still holds', () => {
+    const reused = midGameWorker();
+    reused.coachLevels = { away: 'conservative' };
+    applySituation(
+      reused,
+      parseSituation(JSON.parse(JSON.stringify(toSituation(midGameWorker()))))
+    );
+    expect(reused).not.toHaveProperty('coachLevels');
+  });
+
+  it('refuses a level that is not one of the three', () => {
+    const saved = { ...toSituation(midGameWorker()), coachLevels: { home: 'reckless' } };
+    expect(() => parseSituation(saved)).toThrow();
+  });
 });

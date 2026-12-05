@@ -64,7 +64,8 @@ Each decision has the choice made, why, and what was not taken. The spec's Clari
   - `overallEdge = 0.25 x (mean overall of all 22 offensive and defensive starters - 70)`
   - `startScore = tilt + overallEdge`; at least `+3` is aggressive, at most `-3` is conservative, otherwise balanced.
   - Nothing is read when the roster or a starter is missing: the base is balanced (the spec's edge case).
-- **Rationale**: the spec asks for pass against run strength and the overall rating (FR-008). A passing team starts more willing to throw; a stronger team trusts itself a little more. `70` and `3` are provisional: a calibration test over the 32 real rosters (T018) fixes the two constants so that between about 15 % and 35 % of the teams start on each extreme and the rest are balanced. Only those constants move; the shape stays.
+- **Calibrated values (T018)**: the 32 real rosters average an overall of about 82 with a spread of about one point, so the provisional `70` put almost every team on the aggressive side (47 %). The constants are now `82` and `1.75`: 8 teams (25 %) start aggressive, 6 (19 %) conservative and 18 (56 %) balanced. The shape is unchanged.
+- **Rationale**: the spec asks for pass against run strength and the overall rating (FR-008). A passing team starts more willing to throw; a stronger team trusts itself a little more. `70` and `3` were the first guess; a calibration test over the 32 real rosters (T018) fixed the two constants so that between about 15 % and 35 % of the teams start on each extreme and the rest are balanced. Only those constants move; the shape stays.
 - **Alternatives considered**: a stored coach profile (no coach entity in the schema; the spec decided against it); the opponent's roster as input (breaks "the same roster profile starts the same", scenario 3); play-by-play tendencies from the season's stats (needs queries inside a snap).
 
 ## D6. Overtime

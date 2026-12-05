@@ -749,12 +749,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@endzone/engine@npm:@luizhap/redzoneboss-engine@1.0.2":
-  version: 1.0.2
-  resolution: "@luizhap/redzoneboss-engine@npm:1.0.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40luizhap%2Fredzoneboss-engine%2F1.0.2%2Fa4b03a2827fb8cc1c9ce604c1a5f5e1dd8671030"
+"@endzone/engine@npm:@luizhap/redzoneboss-engine@1.1.0":
+  version: 1.1.0
+  resolution: "@luizhap/redzoneboss-engine@npm:1.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40luizhap%2Fredzoneboss-engine%2F1.1.0%2Fe227a3284d266e5d339d939d652254fdd08c1be2"
   peerDependencies:
     "@endzone/shared": "*"
-  checksum: 10c0/b428df145f1ba4141804b859d294c5d6d10ef4b5ce02f76ea46381436c7a52c38b5689392e790c7d6b92592eb6be894b2385f806f92f8b23643f25606c03900b
+  checksum: 10c0/f6a15ec39c97321510ab8bc453b059a6d25a7e8a8a1ec28c4b3869491a8e72fabfffb7dc67eb9150910b385f293873c32064e4fd0bf726822d69a5797ee13ee3
   languageName: node
   linkType: hard
 
@@ -764,7 +764,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.1.0"
     "@endzone/shared": "npm:*"
     "@types/node": "npm:^20.10.6"
     drizzle-orm: "npm:^0.45.4"
@@ -793,7 +793,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.1.0"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@supabase/supabase-js": "npm:2.90.1"
@@ -818,7 +818,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.1.0"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@hookform/resolvers": "npm:5.2.2"
