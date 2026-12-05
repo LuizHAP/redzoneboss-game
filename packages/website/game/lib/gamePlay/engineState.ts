@@ -47,6 +47,7 @@ export const initialState: GameEngineState = {
   playError: null,
   lastPlayOutcome: null,
   fieldHighlights: [],
+  aggressiveness: null,
   ceremonyPhase: 'none',
   coinTossResult: null,
   kickoffResult: null,

@@ -131,4 +131,63 @@ describe('BroadcastScoreboard', () => {
       expect(contrastRatio(hex(color), hex(backgroundColor))).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  describe("each team's level", () => {
+    const levels = {
+      home: { level: 'aggressive' as const, fixed: true },
+      away: { level: 'conservative' as const, fixed: false },
+    };
+
+    it('shows each team its level, and the lock tag only on the fixed one', () => {
+      board({ aggressiveness: levels });
+
+      expect(left().getByTestId('aggressiveness-chip-away')).toHaveTextContent('Conservador');
+      expect(right().getByTestId('aggressiveness-chip-home')).toHaveTextContent('Agressivo');
+      expect(left().queryByTestId('aggressiveness-lock')).not.toBeInTheDocument();
+      expect(right().getByTestId('aggressiveness-lock')).toHaveTextContent('fixo');
+    });
+
+    it('draws no chip and no strip with no levels', () => {
+      board({ aggressiveness: null });
+
+      expect(screen.queryByTestId('aggressiveness-chip-home')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('level-strip')).not.toBeInTheDocument();
+    });
+
+    it('moves the level to a strip under the bar for a phone, the score and clock staying in the bar', () => {
+      board({ aggressiveness: levels });
+
+      const strip = screen.getByTestId('level-strip');
+      expect(strip).toHaveTextContent('ATL · Conservador');
+      expect(strip).toHaveTextContent('CHI · Agressivo');
+      expect(strip).toHaveClass('min-[560px]:hidden');
+      expect(screen.getByTestId('aggressiveness-chip-home').parentElement).toHaveClass('hidden');
+      const bar = within(screen.getByTestId('broadcast-scoreboard'));
+      expect(bar.getAllByTestId('team-score')).toHaveLength(2);
+      expect(bar.getByTestId('scoreboard-clock')).toBeInTheDocument();
+      expect(bar.queryByTestId('level-strip')).not.toBeInTheDocument();
+    });
+
+    it('shows the notice in Portuguese as a status', () => {
+      board({
+        aggressiveness: levels,
+        notice: { team: 'home', level: 'aggressive', fixed: false, key: 1 },
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'CHI passou para Agressivo (modo Automático)'
+      );
+    });
+
+    it('says a fixed level in the notice', () => {
+      board({
+        aggressiveness: levels,
+        notice: { team: 'away', level: 'conservative', fixed: true, key: 2 },
+      });
+
+      expect(screen.getByTestId('level-notice')).toHaveTextContent(
+        'ATL passou para Conservador (nível fixo)'
+      );
+    });
+  });
 });

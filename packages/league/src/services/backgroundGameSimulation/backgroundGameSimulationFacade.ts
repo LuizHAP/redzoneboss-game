@@ -36,12 +36,14 @@ import {
   toPlayCall,
 } from './chooseBackgroundPlay';
 import { clientPlayCall } from './clientPlayCall';
+import { gameLevelsView } from '../teamAggressiveness/gameLevelsView';
+import type { CoachChoice, GameLevelsView } from '../teamAggressiveness/types';
 import { decideWeekGames } from './decideWeekGames/decideWeekGames';
 import { saveDecidedPlays } from './decideWeekGames/saveDecidedPlays';
 import type { WeekGamePlayer } from './decideWeekGames/types';
 import { drawKickoffInjury, drawWorkerInjury } from './drawWorkerInjury';
 import { elapsedSeconds } from './elapsedSeconds';
-import { lockLiveGame, saveLiveGame } from './liveGameStore/liveGameStore';
+import { lockLiveGame, saveLiveGame, saveSituation } from './liveGameStore/liveGameStore';
 import { applyRosters, rostersOf } from './liveGameStore/liveRosters';
 import { applySituation, parseSituation, toSituation } from './liveGameStore/situation';
 import { StaleSnapError } from './liveGameStore/staleSnapError';
@@ -887,6 +889,7 @@ export class BackgroundGameSimulationFacade {
     const worker = createWorkerFromGame(game);
     this.markAggressiveness(worker);
     const [row] = await db.select().from(liveGames).where(eq(liveGames.gameId, gameId));
+    if (row?.rosters != null) applyRosters(worker, row.rosters as LiveRosters);
     if (row !== undefined) applySituation(worker, parseSituation(row.situation));
     return { worker, snap: row?.snap ?? 0 };
   }
@@ -1693,7 +1696,33 @@ export class BackgroundGameSimulationFacade {
       homeTimeouts: timeoutsLeft(worker, 'home'),
       awayTimeouts: timeoutsLeft(worker, 'away'),
       ...quarterScores(worker),
+      aggressiveness: gameLevelsView(worker),
     };
+  }
+
+  /** Fixes or releases a team's level for the rest of a live game, without moving its snap. */
+  async setCoachLevel(
+    gameId: string,
+    side: 'home' | 'away',
+    choice: CoachChoice,
+    clientSnap?: number
+  ): Promise<{ aggressiveness: GameLevelsView; appliesFromNextPlay: boolean }> {
+    const { worker } = await this.loadLiveWorker(this.db, gameId);
+    return this.db.transaction(async (tx) => {
+      const record = await lockLiveGame(tx, gameId);
+      if (record === null) throw new Error('Game has not kicked off');
+      applySituation(worker, record.situation);
+      if (worker.isCompleted) throw new Error('Game is over');
+      const levels = { ...worker.coachLevels };
+      if (choice === 'auto') delete levels[side];
+      else levels[side] = choice;
+      worker.coachLevels = levels;
+      await saveSituation(tx, gameId, toSituation(worker));
+      return {
+        aggressiveness: gameLevelsView(worker),
+        appliesFromNextPlay: clientSnap !== undefined && record.snap > clientSnap,
+      };
+    });
   }
 
   /**

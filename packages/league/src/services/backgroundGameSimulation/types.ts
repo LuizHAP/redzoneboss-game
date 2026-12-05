@@ -7,7 +7,7 @@ import type { PlaySketch } from '@endzone/shared/types/playSketch';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { SnapSink } from './snapSink/types';
-import type { AggressivenessLevel } from '../teamAggressiveness/types';
+import type { AggressivenessLevel, GameLevelsView } from '../teamAggressiveness/types';
 
 export interface PlayResult {
   yards: number;
@@ -259,6 +259,7 @@ export interface LiveGameStateView {
   awayTimeouts: number;
   homeByQuarter: number[];
   awayByQuarter: number[];
+  aggressiveness: GameLevelsView;
 }
 
 /** A live game as a reopened page reads it: where it stands, its plays and the week around it. */

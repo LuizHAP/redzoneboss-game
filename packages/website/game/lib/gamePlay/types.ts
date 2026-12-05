@@ -27,6 +27,7 @@
  *   causes re-renders on its own.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type { CoinTossResult, KickoffResult, CeremonyPhase } from '@endzone/shared/types/ceremony';
 import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlaySketch } from '@endzone/shared/types/playSketch';
@@ -246,6 +247,8 @@ export interface GameLiveState {
   lastPlayOutcome: PlayOutcome | null;
   /** The last play's highlights, replayed on the field one after the other */
   fieldHighlights: FieldHighlight[];
+  /** Each team's level as the server last said, null until it has */
+  aggressiveness: GameLevelsView | null;
 }
 
 /** Slice 3 — the play-by-play log, isolated from score/stats consumers. */
@@ -305,6 +308,9 @@ export interface GameActionsValue {
   toggleAiDecisionMaker: () => void;
   /** Keeps the next snap waiting while the coach replays the last play */
   holdForReplay: (ms: number) => void;
+  applyAggressiveness: (levels: GameLevelsView) => void;
+  /** The next snap number the server expects, null before the game has one */
+  heldSnap: () => number | null;
 }
 
 /** What the game page read on the server for the engine to start the game from. */

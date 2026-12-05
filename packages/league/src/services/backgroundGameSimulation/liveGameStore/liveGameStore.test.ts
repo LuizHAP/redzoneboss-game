@@ -2,6 +2,7 @@ import { games } from '@endzone/database/schema/schema';
 import {
   lockLiveGame,
   saveLiveGame,
+  saveSituation,
 } from '@endzone/league/services/backgroundGameSimulation/liveGameStore/liveGameStore';
 import { toSituation } from '@endzone/league/services/backgroundGameSimulation/liveGameStore/situation';
 import { createWorker } from '@endzone/league/services/backgroundGameSimulation/workerUtils';
@@ -73,5 +74,27 @@ describe('the live game store', () => {
 
     await db.transaction((tx) => saveLiveGame(tx, gameId, 3, toSituation(worker), null, rosters));
     expect((await read()).rows[0]?.rosters).toMatchObject({ drawInjuries: true });
+  });
+
+  it('replaces the situation and leaves the snap, the answer and the rosters as they were', async () => {
+    const db = await initTestDatabase();
+    const gameId = (await db.select({ id: games.id }).from(games).limit(1))[0]!.id;
+    const worker = createWorker(gameId, 'h', 'a', 's', 1);
+    const rosters = { playerNames: [], playerOVRs: [], drawInjuries: false };
+    await db.transaction((tx) =>
+      saveLiveGame(tx, gameId, 4, toSituation(worker), { play: 4 }, rosters)
+    );
+
+    worker.coachLevels = { home: 'aggressive' };
+    await db.transaction((tx) => saveSituation(tx, gameId, toSituation(worker)));
+
+    const record = await db.transaction((tx) => lockLiveGame(tx, gameId));
+    expect(record?.situation.coachLevels).toEqual({ home: 'aggressive' });
+    expect(record?.snap).toBe(4);
+    expect(record?.answer).toEqual({ play: 4 });
+    const read = (await db.execute(
+      sql`select rosters from live_games where game_id = ${gameId}`
+    )) as unknown as { rows: Array<{ rosters: unknown }> };
+    expect(read.rows[0]?.rosters).toMatchObject({ drawInjuries: false });
   });
 });

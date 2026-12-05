@@ -7,6 +7,7 @@ export const kickoff = vi.fn();
 export const playSnap = vi.fn();
 export const finishGame = vi.fn();
 export const readLiveState = vi.fn();
+export const setAggressiveness = vi.fn();
 
 export const served = <Data>(data: Data) => ({ ok: true as const, data });
 

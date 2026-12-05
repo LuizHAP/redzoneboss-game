@@ -11,6 +11,7 @@
  *  - `Math.random` is stubbed, so play-type selection is fixed.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type {
   SimulationGameState,
   SimulationEvent,
@@ -156,6 +157,7 @@ function makeBackendResult(): {
   highlights: FieldHighlight[];
   week: LiveStatusGame[];
   nextSnap: number | null;
+  aggressiveness: GameLevelsView | null;
 } {
   const outcome: PlayOutcome = {
     playType: 'pass',
@@ -201,6 +203,7 @@ function makeBackendResult(): {
     highlights: [],
     week: [],
     nextSnap: null,
+    aggressiveness: null,
   };
 }
 
@@ -326,6 +329,88 @@ describe('executePlayAsync', () => {
       expect(stateRef.current.pendingTacticalDecision).toBeUndefined();
       expect(stateRef.current.isAwaitingDecision).toBe(false);
       expect(stateRef.current.tacticalPrompt).toBeNull();
+    });
+  });
+
+  describe("the user's 4th down at their own 40, 4th and 8", () => {
+    const ownForty = {
+      down: 4 as const,
+      distance: 8,
+      lineOfScrimmage: 40,
+      firstDownMarker: 48,
+    };
+    const levels = (level: 'conservative' | 'aggressive') => ({
+      home: { level, fixed: false },
+      away: { level: 'balanced' as const, fixed: false },
+    });
+
+    it('punts on its own when the server level is conservative', async () => {
+      const state = makeEngineState({
+        gameState: makeGameState({ downAndDistance: ownForty }),
+        aggressiveness: levels('conservative'),
+      });
+      const { ctx, stateRef } = makeHarness(state);
+      const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(backend.mock.calls[0]?.[2]).toBe('punt');
+      expect(stateRef.current.tacticalPrompt).toBeNull();
+    });
+
+    it('asks the user when the server level is aggressive', async () => {
+      const state = makeEngineState({
+        gameState: makeGameState({ downAndDistance: ownForty }),
+        aggressiveness: levels('aggressive'),
+      });
+      const { ctx, stateRef } = makeHarness(state);
+      const backend = vi.fn();
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(backend).not.toHaveBeenCalled();
+      expect(stateRef.current.tacticalPrompt?.type).toBe('fourth_down');
+    });
+
+    it('sends auto when the AI decides, whatever the level', async () => {
+      const state = makeEngineState({
+        aiDecisionMaker: true,
+        gameState: makeGameState({ downAndDistance: ownForty }),
+        aggressiveness: levels('aggressive'),
+      });
+      const { ctx } = makeHarness(state);
+      const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(backend.mock.calls[0]?.[1]).toBe('auto');
+      expect(backend.mock.calls[0]?.[2]).toBeUndefined();
+    });
+
+    it("reads the next-snap prompt check from the played snap's new level", async () => {
+      const result = makeBackendResult();
+      result.newState = makeGameState({ downAndDistance: ownForty });
+      result.aggressiveness = levels('aggressive');
+      const { ctx, stateRef } = makeHarness(makeEngineState());
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: vi.fn().mockResolvedValue(result) });
+
+      expect(stateRef.current.aggressiveness).toEqual(levels('aggressive'));
+      expect(stateRef.current.tacticalPrompt?.type).toBe('fourth_down');
+      expect(stateRef.current.isAwaitingDecision).toBe(true);
+    });
+
+    it("keeps today's auto-punt when the state has no levels", async () => {
+      const state = makeEngineState({
+        gameState: makeGameState({ downAndDistance: ownForty }),
+      });
+      const { ctx, stateRef } = makeHarness(state);
+      const backend = vi.fn().mockResolvedValue(makeBackendResult());
+
+      await executePlayAsync({ ...ctx, executeBackendPlay: backend });
+
+      expect(stateRef.current.aggressiveness).toBeNull();
+      expect(backend.mock.calls[0]?.[2]).toBe('punt');
     });
   });
 

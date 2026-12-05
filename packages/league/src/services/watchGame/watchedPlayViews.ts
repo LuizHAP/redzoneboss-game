@@ -141,6 +141,11 @@ export function gameStateAfter(rows: DecidedPlay[], shown: number, homeTeamId: s
     homeTimeouts: 3,
     awayTimeouts: 3,
     ...quarterScores(rows.slice(0, shown)),
+    // A decided round keeps no rosters to work a level from.
+    aggressiveness: {
+      home: { level: 'balanced', fixed: false },
+      away: { level: 'balanced', fixed: false },
+    },
   };
   return { gameState, nextDown };
 }

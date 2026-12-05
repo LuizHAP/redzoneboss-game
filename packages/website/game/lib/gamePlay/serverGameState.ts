@@ -1,3 +1,4 @@
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type { SimulationGameState } from '@endzone/shared/types/simulation';
 
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
@@ -10,6 +11,7 @@ export interface ServerGameState extends ServerScore {
   isCompleted: boolean;
   homeTimeouts?: number;
   awayTimeouts?: number;
+  aggressiveness?: GameLevelsView;
 }
 
 /** The next snap's down, distance and spot, in the offense's yard lines. */

@@ -32,6 +32,9 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
     handleViewStatusComplete,
     goToDashboard,
     guide,
+    levelNotice,
+    userSide,
+    aggressivenessChoice,
   } = useLiveGameBroadcast(props);
 
   if (game.error != null) {
@@ -62,6 +65,8 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         homeTeamStats={game.homeTeamStats}
         awayTeamStats={game.awayTeamStats}
         playError={game.playError}
+        aggressiveness={game.aggressiveness}
+        levelNotice={levelNotice}
         onStart={game.startGame}
         onPause={game.pauseGame}
         onResume={game.resumeGame}
@@ -94,6 +99,9 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         onDecision={ui.handleDecision}
         aiDecisionMaker={game.aiDecisionMaker}
         toggleAiDecisionMaker={game.toggleAiDecisionMaker}
+        aggressiveness={game.aggressiveness}
+        userSide={userSide}
+        aggressivenessChoice={aggressivenessChoice}
         showGameStatus={ui.showGameStatus}
         isAdvancing={isAdvancing}
         advanceMessage={advanceMessage}

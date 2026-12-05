@@ -146,6 +146,20 @@ describe('applyServedKickoff', () => {
     ]);
   });
 
+  it("keeps each team's level from the kickoff, so the menu can fix one before the first snap", () => {
+    const levels = {
+      home: { level: 'balanced' as const, fixed: false },
+      away: { level: 'balanced' as const, fixed: false },
+    };
+    const served = {
+      ...returnedForTouchdown,
+      gameState: { ...returnedForTouchdown.gameState, aggressiveness: levels },
+    };
+
+    expect(applyServedKickoff(prev, served).aggressiveness).toEqual(levels);
+    expect(applyServedKickoff(prev, returnedForTouchdown).aggressiveness).toBeNull();
+  });
+
   it('replays an opening touchback', () => {
     const touchback: ServedKickoff = {
       ...returnedForTouchdown,

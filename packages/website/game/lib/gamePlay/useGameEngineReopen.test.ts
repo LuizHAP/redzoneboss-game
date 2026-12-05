@@ -198,6 +198,20 @@ describe('useGameEngine — reopening a game in progress', () => {
     expect(opened.backgroundGames[0]).toMatchObject({ id: 'other-game', homeScore: 14 });
   });
 
+  it('keeps the levels the server saved, and none for a game saved without them', async () => {
+    const levels = {
+      home: { level: 'conservative', fixed: false },
+      away: { level: 'aggressive', fixed: true },
+    };
+    state = { ...saved, gameState: { ...saved.gameState, aggressiveness: levels } } as typeof saved;
+    const withLevels = await openGame();
+    state = saved;
+    const without = await openGame();
+
+    expect(withLevels.current.state.aggressiveness).toEqual(levels);
+    expect(without.current.state.aggressiveness).toBeNull();
+  });
+
   it('sends the next snap the server named when the player resumes', async () => {
     const result = await openGame();
 

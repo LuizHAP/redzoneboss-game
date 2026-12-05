@@ -42,6 +42,7 @@ interface PauseModalProps {
   stadium?: { id: string; name: string; city: string } | null;
   aiDecisionMaker: boolean;
   toggleAiDecisionMaker: () => void;
+  aggressivenessSlot?: React.ReactNode;
 }
 
 type TabType = 'play-by-play' | 'stats' | 'decisions';
@@ -64,6 +65,7 @@ export function PauseModal({
   stadium,
   aiDecisionMaker,
   toggleAiDecisionMaker,
+  aggressivenessSlot,
 }: PauseModalProps) {
   const [activeTab, setActiveTab] = React.useState<TabType>('stats');
 
@@ -144,6 +146,12 @@ export function PauseModal({
             </Button>
           </div>
         </div>
+
+        {aggressivenessSlot !== undefined && (
+          <div className="flex flex-col gap-2 border-b border-white/10 p-4">
+            {aggressivenessSlot}
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 p-4 border-b border-white/10 bg-muted/10">

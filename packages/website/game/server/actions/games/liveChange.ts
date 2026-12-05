@@ -17,7 +17,11 @@ export async function liveChange<Result>(change: () => Promise<Result>): Promise
     if (error instanceof Error && GAME_OVER.has(error.message)) {
       throw new ActionRefusal('game_over', error.message);
     }
-    if (error instanceof Error && error.message === 'Game has already kicked off') {
+    if (
+      error instanceof Error &&
+      (error.message === 'Game has already kicked off' ||
+        error.message === 'Game has not kicked off')
+    ) {
       throw new ActionRefusal('not_allowed', error.message);
     }
     throw error;

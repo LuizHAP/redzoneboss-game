@@ -36,3 +36,14 @@ export async function saveLiveGame(
     .values({ gameId, ...withRosters })
     .onConflictDoUpdate({ target: liveGames.gameId, set: withRosters });
 }
+
+export async function saveSituation(
+  tx: Transaction,
+  gameId: string,
+  situation: Situation
+): Promise<void> {
+  await tx
+    .update(liveGames)
+    .set({ situation, updatedAt: new Date().toISOString() })
+    .where(eq(liveGames.gameId, gameId));
+}
