@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DemoPage, { metadata } from './page';
@@ -7,6 +8,7 @@ import { demoGate } from '@game/server/demo/demoGate';
 
 vi.mock('@game/screens/demoScreen/demoScreen', () => ({ DemoScreen: () => null }));
 vi.mock('@game/server/demo/demoGate', () => ({ demoGate: vi.fn() }));
+vi.mock('next/server', () => ({ connection: vi.fn() }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
@@ -17,6 +19,7 @@ describe('the demo page', () => {
   beforeEach(() => {
     vi.mocked(demoGate).mockReset().mockResolvedValue(true);
     vi.mocked(notFound).mockClear();
+    vi.mocked(connection).mockClear();
   });
 
   it('renders the demo screen with the two teams of the committed file, for a visitor with no session', async () => {
@@ -54,5 +57,15 @@ describe('the demo page', () => {
     expect(element.props.teams.homeTeam.id).toBe('team-kc');
     expect(notFound).not.toHaveBeenCalled();
     expect(demoGate).toHaveBeenCalledTimes(1);
+  });
+
+  // Under cacheComponents the flag's cache reads the clock, which only a request-time page may do.
+  it('waits for the request before it asks the gate', async () => {
+    await DemoPage();
+
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(connection).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(demoGate).mock.invocationCallOrder[0]!
+    );
   });
 });

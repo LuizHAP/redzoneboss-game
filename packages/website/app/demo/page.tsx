@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import { DemoScreen } from '@game/screens/demoScreen/demoScreen';
 import { demoGate } from '@game/server/demo/demoGate';
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
 };
 
 export default async function DemoPage() {
+  // The flag's cache reads the clock, which a prerender may not do.
+  await connection();
   if (!(await demoGate())) notFound();
   return <DemoScreen teams={await readDemoTeams()} />;
 }

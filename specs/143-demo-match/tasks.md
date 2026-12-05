@@ -229,7 +229,7 @@ three events charted.
 - [x] T074 Revert check, consolidated: every row of `quickstart.md` section 2 has its failing line recorded in Evidence; after the batch run `ps -axo pid,ppid,etime,command | grep "node (vitest"` and kill any vitest whose PPID is 1 that the batch left behind
 - [x] T075 Check the style limits with `wc -l` on every new or changed file (components 200, hooks 100, services 150, utils 100, types 150, tests 300; the recorded exceptions in `plan.md`'s Complexity Tracking grew by no more than stated), that no new comment narrates a change or cites an issue, FR or task, and that every hunk maps to a task (the facade's diff is the five `protected` words and the four reads of the rule, nothing else)
 - [x] T076 [P] Update `CLAUDE.md`: `yarn db:demo-match` in the command list, and in the admin and flags text one line on the `demo` flag (off by default, independent of `game`, switched in `/admin/flags`, read by `lib/demoAvailability.ts`)
-- [ ] T077 Full suites and gates: `yarn workspace @endzone/league run test`, `yarn workspace @endzone/website run test`, `yarn workspace @endzone/tools run test`, `yarn workspace @endzone/database run test`, `yarn workspace @endzone/shared run test`, `yarn typecheck`, `yarn lint`, `yarn lint:arch`, `yarn prettier --check .`, `yarn workspace @endzone/tools run db:check-migrations`
+- [x] T077 Full suites and gates: `yarn workspace @endzone/league run test`, `yarn workspace @endzone/website run test`, `yarn workspace @endzone/tools run test`, `yarn workspace @endzone/database run test`, `yarn workspace @endzone/shared run test`, `yarn typecheck`, `yarn lint`, `yarn lint:arch`, `yarn prettier --check .`, `yarn workspace @endzone/tools run db:check-migrations`
 - [ ] T078 Measurement (constitution VI): confirm the three events are sent only from `G/lib/demoGame/demoEvents.ts` through `trackEvent` (`noRawCapture.test.ts` green), the catalog and the two charts match `contracts/events.md`, and that the pull request notes `/sync-dashboards` for `/finish-issue RED-143`, that the owner switches `demo` on only with `game` on, that shared links end in `?utm_source=itch|hn|ph`, and the spec's `Home highlight` proposal; title the pull request `RED-143: Partida demo jogável sem cadastro (1 quarto contra a IA)` with `.github/PULL_REQUEST_TEMPLATE.md`; run `yarn build:website` and the two greps of `quickstart.md` section 1 (the engine must not be in the browser chunks), and after the push run `yarn ci:local`
 - [ ] T079 Run `quickstart.md` start to end once more on the final code and record the result in Evidence
 
@@ -369,6 +369,7 @@ every restored run passed in full). The first failing line of each, from the rea
 | US3   | Switching demo forgets its cache (forgetDemoAvailability removed)                                                | setFeatureFlag.test.ts                                                      | `switching a feature flag > switches the demo flag, dropping the cached demo answer and leaving the game flag as it is`: AssertionError: expected "spy" to be called once, but got 0 times                                              |
 | US3   | The flag has its label (demo entry removed)                                                                      | flagLabels.test.ts                                                          | `flagLabel > names the demo flag in Portuguese, with its own question before turning it off`: AssertionError: expected { title: 'demo', description: '' } to deeply equal { title: 'Demo aberta', …(2) }                                |
 | US3   | /demo is outside the game flag (added to the matcher)                                                            | proxy.test.ts                                                               | `proxy > covers the game entry and every game address`: AssertionError: expected [ '/play', '/play/:path*', …(4) ] to deeply equal [ '/play', '/play/:path*', …(3) ]                                                                    |
+| US3   | The page reads at request time (await connection() removed)                                                      | page.test.tsx                                                               | `the demo page > waits for the request before it asks the gate`: AssertionError: expected "spy" to be called 1 times, but got 0 times                                                                                                   |
 | US4   | The end of a game is reported once (markDemoFinishedSent always true)                                            | demoGames.test.ts                                                           | `the demo game registry > says once that the end of a game was reported`: AssertionError: expected true to be false // Object.is equality                                                                                               |
 | US4   | The live screen's events are silent (isSilencedByDemo removed from trackEvent)                                   | trackEvent.test.ts                                                          | `sending an event while a demo is on screen > drops the live screen events and keeps the demo ones`: AssertionError: expected [ 'live_paused', …(3) ] to deeply equal [ 'demo_started', 'demo_finished' ]                               |
 | US4   | The live screen's events are silent on the screen (isSilencedByDemo removed)                                     | demoScreenEvents.test.tsx                                                   | `the events of the demo screen > sends nothing for pausing, a 4th-down decision or the speed, which the live game would`: AssertionError: expected [ 'demo_started', …(2) ] to deeply equal [ 'demo_started' ]                          |
@@ -392,6 +393,8 @@ Findings of the batch:
 - `x17` is a bug the tests found while they were written: `applySituation` hands the worker the
   caller's own stat objects and the play changes them in place, so a second call with the same input
   differed. `openDemoWorker` copies the situation.
+- `x18` is a build finding, not a planned row: `yarn build:website` failed on `/demo` ("`Date.now()` while
+  prerendering", from `isDemoOpen`'s default argument) until the page awaited `connection()` first.
 - `q8` once restored with a failure (a stale transform of the file, restored within the same
   second); a second run of the same row passed. `q9` breaks the suite on load, since `demoFacade.ts`
   parses the file when it is imported.
@@ -405,4 +408,25 @@ Findings of the batch:
 | 390, light         |            |                                                   |
 | 360, dark          |            |                                                   |
 
-**Gates (T077)**: not run yet.
+**Gates (T077)**, on the code of commit `00d34874` plus the `connection()` fix (the suites, typecheck,
+lint, arch and prettier ran before it; the page test and the build after it):
+
+| Gate                                                                                                             | Result                                |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `yarn workspace @endzone/league run test`                                                                        | 394 files, 2098 tests passed          |
+| `yarn workspace @endzone/website run test`                                                                       | 710 files, 4166 tests passed          |
+| `yarn workspace @endzone/tools run test`                                                                         | 98 files, 605 tests passed            |
+| `yarn workspace @endzone/database run test`                                                                      | 16 files, 100 tests passed            |
+| `yarn workspace @endzone/shared run test`                                                                        | 20 files, 1030 tests passed           |
+| `yarn typecheck`                                                                                                 | clean                                 |
+| `yarn lint`                                                                                                      | clean                                 |
+| `yarn lint:arch`                                                                                                 | no dependency violations              |
+| `yarn prettier --check .`                                                                                        | all files formatted                   |
+| `yarn workspace @endzone/tools run db:check-migrations origin/main`                                              | OK, 1 new migration                   |
+| `yarn build:website`                                                                                             | built; `/demo` is a partial prerender |
+| engine markers in `.next/static` (`Game has already kicked off`, `The demo has no database`, `sharedHomeRoster`) | no file                               |
+| control (`Preparando a demo`) in `.next/static`                                                                  | `chunks/2h60r1ydcxk_x.js`             |
+
+**Left for T078 and T079**: the pull request text (title, `/sync-dashboards` note, the flag and link
+notes) and `yarn ci:local` after the push, and the manual part of `quickstart.md` (sections 3 and
+4), which need the running site and the local Supabase.
