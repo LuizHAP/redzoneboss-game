@@ -78,6 +78,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
               onSimulateInstantly: () => {
                 void game.simulateInstantly();
               },
+              onOpenMenu: () => ui.openPauseMenu('button'),
             })}
       />
 

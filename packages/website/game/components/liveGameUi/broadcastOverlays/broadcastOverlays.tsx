@@ -103,17 +103,19 @@ export function BroadcastOverlays({
         aiDecisionMaker={aiDecisionMaker}
         toggleAiDecisionMaker={toggleAiDecisionMaker}
         aggressivenessSlot={
-          <>
-            <AggressivenessControl
-              aggressiveness={aggressiveness}
-              userSide={userSide}
-              onChange={(choice) => void aggressivenessChoice.choose(choice)}
-              pendingChoice={aggressivenessChoice.pending}
-              error={aggressivenessChoice.error}
-              canChange={aggressiveness !== null}
-            />
-            <AggressivenessNote startsNextPlay={aggressivenessChoice.startsNextPlay} />
-          </>
+          userSide === null ? undefined : (
+            <>
+              <AggressivenessControl
+                aggressiveness={aggressiveness}
+                userSide={userSide}
+                onChange={(choice) => void aggressivenessChoice.choose(choice)}
+                pendingChoice={aggressivenessChoice.pending}
+                error={aggressivenessChoice.error}
+                canChange={aggressiveness !== null}
+              />
+              <AggressivenessNote startsNextPlay={aggressivenessChoice.startsNextPlay} />
+            </>
+          )
         }
       />
 

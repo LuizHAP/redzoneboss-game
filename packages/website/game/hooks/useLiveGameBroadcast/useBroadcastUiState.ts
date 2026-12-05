@@ -8,10 +8,14 @@
 
 import * as React from 'react';
 
+export type PauseMenuTrigger = 'esc' | 'button' | 'fourth_down';
+
 export interface UseBroadcastUiStateParams {
   /** The game is over and FINAL has had its moment on the field */
   summaryReady: boolean;
   isPaused: boolean;
+  isPlaying: boolean;
+  pauseGame: () => void;
   resumeGame: () => void;
   submitDecision: (optionId: string) => void;
 }
@@ -19,6 +23,8 @@ export interface UseBroadcastUiStateParams {
 export function useBroadcastUiState({
   summaryReady,
   isPaused,
+  isPlaying,
+  pauseGame,
   resumeGame,
   submitDecision,
 }: UseBroadcastUiStateParams) {
@@ -26,6 +32,7 @@ export function useBroadcastUiState({
   const [hasViewedStatus, setHasViewedStatus] = React.useState(false);
   const [showPauseModal, setShowPauseModal] = React.useState(false);
   const [pendingPauseModal, setPendingPauseModal] = React.useState(false);
+  const menuTrigger = React.useRef<PauseMenuTrigger>('esc');
 
   // Detect when game is over and show status modal
   React.useEffect(() => {
@@ -42,6 +49,16 @@ export function useBroadcastUiState({
       void document.exitFullscreen();
     }
   }, []);
+
+  const openPauseMenu = React.useCallback(
+    (trigger: PauseMenuTrigger) => {
+      if (trigger !== 'fourth_down' && !isPlaying && !isPaused) return;
+      if (isPlaying && !isPaused) pauseGame();
+      menuTrigger.current = trigger;
+      setPendingPauseModal(true);
+    },
+    [isPlaying, isPaused, pauseGame]
+  );
 
   const closePauseModal = React.useCallback(() => {
     setShowPauseModal(false);
@@ -69,6 +86,8 @@ export function useBroadcastUiState({
     pendingPauseModal,
     setPendingPauseModal,
     toggleFullscreen,
+    openPauseMenu,
+    menuTrigger,
     closePauseModal,
     resumeFromPauseModal,
     handleDecision,

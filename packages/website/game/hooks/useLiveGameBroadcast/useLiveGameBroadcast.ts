@@ -7,18 +7,17 @@
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
+import { useBroadcastAggressiveness } from './useBroadcastAggressiveness';
 import { useBroadcastUiState } from './useBroadcastUiState';
 import { useGameLifecycle } from './useGameLifecycle';
 import { useGameSlices } from './useGameSlices';
 import { usePostGameAdvance } from './usePostGameAdvance';
 
 import type { LiveGameBroadcastProps } from '@game/components/liveGameUi/types';
-import { useAggressivenessChoice } from '@game/hooks/useAggressivenessChoice/useAggressivenessChoice';
 import { useCoinTossCeremony } from '@game/hooks/useCoinTossCeremony/useCoinTossCeremony';
 import { useFieldReplay } from '@game/hooks/useFieldReplay/useFieldReplay';
 import { useGameKeyboardShortcuts } from '@game/hooks/useGameKeyboardShortcuts/useGameKeyboardShortcuts';
 import { useGuidedFirstGame } from '@game/hooks/useGuidedFirstGame/useGuidedFirstGame';
-import { useLevelNotice } from '@game/hooks/useLevelNotice/useLevelNotice';
 import type { GameInitialization, TeamInfo } from '@game/lib/gamePlay/types';
 import { gamePaths } from '@game/navigation/gamePaths';
 
@@ -55,6 +54,8 @@ export function useLiveGameBroadcast({
   const ui = useBroadcastUiState({
     summaryReady: replay.summaryReady,
     isPaused,
+    isPlaying,
+    pauseGame,
     resumeGame,
     submitDecision,
   });
@@ -92,16 +93,7 @@ export function useLiveGameBroadcast({
     proceedToGamePlay: game.proceedToGamePlay,
   });
 
-  const levelNotice = useLevelNotice(game.aggressiveness, game.lastPlayOutcome);
-
-  const userSide: 'home' | 'away' | null =
-    userTeamId === homeTeam.id ? 'home' : userTeamId === awayTeam.id ? 'away' : null;
-  const aggressivenessChoice = useAggressivenessChoice({
-    gameId: game.gameId,
-    readSnap: game.heldSnap,
-    onAnswer: game.applyAggressiveness,
-    enabled: userSide !== null && ceremonyPhase === 'none' && game.aggressiveness !== null,
-  });
+  const aggressiveness = useBroadcastAggressiveness(game, homeTeam, awayTeam, userTeamId);
 
   const goToDashboard = React.useCallback(() => {
     router.push(gamePaths.dashboard);
@@ -134,6 +126,7 @@ export function useLiveGameBroadcast({
     pendingPauseModal: ui.pendingPauseModal,
     setShowPauseModal: ui.setShowPauseModal,
     setPendingPauseModal: ui.setPendingPauseModal,
+    openPauseMenu: ui.openPauseMenu,
     toggleFullscreen: ui.toggleFullscreen,
     guideOpen: guide.open,
   });
@@ -155,8 +148,6 @@ export function useLiveGameBroadcast({
     handleViewStatusComplete,
     goToDashboard,
     guide,
-    levelNotice,
-    userSide,
-    aggressivenessChoice,
+    ...aggressiveness,
   };
 }

@@ -403,6 +403,57 @@ describe('LiveGameBroadcast, the broadcast layout', () => {
     expect(screen.getByTestId('aggressiveness-note')).toBeInTheDocument();
   });
 
+  it('opens the menu from the MENU button, pausing the game, and resumes on close', () => {
+    const { rerender } = render(<LiveGameBroadcast {...props} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('open-menu-button'));
+    expect(actions.pauseGame).toHaveBeenCalledOnce();
+
+    uiSlice = { ...uiSlice, isPaused: true };
+    rerender(<LiveGameBroadcast {...props} />);
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao jogo' }));
+    expect(actions.resumeGame).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens the same menu from ESC as from the button', () => {
+    uiSlice = { ...uiSlice, isPaused: true };
+    render(<LiveGameBroadcast {...props} />);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeInTheDocument();
+  });
+
+  it('draws the menu inside the broadcast theme, in a narrow container, in both themes', () => {
+    uiSlice = { ...uiSlice, isPaused: true };
+    for (const theme of ['light', 'dark']) {
+      document.documentElement.className = theme;
+      const { unmount } = render(
+        <div style={{ width: 360 }}>
+          <LiveGameBroadcast {...props} />
+        </div>
+      );
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      const dialog = screen.getByRole('dialog', { name: 'Pausa' });
+      expect(dialog.closest('.live-broadcast')).not.toBeNull();
+      expect(dialog).toHaveClass('w-full');
+      expect(screen.getAllByRole('tab')[0]).toHaveClass('min-w-0');
+      unmount();
+    }
+    document.documentElement.className = '';
+  });
+
+  it('has no MENU button on a watched game', () => {
+    render(<LiveGameBroadcast {...props} spectator={{ onLeave: vi.fn(), leaveLabel: 'Leave' }} />);
+
+    expect(screen.queryByTestId('open-menu-button')).not.toBeInTheDocument();
+  });
+
   it('pauses the game without opening the pause window', () => {
     render(<LiveGameBroadcast {...props} />);
 

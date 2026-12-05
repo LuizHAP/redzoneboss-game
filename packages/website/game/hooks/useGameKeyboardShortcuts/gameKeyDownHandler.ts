@@ -16,6 +16,7 @@ export function createGameKeyDownHandler({
   showPauseModal,
   setShowPauseModal,
   setPendingPauseModal,
+  openPauseMenu,
   startGame,
   pauseGame,
   resumeGame,
@@ -36,13 +37,8 @@ export function createGameKeyDownHandler({
         setShowPauseModal(false);
         setPendingPauseModal(false);
         if (isPaused) resumeGame();
-      } else if (isPaused) {
-        // Game is paused but modal is not open - show modal
-        setPendingPauseModal(true);
-      } else if (isPlaying) {
-        // Game is playing - pause and show modal
-        pauseGame();
-        setPendingPauseModal(true);
+      } else {
+        openPauseMenu('esc');
       }
 
       return;

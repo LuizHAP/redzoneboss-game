@@ -19,6 +19,7 @@ describe('useGameKeyboardShortcuts', () => {
   const callbacks = {
     setShowPauseModal: vi.fn(),
     setPendingPauseModal: vi.fn(),
+    openPauseMenu: vi.fn(),
     startGame: vi.fn(),
     pauseGame: vi.fn(),
     resumeGame: vi.fn(),
@@ -104,14 +105,14 @@ describe('useGameKeyboardShortcuts', () => {
     it('requests the modal when paused with the modal closed', () => {
       renderHook(() => useGameKeyboardShortcuts({ ...baseParams, isPaused: true }));
       press('Escape');
-      expect(callbacks.setPendingPauseModal).toHaveBeenCalledWith(true);
+      expect(callbacks.openPauseMenu).toHaveBeenCalledWith('esc');
     });
 
-    it('pauses and requests the modal while playing', () => {
+    it('opens the menu with the esc trigger while playing', () => {
       renderHook(() => useGameKeyboardShortcuts({ ...baseParams, isPlaying: true }));
       press('Escape');
-      expect(callbacks.pauseGame).toHaveBeenCalledTimes(1);
-      expect(callbacks.setPendingPauseModal).toHaveBeenCalledWith(true);
+      expect(callbacks.openPauseMenu).toHaveBeenCalledTimes(1);
+      expect(callbacks.openPauseMenu).toHaveBeenCalledWith('esc');
     });
   });
 
@@ -210,8 +211,8 @@ describe('useGameKeyboardShortcuts', () => {
       renderHook(() =>
         useGameKeyboardShortcuts({ ...baseParams, isAwaitingDecision: true, isPlaying: true })
       );
-      expect(callbacks.setPendingPauseModal).toHaveBeenCalledWith(true);
-      expect(callbacks.pauseGame).toHaveBeenCalledTimes(1);
+      expect(callbacks.openPauseMenu).toHaveBeenCalledTimes(1);
+      expect(callbacks.openPauseMenu).toHaveBeenCalledWith('fourth_down');
     });
 
     it('stays out of the way when the AI decision maker is on', () => {
@@ -223,7 +224,7 @@ describe('useGameKeyboardShortcuts', () => {
           aiDecisionMaker: true,
         })
       );
-      expect(callbacks.setPendingPauseModal).not.toHaveBeenCalled();
+      expect(callbacks.openPauseMenu).not.toHaveBeenCalled();
     });
   });
 });
