@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BigWord } from './bigWord';
 
-import type { SceneWord } from '@game/lib/gamePlay/replayTypes';
+import type { SceneWord, WordPart } from '@game/lib/gamePlay/replayTypes';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 
 const ATL: TeamInfo = {
@@ -30,7 +30,7 @@ const word = (
   extra: Partial<SceneWord> = {},
   width = 1200,
   height = 260,
-  line: string | null = null
+  line: WordPart[] | null = null
 ) =>
   render(
     <BigWord
@@ -39,6 +39,7 @@ const word = (
       size={{ width, height }}
       scale={width < 560 ? 0.75 : 1}
       team={ATL}
+      teamOf={() => ATL}
       line={line}
     />
   );
@@ -111,13 +112,11 @@ describe('BigWord', () => {
   });
 
   it('writes its line under it in 14 px caps spaced out, 11 on a phone, and the band makes room', () => {
-    const wide = word(
-      1500,
-      { text: "IT'S GOOD" },
-      1200,
-      260,
-      'GAME-WINNING 47-YD FG · ATL 20–17 CHI'
-    );
+    const wide = word(1500, { text: "IT'S GOOD" }, 1200, 260, [
+      'GAME-WINNING 47-YD FG · ',
+      { team: 'home' },
+      ' 20–17 CHI',
+    ]);
     const line = screen.getByTestId('big-word-line');
     expect(line).toHaveTextContent('GAME-WINNING 47-YD FG · ATL 20–17 CHI');
     expect(line.className).toContain('uppercase');
@@ -126,8 +125,26 @@ describe('BigWord', () => {
     expect(band().style.height).toBe('142px');
     wide.unmount();
 
-    word(1500, { text: "IT'S GOOD" }, 360, 190, 'GAME-WINNING');
+    word(1500, { text: "IT'S GOOD" }, 360, 190, ['GAME-WINNING']);
     expect(screen.getByTestId('big-word-line').style.fontSize).toBe('11px');
+  });
+
+  it("puts the team's logo in its line when it has one", () => {
+    const withLogo = { ...ATL, logoUrl: 'https://cdn.example/atl.png' };
+    render(
+      <BigWord
+        word={{ ...touchdown, text: "IT'S GOOD" }}
+        time={1500}
+        size={{ width: 1200, height: 260 }}
+        scale={1}
+        team={withLogo}
+        teamOf={() => withLogo}
+        line={[{ team: 'home' }, ' · 2-YD RUN']}
+      />
+    );
+    expect(screen.getByAltText('Atlanta Falcons')).toBeInTheDocument();
+    expect(screen.getByTestId('big-word-line')).toHaveTextContent('· 2-YD RUN');
+    expect(screen.getByTestId('big-word-line')).not.toHaveTextContent('ATL');
   });
 
   it('writes no line when it has none', () => {

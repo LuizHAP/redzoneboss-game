@@ -1,6 +1,9 @@
+import { TeamLine } from '../teamLine/teamLine';
+import type { TeamOf } from '../teamLine/types';
+
 import type { ReplaySize } from '@game/lib/gamePlay/replayGeometry';
 import { clamp01, easeOut } from '@game/lib/gamePlay/replayTimeline';
-import type { SceneWord } from '@game/lib/gamePlay/replayTypes';
+import type { SceneWord, WordPart } from '@game/lib/gamePlay/replayTypes';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 import { inkOn } from '@game/lib/teamColor/inkOn';
 
@@ -10,7 +13,8 @@ export interface BigWordProps {
   size: ReplaySize;
   scale: number;
   team: TeamInfo | null;
-  line: string | null;
+  teamOf: TeamOf;
+  line: WordPart[] | null;
 }
 
 const AMBER = '#fbbf24';
@@ -28,7 +32,7 @@ function colorsOf(word: SceneWord, team: TeamInfo | null) {
  * A big moment's word across the field: the band opens in 180 ms from its team's side, the word
  * slides 30 px in over 240 ms from 80 ms later, slanted, and all of it goes out in its last 200 ms.
  */
-export function BigWord({ word, time, size, scale, team, line }: BigWordProps) {
+export function BigWord({ word, time, size, scale, team, teamOf, line }: BigWordProps) {
   if (time < word.start || time >= word.end) return null;
 
   const since = time - word.start;
@@ -73,13 +77,13 @@ export function BigWord({ word, time, size, scale, team, line }: BigWordProps) {
         >
           {word.text}
         </div>
-        {line !== null && line !== '' ? (
+        {line !== null && line.length > 0 ? (
           <div
             data-testid="big-word-line"
             className="whitespace-nowrap font-semibold uppercase tracking-[0.12em]"
             style={{ fontSize: lineSize, color: colors.ink, marginTop: phone ? 4 : 6 }}
           >
-            {line}
+            <TeamLine parts={line} teamOf={teamOf} />
           </div>
         ) : null}
       </div>

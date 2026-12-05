@@ -22,6 +22,10 @@ const TEXT_ABBREVIATIONS: Record<string, string> = {
     "the replay's word lines are sentences that name the team",
   'components/liveGameUi/fieldVisualization/components/sketchBigWord/sketchBigWord.tsx':
     "the word's line over a play with players is a sentence that names the team",
+  'components/liveGameUi/highlightReplay/components/replayBadge/replayBadge.tsx':
+    "only measures the badge's width; the logo is drawn by the team line",
+  'components/liveGameUi/highlightReplay/components/teamLine/components/teamLogo/teamLogo.tsx':
+    'the fallback of a logo at the height of a text line, where the mark has no room for a box',
   'components/hq/weekGameCard/components/strengthBar/strengthBar.tsx':
     'a sentence ("OVR edge: KC +3")',
   'screens/franchiseScreen/franchiseScreen.tsx': 'filters teams by abbreviation, shows nothing',

@@ -12,6 +12,7 @@ import { ReplayTrail } from '../replayTrail/replayTrail';
 import { useElementSize } from '@game/hooks/useElementSize/useElementSize';
 import { usePrefersReducedMotion } from '@game/hooks/usePrefersReducedMotion/usePrefersReducedMotion';
 import { useReplayClock } from '@game/hooks/useReplayClock/useReplayClock';
+import { badgeParts } from '@game/lib/gamePlay/badgeParts';
 import { replayColorsOf } from '@game/lib/gamePlay/replayColors';
 import { REPLAY_FALLBACK_SIZE, replayScaleOf } from '@game/lib/gamePlay/replayFieldSize';
 import { replayMsOf } from '@game/lib/gamePlay/replayLength';
@@ -44,18 +45,10 @@ export function ReplayStage({ highlight, homeTeam, awayTeam, resting = false }: 
 
   const { teamOf, colorOf, fieldColorOf } = replayColorsOf(homeTeam, awayTeam);
   const { badge, word } = scene;
-  const badgeTeam = badge ? teamOf(badge.team) : null;
   const abbreviationOf = (team: TeamSide) => teamOf(team)?.abbreviation;
-  const badgeText =
-    badge === null
-      ? null
-      : badge.parts
-        ? wordLineText(badge.parts, abbreviationOf)
-        : badge.withAbbreviation && badgeTeam
-          ? `${badgeTeam.abbreviation} ${badge.label}`
-          : badge.label;
+  const parts = badge ? badgeParts(badge) : null;
+  const badgeText = parts ? wordLineText(parts, abbreviationOf).trim() : null;
   const wordShows = word !== null && time >= word.start && time < word.end;
-  const wordLine = word?.line ? wordLineText(word.line, abbreviationOf) : null;
   const layer: ReplayLayerProps = {
     scene,
     time,
@@ -89,8 +82,8 @@ export function ReplayStage({ highlight, homeTeam, awayTeam, resting = false }: 
         </g>
         {!resting && <ReplayBall {...layer} />}
       </svg>
-      {badge !== null && badgeText !== null && !wordShows ? (
-        <ReplayBadge {...layer} text={badgeText} team={badge.team} />
+      {badge !== null && parts !== null && !wordShows ? (
+        <ReplayBadge {...layer} parts={parts} teamOf={teamOf} team={badge.team} />
       ) : null}
       {word ? (
         <BigWord
@@ -99,7 +92,8 @@ export function ReplayStage({ highlight, homeTeam, awayTeam, resting = false }: 
           size={size}
           scale={layer.scale}
           team={teamOf(word.team)}
-          line={wordLine}
+          teamOf={teamOf}
+          line={word.line ?? null}
         />
       ) : null}
     </div>
