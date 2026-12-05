@@ -152,6 +152,7 @@ yarn db:real-rosters <dir> # Write the real NFL rosters into a new migration, fr
 yarn db:player-photos <dir> # Write the players' photo links into a new migration, from the nflverse roster file (specs/099-player-photos)
 yarn db:calibration        # Write the simulation's default calibration into a new migration (rows the owner tuned stay; specs/033-simulation-calibration-in-db)
 yarn db:demo-league        # Load the fictional demo league into the local database for the site's HQ print (yarn db:reset brings the real league back)
+yarn db:demo-match         # Write the two teams and rosters of the public demo match (specs/143-demo-match) into packages/website/game/server/demo/data
 yarn db:studio             # Open Supabase Studio (http://localhost:54423)
 
 # Build
@@ -268,6 +269,10 @@ with the `PROSPECTS_API_TOKEN` bearer, which also lets the bot set a prospect's 
 everyone else gets the not-found page, whatever the game's flag. Admins also play while the game is
 closed, and the game's header links them to `/admin`. `yarn db:reset` makes the local account an
 admin.
+
+The public demo match at `/demo` (`specs/143-demo-match`) is behind its own `demo` flag: off by
+default, independent of `game`, switched in `/admin/flags` and read by `lib/demoAvailability.ts`.
+While it is off, `/demo` is not found for everyone but admins.
 
 A friends league (`specs/020-friends-league`) is one shared world, a `careers` row owned by the league
 instead of a user. `verifyPlayer` returns it as the active career of a member who plays it. Its

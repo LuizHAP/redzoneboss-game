@@ -476,3 +476,37 @@ data only, like the provider flags).
   (`playLivePlay` line 403): the fallback after a failed kickoff step (R5).
 - **Injuries**: `drawInjuries` is false (a base-season game), so no injury and no roster change.
 - **Overtime** never starts (R2).
+
+## R24. Decisions taken while building
+
+Recommended option each time, settled with no open question.
+
+- **Team stats are not non-negative.** `demoSituationSchema` bounds the team stats from -100000 to
+  100000: a sack takes passing yards below zero, and the facade test found it. R4 and data-model
+  section 2 say so. Not taken: 0 to 100000 as first written (it refused a real situation).
+- **The answer's situation is parsed.** `demoSituationOf` runs the schema over what the facade hands
+  back, so the type the actions answer is the type the next step accepts and an out-of-bounds state
+  fails where it is made. Not taken: a cast (it would only move the failure to the next step).
+- **A step copies its input.** `openDemoWorker` clones the situation and the rosters: the play
+  changes the worker's stats and squads in place, and a retry of the same step must answer the same
+  (revert row `x17`).
+- **`DemoTeamsFile` is a client-safe type** in `G/lib/demoGame/types.ts`, derived from the action
+  types, and the demo's client files import no league module even for a type (`demoServerOnly.test.ts`
+  scans every import). `demoCopy.ts` holds the one sentence a browser file needs (`DEMO_INVALID_TEXT`);
+  `demoMessages.ts` stays server-only.
+- **`trackEvent` takes `(undefined, { sendInstantly: true })` for an event with no properties.**
+  `demo_signup_clicked` has none and must go at once (events.md); `TrackArguments` allowed the option
+  only after properties. The `@ts-expect-error` cases of `trackEvent.test.ts` still hold.
+- **Small helpers the tasks did not name**, each needed by more than one file: `baseSeasonId` (league,
+  the base season's id for the rosters and the tools command), `demoSituationOf`, `demoInputs.ts`
+  and `guardDemoStep.ts` (the actions' schemas and the cap/budget guard, since a `'use server'` file
+  exports only async functions), `testRequestAddress.ts` (a settable address for `next/headers`),
+  `rowCountsForTest.ts` (league testing), `demoServerAnswers.ts` and `renderDemoScreen.tsx` (the
+  double's answers and the screen's render). `demoScreenEvents.test.tsx` is a second test file
+  beside `demoScreen.test.tsx` because the events test needs the real `trackEvent` and the screen
+  test mocks it for the whole file.
+- **The invite shows no score line of its own.** The final modal above it already prints the score
+  and both teams; T049's "the score's context" has nothing to add.
+- **The gate was built with the page.** T057 and T063 (the page's gate) are in `page.test.tsx` and
+  `page.tsx` from the start, since the page's first test needed a gate to mock; its revert row is
+  `l6`.

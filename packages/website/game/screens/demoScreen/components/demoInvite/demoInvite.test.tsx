@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DemoInvite } from './demoInvite';
@@ -52,9 +53,12 @@ describe('DemoInvite', () => {
     expect(assign).toHaveBeenCalledWith('/demo');
   });
 
-  it('reports the end of a demo played to its end once, with the score', () => {
-    const { rerender } = render(<DemoInvite gameId="demo-1" score={{ home: 10, away: 7 }} />);
-    rerender(<DemoInvite gameId="demo-1" score={{ home: 10, away: 7 }} />);
+  it('reports the end of a demo played to its end once, with the score, also when React runs the effect twice', () => {
+    render(
+      <StrictMode>
+        <DemoInvite gameId="demo-1" score={{ home: 10, away: 7 }} />
+      </StrictMode>
+    );
 
     expect(trackEvent).toHaveBeenCalledExactlyOnceWith('demo_finished', {
       home_score: 10,

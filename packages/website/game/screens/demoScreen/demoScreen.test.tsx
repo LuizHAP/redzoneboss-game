@@ -25,6 +25,30 @@ vi.mock('@game/server/actions/season/advanceWeek', () => ({ advanceWeek: vi.fn()
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
 vi.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: vi.fn() }));
 
+// The demo has no account: a session, a franchise or a career asked for is a failure.
+const NO_SESSION = 'the demo asked for a session';
+vi.mock('@game/lib/auth', () => ({
+  useAuth: () => {
+    throw new Error(NO_SESSION);
+  },
+}));
+vi.mock('@game/lib/franchise', () => ({
+  useFranchise: () => {
+    throw new Error(NO_SESSION);
+  },
+}));
+vi.mock('@game/lib/career/careerProvider', () => ({
+  useCareer: () => {
+    throw new Error(NO_SESSION);
+  },
+  useOptionalCareer: () => {
+    throw new Error(NO_SESSION);
+  },
+  usePublishCareerHub: () => {
+    throw new Error(NO_SESSION);
+  },
+}));
+
 describe('the demo screen', { timeout: 20_000 }, () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
