@@ -749,12 +749,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@endzone/engine@npm:@luizhap/endzone-engine@1.0.1":
-  version: 1.0.1
-  resolution: "@luizhap/endzone-engine@npm:1.0.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40luizhap%2Fendzone-engine%2F1.0.1%2Fc251ab12e442dffaf07f876946e8072e455ea89a"
+"@endzone/engine@npm:@luizhap/redzoneboss-engine@1.0.2":
+  version: 1.0.2
+  resolution: "@luizhap/redzoneboss-engine@npm:1.0.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40luizhap%2Fredzoneboss-engine%2F1.0.2%2Fa4b03a2827fb8cc1c9ce604c1a5f5e1dd8671030"
   peerDependencies:
     "@endzone/shared": "*"
-  checksum: 10c0/047c066561dbf88b9607441027fbbf24af2a4f7b57be33309ed7583a9f03af9e60efa167c48c615a869c7e2f47319e60f9fc5269dca07fc1ea4bd6482020d433
+  checksum: 10c0/b428df145f1ba4141804b859d294c5d6d10ef4b5ce02f76ea46381436c7a52c38b5689392e790c7d6b92592eb6be894b2385f806f92f8b23643f25606c03900b
   languageName: node
   linkType: hard
 
@@ -764,7 +764,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
     "@endzone/shared": "npm:*"
     "@types/node": "npm:^20.10.6"
     drizzle-orm: "npm:^0.45.4"
@@ -793,7 +793,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@supabase/supabase-js": "npm:2.90.1"
@@ -818,7 +818,7 @@ __metadata:
   dependencies:
     "@electric-sql/pglite": "npm:0.4.6"
     "@endzone/database": "npm:*"
-    "@endzone/engine": "npm:@luizhap/endzone-engine@1.0.1"
+    "@endzone/engine": "npm:@luizhap/redzoneboss-engine@1.0.2"
     "@endzone/league": "npm:*"
     "@endzone/shared": "npm:*"
     "@hookform/resolvers": "npm:5.2.2"

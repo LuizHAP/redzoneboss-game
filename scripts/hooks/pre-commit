@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Pre-commit hook for Endzone Simulator
+# Pre-commit hook for Redzone Boss
 # This hook validates schema consistency before commits
 #
 # Installation:

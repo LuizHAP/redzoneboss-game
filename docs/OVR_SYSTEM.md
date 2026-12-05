@@ -2,7 +2,7 @@
 
 ## Overview
 
-The OVR (Overall Rating) system is a comprehensive player evaluation framework that impacts every aspect of the Endzone Simulator game. It provides position-specific player ratings, influences gameplay probabilities, manages team depth charts, and handles player development over time.
+The OVR (Overall Rating) system is a comprehensive player evaluation framework that impacts every aspect of the Redzone Boss game. It provides position-specific player ratings, influences gameplay probabilities, manages team depth charts, and handles player development over time.
 
 ## Architecture
 
@@ -453,7 +453,7 @@ Potential improvements to the OVR system:
 
 ## Conclusion
 
-The OVR system is the foundation of player evaluation in Endzone Simulator. It provides:
+The OVR system is the foundation of player evaluation in Redzone Boss. It provides:
 
 ✅ **Consistency**: All player ratings use the same standardized scale (40-99)
 ✅ **Position-Specificity**: Each position values different attributes

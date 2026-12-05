@@ -2,7 +2,7 @@ module.exports = {
   baseDir: '.',
   dependencies: true,
   dependencyLinks: true,
-  title: 'Endzone Simulator Dependency Graph',
+  title: 'Redzone Boss Dependency Graph',
   layout: 'dot',
   fontName: 'Arial',
   fontSize: '12pt',

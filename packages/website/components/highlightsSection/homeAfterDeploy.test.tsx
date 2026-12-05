@@ -14,9 +14,9 @@ const BODY = `## Deploy
 
 - Version: v1.5.0
 - Deployed: 2026-11-25T14:03:00Z
-- Commit: [abc](https://github.com/endzone-manager/endzone-simulator/commit/abc)
+- Commit: [abc](https://github.com/LuizHAP/redzoneboss-game/commit/abc)
 - Address: https://redzone-xxxx.vercel.app
-- Compare: [v1.4.0...v1.5.0](https://github.com/endzone-manager/endzone-simulator/compare/v1.4.0...v1.5.0)
+- Compare: [v1.4.0...v1.5.0](https://github.com/LuizHAP/redzoneboss-game/compare/v1.4.0...v1.5.0)
 
 ## Changes
 

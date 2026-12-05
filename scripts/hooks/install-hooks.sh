@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Install git hooks for Endzone Simulator
+# Install git hooks for Redzone Boss
 #
 # Usage: ./scripts/hooks/install-hooks.sh
 # Or:    yarn hooks:install

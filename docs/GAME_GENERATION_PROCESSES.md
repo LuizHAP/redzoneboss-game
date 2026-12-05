@@ -1,6 +1,6 @@
 # Documentação dos Processos de Geração do Jogo
 
-Esta documentação descreve detalhadamente como funcionam os principais processos de geração e simulação do Endzone Simulator, focando nos processos que são executados, sem entrar em detalhes técnicos de implementação.
+Esta documentação descreve detalhadamente como funcionam os principais processos de geração e simulação do Redzone Boss, focando nos processos que são executados, sem entrar em detalhes técnicos de implementação.
 
 ## 1. GERAÇÃO DE TEMPORADA E JOGOS
 
