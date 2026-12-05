@@ -1,0 +1,2372 @@
+{
+  "homeQB": "00-0033873",
+  "awayQB": "00-0036389",
+  "homeRBs": ["00-0038134", "00-0038489", "00-0041013", "00-0040078"],
+  "awayRBs": ["00-0034844", "00-0037258", "00-0039746", "00-0039325"],
+  "homeWRs": ["00-0030506", "00-0039067", "00-0039894", "00-0036637", "00-0040646"],
+  "awayWRs": ["00-0036912", "00-0034351", "00-0038393", "00-0040867", "00-0035662"],
+  "homeTeamAbbreviation": "KCY",
+  "awayTeamAbbreviation": "PHL",
+  "playerNames": [
+    ["00-0030506", "Travis Kelce"],
+    ["00-0030615", "James Winchester"],
+    ["00-0032762", "Chris Jones"],
+    ["00-0033303", "Harrison Butker"],
+    ["00-0033873", "Patrick Mahomes"],
+    ["00-0035262", "Drue Tranquill"],
+    ["00-0035900", "Cole Christiansen"],
+    ["00-0036374", "L'Jarius Sneed"],
+    ["00-0036380", "Alohi Gilman"],
+    ["00-0036416", "Kristian Fulton"],
+    ["00-0036557", "Jaylon Moore"],
+    ["00-0036621", "Nick Bolton"],
+    ["00-0036623", "Creed Humphrey"],
+    ["00-0036637", "Noah Gray"],
+    ["00-0036660", "Trey Smith"],
+    ["00-0036909", "Khyiris Tonga"],
+    ["00-0036945", "Justin Fields"],
+    ["00-0037192", "George Karlaftis"],
+    ["00-0037207", "Mike Caliendo"],
+    ["00-0037208", "Jack Cochrane"],
+    ["00-0037284", "Matt Araiza"],
+    ["00-0037807", "Joshua Ezeudu"],
+    ["00-0038104", "Tyquan Thornton"],
+    ["00-0038134", "Kenneth Walker III"],
+    ["00-0038489", "Ben VanSumeren"],
+    ["00-0038519", "Nikko Remigio"],
+    ["00-0038982", "Chamarri Conner"],
+    ["00-0039006", "Felix Anudike-Uzomah"],
+    ["00-0039067", "Rashee Rice"],
+    ["00-0039324", "Christian Roland-Wallace"],
+    ["00-0039824", "Jared Wiley"],
+    ["00-0039825", "Jaden Hicks"],
+    ["00-0039827", "Hunter Nourzad"],
+    ["00-0039844", "Kingsley Suamataia"],
+    ["00-0039894", "Xavier Worthy"],
+    ["00-0040072", "Jeffrey Bassa"],
+    ["00-0040078", "Brashard Smith"],
+    ["00-0040081", "Jake Briningstool"],
+    ["00-0040116", "Josh Simmons"],
+    ["00-0040640", "Ashton Gillotte"],
+    ["00-0040646", "Jalen Royals"],
+    ["00-0040670", "Nohl Williams"],
+    ["00-0040890", "Cyrus Allen"],
+    ["00-0040906", "Garrett Nussmeier"],
+    ["00-0040957", "Xavier Nwankpa"],
+    ["00-0040987", "Diego Pounds"],
+    ["00-0041013", "Emmett Johnson"],
+    ["00-0041019", "Kahlil Benson"],
+    ["00-0041256", "Jack Pyburn"],
+    ["00-0041358", "Bryson Eason"],
+    ["00-0041497", "Jadon Canady"],
+    ["00-0041501", "R Mason Thomas"],
+    ["00-0041543", "Mansoor Delane"],
+    ["00-0041545", "Peter Woods"],
+    ["00-0030061", "Zach Ertz"],
+    ["00-0030561", "Lane Johnson"],
+    ["00-0032580", "Jonathan Jones"],
+    ["00-0033246", "Johnny Mundt"],
+    ["00-0033393", "Kenny Moore II"],
+    ["00-0033787", "Jake Elliott"],
+    ["00-0034351", "Dallas Goedert"],
+    ["00-0034429", "Jordan Mailata"],
+    ["00-0034844", "Saquon Barkley"],
+    ["00-0034951", "Fred Johnson"],
+    ["00-0034993", "Marcus Epps"],
+    ["00-0035662", "Marquise Brown"],
+    ["00-0036192", "A.J. Epenesa"],
+    ["00-0036224", "Jonathan Greenard"],
+    ["00-0036313", "Braden Mann"],
+    ["00-0036389", "Jalen Hurts"],
+    ["00-0036418", "Zack Baun"],
+    ["00-0036501", "Michael Carter II"],
+    ["00-0036912", "DeVonta Smith"],
+    ["00-0036980", "Elijah Moore"],
+    ["00-0037073", "Jordan Davis"],
+    ["00-0037079", "Riq Woolen"],
+    ["00-0037132", "Britain Covey"],
+    ["00-0037258", "Dameon Pierce"],
+    ["00-0038116", "Arnold Ebiketie"],
+    ["00-0038386", "Jalen Carter"],
+    ["00-0038393", "Dontayvion Wicks"],
+    ["00-0038400", "Tanner McKee"],
+    ["00-0038412", "Moro Ojomo"],
+    ["00-0038498", "E.J. Jenkins"],
+    ["00-0038852", "John Ojukwu"],
+    ["00-0038978", "Byron Young"],
+    ["00-0039001", "Tyler Steen"],
+    ["00-0039013", "Nolan Smith"],
+    ["00-0039140", "Kelee Ringo"],
+    ["00-0039325", "Carson Steele"],
+    ["00-0039740", "Jalyx Hunt"],
+    ["00-0039746", "Will Shipley"],
+    ["00-0039826", "Jeremiah Trotter Jr."],
+    ["00-0039841", "Cooper DeJean"],
+    ["00-0039888", "Quinyon Mitchell"],
+    ["00-0040013", "Smael Mondon Jr."],
+    ["00-0040024", "Darius Cooper"],
+    ["00-0040071", "Mac McWilliams"],
+    ["00-0040422", "Jake Majors"],
+    ["00-0040587", "Drew Kendall"],
+    ["00-0040631", "Willie Lampkin"],
+    ["00-0040662", "Ty Robinson"],
+    ["00-0040708", "Jihaad Campbell"],
+    ["00-0040749", "Andrew Mukuba"],
+    ["00-0040867", "Makai Lemon"],
+    ["00-0040891", "Cole Payton"],
+    ["00-0040897", "Micah Morris"],
+    ["00-0040925", "Rocco Underwood"],
+    ["00-0041554", "Markel Bell"]
+  ],
+  "playerOVRs": [
+    ["00-0030506", 87],
+    ["00-0030615", 85],
+    ["00-0032762", 87],
+    ["00-0033303", 88],
+    ["00-0033873", 85],
+    ["00-0035262", 85],
+    ["00-0035900", 66],
+    ["00-0036374", 79],
+    ["00-0036380", 84],
+    ["00-0036416", 77],
+    ["00-0036557", 77],
+    ["00-0036621", 89],
+    ["00-0036623", 87],
+    ["00-0036637", 79],
+    ["00-0036660", 87],
+    ["00-0036909", 75],
+    ["00-0036945", 78],
+    ["00-0037192", 86],
+    ["00-0037207", 75],
+    ["00-0037208", 72],
+    ["00-0037284", 73],
+    ["00-0037807", 55],
+    ["00-0038104", 55],
+    ["00-0038134", 87],
+    ["00-0038489", 81],
+    ["00-0038519", 57],
+    ["00-0038982", 80],
+    ["00-0039006", 81],
+    ["00-0039067", 85],
+    ["00-0039324", 65],
+    ["00-0039824", 53],
+    ["00-0039825", 78],
+    ["00-0039827", 73],
+    ["00-0039844", 84],
+    ["00-0039894", 82],
+    ["00-0040072", 78],
+    ["00-0040078", 65],
+    ["00-0040081", 57],
+    ["00-0040116", 82],
+    ["00-0040640", 75],
+    ["00-0040646", 79],
+    ["00-0040670", 80],
+    ["00-0040890", 75],
+    ["00-0040906", 66],
+    ["00-0040957", 55],
+    ["00-0040987", 69],
+    ["00-0041013", 78],
+    ["00-0041019", 77],
+    ["00-0041256", 52],
+    ["00-0041358", 50],
+    ["00-0041497", 73],
+    ["00-0041501", 78],
+    ["00-0041543", 83],
+    ["00-0041545", 74],
+    ["00-0030061", 58],
+    ["00-0030561", 70],
+    ["00-0032580", 75],
+    ["00-0033246", 73],
+    ["00-0033393", 74],
+    ["00-0033787", 81],
+    ["00-0034351", 83],
+    ["00-0034429", 83],
+    ["00-0034844", 85],
+    ["00-0034951", 75],
+    ["00-0034993", 79],
+    ["00-0035662", 76],
+    ["00-0036192", 58],
+    ["00-0036224", 80],
+    ["00-0036313", 84],
+    ["00-0036389", 83],
+    ["00-0036418", 87],
+    ["00-0036501", 74],
+    ["00-0036912", 87],
+    ["00-0036980", 57],
+    ["00-0037073", 56],
+    ["00-0037079", 83],
+    ["00-0037132", 57],
+    ["00-0037258", 78],
+    ["00-0038116", 69],
+    ["00-0038386", 89],
+    ["00-0038393", 81],
+    ["00-0038400", 75],
+    ["00-0038412", 76],
+    ["00-0038498", 54],
+    ["00-0038852", 77],
+    ["00-0038978", 55],
+    ["00-0039001", 83],
+    ["00-0039013", 82],
+    ["00-0039140", 74],
+    ["00-0039325", 54],
+    ["00-0039740", 77],
+    ["00-0039746", 78],
+    ["00-0039826", 77],
+    ["00-0039841", 85],
+    ["00-0039888", 85],
+    ["00-0040013", 72],
+    ["00-0040024", 71],
+    ["00-0040071", 67],
+    ["00-0040422", 77],
+    ["00-0040587", 78],
+    ["00-0040631", 76],
+    ["00-0040662", 54],
+    ["00-0040708", 86],
+    ["00-0040749", 82],
+    ["00-0040867", 80],
+    ["00-0040891", 68],
+    ["00-0040897", 59],
+    ["00-0040925", 69],
+    ["00-0041554", 78]
+  ],
+  "sharedHomeRoster": {
+    "teamId": "team-kc",
+    "teamName": "Kansas City",
+    "teamCity": "Kansas City",
+    "teamAbbreviation": "KCY",
+    "teamPrimaryColor": "#E31837",
+    "teamSecondaryColor": "#FFB81C",
+    "players": [
+      {
+        "id": "00-0030506",
+        "firstName": "Travis",
+        "lastName": "Kelce",
+        "position": "TE",
+        "overallRating": 87,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 82,
+            "routeRunning": 85,
+            "catching": 83,
+            "blocking": 81,
+            "yac": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 87
+      },
+      {
+        "id": "00-0030615",
+        "firstName": "James",
+        "lastName": "Winchester",
+        "position": "LS",
+        "overallRating": 85,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 80,
+            "coverage": 79,
+            "passRush": 78,
+            "runStop": 82,
+            "awareness": 80
+          }
+        },
+        "fatigue": 0,
+        "number": 41
+      },
+      {
+        "id": "00-0032762",
+        "firstName": "Chris",
+        "lastName": "Jones",
+        "position": "DT",
+        "overallRating": 87,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 85,
+            "runStop": 89,
+            "strength": 89,
+            "speed": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 95
+      },
+      {
+        "id": "00-0033303",
+        "firstName": "Harrison",
+        "lastName": "Butker",
+        "position": "K",
+        "overallRating": 88,
+        "attributes": {
+          "type": "K",
+          "attributes": {
+            "kickPower": 90,
+            "accuracy": 95,
+            "clutch": 83
+          }
+        },
+        "fatigue": 0,
+        "number": 7
+      },
+      {
+        "id": "00-0033873",
+        "firstName": "Patrick",
+        "lastName": "Mahomes",
+        "position": "QB",
+        "overallRating": 85,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 85,
+            "accuracy": 89,
+            "vision": 84,
+            "composure": 79,
+            "scrambling": 83,
+            "decisionMaking": 87
+          }
+        },
+        "fatigue": 0,
+        "number": 15
+      },
+      {
+        "id": "00-0035262",
+        "firstName": "Drue",
+        "lastName": "Tranquill",
+        "position": "OLB",
+        "overallRating": 85,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 83,
+            "coverage": 75,
+            "passRush": 75,
+            "runStop": 83,
+            "awareness": 85
+          }
+        },
+        "fatigue": 0,
+        "number": 23
+      },
+      {
+        "id": "00-0035900",
+        "firstName": "Cole",
+        "lastName": "Christiansen",
+        "position": "OLB",
+        "overallRating": 66,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 67,
+            "coverage": 61,
+            "passRush": 55,
+            "runStop": 61,
+            "awareness": 63
+          }
+        },
+        "fatigue": 0,
+        "number": 48
+      },
+      {
+        "id": "00-0036374",
+        "firstName": "L'Jarius",
+        "lastName": "Sneed",
+        "position": "CB",
+        "overallRating": 79,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 85,
+            "tackling": 69,
+            "ballHawk": 78,
+            "speed": 81,
+            "press": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 38
+      },
+      {
+        "id": "00-0036380",
+        "firstName": "Alohi",
+        "lastName": "Gilman",
+        "position": "FS",
+        "overallRating": 84,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 83,
+            "tackling": 75,
+            "ballHawk": 82,
+            "speed": 83,
+            "press": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 17
+      },
+      {
+        "id": "00-0036416",
+        "firstName": "Kristian",
+        "lastName": "Fulton",
+        "position": "CB",
+        "overallRating": 77,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 82,
+            "tackling": 74,
+            "ballHawk": 75,
+            "speed": 76,
+            "press": 77
+          }
+        },
+        "fatigue": 0,
+        "number": 8
+      },
+      {
+        "id": "00-0036557",
+        "firstName": "Jaylon",
+        "lastName": "Moore",
+        "position": "RT",
+        "overallRating": 77,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 80,
+            "passBlocking": 74,
+            "strength": 75,
+            "awareness": 76
+          }
+        },
+        "fatigue": 0,
+        "number": 77
+      },
+      {
+        "id": "00-0036621",
+        "firstName": "Nick",
+        "lastName": "Bolton",
+        "position": "MLB",
+        "overallRating": 89,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 95,
+            "coverage": 85,
+            "passRush": 79,
+            "runStop": 91,
+            "awareness": 91
+          }
+        },
+        "fatigue": 0,
+        "number": 32
+      },
+      {
+        "id": "00-0036623",
+        "firstName": "Creed",
+        "lastName": "Humphrey",
+        "position": "C",
+        "overallRating": 87,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 84,
+            "passBlocking": 84,
+            "strength": 91,
+            "awareness": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 52
+      },
+      {
+        "id": "00-0036637",
+        "firstName": "Noah",
+        "lastName": "Gray",
+        "position": "TE",
+        "overallRating": 79,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 71,
+            "routeRunning": 76,
+            "catching": 78,
+            "blocking": 72,
+            "yac": 73
+          }
+        },
+        "fatigue": 0,
+        "number": 83
+      },
+      {
+        "id": "00-0036660",
+        "firstName": "Trey",
+        "lastName": "Smith",
+        "position": "RG",
+        "overallRating": 87,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 87,
+            "passBlocking": 89,
+            "strength": 88,
+            "awareness": 79
+          }
+        },
+        "fatigue": 0,
+        "number": 65
+      },
+      {
+        "id": "00-0036909",
+        "firstName": "Khyiris",
+        "lastName": "Tonga",
+        "position": "DT",
+        "overallRating": 75,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 76,
+            "runStop": 74,
+            "strength": 78,
+            "speed": 68
+          }
+        },
+        "fatigue": 0,
+        "number": 92
+      },
+      {
+        "id": "00-0036945",
+        "firstName": "Justin",
+        "lastName": "Fields",
+        "position": "QB",
+        "overallRating": 78,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 73,
+            "accuracy": 83,
+            "vision": 78,
+            "composure": 79,
+            "scrambling": 77,
+            "decisionMaking": 77
+          }
+        },
+        "fatigue": 0,
+        "number": 6
+      },
+      {
+        "id": "00-0037192",
+        "firstName": "George",
+        "lastName": "Karlaftis",
+        "position": "DE",
+        "overallRating": 86,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 84,
+            "runStop": 90,
+            "strength": 90,
+            "speed": 76
+          }
+        },
+        "fatigue": 0,
+        "number": 56
+      },
+      {
+        "id": "00-0037207",
+        "firstName": "Mike",
+        "lastName": "Caliendo",
+        "position": "LG",
+        "overallRating": 75,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 71,
+            "passBlocking": 77,
+            "strength": 80,
+            "awareness": 73
+          }
+        },
+        "fatigue": 0,
+        "number": 66
+      },
+      {
+        "id": "00-0037208",
+        "firstName": "Jack",
+        "lastName": "Cochrane",
+        "position": "MLB",
+        "overallRating": 72,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 74,
+            "coverage": 62,
+            "passRush": 66,
+            "runStop": 76,
+            "awareness": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 43
+      },
+      {
+        "id": "00-0037284",
+        "firstName": "Matt",
+        "lastName": "Araiza",
+        "position": "P",
+        "overallRating": 73,
+        "attributes": {
+          "type": "P",
+          "attributes": {
+            "kickPower": 79,
+            "accuracy": 71,
+            "hangTime": 71
+          }
+        },
+        "fatigue": 0,
+        "number": 14
+      },
+      {
+        "id": "00-0037807",
+        "firstName": "Joshua",
+        "lastName": "Ezeudu",
+        "position": "LG",
+        "overallRating": 55,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 55,
+            "passBlocking": 59,
+            "strength": 52,
+            "awareness": 53
+          }
+        },
+        "fatigue": 0,
+        "number": 73
+      },
+      {
+        "id": "00-0038104",
+        "firstName": "Tyquan",
+        "lastName": "Thornton",
+        "position": "WR",
+        "overallRating": 55,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 58,
+            "routeRunning": 58,
+            "catching": 61,
+            "release": 53,
+            "yac": 50,
+            "jumpBall": 52
+          }
+        },
+        "fatigue": 0,
+        "number": 2
+      },
+      {
+        "id": "00-0038134",
+        "firstName": "Kenneth",
+        "lastName": "Walker III",
+        "position": "RB",
+        "overallRating": 87,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 90,
+            "power": 84,
+            "vision": 85,
+            "elusiveness": 86,
+            "catching": 78,
+            "passBlocking": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 9
+      },
+      {
+        "id": "00-0038489",
+        "firstName": "Ben",
+        "lastName": "VanSumeren",
+        "position": "FB",
+        "overallRating": 81,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 85,
+            "power": 75,
+            "vision": 76,
+            "elusiveness": 75,
+            "catching": 73,
+            "passBlocking": 65
+          }
+        },
+        "fatigue": 0,
+        "number": 47
+      },
+      {
+        "id": "00-0038519",
+        "firstName": "Nikko",
+        "lastName": "Remigio",
+        "position": "WR",
+        "overallRating": 57,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 60,
+            "routeRunning": 54,
+            "catching": 59,
+            "release": 55,
+            "yac": 52,
+            "jumpBall": 54
+          }
+        },
+        "fatigue": 0,
+        "number": 81
+      },
+      {
+        "id": "00-0038982",
+        "firstName": "Chamarri",
+        "lastName": "Conner",
+        "position": "SS",
+        "overallRating": 80,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 79,
+            "tackling": 71,
+            "ballHawk": 80,
+            "speed": 83,
+            "press": 82
+          }
+        },
+        "fatigue": 0,
+        "number": 27
+      },
+      {
+        "id": "00-0039006",
+        "firstName": "Felix",
+        "lastName": "Anudike-Uzomah",
+        "position": "DE",
+        "overallRating": 81,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 85,
+            "runStop": 77,
+            "strength": 87,
+            "speed": 71
+          }
+        },
+        "fatigue": 0,
+        "number": 91
+      },
+      {
+        "id": "00-0039067",
+        "firstName": "Rashee",
+        "lastName": "Rice",
+        "position": "WR",
+        "overallRating": 85,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 91,
+            "routeRunning": 87,
+            "catching": 90,
+            "release": 84,
+            "yac": 83,
+            "jumpBall": 83
+          }
+        },
+        "fatigue": 0,
+        "number": 4
+      },
+      {
+        "id": "00-0039324",
+        "firstName": "Christian",
+        "lastName": "Roland-Wallace",
+        "position": "CB",
+        "overallRating": 65,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 65,
+            "tackling": 59,
+            "ballHawk": 62,
+            "speed": 65,
+            "press": 62
+          }
+        },
+        "fatigue": 0,
+        "number": 30
+      },
+      {
+        "id": "00-0039824",
+        "firstName": "Jared",
+        "lastName": "Wiley",
+        "position": "TE",
+        "overallRating": 53,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 44,
+            "routeRunning": 53,
+            "catching": 53,
+            "blocking": 55,
+            "yac": 50
+          }
+        },
+        "fatigue": 0,
+        "number": 12
+      },
+      {
+        "id": "00-0039825",
+        "firstName": "Jaden",
+        "lastName": "Hicks",
+        "position": "SS",
+        "overallRating": 78,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 76,
+            "tackling": 70,
+            "ballHawk": 75,
+            "speed": 78,
+            "press": 73
+          }
+        },
+        "fatigue": 0,
+        "number": 21
+      },
+      {
+        "id": "00-0039827",
+        "firstName": "Hunter",
+        "lastName": "Nourzad",
+        "position": "C",
+        "overallRating": 73,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 73,
+            "passBlocking": 73,
+            "strength": 74,
+            "awareness": 69
+          }
+        },
+        "fatigue": 0,
+        "number": 64
+      },
+      {
+        "id": "00-0039844",
+        "firstName": "Kingsley",
+        "lastName": "Suamataia",
+        "position": "LG",
+        "overallRating": 84,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 85,
+            "passBlocking": 87,
+            "strength": 86,
+            "awareness": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 76
+      },
+      {
+        "id": "00-0039894",
+        "firstName": "Xavier",
+        "lastName": "Worthy",
+        "position": "WR",
+        "overallRating": 82,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 84,
+            "routeRunning": 82,
+            "catching": 87,
+            "release": 81,
+            "yac": 74,
+            "jumpBall": 82
+          }
+        },
+        "fatigue": 0,
+        "number": 1
+      },
+      {
+        "id": "00-0040072",
+        "firstName": "Jeffrey",
+        "lastName": "Bassa",
+        "position": "OLB",
+        "overallRating": 78,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 77,
+            "coverage": 69,
+            "passRush": 71,
+            "runStop": 77,
+            "awareness": 79
+          }
+        },
+        "fatigue": 0,
+        "number": 31
+      },
+      {
+        "id": "00-0040078",
+        "firstName": "Brashard",
+        "lastName": "Smith",
+        "position": "RB",
+        "overallRating": 65,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 68,
+            "power": 58,
+            "vision": 63,
+            "elusiveness": 64,
+            "catching": 60,
+            "passBlocking": 48
+          }
+        },
+        "fatigue": 0,
+        "number": 24
+      },
+      {
+        "id": "00-0040081",
+        "firstName": "Jake",
+        "lastName": "Briningstool",
+        "position": "TE",
+        "overallRating": 57,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 53,
+            "routeRunning": 54,
+            "catching": 60,
+            "blocking": 54,
+            "yac": 55
+          }
+        },
+        "fatigue": 0,
+        "number": 88
+      },
+      {
+        "id": "00-0040116",
+        "firstName": "Josh",
+        "lastName": "Simmons",
+        "position": "LT",
+        "overallRating": 82,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 85,
+            "passBlocking": 83,
+            "strength": 86,
+            "awareness": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 71
+      },
+      {
+        "id": "00-0040640",
+        "firstName": "Ashton",
+        "lastName": "Gillotte",
+        "position": "DE",
+        "overallRating": 75,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 79,
+            "runStop": 77,
+            "strength": 75,
+            "speed": 63
+          }
+        },
+        "fatigue": 0,
+        "number": 97
+      },
+      {
+        "id": "00-0040646",
+        "firstName": "Jalen",
+        "lastName": "Royals",
+        "position": "WR",
+        "overallRating": 79,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 82,
+            "routeRunning": 74,
+            "catching": 83,
+            "release": 81,
+            "yac": 72,
+            "jumpBall": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 11
+      },
+      {
+        "id": "00-0040670",
+        "firstName": "Nohl",
+        "lastName": "Williams",
+        "position": "CB",
+        "overallRating": 80,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 80,
+            "tackling": 76,
+            "ballHawk": 75,
+            "speed": 80,
+            "press": 73
+          }
+        },
+        "fatigue": 0,
+        "number": 20
+      },
+      {
+        "id": "00-0040890",
+        "firstName": "Cyrus",
+        "lastName": "Allen",
+        "position": "WR",
+        "overallRating": 75,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 81,
+            "routeRunning": 79,
+            "catching": 74,
+            "release": 72,
+            "yac": 65,
+            "jumpBall": 69
+          }
+        },
+        "fatigue": 0,
+        "number": 13
+      },
+      {
+        "id": "00-0040906",
+        "firstName": "Garrett",
+        "lastName": "Nussmeier",
+        "position": "QB",
+        "overallRating": 66,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 65,
+            "accuracy": 71,
+            "vision": 68,
+            "composure": 67,
+            "scrambling": 61,
+            "decisionMaking": 69
+          }
+        },
+        "fatigue": 0,
+        "number": 19
+      },
+      {
+        "id": "00-0040957",
+        "firstName": "Xavier",
+        "lastName": "Nwankpa",
+        "position": "FS",
+        "overallRating": 55,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 57,
+            "tackling": 51,
+            "ballHawk": 50,
+            "speed": 59,
+            "press": 56
+          }
+        },
+        "fatigue": 0,
+        "number": 29
+      },
+      {
+        "id": "00-0040987",
+        "firstName": "Diego",
+        "lastName": "Pounds",
+        "position": "RT",
+        "overallRating": 69,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 68,
+            "passBlocking": 68,
+            "strength": 75,
+            "awareness": 66
+          }
+        },
+        "fatigue": 0,
+        "number": 61
+      },
+      {
+        "id": "00-0041013",
+        "firstName": "Emmett",
+        "lastName": "Johnson",
+        "position": "RB",
+        "overallRating": 78,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 73,
+            "power": 71,
+            "vision": 74,
+            "elusiveness": 77,
+            "catching": 67,
+            "passBlocking": 61
+          }
+        },
+        "fatigue": 0,
+        "number": 10
+      },
+      {
+        "id": "00-0041019",
+        "firstName": "Kahlil",
+        "lastName": "Benson",
+        "position": "RT",
+        "overallRating": 77,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 73,
+            "passBlocking": 79,
+            "strength": 82,
+            "awareness": 69
+          }
+        },
+        "fatigue": 0,
+        "number": 70
+      },
+      {
+        "id": "00-0041256",
+        "firstName": "Jack",
+        "lastName": "Pyburn",
+        "position": "DE",
+        "overallRating": 52,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 56,
+            "runStop": 50,
+            "strength": 58,
+            "speed": 46
+          }
+        },
+        "fatigue": 0,
+        "number": 54
+      },
+      {
+        "id": "00-0041358",
+        "firstName": "Bryson",
+        "lastName": "Eason",
+        "position": "DT",
+        "overallRating": 50,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 45,
+            "runStop": 51,
+            "strength": 49,
+            "speed": 40
+          }
+        },
+        "fatigue": 0,
+        "number": 94
+      },
+      {
+        "id": "00-0041497",
+        "firstName": "Jadon",
+        "lastName": "Canady",
+        "position": "CB",
+        "overallRating": 73,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 73,
+            "tackling": 63,
+            "ballHawk": 66,
+            "speed": 73,
+            "press": 74
+          }
+        },
+        "fatigue": 0,
+        "number": 22
+      },
+      {
+        "id": "00-0041501",
+        "firstName": "R Mason",
+        "lastName": "Thomas",
+        "position": "DE",
+        "overallRating": 78,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 73,
+            "runStop": 79,
+            "strength": 81,
+            "speed": 73
+          }
+        },
+        "fatigue": 0,
+        "number": 51
+      },
+      {
+        "id": "00-0041543",
+        "firstName": "Mansoor",
+        "lastName": "Delane",
+        "position": "CB",
+        "overallRating": 83,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 81,
+            "tackling": 81,
+            "ballHawk": 76,
+            "speed": 81,
+            "press": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 5
+      },
+      {
+        "id": "00-0041545",
+        "firstName": "Peter",
+        "lastName": "Woods",
+        "position": "DT",
+        "overallRating": 74,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 75,
+            "runStop": 75,
+            "strength": 71,
+            "speed": 61
+          }
+        },
+        "fatigue": 0,
+        "number": 99
+      }
+    ],
+    "starters": {
+      "offense": {
+        "qb": "00-0033873",
+        "rb1": "00-0038134",
+        "rb2": "00-0038489",
+        "wr1": "00-0039067",
+        "wr2": "00-0039894",
+        "wr3": "00-0040646",
+        "te": "00-0030506",
+        "lt": "00-0040116",
+        "lg": "00-0039844",
+        "c": "00-0036623",
+        "rg": "00-0036660",
+        "rt": "00-0036557"
+      },
+      "defense": {
+        "de1": "00-0037192",
+        "de2": "00-0039006",
+        "dt1": "00-0032762",
+        "dt2": "00-0036909",
+        "olb1": "00-0035262",
+        "olb2": "00-0040072",
+        "mlb": "00-0036621",
+        "cb1": "00-0041543",
+        "cb2": "00-0040670",
+        "fs": "00-0036380",
+        "ss": "00-0038982"
+      },
+      "specialTeams": {
+        "k": "00-0033303",
+        "p": "00-0037284",
+        "ls": "00-0030615"
+      }
+    }
+  },
+  "sharedAwayRoster": {
+    "teamId": "team-phi",
+    "teamName": "Philadelphia",
+    "teamCity": "Philadelphia",
+    "teamAbbreviation": "PHL",
+    "teamPrimaryColor": "#004C54",
+    "teamSecondaryColor": "#A5ACAF",
+    "players": [
+      {
+        "id": "00-0030061",
+        "firstName": "Zach",
+        "lastName": "Ertz",
+        "position": "TE",
+        "overallRating": 58,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 49,
+            "routeRunning": 54,
+            "catching": 58,
+            "blocking": 56,
+            "yac": 55
+          }
+        },
+        "fatigue": 0,
+        "number": 86
+      },
+      {
+        "id": "00-0030561",
+        "firstName": "Lane",
+        "lastName": "Johnson",
+        "position": "RT",
+        "overallRating": 70,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 70,
+            "passBlocking": 68,
+            "strength": 73,
+            "awareness": 68
+          }
+        },
+        "fatigue": 0,
+        "number": 65
+      },
+      {
+        "id": "00-0032580",
+        "firstName": "Jonathan",
+        "lastName": "Jones",
+        "position": "CB",
+        "overallRating": 75,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 74,
+            "tackling": 66,
+            "ballHawk": 69,
+            "speed": 74,
+            "press": 69
+          }
+        },
+        "fatigue": 0,
+        "number": 31
+      },
+      {
+        "id": "00-0033246",
+        "firstName": "Johnny",
+        "lastName": "Mundt",
+        "position": "TE",
+        "overallRating": 73,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 66,
+            "routeRunning": 71,
+            "catching": 71,
+            "blocking": 69,
+            "yac": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 83
+      },
+      {
+        "id": "00-0033393",
+        "firstName": "Kenny",
+        "lastName": "Moore II",
+        "position": "FS",
+        "overallRating": 74,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 74,
+            "tackling": 70,
+            "ballHawk": 71,
+            "speed": 80,
+            "press": 75
+          }
+        },
+        "fatigue": 0,
+        "number": 23
+      },
+      {
+        "id": "00-0033787",
+        "firstName": "Jake",
+        "lastName": "Elliott",
+        "position": "K",
+        "overallRating": 81,
+        "attributes": {
+          "type": "K",
+          "attributes": {
+            "kickPower": 79,
+            "accuracy": 86,
+            "clutch": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 4
+      },
+      {
+        "id": "00-0034351",
+        "firstName": "Dallas",
+        "lastName": "Goedert",
+        "position": "TE",
+        "overallRating": 83,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 76,
+            "routeRunning": 79,
+            "catching": 87,
+            "blocking": 85,
+            "yac": 74
+          }
+        },
+        "fatigue": 0,
+        "number": 88
+      },
+      {
+        "id": "00-0034429",
+        "firstName": "Jordan",
+        "lastName": "Mailata",
+        "position": "LT",
+        "overallRating": 83,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 82,
+            "passBlocking": 80,
+            "strength": 87,
+            "awareness": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 68
+      },
+      {
+        "id": "00-0034844",
+        "firstName": "Saquon",
+        "lastName": "Barkley",
+        "position": "RB",
+        "overallRating": 85,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 84,
+            "power": 82,
+            "vision": 89,
+            "elusiveness": 80,
+            "catching": 72,
+            "passBlocking": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 26
+      },
+      {
+        "id": "00-0034951",
+        "firstName": "Fred",
+        "lastName": "Johnson",
+        "position": "LT",
+        "overallRating": 75,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 70,
+            "passBlocking": 78,
+            "strength": 81,
+            "awareness": 70
+          }
+        },
+        "fatigue": 0,
+        "number": 74
+      },
+      {
+        "id": "00-0034993",
+        "firstName": "Marcus",
+        "lastName": "Epps",
+        "position": "SS",
+        "overallRating": 79,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 82,
+            "tackling": 72,
+            "ballHawk": 71,
+            "speed": 78,
+            "press": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 29
+      },
+      {
+        "id": "00-0035662",
+        "firstName": "Marquise",
+        "lastName": "Brown",
+        "position": "WR",
+        "overallRating": 76,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 79,
+            "routeRunning": 73,
+            "catching": 82,
+            "release": 76,
+            "yac": 75,
+            "jumpBall": 77
+          }
+        },
+        "fatigue": 0,
+        "number": 0
+      },
+      {
+        "id": "00-0036192",
+        "firstName": "A.J.",
+        "lastName": "Epenesa",
+        "position": "DE",
+        "overallRating": 58,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 55,
+            "runStop": 55,
+            "strength": 63,
+            "speed": 51
+          }
+        },
+        "fatigue": 0,
+        "number": 57
+      },
+      {
+        "id": "00-0036224",
+        "firstName": "Jonathan",
+        "lastName": "Greenard",
+        "position": "DE",
+        "overallRating": 80,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 81,
+            "runStop": 81,
+            "strength": 85,
+            "speed": 75
+          }
+        },
+        "fatigue": 0,
+        "number": 52
+      },
+      {
+        "id": "00-0036313",
+        "firstName": "Braden",
+        "lastName": "Mann",
+        "position": "P",
+        "overallRating": 84,
+        "attributes": {
+          "type": "P",
+          "attributes": {
+            "kickPower": 82,
+            "accuracy": 86,
+            "hangTime": 82
+          }
+        },
+        "fatigue": 0,
+        "number": 10
+      },
+      {
+        "id": "00-0036389",
+        "firstName": "Jalen",
+        "lastName": "Hurts",
+        "position": "QB",
+        "overallRating": 83,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 80,
+            "accuracy": 84,
+            "vision": 79,
+            "composure": 76,
+            "scrambling": 82,
+            "decisionMaking": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 1
+      },
+      {
+        "id": "00-0036418",
+        "firstName": "Zack",
+        "lastName": "Baun",
+        "position": "MLB",
+        "overallRating": 87,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 87,
+            "coverage": 81,
+            "passRush": 83,
+            "runStop": 91,
+            "awareness": 89
+          }
+        },
+        "fatigue": 0,
+        "number": 53
+      },
+      {
+        "id": "00-0036501",
+        "firstName": "Michael",
+        "lastName": "Carter II",
+        "position": "SS",
+        "overallRating": 74,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 76,
+            "tackling": 68,
+            "ballHawk": 71,
+            "speed": 74,
+            "press": 71
+          }
+        },
+        "fatigue": 0,
+        "number": 35
+      },
+      {
+        "id": "00-0036912",
+        "firstName": "DeVonta",
+        "lastName": "Smith",
+        "position": "WR",
+        "overallRating": 87,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 87,
+            "routeRunning": 87,
+            "catching": 92,
+            "release": 80,
+            "yac": 79,
+            "jumpBall": 87
+          }
+        },
+        "fatigue": 0,
+        "number": 6
+      },
+      {
+        "id": "00-0036980",
+        "firstName": "Elijah",
+        "lastName": "Moore",
+        "position": "WR",
+        "overallRating": 57,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 56,
+            "routeRunning": 52,
+            "catching": 59,
+            "release": 51,
+            "yac": 52,
+            "jumpBall": 56
+          }
+        },
+        "fatigue": 0,
+        "number": 19
+      },
+      {
+        "id": "00-0037073",
+        "firstName": "Jordan",
+        "lastName": "Davis",
+        "position": "DT",
+        "overallRating": 56,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 58,
+            "runStop": 60,
+            "strength": 62,
+            "speed": 50
+          }
+        },
+        "fatigue": 0,
+        "number": 90
+      },
+      {
+        "id": "00-0037079",
+        "firstName": "Riq",
+        "lastName": "Woolen",
+        "position": "CB",
+        "overallRating": 83,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 80,
+            "tackling": 78,
+            "ballHawk": 77,
+            "speed": 88,
+            "press": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 2
+      },
+      {
+        "id": "00-0037132",
+        "firstName": "Britain",
+        "lastName": "Covey",
+        "position": "WR",
+        "overallRating": 57,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 64,
+            "routeRunning": 58,
+            "catching": 55,
+            "release": 51,
+            "yac": 52,
+            "jumpBall": 56
+          }
+        },
+        "fatigue": 0,
+        "number": 85
+      },
+      {
+        "id": "00-0037258",
+        "firstName": "Dameon",
+        "lastName": "Pierce",
+        "position": "RB",
+        "overallRating": 78,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 81,
+            "power": 77,
+            "vision": 78,
+            "elusiveness": 79,
+            "catching": 69,
+            "passBlocking": 65
+          }
+        },
+        "fatigue": 0,
+        "number": 39
+      },
+      {
+        "id": "00-0038116",
+        "firstName": "Arnold",
+        "lastName": "Ebiketie",
+        "position": "DE",
+        "overallRating": 69,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 72,
+            "runStop": 64,
+            "strength": 70,
+            "speed": 62
+          }
+        },
+        "fatigue": 0,
+        "number": 17
+      },
+      {
+        "id": "00-0038386",
+        "firstName": "Jalen",
+        "lastName": "Carter",
+        "position": "DT",
+        "overallRating": 89,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 85,
+            "runStop": 89,
+            "strength": 87,
+            "speed": 77
+          }
+        },
+        "fatigue": 0,
+        "number": 98
+      },
+      {
+        "id": "00-0038393",
+        "firstName": "Dontayvion",
+        "lastName": "Wicks",
+        "position": "WR",
+        "overallRating": 81,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 88,
+            "routeRunning": 84,
+            "catching": 87,
+            "release": 79,
+            "yac": 76,
+            "jumpBall": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 13
+      },
+      {
+        "id": "00-0038400",
+        "firstName": "Tanner",
+        "lastName": "McKee",
+        "position": "QB",
+        "overallRating": 75,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 74,
+            "accuracy": 78,
+            "vision": 75,
+            "composure": 70,
+            "scrambling": 66,
+            "decisionMaking": 78
+          }
+        },
+        "fatigue": 0,
+        "number": 16
+      },
+      {
+        "id": "00-0038412",
+        "firstName": "Moro",
+        "lastName": "Ojomo",
+        "position": "DT",
+        "overallRating": 76,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 78,
+            "runStop": 78,
+            "strength": 80,
+            "speed": 68
+          }
+        },
+        "fatigue": 0,
+        "number": 97
+      },
+      {
+        "id": "00-0038498",
+        "firstName": "E.J.",
+        "lastName": "Jenkins",
+        "position": "TE",
+        "overallRating": 54,
+        "attributes": {
+          "type": "TE",
+          "attributes": {
+            "speed": 49,
+            "routeRunning": 50,
+            "catching": 52,
+            "blocking": 52,
+            "yac": 49
+          }
+        },
+        "fatigue": 0,
+        "number": 84
+      },
+      {
+        "id": "00-0038852",
+        "firstName": "John",
+        "lastName": "Ojukwu",
+        "position": "RT",
+        "overallRating": 77,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 76,
+            "passBlocking": 76,
+            "strength": 81,
+            "awareness": 68
+          }
+        },
+        "fatigue": 0,
+        "number": 67
+      },
+      {
+        "id": "00-0038978",
+        "firstName": "Byron",
+        "lastName": "Young",
+        "position": "DT",
+        "overallRating": 55,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 52,
+            "runStop": 56,
+            "strength": 56,
+            "speed": 46
+          }
+        },
+        "fatigue": 0,
+        "number": 94
+      },
+      {
+        "id": "00-0039001",
+        "firstName": "Tyler",
+        "lastName": "Steen",
+        "position": "RG",
+        "overallRating": 83,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 83,
+            "passBlocking": 79,
+            "strength": 82,
+            "awareness": 81
+          }
+        },
+        "fatigue": 0,
+        "number": 56
+      },
+      {
+        "id": "00-0039013",
+        "firstName": "Nolan",
+        "lastName": "Smith",
+        "position": "DE",
+        "overallRating": 82,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 78,
+            "runStop": 80,
+            "strength": 88,
+            "speed": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 3
+      },
+      {
+        "id": "00-0039140",
+        "firstName": "Kelee",
+        "lastName": "Ringo",
+        "position": "CB",
+        "overallRating": 74,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 74,
+            "tackling": 66,
+            "ballHawk": 71,
+            "speed": 78,
+            "press": 75
+          }
+        },
+        "fatigue": 0,
+        "number": 7
+      },
+      {
+        "id": "00-0039325",
+        "firstName": "Carson",
+        "lastName": "Steele",
+        "position": "RB",
+        "overallRating": 54,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 52,
+            "power": 52,
+            "vision": 55,
+            "elusiveness": 54,
+            "catching": 48,
+            "passBlocking": 40
+          }
+        },
+        "fatigue": 0,
+        "number": 34
+      },
+      {
+        "id": "00-0039740",
+        "firstName": "Jalyx",
+        "lastName": "Hunt",
+        "position": "DE",
+        "overallRating": 77,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 76,
+            "runStop": 72,
+            "strength": 76,
+            "speed": 72
+          }
+        },
+        "fatigue": 0,
+        "number": 58
+      },
+      {
+        "id": "00-0039746",
+        "firstName": "Will",
+        "lastName": "Shipley",
+        "position": "RB",
+        "overallRating": 78,
+        "attributes": {
+          "type": "RB",
+          "attributes": {
+            "speed": 75,
+            "power": 71,
+            "vision": 78,
+            "elusiveness": 79,
+            "catching": 69,
+            "passBlocking": 63
+          }
+        },
+        "fatigue": 0,
+        "number": 28
+      },
+      {
+        "id": "00-0039826",
+        "firstName": "Jeremiah",
+        "lastName": "Trotter Jr.",
+        "position": "OLB",
+        "overallRating": 77,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 77,
+            "coverage": 71,
+            "passRush": 65,
+            "runStop": 77,
+            "awareness": 79
+          }
+        },
+        "fatigue": 0,
+        "number": 54
+      },
+      {
+        "id": "00-0039841",
+        "firstName": "Cooper",
+        "lastName": "DeJean",
+        "position": "CB",
+        "overallRating": 85,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 85,
+            "tackling": 81,
+            "ballHawk": 82,
+            "speed": 89,
+            "press": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 33
+      },
+      {
+        "id": "00-0039888",
+        "firstName": "Quinyon",
+        "lastName": "Mitchell",
+        "position": "CB",
+        "overallRating": 85,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 90,
+            "tackling": 76,
+            "ballHawk": 85,
+            "speed": 90,
+            "press": 87
+          }
+        },
+        "fatigue": 0,
+        "number": 27
+      },
+      {
+        "id": "00-0040013",
+        "firstName": "Smael",
+        "lastName": "Mondon Jr.",
+        "position": "MLB",
+        "overallRating": 72,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 74,
+            "coverage": 70,
+            "passRush": 64,
+            "runStop": 76,
+            "awareness": 68
+          }
+        },
+        "fatigue": 0,
+        "number": 42
+      },
+      {
+        "id": "00-0040024",
+        "firstName": "Darius",
+        "lastName": "Cooper",
+        "position": "WR",
+        "overallRating": 71,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 78,
+            "routeRunning": 68,
+            "catching": 75,
+            "release": 69,
+            "yac": 62,
+            "jumpBall": 70
+          }
+        },
+        "fatigue": 0,
+        "number": 80
+      },
+      {
+        "id": "00-0040071",
+        "firstName": "Mac",
+        "lastName": "McWilliams",
+        "position": "CB",
+        "overallRating": 67,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 70,
+            "tackling": 62,
+            "ballHawk": 59,
+            "speed": 68,
+            "press": 67
+          }
+        },
+        "fatigue": 0,
+        "number": 22
+      },
+      {
+        "id": "00-0040422",
+        "firstName": "Jake",
+        "lastName": "Majors",
+        "position": "C",
+        "overallRating": 77,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 74,
+            "passBlocking": 74,
+            "strength": 81,
+            "awareness": 76
+          }
+        },
+        "fatigue": 0,
+        "number": 75
+      },
+      {
+        "id": "00-0040587",
+        "firstName": "Drew",
+        "lastName": "Kendall",
+        "position": "C",
+        "overallRating": 78,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 75,
+            "passBlocking": 81,
+            "strength": 76,
+            "awareness": 77
+          }
+        },
+        "fatigue": 0,
+        "number": 66
+      },
+      {
+        "id": "00-0040631",
+        "firstName": "Willie",
+        "lastName": "Lampkin",
+        "position": "LG",
+        "overallRating": 76,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 79,
+            "passBlocking": 79,
+            "strength": 80,
+            "awareness": 71
+          }
+        },
+        "fatigue": 0,
+        "number": 61
+      },
+      {
+        "id": "00-0040662",
+        "firstName": "Ty",
+        "lastName": "Robinson",
+        "position": "DT",
+        "overallRating": 54,
+        "attributes": {
+          "type": "DL",
+          "attributes": {
+            "passRush": 58,
+            "runStop": 58,
+            "strength": 56,
+            "speed": 46
+          }
+        },
+        "fatigue": 0,
+        "number": 95
+      },
+      {
+        "id": "00-0040708",
+        "firstName": "Jihaad",
+        "lastName": "Campbell",
+        "position": "OLB",
+        "overallRating": 86,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 87,
+            "coverage": 79,
+            "passRush": 81,
+            "runStop": 83,
+            "awareness": 83
+          }
+        },
+        "fatigue": 0,
+        "number": 11
+      },
+      {
+        "id": "00-0040749",
+        "firstName": "Andrew",
+        "lastName": "Mukuba",
+        "position": "FS",
+        "overallRating": 82,
+        "attributes": {
+          "type": "DB",
+          "attributes": {
+            "coverage": 85,
+            "tackling": 77,
+            "ballHawk": 76,
+            "speed": 85,
+            "press": 84
+          }
+        },
+        "fatigue": 0,
+        "number": 24
+      },
+      {
+        "id": "00-0040867",
+        "firstName": "Makai",
+        "lastName": "Lemon",
+        "position": "WR",
+        "overallRating": 80,
+        "attributes": {
+          "type": "WR",
+          "attributes": {
+            "speed": 78,
+            "routeRunning": 84,
+            "catching": 85,
+            "release": 73,
+            "yac": 74,
+            "jumpBall": 74
+          }
+        },
+        "fatigue": 0,
+        "number": 9
+      },
+      {
+        "id": "00-0040891",
+        "firstName": "Cole",
+        "lastName": "Payton",
+        "position": "QB",
+        "overallRating": 68,
+        "attributes": {
+          "type": "QB",
+          "attributes": {
+            "armStrength": 70,
+            "accuracy": 74,
+            "vision": 63,
+            "composure": 62,
+            "scrambling": 66,
+            "decisionMaking": 70
+          }
+        },
+        "fatigue": 0,
+        "number": 18
+      },
+      {
+        "id": "00-0040897",
+        "firstName": "Micah",
+        "lastName": "Morris",
+        "position": "RG",
+        "overallRating": 59,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 54,
+            "passBlocking": 56,
+            "strength": 59,
+            "awareness": 56
+          }
+        },
+        "fatigue": 0,
+        "number": 76
+      },
+      {
+        "id": "00-0040925",
+        "firstName": "Rocco",
+        "lastName": "Underwood",
+        "position": "LS",
+        "overallRating": 69,
+        "attributes": {
+          "type": "LB",
+          "attributes": {
+            "tackling": 69,
+            "coverage": 54,
+            "passRush": 61,
+            "runStop": 71,
+            "awareness": 67
+          }
+        },
+        "fatigue": 0,
+        "number": 41
+      },
+      {
+        "id": "00-0041554",
+        "firstName": "Markel",
+        "lastName": "Bell",
+        "position": "RT",
+        "overallRating": 78,
+        "attributes": {
+          "type": "OL",
+          "attributes": {
+            "runBlocking": 80,
+            "passBlocking": 80,
+            "strength": 79,
+            "awareness": 76
+          }
+        },
+        "fatigue": 0,
+        "number": 72
+      }
+    ],
+    "starters": {
+      "offense": {
+        "qb": "00-0036389",
+        "rb1": "00-0034844",
+        "rb2": "00-0037258",
+        "wr1": "00-0036912",
+        "wr2": "00-0038393",
+        "wr3": "00-0040867",
+        "te": "00-0034351",
+        "lt": "00-0034429",
+        "lg": "00-0040631",
+        "c": "00-0040587",
+        "rg": "00-0039001",
+        "rt": "00-0041554"
+      },
+      "defense": {
+        "de1": "00-0039013",
+        "de2": "00-0036224",
+        "dt1": "00-0038386",
+        "dt2": "00-0038412",
+        "olb1": "00-0040708",
+        "olb2": "00-0039826",
+        "mlb": "00-0036418",
+        "cb1": "00-0039841",
+        "cb2": "00-0039888",
+        "fs": "00-0040749",
+        "ss": "00-0034993"
+      },
+      "specialTeams": {
+        "k": "00-0033787",
+        "p": "00-0036313",
+        "ls": "00-0040925"
+      }
+    }
+  },
+  "drawInjuries": false
+}

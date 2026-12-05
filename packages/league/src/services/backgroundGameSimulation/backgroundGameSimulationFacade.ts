@@ -78,6 +78,7 @@ import {
 import { PlayExecutionService, type PlayCall } from './playExecutionService';
 import { extraPointPathOf, kickoffPathOf, playPathOf, twoPointPathOf } from './playPath';
 import { followUpHighlight, highlightTeam, rememberHighlight, summarizePlay } from './playSummary';
+import { regulationQuartersOf } from './regulationQuarters';
 import { revealWeekGames } from './revealWeekGames/revealWeekGames';
 import { seedOf } from './snapSeed/snapSeed';
 import { createSnapSink, flushSnapSink } from './snapSink/snapSink';
@@ -396,7 +397,7 @@ export class BackgroundGameSimulationFacade {
     };
   }
 
-  private async playLivePlay(
+  protected async playLivePlay(
     worker: BackgroundGameWorker,
     playType: Parameters<BackgroundGameSimulationFacade['executeLivePlay']>[1],
     tacticalDecision?: 'punt' | 'field_goal' | 'go_for_it'
@@ -424,7 +425,7 @@ export class BackgroundGameSimulationFacade {
 
     // 3.5. CRITICAL FIX: Handle quarter transition BEFORE executing play if time is expired
     // This prevents the game from getting stuck when time reaches 00:00
-    if (worker.timeRemaining <= 0 && worker.quarter < 4) {
+    if (worker.timeRemaining <= 0 && worker.quarter < regulationQuartersOf(worker)) {
       await this.handleEndOfQuarter(db, worker);
     }
 
@@ -434,7 +435,7 @@ export class BackgroundGameSimulationFacade {
     }
 
     // Check if game should be over (4th quarter, time expired)
-    if (worker.quarter >= 4 && worker.timeRemaining <= 0) {
+    if (worker.quarter >= regulationQuartersOf(worker) && worker.timeRemaining <= 0) {
       await this.completeGame(worker, { home: worker.homeScore, away: worker.awayScore });
       worker.isCompleted = true;
       throw new Error('Game is over');
@@ -717,7 +718,7 @@ export class BackgroundGameSimulationFacade {
     };
   }
 
-  private async playLiveOpeningKickoff(
+  protected async playLiveOpeningKickoff(
     worker: BackgroundGameWorker,
     receivingTeam: 'home' | 'away'
   ): Promise<{ kickoff: LiveKickoff }> {
@@ -823,7 +824,7 @@ export class BackgroundGameSimulationFacade {
     };
   }
 
-  private seedForChange(worker: BackgroundGameWorker, change: number): void {
+  protected seedForChange(worker: BackgroundGameWorker, change: number): void {
     worker.rng = this.liveRandom(worker.gameId, change, worker.seedVariation ?? 0);
     worker.sharedPlayGen = createPlayGenerator(worker.rng, ovrModifierService, worker.calibration);
     worker.sharedModifiers ??= createGameModifiersGenerator(worker.rng).generate();
@@ -1382,7 +1383,7 @@ export class BackgroundGameSimulationFacade {
     // A score as time runs out ends the half or the game with no kickoff; one at the end of the
     // 1st or 3rd quarter kicks off to open the next.
     if (worker.timeRemaining <= 0 && !kicksOffAsPeriodEnds(worker)) {
-      if (worker.quarter === 2 || worker.quarter >= 4) return;
+      if (worker.quarter === 2 || worker.quarter >= regulationQuartersOf(worker)) return;
       await this.handleEndOfQuarter(db, worker);
     }
 
@@ -1407,7 +1408,7 @@ export class BackgroundGameSimulationFacade {
     db: Database,
     worker: import('./types').BackgroundGameWorker
   ): Promise<void> {
-    if (worker.timeRemaining > 0 || worker.quarter >= 4) return;
+    if (worker.timeRemaining > 0 || worker.quarter >= regulationQuartersOf(worker)) return;
 
     creditQuarterPoints(worker);
     const transition = advanceQuarterViaSharedClock(worker);
@@ -1645,7 +1646,7 @@ export class BackgroundGameSimulationFacade {
   /**
    * Format live play response for API
    */
-  private formatLivePlayResponse(
+  protected formatLivePlayResponse(
     worker: import('./types').BackgroundGameWorker,
     playResponse: LivePlayView,
     followUps: FollowUpPlayView[],
@@ -1681,7 +1682,7 @@ export class BackgroundGameSimulationFacade {
     };
   }
 
-  private formatLiveGameState(worker: BackgroundGameWorker): LiveGameStateView {
+  protected formatLiveGameState(worker: BackgroundGameWorker): LiveGameStateView {
     return {
       homeScore: worker.homeScore,
       awayScore: worker.awayScore,

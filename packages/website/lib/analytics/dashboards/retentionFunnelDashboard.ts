@@ -117,5 +117,32 @@ export const RETENTION_FUNNEL_DASHBOARD: DashboardDefinition = {
         windowDays: 1,
       }
     ),
+    funnelChart(
+      {
+        key: 'demo_to_account',
+        name: 'Da demo à conta criada',
+        description:
+          'Visitantes que abrem a demo, começam, terminam o quarto, tocam em criar conta e criam a conta em até 7 dias, pela fonte da primeira página.',
+      },
+      {
+        steps: [
+          { event: '$pageview', properties: { $pathname: '/demo' } },
+          'demo_started',
+          'demo_finished',
+          'demo_signup_clicked',
+          'account_created',
+        ],
+        windowDays: 7,
+        breakdown: { property: '$session_entry_utm_source', type: 'event' },
+      }
+    ),
+    trendsChart(
+      {
+        key: 'demo_how_it_ends',
+        name: 'Como a demo termina',
+        description: 'Demos terminadas, por jogadas até o fim ou simulação até o fim.',
+      },
+      { series: [{ event: 'demo_finished' }], breakdown: 'how', display: 'ActionsBarValue' }
+    ),
   ],
 };

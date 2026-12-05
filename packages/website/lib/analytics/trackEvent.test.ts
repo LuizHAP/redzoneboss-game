@@ -1,6 +1,7 @@
 import posthog from 'posthog-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { enterDemoMode } from './demoMode';
 import { trackEvent } from './trackEvent';
 
 vi.mock('posthog-js', () => ({ default: { __loaded: false, capture: vi.fn() } }));
@@ -69,5 +70,42 @@ describe('sending an event from the browser', () => {
     trackEvent('live_speed_changed', { speed: 'fast', extra: 1 });
 
     expect(posthog.capture).not.toHaveBeenCalled();
+  });
+});
+
+describe('sending an event while a demo is on screen', () => {
+  it('drops the live screen events and keeps the demo ones', () => {
+    posthog.__loaded = true;
+    const leave = enterDemoMode();
+
+    trackEvent('live_paused');
+    trackEvent('live_speed_changed', { speed: 'fast' });
+    trackEvent('demo_started');
+    trackEvent('demo_finished', { home_score: 7, away_score: 3, how: 'played' });
+    leave();
+
+    expect(vi.mocked(posthog.capture).mock.calls.map(([event]) => event)).toEqual([
+      'demo_started',
+      'demo_finished',
+    ]);
+  });
+
+  it('sends every event again once the demo is left', () => {
+    posthog.__loaded = true;
+    enterDemoMode()();
+
+    trackEvent('live_paused');
+
+    expect(posthog.capture).toHaveBeenCalledWith('live_paused', undefined);
+  });
+
+  it('sends a demo event at once when asked', () => {
+    posthog.__loaded = true;
+
+    trackEvent('demo_signup_clicked', undefined, { sendInstantly: true });
+
+    expect(posthog.capture).toHaveBeenCalledWith('demo_signup_clicked', undefined, {
+      send_instantly: true,
+    });
   });
 });

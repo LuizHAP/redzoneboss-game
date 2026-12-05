@@ -58,6 +58,25 @@ describe('playsAnotherOvertime', () => {
   });
 });
 
+describe('a game with a shorter regulation', () => {
+  const oneQuarter = { regulationQuarters: 1 };
+  const running = { isCompleted: false, quarter: 1, timeRemaining: 0, ...tied };
+
+  it('ends when its only quarter runs out', () => {
+    expect(endsGameOrPeriod({ ...running, ...oneQuarter })).toBe(true);
+    expect(endsGameOrPeriod({ ...running, ...oneQuarter, timeRemaining: 1 })).toBe(false);
+  });
+
+  it('keeps the fourth quarter as the end when nothing is set', () => {
+    expect(endsGameOrPeriod(running)).toBe(false);
+  });
+
+  it('ends tied, with no overtime', () => {
+    expect(playsAnotherOvertime({ ...tied, ...oneQuarter })).toBe(false);
+    expect(playsAnotherOvertime(tied)).toBe(true);
+  });
+});
+
 describe('overtime periods of a playoff game', () => {
   // A score as the 1st period ran out skipped its kickoff, and the scorer kept the ball.
   it('kick off after a score as an odd playoff period runs out, but not into a new half', () => {

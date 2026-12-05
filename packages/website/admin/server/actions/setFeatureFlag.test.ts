@@ -10,6 +10,7 @@ import { openServerTestDatabase } from '@game/server/testing/serverTestDatabase'
 import { signUpForTest } from '@game/server/testing/signUpForTest';
 import { signInForTest } from '@game/server/testing/testSession';
 
+import { forgetDemoAvailability } from '@/lib/demoAvailability';
 import { forgetGameAvailability } from '@/lib/gameAvailability';
 
 const ADMIN = '7a1c2b3a-0000-4000-8000-00000000af01';
@@ -47,6 +48,20 @@ describe('switching a feature flag', () => {
 
     await setFeatureFlag({ key: 'game', enabled: false });
     expect((await gameFlag()).enabled).toBe(false);
+  });
+
+  it('switches the demo flag, dropping the cached demo answer and leaving the game flag as it is', async () => {
+    signInForTest(ADMIN);
+
+    expect(await setFeatureFlag({ key: 'demo', enabled: true })).toEqual({
+      ok: true,
+      data: { key: 'demo', enabled: true },
+    });
+
+    const [demo] = await db.select().from(featureFlags).where(eq(featureFlags.key, 'demo'));
+    expect(demo?.enabled).toBe(true);
+    expect((await gameFlag()).enabled).toBe(false);
+    expect(forgetDemoAvailability).toHaveBeenCalledOnce();
   });
 
   it('answers not found to anyone who is not an admin, and changes nothing', async () => {

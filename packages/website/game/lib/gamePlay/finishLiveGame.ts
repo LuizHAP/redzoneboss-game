@@ -3,6 +3,8 @@ import type { ServerScore } from './scoreFromServer';
 import type { FinishedGame as FinishedGameSummary } from './types';
 
 import { noteGameFinished } from '@game/lib/analytics/playSession/playSessionStore';
+import { askDemoFinish } from '@game/lib/demoGame/askDemoFinish';
+import { isDemoGame } from '@game/lib/demoGame/demoGames';
 import { finishGame } from '@game/server/actions/games/finishGame';
 
 /** How a live game ended, as the server played it out. */
@@ -23,9 +25,12 @@ export type FinishResult =
 /** Asks the server to play the rest of the live game, every play called there, in one request. */
 export async function finishLiveGame(gameId: string): Promise<FinishResult> {
   try {
-    const result = await callGameAction(() => finishGame({ gameId }));
+    const demo = isDemoGame(gameId);
+    const result = await callGameAction<
+      Awaited<ReturnType<typeof finishGame>> | Awaited<ReturnType<typeof askDemoFinish>>
+    >(() => (demo ? askDemoFinish(gameId) : finishGame({ gameId })));
     if (result.ok) {
-      if (result.data.finishedNow) noteGameFinished(gameId);
+      if (result.data.finishedNow && !demo) noteGameFinished(gameId);
       return {
         kind: 'finished',
         game: result.data.gameState,

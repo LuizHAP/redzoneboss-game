@@ -42,6 +42,19 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player used a part of the game named in the feature catalog',
   },
+  demo_started: {
+    source: 'browser',
+    description: "A visitor's demo match began: the server answered the first step",
+  },
+  demo_finished: {
+    source: 'browser',
+    description:
+      "A demo match ended at the first quarter's clock, with the score and how it was played to the end",
+  },
+  demo_signup_clicked: {
+    source: 'browser',
+    description: 'A visitor tapped the sign-up button at the end of the demo',
+  },
   news_viewed: {
     source: 'browser',
     description:

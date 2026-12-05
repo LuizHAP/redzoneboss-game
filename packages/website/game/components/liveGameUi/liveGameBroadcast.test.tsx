@@ -298,6 +298,36 @@ describe('LiveGameBroadcast', () => {
   });
 });
 
+describe('LiveGameBroadcast, a demo', () => {
+  const finalActions = vi.fn((score: { home: number; away: number }) => (
+    <a href="/play/signup">{`Criar conta ${score.home}-${score.away}`}</a>
+  ));
+
+  it('shows the final with the demo actions, and no way on to the next week', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    staticSlice = { ...staticSlice, openedFinished: true };
+    liveSlice = { ...liveSlice, gameState: { ...gameState, phase: 'game_over' } };
+    uiSlice = { ...uiSlice, isPlaying: false };
+
+    render(<LiveGameBroadcast {...props} demo={{ finalActions }} />);
+
+    expect(screen.getByRole('link', { name: 'Criar conta 21-14' })).toBeInTheDocument();
+    expect(finalActions).toHaveBeenCalledWith({ home: 21, away: 14 });
+    expect(
+      screen.queryByRole('button', { name: /Continue to Next Week|Back to Central/ })
+    ).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps Sim to End, unlike a watched game', () => {
+    render(<LiveGameBroadcast {...props} demo={{ finalActions }} />);
+
+    expect(screen.getByRole('button', { name: 'FAST SIM' })).toBeInTheDocument();
+  });
+});
+
 // The live game was its own layout: a header over a scoreboard, the field, a row of controls, a
 // help banner; the Claude Design lays it out as a broadcast
 describe('LiveGameBroadcast, the broadcast layout', () => {

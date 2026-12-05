@@ -125,6 +125,14 @@ describe('GameFinalModal', () => {
     expect(screen.getByRole('button', { name: 'Back to Central' })).toBeInTheDocument();
   });
 
+  it('shows the actions it is given in place of the continue button', () => {
+    render(<GameFinalModal {...defaultProps} actions={<a href="/signup">Criar conta</a>} />);
+
+    expect(screen.getByRole('link', { name: 'Criar conta' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('13 - 27')).toBeInTheDocument();
+  });
+
   it('disables the button and shows progress copy while advancing', () => {
     render(
       <GameFinalModal

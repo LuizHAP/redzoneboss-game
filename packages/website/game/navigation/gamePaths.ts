@@ -7,10 +7,12 @@ export const WHATS_NEW_ANCHOR = 'whats-new';
 
 export const gamePaths = {
   site: '/',
+  demo: '/demo',
   maintenance: '/maintenance',
   entry: ENTRY,
   login: `${ENTRY}/login`,
   signup: `${ENTRY}/signup`,
+  demoSignup: `${ENTRY}/signup?utm_source=demo`,
   forgotPassword: `${ENTRY}/forgot-password`,
   resetPassword: `${ENTRY}/reset-password`,
   authCallback: `${ENTRY}/auth/callback`,

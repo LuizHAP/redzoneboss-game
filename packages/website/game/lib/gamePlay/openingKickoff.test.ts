@@ -5,9 +5,14 @@ import { applyServedKickoff, executeBackendKickoff, type ServedKickoff } from '.
 
 import { kickoff, served } from '@game/__tests__/mocks/gameActions';
 import { noteGameStarted } from '@game/lib/analytics/playSession/playSessionStore';
+import { askDemoKickoff } from '@game/lib/demoGame/askDemoKickoff';
 
 vi.mock('@game/server/actions/games/kickoff', () => import('@game/__tests__/mocks/gameActions'));
 vi.mock('@game/lib/analytics/playSession/playSessionStore', () => ({ noteGameStarted: vi.fn() }));
+vi.mock('@game/lib/demoGame/askDemoKickoff', () => ({ askDemoKickoff: vi.fn() }));
+vi.mock('@game/lib/demoGame/demoGames', () => ({
+  isDemoGame: (gameId: string) => gameId.startsWith('demo-'),
+}));
 
 const prev: GameEngineState = {
   ...initialState,
@@ -219,5 +224,32 @@ describe('executeBackendKickoff', () => {
     await executeBackendKickoff('g1', 'away', 0);
 
     expect(noteGameStarted).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('executeBackendKickoff for a demo game', () => {
+  beforeEach(() => {
+    kickoff.mockReset();
+    vi.mocked(noteGameStarted).mockReset();
+    vi.mocked(askDemoKickoff).mockReset();
+  });
+
+  it('asks the demo step and not the live action, and does not count a started game', async () => {
+    vi.mocked(askDemoKickoff).mockResolvedValue(
+      served({ ...returnedForTouchdown, nextSnap: 1 }) as never
+    );
+
+    const answer = await executeBackendKickoff('demo-1', 'home', 0);
+
+    expect(askDemoKickoff).toHaveBeenCalledWith('demo-1', 'home', 0);
+    expect(kickoff).not.toHaveBeenCalled();
+    expect(noteGameStarted).not.toHaveBeenCalled();
+    expect(answer?.nextSnap).toBe(1);
+  });
+
+  it('has no kickoff when the demo step refuses it', async () => {
+    vi.mocked(askDemoKickoff).mockResolvedValue({ ok: false, error: 'not_allowed' });
+
+    expect(await executeBackendKickoff('demo-1', 'home', 0)).toBeNull();
   });
 });

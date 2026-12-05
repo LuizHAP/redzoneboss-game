@@ -1,0 +1,23 @@
+{
+  "homeTeam": {
+    "id": "team-kc",
+    "name": "Kansas City",
+    "city": "Kansas City",
+    "abbreviation": "KCY",
+    "primaryColor": "#E31837",
+    "secondaryColor": "#FFB81C"
+  },
+  "awayTeam": {
+    "id": "team-phi",
+    "name": "Philadelphia",
+    "city": "Philadelphia",
+    "abbreviation": "PHL",
+    "primaryColor": "#004C54",
+    "secondaryColor": "#A5ACAF"
+  },
+  "stadium": {
+    "id": "stadium-kc",
+    "name": "Heartland Field",
+    "city": "Kansas City"
+  }
+}

@@ -44,6 +44,10 @@ describe('proxy', () => {
     expect(config.matcher.some((entry) => entry.startsWith('/ranking'))).toBe(false);
   });
 
+  it('leaves the demo page outside, so it opens while the game is closed', () => {
+    expect(config.matcher.some((entry) => entry.startsWith('/demo'))).toBe(false);
+  });
+
   it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
     'answers %s with the maintenance page while the game is closed',
     async (path) => {

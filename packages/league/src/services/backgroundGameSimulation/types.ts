@@ -118,6 +118,8 @@ export interface BackgroundGameWorker {
   coachLevels?: { home?: AggressivenessLevel | undefined; away?: AggressivenessLevel | undefined };
   /** Plays every call without a level, as before levels existed */
   aggressivenessOff?: boolean;
+  /** Quarters before the game ends; absent means the four of a real game */
+  regulationQuarters?: number;
   /** A career game draws injuries; a base-season game never does */
   drawInjuries?: boolean;
   injuries?: GameInjury[];

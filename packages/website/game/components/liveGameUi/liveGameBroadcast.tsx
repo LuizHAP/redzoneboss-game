@@ -21,7 +21,7 @@ import { cn } from '@game/lib/utils';
  * Inner component that uses the GamePlay context
  */
 function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
-  const { gameId, homeTeam, awayTeam, stadium, className, spectator } = props;
+  const { gameId, homeTeam, awayTeam, stadium, className, spectator, demo } = props;
   const {
     game,
     ui,
@@ -115,6 +115,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         continueLabel={
           spectator?.leaveLabel ?? (game.openedFinished ? 'Back to Central' : undefined)
         }
+        finalActions={demo?.finalActions}
       />
 
       {guide.open && (
