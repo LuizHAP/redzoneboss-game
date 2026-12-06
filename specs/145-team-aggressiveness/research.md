@@ -164,6 +164,13 @@ Each decision has the choice made, why, and what was not taken. The spec's Clari
 - **Rationale**: the engine is private and this repository public (CLAUDE.md), so the contract names no rule. A minor bump is the honest size of an additive, default-preserving change.
 - **Alternatives considered**: this repository importing the type from the engine (couples the league's type to a release that is not out yet, and the work before the release would not compile); putting the type in `@endzone/shared` (the engine syncs a vendored copy of shared, so the type would need a sync there too).
 
+## D21. The live clock follows the level (FR-034)
+
+- **Decision**: `runningClockSeconds(level, seconds, timeRemaining)` in `teamAggressiveness/runningClockSeconds.ts` moves the seconds of a play after which the clock keeps running by -5 for agressivo, +5 for conservador and 0 for equilibrado. It is applied in `callTimeoutAfterPlay` (`workerTimeouts.ts`), the one place that decides whether the clock keeps running, to the play's `timeElapsed` and its shared outcome's. A play never drops below 13 seconds (the engine counts 12 or fewer as a stopped clock), and added seconds never pass the time left in the period. A play that a timeout, an incompletion, a kick, a score or a turnover stopped is not touched, and nothing changes with `aggressivenessOff`. The level is the one at the snap, read before the play moves the score.
+- **Measured**: from a fixed 4th-quarter spot with 10:00 left (1st and 10 at the 40, 1500 seeded snaps), a conservador leader by 10 used about 42.4 seconds per running-clock play, a tied team 37.4 and an agressivo trailer by 10 about 31.0. Without the change all three sat near 37.4.
+- **Rationale**: the owner decided on 2026-12-06 that a level should also change the pace. Five seconds either way is near the gap between a hurry-up and a clock-killing drive in the NFL and keeps the per-game play count inside the realism bands.
+- **Alternatives considered**: changing the engine's time per play (private repository, a new release for a league-side rule); a multiplier (an unbounded product on long plays).
+
 ## Open points for the owner
 
 - **D3 and D5 numbers** are the plan's choice; they are provisional until the calibration task reads the 32 real rosters.

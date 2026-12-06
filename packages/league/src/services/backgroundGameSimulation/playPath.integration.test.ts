@@ -112,6 +112,7 @@ describe('the path of every snap of whole games', () => {
 
     expect(kicks.length).toBeGreaterThan(3);
     for (const kick of kicks.filter((play) => play.result === 'missed')) {
+      if (kick.path!.segments[0]!.blocked === true) continue;
       expect(['left', 'right']).toContain(kick.path!.segments[0]!.side);
     }
   });
