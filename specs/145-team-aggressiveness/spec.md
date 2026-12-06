@@ -8,6 +8,8 @@
 
 **Status**: Draft (decided unattended on 2026-12-05; the owner confirms the decisions below)
 
+**Home highlight**: Agressividade do time — O time arrisca ou segura a bola conforme o placar, e você escolhe o estilo no menu.
+
 **Input**: User description: "RED-145: Agressividade do time durante o jogo, pelo placar e com opção de mudar, e redesign do menu do ESC. Each team has an aggressiveness level in a game (conservador, equilibrado, agressivo). It changes by itself with the score and the clock: a team that trails late takes more risks (longer passes, more 4th downs tried, fewer punts), a team that leads holds the ball (more runs, more clock used). A team's starting point depends on the team. The player's coach can leave it automatic or fix a level during the game; AI teams stay automatic. The current level shows on the game screen. The ESC menu is redesigned in the live screen's look and in Portuguese, gains the aggressiveness control, and keeps its tabs. The artboards come first on the Redzone Boss Admin canvas."
 
 ## Original Issue
@@ -297,7 +299,7 @@ The owner sees, in the engagement dashboard, how often the menu is opened and ho
 ## Assumptions
 
 - **Player notes**: the feature is player-visible, so the header carries no `Player notes: none` line.
-- **Home highlight**: none in the header, on purpose. Proposal for the owner, in Portuguese: `**Home highlight**: Agressividade do time — O time arrisca ou segura a bola conforme o placar, e você escolhe o estilo no menu.`
+- **Home highlight**: in the header, the text the owner approved on 2026-12-06.
 - **Mixed language.** The menu's window is in Portuguese, and most of the live screen is still English. The issue asks for the menu only; the owner accepts the mix until the game is translated.
 - **The tabs' content keeps its English** (the play-by-play commentary, the statistics, the 4th-down prompt). It belongs to other issues.
 - **Artboards** are on the canvas (Design source). The browser check compares the build with them.
