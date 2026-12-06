@@ -68,6 +68,10 @@ The owner asked for the recommended option at every decision point.
 - Q: Can the coach pick a level before the opening kickoff? → A: No. The control is disabled until the live game is saved on the server.
 - Q: What if the automatic level moves a league-wide stat out of its NFL band? → A: The work stops and the owner is told. Nothing is retuned unattended.
 
+### Session 2026-12-06 (owner chose the recommended option)
+
+- Q: The live path sets each play's clock itself (a random 15 to 34 seconds when the clock runs), so the level changed the play calls but not the clock in live games. Should the live clock follow the level? → A: Yes. When the clock keeps running after a play, an aggressive offense uses fewer seconds and a conservative one more, so a leader burns the clock and a trailer saves it, as the issue asks. With no level (the facade's `'off'` option) the clock is exactly today's, so the seeded snapshots do not move. Alternative not taken: leave the live clock alone and open another issue.
+
 ## Design source
 
 Artboards on the "Redzone Boss Admin" canvas (https://claude.ai/artifact/8RHuzoLMwmMsGKMcNoQbkz), page Carreira, published 2026-12-05:
@@ -251,6 +255,7 @@ The owner sees, in the engagement dashboard, how often the menu is opened and ho
 - **FR-031**: The feature MUST send the events and chart changes of the Measurement section.
 - **FR-032**: Every requirement above MUST have a test that fails without the change (constitution II): the level function, the game's use of it in live, background and instant games, the saved choice, the refusals, the scoreboard, the notice, the client's punt rule, the menu and the events.
 - **FR-033**: The seeded snapshots and the realism suites MUST NOT move when the level is equilibrado or absent.
+- **FR-034**: In a live game, when the clock keeps running after a play, the seconds the play uses MUST follow the offense's level in force: fewer with agressivo, more with conservador, today's with equilibrado. The change is bounded (the clock never runs past the end of the period, and a play still uses a plausible number of seconds). With no level passed the clock MUST be exactly today's.
 
 ### Key Entities
 
