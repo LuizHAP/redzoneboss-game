@@ -130,6 +130,8 @@ export function gameStateAfter(rows: DecidedPlay[], shown: number, homeTeamId: s
     fieldPosition:
       yardLine === 50 ? 'Midfield' : yardLine < 50 ? `Own ${yardLine}` : `Opp ${100 - yardLine}`,
   };
+  // A decided round keeps no rosters to work a level from.
+  const balanced = { level: 'balanced', fixed: false } as const;
   const gameState: LiveGameStateView = {
     homeScore: last?.homeScore ?? 0,
     awayScore: last?.awayScore ?? 0,
@@ -141,6 +143,7 @@ export function gameStateAfter(rows: DecidedPlay[], shown: number, homeTeamId: s
     homeTimeouts: 3,
     awayTimeouts: 3,
     ...quarterScores(rows.slice(0, shown)),
+    aggressiveness: { home: balanced, away: balanced },
   };
   return { gameState, nextDown };
 }

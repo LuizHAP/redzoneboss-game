@@ -69,6 +69,8 @@ const awayTeam: TeamInfo = {
   secondaryColor: '#C83803',
 };
 
+const onTheClock = { score: { home: 0, away: 0 }, clock: { quarter: 1 } };
+
 function buildSlices(overrides: Record<string, unknown> = {}) {
   return {
     gameState: null,
@@ -216,13 +218,13 @@ describe('goToDashboard', () => {
 describe('currentTeam selection', () => {
   it('follows possession when no decision is pending', () => {
     const away = render({
-      gameState: { possession: { isHome: false } },
+      gameState: { ...onTheClock, possession: { isHome: false } },
     });
     expect(away.result.current.currentTeam).toBe(awayTeam);
     expect(away.result.current.isHomePossession).toBe(false);
 
     const home = render({
-      gameState: { possession: { isHome: true } },
+      gameState: { ...onTheClock, possession: { isHome: true } },
     });
     expect(home.result.current.currentTeam).toBe(homeTeam);
     expect(home.result.current.isHomePossession).toBe(true);
@@ -237,7 +239,7 @@ describe('currentTeam selection', () => {
 
   it("shows the user's own team while a decision is awaited, ignoring possession", () => {
     const { result } = render(
-      { isAwaitingDecision: true, gameState: { possession: { isHome: true } } },
+      { isAwaitingDecision: true, gameState: { ...onTheClock, possession: { isHome: true } } },
       { userTeamId: 'team-away' }
     );
 

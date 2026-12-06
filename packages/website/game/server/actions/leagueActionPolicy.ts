@@ -26,6 +26,7 @@ export const LEAGUE_ACTION_POLICY: Record<string, LeagueActionPolicy> = {
 
   'games/kickoff': 'league',
   'games/playSnap': 'league',
+  'games/setAggressiveness': 'league',
   'games/finishGame': 'league',
   'games/simulateGame': 'league',
   'games/readLiveState': 'league',

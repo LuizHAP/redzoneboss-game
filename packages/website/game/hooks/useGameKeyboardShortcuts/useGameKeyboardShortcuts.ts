@@ -13,7 +13,6 @@ export type { UseGameKeyboardShortcutsParams } from './types';
 
 export function useGameKeyboardShortcuts(params: UseGameKeyboardShortcutsParams): void {
   const {
-    isPlaying,
     isPaused,
     isLoading,
     isAwaitingDecision,
@@ -22,7 +21,7 @@ export function useGameKeyboardShortcuts(params: UseGameKeyboardShortcutsParams)
     pendingPauseModal,
     setShowPauseModal,
     setPendingPauseModal,
-    pauseGame,
+    openPauseMenu,
   } = params;
 
   // Wait for current play to finish before showing pause modal
@@ -38,24 +37,9 @@ export function useGameKeyboardShortcuts(params: UseGameKeyboardShortcutsParams)
   React.useEffect(() => {
     // Don't auto-open if AI decision maker is active
     if (isAwaitingDecision && !showPauseModal && !pendingPauseModal && !aiDecisionMaker) {
-      // Tactical decision needed - request to open pause modal
-      setPendingPauseModal(true);
-
-      // Game should already be paused when awaiting decision, but ensure it is
-      if (isPlaying && !isPaused) {
-        pauseGame();
-      }
+      openPauseMenu('fourth_down');
     }
-  }, [
-    isAwaitingDecision,
-    showPauseModal,
-    pendingPauseModal,
-    isPlaying,
-    isPaused,
-    pauseGame,
-    aiDecisionMaker,
-    setPendingPauseModal,
-  ]);
+  }, [isAwaitingDecision, showPauseModal, pendingPauseModal, aiDecisionMaker, openPauseMenu]);
 
   // Keyboard shortcuts. The handler reads params through a ref so the listener
   // subscribes once instead of re-binding on every play (the original inline

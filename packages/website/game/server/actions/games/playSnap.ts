@@ -50,6 +50,9 @@ const run = playerAction(
         week: game.week,
         play_type: played.play.playType,
         first_of_game: firstOfGame,
+        ...(played.play.aggressiveness !== undefined && {
+          aggressiveness: played.play.aggressiveness,
+        }),
       });
     }
     if (!played.replayed) sendPlayerInjuries(player, played.play.injuries);

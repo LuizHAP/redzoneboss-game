@@ -3,6 +3,7 @@
  * scoreboard, the field card, the game's story, then the rest of the week and the keyboard legend.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type { CeremonyPhase, CoinTossResult } from '@endzone/shared/types/ceremony';
 import type {
   SimulationEvent,
@@ -18,6 +19,7 @@ import { BroadcastScoreboard } from '../broadcastScoreboard/broadcastScoreboard'
 import { PlayErrorBanner } from '../playErrorBanner/playErrorBanner';
 import { WeekScoreboard } from '../weekScoreboard/weekScoreboard';
 
+import type { LevelNotice } from '@game/hooks/useLevelNotice/useLevelNotice';
 import type { HighlightSequence } from '@game/lib/gamePlay/replayTypes';
 import type {
   BackgroundGame,
@@ -46,11 +48,14 @@ export interface BroadcastMainProps {
   homeTeamStats?: TeamSimulationStats | null;
   awayTeamStats?: TeamSimulationStats | null;
   playError?: string | null;
+  aggressiveness?: GameLevelsView | null;
+  levelNotice?: LevelNotice | null;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
   onSimulateInstantly?: () => void;
+  onOpenMenu?: () => void;
   onHoldForReplay?: (ms: number) => void;
 }
 
@@ -75,11 +80,14 @@ export function BroadcastMain({
   homeTeamStats = null,
   awayTeamStats = null,
   playError = null,
+  aggressiveness = null,
+  levelNotice = null,
   onStart,
   onPause,
   onResume,
   onSpeedChange,
   onSimulateInstantly,
+  onOpenMenu,
   onHoldForReplay,
 }: BroadcastMainProps) {
   const isFinal = gameState?.phase === 'game_over';
@@ -102,6 +110,8 @@ export function BroadcastMain({
         possession={inPlay && possession ? (possession.isHome ? 'home' : 'away') : null}
         down={inPlay ? (gameState?.downAndDistance ?? null) : null}
         isFinal={isFinal}
+        aggressiveness={aggressiveness}
+        notice={levelNotice}
       />
       {playError !== null && <PlayErrorBanner message={playError} onRetry={onResume} />}
       <BroadcastFieldCard
@@ -124,6 +134,7 @@ export function BroadcastMain({
           onResume,
           onSpeedChange,
           ...(onSimulateInstantly === undefined ? {} : { onSimulateInstantly }),
+          ...(onOpenMenu === undefined ? {} : { onOpenMenu }),
           ...(onHoldForReplay === undefined ? {} : { onHoldForReplay }),
         }}
       />

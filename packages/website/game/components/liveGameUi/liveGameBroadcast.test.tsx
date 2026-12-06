@@ -14,7 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { LiveGameBroadcast } from './liveGameBroadcast';
 
-import { freshGame } from '@game/__tests__/mocks/gameActions';
+import { freshGame, served, setAggressiveness } from '@game/__tests__/mocks/gameActions';
 import { router } from '@game/__tests__/mocks/nextNavigation';
 import { SUMMARY_AFTER_FINAL_MS } from '@game/lib/gamePlay/finalHighlight';
 import { ROUTINE_REPLAY_MS } from '@game/lib/gamePlay/replayLength';
@@ -26,7 +26,15 @@ import type {
   TeamInfo,
 } from '@game/lib/gamePlay/types';
 
+const trackEvent = vi.fn();
+vi.mock('@/lib/analytics/trackEvent', () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
 vi.mock('next/navigation', () => import('@game/__tests__/mocks/nextNavigation'));
+vi.mock(
+  '@game/server/actions/games/setAggressiveness',
+  () => import('@game/__tests__/mocks/gameActions')
+);
 
 // The composing provider owns the real engine; stub it to a pass-through so the
 // mocked slice hooks below are what the tree reads.
@@ -98,6 +106,8 @@ const actions: GameActionsValue = {
   simulateInstantly: vi.fn().mockResolvedValue(undefined),
   toggleAiDecisionMaker: vi.fn(),
   holdForReplay: vi.fn(),
+  applyAggressiveness: vi.fn(),
+  heldSnap: vi.fn(() => 12),
 };
 
 let staticSlice: GameStaticState;
@@ -133,6 +143,7 @@ beforeEach(() => {
     playerStats: [],
     lastPlayOutcome: null,
     fieldHighlights: [],
+    aggressiveness: null,
   };
   uiSlice = {
     isPlaying: true,
@@ -174,6 +185,22 @@ describe('LiveGameBroadcast', () => {
     expect(right.getByText('PACKERS')).toBeInTheDocument();
     expect(right.getByTestId('team-score')).toHaveTextContent('21');
     expect(screen.getByTestId('down-chip')).toHaveTextContent('2ND & 6');
+  });
+
+  it("draws each team's level on the scoreboard from the live slice", () => {
+    liveSlice = {
+      ...liveSlice,
+      aggressiveness: {
+        home: { level: 'aggressive', fixed: true },
+        away: { level: 'conservative', fixed: false },
+      },
+    };
+
+    render(<LiveGameBroadcast {...props} />);
+
+    expect(screen.getByTestId('aggressiveness-chip-home')).toHaveTextContent('Agressivo');
+    expect(screen.getByTestId('aggressiveness-lock')).toBeInTheDocument();
+    expect(screen.getByTestId('aggressiveness-chip-away')).toHaveTextContent('Conservador');
   });
 
   it('initializes the game from the actions slice on mount', () => {
@@ -346,6 +373,177 @@ describe('LiveGameBroadcast, the broadcast layout', () => {
     expect(newest).toHaveTextContent('Jones for 6 yards.');
     expect(newest).toHaveAttribute('aria-current', 'true');
     expect(older).not.toHaveAttribute('aria-current');
+  });
+
+  it("fixes the coach's level from the pause menu, with the held snap, and hands the answer to the engine", async () => {
+    const answer = {
+      home: { level: 'aggressive' as const, fixed: true },
+      away: { level: 'balanced' as const, fixed: false },
+    };
+    setAggressiveness.mockResolvedValue(
+      served({ aggressiveness: answer, appliesFromNextPlay: true })
+    );
+    liveSlice = {
+      ...liveSlice,
+      aggressiveness: {
+        home: { level: 'balanced', fixed: false },
+        away: { level: 'balanced', fixed: false },
+      },
+    };
+    uiSlice = { ...uiSlice, isPaused: true };
+    render(<LiveGameBroadcast {...props} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(
+      within(screen.getByTestId('aggressiveness-control')).getByRole('radio', { name: 'Agressivo' })
+    );
+
+    await vi.waitFor(() => expect(actions.applyAggressiveness).toHaveBeenCalledWith(answer));
+    expect(setAggressiveness).toHaveBeenCalledWith({
+      gameId: 'game-1',
+      choice: 'aggressive',
+      snap: 12,
+    });
+    expect(screen.getByTestId('aggressiveness-note')).toBeInTheDocument();
+  });
+
+  it("sends one live_aggressiveness_changed with the quarter and the coach's score gap", async () => {
+    setAggressiveness.mockResolvedValue(
+      served({
+        aggressiveness: {
+          home: { level: 'aggressive', fixed: true },
+          away: { level: 'balanced', fixed: false },
+        },
+        appliesFromNextPlay: false,
+      })
+    );
+    liveSlice = {
+      ...liveSlice,
+      aggressiveness: {
+        home: { level: 'balanced', fixed: false },
+        away: { level: 'balanced', fixed: false },
+      },
+    };
+    uiSlice = { ...uiSlice, isPaused: true };
+    render(<LiveGameBroadcast {...props} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(
+      within(screen.getByTestId('aggressiveness-control')).getByRole('radio', { name: 'Agressivo' })
+    );
+
+    await vi.waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith('live_aggressiveness_changed', {
+        from: 'auto',
+        to: 'aggressive',
+        mode: 'manual',
+        level: 'aggressive',
+        quarter: 3,
+        score_diff: 7,
+      })
+    );
+    const changed = trackEvent.mock.calls.filter(
+      ([name]) => name === 'live_aggressiveness_changed'
+    );
+    expect(changed).toHaveLength(1);
+  });
+
+  describe('the pause menu opened event', () => {
+    const opened = () =>
+      trackEvent.mock.calls.filter(([name]) => name === 'live_pause_menu_opened');
+
+    it('is sent once with the esc trigger', () => {
+      uiSlice = { ...uiSlice, isPaused: true };
+      const { rerender } = render(<LiveGameBroadcast {...props} />);
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      rerender(<LiveGameBroadcast {...props} />);
+
+      expect(opened()).toEqual([['live_pause_menu_opened', { trigger: 'esc' }]]);
+    });
+
+    it('is sent once with the button trigger', () => {
+      const { rerender } = render(<LiveGameBroadcast {...props} />);
+
+      fireEvent.click(screen.getByTestId('open-menu-button'));
+      uiSlice = { ...uiSlice, isPaused: true };
+      rerender(<LiveGameBroadcast {...props} />);
+
+      expect(opened()).toEqual([['live_pause_menu_opened', { trigger: 'button' }]]);
+    });
+
+    it('is sent with the fourth_down trigger when the menu opens by itself', () => {
+      uiSlice = {
+        ...uiSlice,
+        isPaused: true,
+        isAwaitingDecision: true,
+        tacticalPrompt: {
+          type: 'fourth_down',
+          message: '4th Down Decision',
+          options: [{ id: 'punt', label: 'Punt' }],
+        },
+      };
+      render(<LiveGameBroadcast {...props} />);
+
+      expect(opened()).toEqual([['live_pause_menu_opened', { trigger: 'fourth_down' }]]);
+    });
+
+    it('is not sent while the menu stays closed', () => {
+      render(<LiveGameBroadcast {...props} />);
+
+      expect(opened()).toEqual([]);
+    });
+  });
+
+  it('opens the menu from the MENU button, pausing the game, and resumes on close', () => {
+    const { rerender } = render(<LiveGameBroadcast {...props} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('open-menu-button'));
+    expect(actions.pauseGame).toHaveBeenCalledOnce();
+
+    uiSlice = { ...uiSlice, isPaused: true };
+    rerender(<LiveGameBroadcast {...props} />);
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao jogo' }));
+    expect(actions.resumeGame).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens the same menu from ESC as from the button', () => {
+    uiSlice = { ...uiSlice, isPaused: true };
+    render(<LiveGameBroadcast {...props} />);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeInTheDocument();
+  });
+
+  it('draws the menu inside the broadcast theme, in a narrow container, in both themes', () => {
+    uiSlice = { ...uiSlice, isPaused: true };
+    for (const theme of ['light', 'dark']) {
+      document.documentElement.className = theme;
+      const { unmount } = render(
+        <div style={{ width: 360 }}>
+          <LiveGameBroadcast {...props} />
+        </div>
+      );
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      const dialog = screen.getByRole('dialog', { name: 'Pausa' });
+      expect(dialog.closest('.live-broadcast')).not.toBeNull();
+      expect(dialog).toHaveClass('w-full');
+      expect(screen.getAllByRole('tab')[0]).toHaveClass('min-w-0');
+      unmount();
+    }
+    document.documentElement.className = '';
+  });
+
+  it('has no MENU button on a watched game', () => {
+    render(<LiveGameBroadcast {...props} spectator={{ onLeave: vi.fn(), leaveLabel: 'Leave' }} />);
+
+    expect(screen.queryByTestId('open-menu-button')).not.toBeInTheDocument();
   });
 
   it('pauses the game without opening the pause window', () => {

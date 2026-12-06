@@ -36,6 +36,7 @@
  * the split has proven stable in production.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type { CoinTossResult, KickoffResult } from '@endzone/shared/types/ceremony';
 import type {
   SimulationGameState,
@@ -970,6 +971,12 @@ export function useGameEngine(): GameEngine {
     replayHoldRef.current = Math.max(replayHoldRef.current, Date.now() + ms);
   }, []);
 
+  const applyAggressiveness = useCallback((aggressiveness: GameLevelsView) => {
+    setState((prev) => ({ ...prev, aggressiveness }));
+  }, []);
+
+  const heldSnap = useCallback(() => snapRef.current, []);
+
   const actions = useMemo<GameActionsValue>(
     () => ({
       initializeGame,
@@ -986,6 +993,8 @@ export function useGameEngine(): GameEngine {
       simulateInstantly,
       toggleAiDecisionMaker,
       holdForReplay,
+      applyAggressiveness,
+      heldSnap,
     }),
     [
       initializeGame,
@@ -1002,6 +1011,8 @@ export function useGameEngine(): GameEngine {
       simulateInstantly,
       toggleAiDecisionMaker,
       holdForReplay,
+      applyAggressiveness,
+      heldSnap,
     ]
   );
 

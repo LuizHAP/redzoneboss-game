@@ -13,11 +13,21 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { PauseModal } from './pauseModal';
 
-import type { TeamInfo } from '@game/lib/gamePlay/types';
+import type { TacticalPrompt, TeamInfo } from '@game/lib/gamePlay/types';
 
 const trackEvent = vi.fn();
 vi.mock('@/lib/analytics/trackEvent', () => ({
   trackEvent: (...args: unknown[]) => trackEvent(...args),
+}));
+
+vi.mock('../playByPlayCommentary', () => ({
+  PlayByPlayCommentary: () => <div data-testid="plays-content" />,
+}));
+vi.mock('../playerStatsPanel', () => ({
+  PlayerStatsPanel: () => <div data-testid="stats-content" />,
+}));
+vi.mock('../tacticalPrompts', () => ({
+  TacticalPrompts: () => <div data-testid="prompt-content" />,
 }));
 
 describe('PauseModal', () => {
@@ -181,212 +191,163 @@ describe('PauseModal', () => {
     toggleAiDecisionMaker: vi.fn(),
   };
 
-  it('should render when isOpen is true', () => {
+  const prompt: TacticalPrompt = {
+    type: 'fourth_down',
+    message: '4th Down Decision',
+    options: [{ id: 'punt', label: 'Punt' }],
+  };
+
+  const tabOf = (name: string) => screen.getByRole('tab', { name: new RegExp(name) });
+
+  it('titles the dialog Pausa and shows the stadium', () => {
     render(<PauseModal {...defaultProps} />);
 
-    expect(screen.getByText('Game Paused')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeInTheDocument();
+    expect(screen.getByText(/Arrowhead Stadium/)).toBeInTheDocument();
+    expect(screen.getByText(/Kansas City/)).toBeInTheDocument();
   });
 
-  it('should not render when isOpen is false', () => {
+  it('draws nothing when closed', () => {
     render(<PauseModal {...defaultProps} isOpen={false} />);
 
-    expect(screen.queryByText('Game Paused')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('should display team information', () => {
-    render(<PauseModal {...defaultProps} />);
-
-    expect(screen.getByText('Game Paused')).toBeInTheDocument();
-  });
-
-  it('should display stadium information when provided', () => {
-    const { container } = render(<PauseModal {...defaultProps} />);
-
-    // Check that stadium info is in the document
-    expect(container.textContent).toContain('Arrowhead Stadium');
-    expect(container.textContent).toContain('Kansas City');
-  });
-
-  it('should not display stadium information when not provided', () => {
+  it('omits the stadium line without a stadium', () => {
     render(<PauseModal {...defaultProps} stadium={null} />);
 
-    expect(screen.queryByText('Arrowhead Stadium')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Arrowhead Stadium/)).not.toBeInTheDocument();
   });
 
-  it('should display AI toggle button', () => {
-    const { container } = render(<PauseModal {...defaultProps} />);
+  it('names the three tabs in Portuguese', () => {
+    render(<PauseModal {...defaultProps} />);
 
-    expect(screen.getByText(/AI:/)).toBeInTheDocument();
-    // Check that OFF is in the container (AI: OFF is split text)
-    expect(container.textContent).toContain('OFF');
+    expect(tabOf('Jogadas')).toBeInTheDocument();
+    expect(tabOf('Estatísticas')).toBeInTheDocument();
+    expect(tabOf('Decisões')).toBeInTheDocument();
   });
 
-  it('should display AI ON when aiDecisionMaker is true', () => {
-    const { container } = render(<PauseModal {...defaultProps} aiDecisionMaker={true} />);
+  it('opens on Estatísticas without a pending decision', () => {
+    render(<PauseModal {...defaultProps} />);
 
-    expect(container.textContent).toContain('ON');
+    expect(tabOf('Estatísticas')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('stats-content')).toBeInTheDocument();
   });
 
-  it('should call toggleAiDecisionMaker when AI button is clicked', () => {
+  it('opens on Decisões for a pending decision and shows the prompt', () => {
+    render(<PauseModal {...defaultProps} isAwaitingDecision tacticalPrompt={prompt} />);
+
+    expect(tabOf('Decisões')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('prompt-content')).toBeInTheDocument();
+    expect(tabOf('Decisões').querySelector('[data-testid="decision-dot"]')).toBeInTheDocument();
+  });
+
+  it('shows each tab its own content and sends the tab event', () => {
+    render(<PauseModal {...defaultProps} />);
+
+    fireEvent.click(tabOf('Jogadas'));
+    expect(screen.getByTestId('plays-content')).toBeInTheDocument();
+    expect(screen.queryByTestId('stats-content')).not.toBeInTheDocument();
+    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'live.pause_menu_tab' });
+  });
+
+  it('explains the empty Decisões tab in Portuguese', () => {
+    render(<PauseModal {...defaultProps} />);
+
+    fireEvent.click(tabOf('Decisões'));
+
+    expect(screen.getByText('Nenhuma decisão pendente')).toBeInTheDocument();
+    expect(
+      screen.getByText('As decisões de 4ª descida aparecem aqui quando precisam de você')
+    ).toBeInTheDocument();
+  });
+
+  it('flips IA decide through toggleAiDecisionMaker', () => {
     const toggleAiDecisionMaker = vi.fn();
-
     render(<PauseModal {...defaultProps} toggleAiDecisionMaker={toggleAiDecisionMaker} />);
 
-    const aiButton = screen.getByText(/AI:/).closest('button');
-    fireEvent.click(aiButton!);
+    const ia = screen.getByRole('button', { name: /IA decide/ });
+    expect(ia).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(ia);
 
     expect(toggleAiDecisionMaker).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onClose when X button is clicked', () => {
-    const onClose = vi.fn();
+  it('shows IA decide on when the coach decides', () => {
+    render(<PauseModal {...defaultProps} aiDecisionMaker />);
 
-    render(<PauseModal {...defaultProps} onClose={onClose} />);
-
-    const closeButton = screen
-      .getByRole('button', { name: '' })
-      .querySelector('.lucide-x')
-      ?.closest('button');
-    fireEvent.click(closeButton!);
-
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /IA decide/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
-  it('should display tabs', () => {
-    render(<PauseModal {...defaultProps} />);
+  it('keeps the aggressiveness slot above the tabs on every tab', () => {
+    render(<PauseModal {...defaultProps} aggressivenessSlot={<p>slot-content</p>} />);
 
-    expect(screen.getByText('Play-by-Play')).toBeInTheDocument();
-    expect(screen.getByText('Statistics')).toBeInTheDocument();
-    expect(screen.getByText('Decisions')).toBeInTheDocument();
+    const slot = screen.getByText('slot-content');
+    expect(slot.compareDocumentPosition(screen.getByRole('tablist'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    fireEvent.click(tabOf('Jogadas'));
+    expect(screen.getByText('slot-content')).toBeInTheDocument();
   });
 
-  it('should switch to play-by-play tab when clicked', () => {
-    render(<PauseModal {...defaultProps} />);
-
-    const playByPlayTab = screen.getByText('Play-by-Play');
-    fireEvent.click(playByPlayTab);
-
-    expect(playByPlayTab.closest('button')).toHaveClass('bg-primary');
-  });
-
-  it('should switch to stats tab when clicked', () => {
-    render(<PauseModal {...defaultProps} />);
-
-    const statsTab = screen.getByText('Statistics');
-    fireEvent.click(statsTab);
-
-    expect(statsTab.closest('button')).toHaveClass('bg-primary');
-    expect(trackEvent).toHaveBeenCalledWith('feature_used', { feature: 'live.pause_menu_tab' });
-  });
-
-  it('should switch to decisions tab when clicked', () => {
-    render(<PauseModal {...defaultProps} isAwaitingDecision={false} tacticalPrompt={null} />);
-
-    const decisionsTab = screen.getByText('Decisions');
-    fireEvent.click(decisionsTab);
-
-    expect(decisionsTab.closest('button')).toHaveClass('bg-primary');
-    expect(screen.getByText('No Decisions Pending')).toBeInTheDocument();
-  });
-
-  it('should show no decisions message when not awaiting decision', () => {
-    render(<PauseModal {...defaultProps} isAwaitingDecision={false} />);
-
-    // Click on decisions tab
-    fireEvent.click(screen.getByText('Decisions'));
-
-    expect(screen.getByText('No Decisions Pending')).toBeInTheDocument();
-  });
-
-  it('should switch to decisions tab when awaiting decision', () => {
-    render(<PauseModal {...defaultProps} isAwaitingDecision={true} tacticalPrompt={null} />);
-
-    // The decisions tab should be active when awaiting a decision
-    const decisionsTab = screen.getByText('Decisions');
-    expect(decisionsTab.closest('button')).toHaveClass('bg-primary');
-    expect(screen.getByText('No Decisions Pending')).toBeInTheDocument();
-  });
-
-  it('should show indicator on decisions tab when awaiting decision', () => {
-    render(<PauseModal {...defaultProps} isAwaitingDecision={true} tacticalPrompt={null} />);
-
-    // Should show red dot indicator on decisions tab
-    const redDot = screen.getByText('Decisions').closest('button')?.querySelector('.bg-red-500');
-    expect(redDot).toBeInTheDocument();
-  });
-
-  it('should display footer message when awaiting decision', () => {
-    render(<PauseModal {...defaultProps} isAwaitingDecision={true} tacticalPrompt={null} />);
-
-    expect(screen.getByText('Make a decision to continue')).toBeInTheDocument();
-  });
-
-  it('should call both onClose and onResume when closed and not awaiting decision', () => {
+  it('closes and resumes from the close button', () => {
     const onClose = vi.fn();
     const onResume = vi.fn();
+    render(<PauseModal {...defaultProps} onClose={onClose} onResume={onResume} />);
 
-    render(
-      <PauseModal
-        {...defaultProps}
-        onClose={onClose}
-        onResume={onResume}
-        isAwaitingDecision={false}
-      />
-    );
-
-    const closeButton = screen
-      .getByRole('button', { name: '' })
-      .querySelector('.lucide-x')
-      ?.closest('button');
-    fireEvent.click(closeButton!);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao jogo' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onResume).toHaveBeenCalledTimes(1);
   });
 
-  it('should only call onClose when closed and awaiting decision', () => {
+  it('closes without resuming while a decision is pending', () => {
     const onClose = vi.fn();
     const onResume = vi.fn();
-
     render(
       <PauseModal
         {...defaultProps}
         onClose={onClose}
         onResume={onResume}
-        isAwaitingDecision={true}
-        tacticalPrompt={null}
+        isAwaitingDecision
+        tacticalPrompt={prompt}
       />
     );
 
-    const closeButton = screen
-      .getByRole('button', { name: '' })
-      .querySelector('.lucide-x')
-      ?.closest('button');
-    fireEvent.click(closeButton!);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao jogo' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onResume).not.toHaveBeenCalled();
   });
 
-  it('should call handleClose when clicking outside modal', () => {
+  it('closes on a click outside but not inside', () => {
     const onClose = vi.fn();
-
     render(<PauseModal {...defaultProps} onClose={onClose} />);
 
-    const overlay = screen.getByText('Game Paused').closest('.fixed');
-    fireEvent.click(overlay!);
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(onClose).not.toHaveBeenCalled();
 
+    fireEvent.click(screen.getByTestId('pause-overlay'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('should not call handleClose when clicking inside modal', () => {
-    const onClose = vi.fn();
+  it('tells how to go back, or to decide first', () => {
+    const { rerender } = render(<PauseModal {...defaultProps} />);
+    expect(screen.getByText(/para voltar ao jogo/)).toBeInTheDocument();
 
-    render(<PauseModal {...defaultProps} onClose={onClose} />);
+    rerender(<PauseModal {...defaultProps} isAwaitingDecision tacticalPrompt={prompt} />);
+    expect(screen.getByText('Decida para continuar')).toBeInTheDocument();
+  });
 
-    const modalContent = screen.getByText('Game Paused').closest('.rounded-xl');
-    fireEvent.click(modalContent!);
+  it('keeps no English text of its own', () => {
+    render(<PauseModal {...defaultProps} />);
 
-    expect(onClose).not.toHaveBeenCalled();
+    const text = screen.getByRole('dialog').textContent ?? '';
+    for (const english of ['Game Paused', 'Play-by-Play', 'Statistics', 'Decisions', 'AI:']) {
+      expect(text).not.toContain(english);
+    }
   });
 });

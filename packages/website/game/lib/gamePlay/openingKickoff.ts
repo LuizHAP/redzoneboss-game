@@ -1,3 +1,4 @@
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type { KickoffResult } from '@endzone/shared/types/ceremony';
 import type { PlayPath } from '@endzone/shared/types/playPath';
 import type { PlaySketch } from '@endzone/shared/types/playSketch';
@@ -37,6 +38,7 @@ export interface ServedKickoff {
     distance: number;
     yardLine: number;
     possession: Side;
+    aggressiveness?: GameLevelsView;
   };
   nextSnap?: number;
 }
@@ -141,6 +143,7 @@ export function applyServedKickoff(prev: GameEngineState, served: ServedKickoff)
     gameState,
     plays: [kickoffEvent],
     fieldHighlights: openingReplayOf(kickoff),
+    aggressiveness: situation.aggressiveness ?? null,
     homeTeamStats: withPossession(prev.homeTeamStats, receivingIsHome),
     awayTeamStats: withPossession(prev.awayTeamStats, !receivingIsHome),
   };

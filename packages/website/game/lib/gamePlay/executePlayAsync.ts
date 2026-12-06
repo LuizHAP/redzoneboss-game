@@ -16,6 +16,7 @@ import { FIELD_GOAL } from '@endzone/shared/constants/nfl.constants';
 import type { GamePhase } from '@endzone/shared/types/simulation';
 
 import { yardsToEndzone } from '../yardsToEndzone';
+import { shouldAutoPunt } from './autoPunt';
 import { catchUpLiveGame } from './catchUpLiveGame';
 import type { EnginePlayContext } from './enginePlayContext';
 import type { GameEngineState } from './engineState';
@@ -25,6 +26,9 @@ import type { FieldHighlight, TacticalPrompt } from './types';
 
 const isInFieldGoalRangeFrom = (yardsToEndzone: number) =>
   yardsToEndzone + 17 <= FIELD_GOAL.MAX_ATTEMPT_DISTANCE;
+
+const userSide = (state: GameEngineState) =>
+  state.userTeamId === state.homeTeam?.id ? 'home' : 'away';
 
 // Resolves to the highlights of the play it ran, which the next snap waits for: state set here
 // only reaches stateRef on the next render, after the caller has already scheduled that snap.
@@ -117,11 +121,11 @@ export async function executePlayAsync(
     // The server calls the opponent's 4th downs as NFL coaches do, and the user's when the AI
     // decides for them. Otherwise the user's team punts on its own in its own territory unless
     // it is very short.
-    const shouldAutoPunt = yardsToGo > 50 && distance > 2;
+    const userLevel = currentState.aggressiveness?.[userSide(currentState)].level;
 
     if (!isUserTeamPossession || currentState.aiDecisionMaker) {
       tacticalDecision = undefined;
-    } else if (shouldAutoPunt) {
+    } else if (shouldAutoPunt(yardsToGo, distance, userLevel)) {
       tacticalDecision = 'punt';
     } else {
       setState((prev) => ({
@@ -333,7 +337,10 @@ export async function executePlayAsync(
 
   const nextYardsToEndzone = yardsToEndzone(nextYardLine);
   const isInFieldGoalRange = isInFieldGoalRangeFrom(nextYardsToEndzone);
-  const willAutoPunt = !isNextUserTeamPossession || (nextYardsToEndzone > 50 && nextDistance > 2);
+  const nextLevel = (result.aggressiveness ?? currentState.aggressiveness)?.[userSide(currentState)]
+    .level;
+  const willAutoPunt =
+    !isNextUserTeamPossession || shouldAutoPunt(nextYardsToEndzone, nextDistance, nextLevel);
 
   let tacticalPrompt: TacticalPrompt | null = null;
   if (
@@ -371,6 +378,7 @@ export async function executePlayAsync(
     plays: [...prev.plays, event, ...followUpEvents],
     lastPlayOutcome: outcome,
     fieldHighlights: highlights,
+    aggressiveness: result.aggressiveness ?? prev.aggressiveness,
     backgroundGames: mergeWeek(prev.backgroundGames, week),
     homeTeamStats: newHomeStats,
     awayTeamStats: newAwayStats,

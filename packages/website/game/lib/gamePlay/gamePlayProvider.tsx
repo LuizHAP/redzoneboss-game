@@ -68,6 +68,7 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
     playerStats,
     lastPlayOutcome,
     fieldHighlights,
+    aggressiveness,
     plays,
     isPlaying,
     isPaused,
@@ -109,8 +110,17 @@ export function GamePlayProvider({ children }: GamePlayProviderProps): ReactElem
       playerStats,
       lastPlayOutcome,
       fieldHighlights,
+      aggressiveness,
     }),
-    [gameState, homeTeamStats, awayTeamStats, playerStats, lastPlayOutcome, fieldHighlights]
+    [
+      gameState,
+      homeTeamStats,
+      awayTeamStats,
+      playerStats,
+      lastPlayOutcome,
+      fieldHighlights,
+      aggressiveness,
+    ]
   );
 
   // Slice 3 — the growing play log, isolated so score/stats consumers do not

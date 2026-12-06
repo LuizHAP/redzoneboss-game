@@ -2,7 +2,9 @@ import { games, injuries, plays } from '@endzone/database/schema/schema';
 import { and, asc, eq, or } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
-import { backgroundGameSimulation } from '../../testing/backgroundGameSimulation';
+import { BackgroundGameSimulationFacade } from './backgroundGameSimulationFacade';
+import { PlayExecutionService } from './playExecutionService';
+import { DrizzlePlayerRepository } from '../../repositories/player/drizzlePlayerRepository';
 import { careerSeasonForTest } from '../../testing/careerSeasonForTest';
 import { initTestDatabase } from '../../testing/testDatabase';
 
@@ -31,8 +33,13 @@ describe('a seeded career game with injuries', () => {
       );
     await db.update(games).set({ id: GAME }).where(eq(games.id, game!.id));
 
-    await backgroundGameSimulation.executeLivePlay(GAME, 'auto');
-    await backgroundGameSimulation.finishLiveGame(GAME);
+    const facade = new BackgroundGameSimulationFacade(
+      new PlayExecutionService(new DrizzlePlayerRepository(db)),
+      db,
+      { aggressiveness: 'off' }
+    );
+    await facade.executeLivePlay(GAME, 'auto');
+    await facade.finishLiveGame(GAME);
 
     const hurt = await db.select().from(injuries).where(eq(injuries.gameId, GAME));
     const played = await db
@@ -40,7 +47,7 @@ describe('a seeded career game with injuries', () => {
       .from(plays)
       .where(eq(plays.gameId, GAME))
       .orderBy(asc(plays.sequence));
-    const read = await backgroundGameSimulation.readLiveGame(GAME);
+    const read = await facade.readLiveGame(GAME);
     const summary = read.injuries.map((injury) => {
       const after = played
         .slice(injury.afterPlay + 1)

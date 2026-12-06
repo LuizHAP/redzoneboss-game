@@ -7,6 +7,7 @@
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 
+import { useBroadcastAggressiveness } from './useBroadcastAggressiveness';
 import { useBroadcastUiState } from './useBroadcastUiState';
 import { useGameLifecycle } from './useGameLifecycle';
 import { useGameSlices } from './useGameSlices';
@@ -53,6 +54,8 @@ export function useLiveGameBroadcast({
   const ui = useBroadcastUiState({
     summaryReady: replay.summaryReady,
     isPaused,
+    isPlaying,
+    pauseGame,
     resumeGame,
     submitDecision,
   });
@@ -90,6 +93,8 @@ export function useLiveGameBroadcast({
     proceedToGamePlay: game.proceedToGamePlay,
   });
 
+  const aggressiveness = useBroadcastAggressiveness(game, homeTeam, awayTeam, userTeamId);
+
   const goToDashboard = React.useCallback(() => {
     router.push(gamePaths.dashboard);
   }, [router]);
@@ -121,6 +126,7 @@ export function useLiveGameBroadcast({
     pendingPauseModal: ui.pendingPauseModal,
     setShowPauseModal: ui.setShowPauseModal,
     setPendingPauseModal: ui.setPendingPauseModal,
+    openPauseMenu: ui.openPauseMenu,
     toggleFullscreen: ui.toggleFullscreen,
     guideOpen: guide.open,
   });
@@ -142,5 +148,6 @@ export function useLiveGameBroadcast({
     handleViewStatusComplete,
     goToDashboard,
     guide,
+    ...aggressiveness,
   };
 }

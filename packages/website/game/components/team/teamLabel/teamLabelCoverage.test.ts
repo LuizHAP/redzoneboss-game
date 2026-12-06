@@ -29,6 +29,10 @@ const TEXT_ABBREVIATIONS: Record<string, string> = {
   'components/hq/weekGameCard/components/strengthBar/strengthBar.tsx':
     'a sentence ("OVR edge: KC +3")',
   'screens/franchiseScreen/franchiseScreen.tsx': 'filters teams by abbreviation, shows nothing',
+  'components/liveGameUi/broadcastScoreboard/components/levelNotice/levelNotice.tsx':
+    'a sentence ("TB passou para Agressivo")',
+  'components/liveGameUi/broadcastScoreboard/components/levelStrip/levelStrip.tsx':
+    'a line of text under the bar ("TB · Agressivo"), where the mark has no room',
   'components/liveGameUi/playByPlayCommentary.tsx':
     'the team table that turns a team id in a description into its name, and the offense lookup',
 };

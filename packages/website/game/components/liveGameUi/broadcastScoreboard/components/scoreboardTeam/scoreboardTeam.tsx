@@ -1,4 +1,5 @@
 import type { ScoreboardTeamProps } from '../../types';
+import { AggressivenessChip } from '../aggressivenessChip/aggressivenessChip';
 
 import { TeamMark } from '@game/components/team/teamMark/teamMark';
 import { boxInk } from '@game/lib/teamColor/boxInk';
@@ -10,7 +11,14 @@ const TIMEOUTS = 3;
  * One team's side of the scoreboard: its box, nickname and timeouts over a wash of its color, the
  * ball beside the team that has it, the score toward the middle.
  */
-export function ScoreboardTeam({ team, score, timeouts, hasBall, side }: ScoreboardTeamProps) {
+export function ScoreboardTeam({
+  team,
+  score,
+  timeouts,
+  hasBall,
+  side,
+  level,
+}: ScoreboardTeamProps) {
   const right = side === 'right';
   const ink = boxInk(team.primaryColor, team.secondaryColor);
   const ball = (
@@ -53,6 +61,15 @@ export function ScoreboardTeam({ team, score, timeouts, hasBall, side }: Scorebo
         <div className="hidden truncate font-display text-xl font-semibold leading-tight tracking-wide text-broadcast-ink dark:text-white min-[560px]:block">
           {team.name.toUpperCase()}
         </div>
+        {level !== undefined && (
+          <span className={cn('mt-1 hidden min-[560px]:flex', right && 'justify-end')}>
+            <AggressivenessChip
+              side={right ? 'home' : 'away'}
+              level={level.level}
+              fixed={level.fixed}
+            />
+          </span>
+        )}
         <div className={cn('mt-1 flex items-center gap-1.5', right && 'justify-end')}>
           {right && hasBall && ball}
           <span className="hidden items-center gap-1.5 min-[560px]:flex">

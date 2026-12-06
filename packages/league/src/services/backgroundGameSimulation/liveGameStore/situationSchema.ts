@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { GameHighlight } from '../types';
 
 const side = z.enum(['home', 'away']);
+const level = z.enum(['conservative', 'balanced', 'aggressive']);
 const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;
 
 const teamGameStats = z.object({
@@ -67,4 +68,5 @@ export const situationSchema = z.object({
   modifiers: z.custom<GameModifiers>(isObject).optional(),
   seedVariation: z.number().int().positive().optional(),
   injuries: z.array(gameInjury).optional(),
+  coachLevels: z.object({ home: level.optional(), away: level.optional() }).optional(),
 });

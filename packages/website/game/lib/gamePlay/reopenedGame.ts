@@ -19,6 +19,7 @@ export function reopenedGameState(
     plays: savedPlayLog(gameId, saved.plays, homeTeam, awayTeam, saved.injuries),
     backgroundGames: mergeWeek(backgroundGames, saved.week),
     fieldHighlights: [],
+    aggressiveness: saved.gameState.aggressiveness ?? null,
     ceremonyPhase: 'none',
     isPlaying: true,
     isPaused: true,

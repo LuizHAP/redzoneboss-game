@@ -16,6 +16,8 @@ function params(overrides: Partial<Parameters<typeof useBroadcastUiState>[0]> = 
   return {
     summaryReady: false,
     isPaused: false,
+    isPlaying: false,
+    pauseGame: vi.fn(),
     resumeGame: vi.fn(),
     submitDecision: vi.fn(),
     ...overrides,
@@ -167,5 +169,41 @@ describe('handleDecision', () => {
 
     expect(submitDecision).toHaveBeenCalledWith('go-for-it');
     expect(result.current.showPauseModal).toBe(false);
+  });
+});
+
+describe('openPauseMenu', () => {
+  it('pauses a running game and asks the menu to open', () => {
+    const pauseGame = vi.fn();
+    const { result } = renderHook(() =>
+      useBroadcastUiState(params({ isPlaying: true, isPaused: false, pauseGame }))
+    );
+
+    act(() => result.current.openPauseMenu('esc'));
+
+    expect(pauseGame).toHaveBeenCalledTimes(1);
+    expect(result.current.pendingPauseModal).toBe(true);
+  });
+
+  it('only asks when the game is already paused', () => {
+    const pauseGame = vi.fn();
+    const { result } = renderHook(() =>
+      useBroadcastUiState(params({ isPlaying: true, isPaused: true, pauseGame }))
+    );
+
+    act(() => result.current.openPauseMenu('button'));
+
+    expect(pauseGame).not.toHaveBeenCalled();
+    expect(result.current.pendingPauseModal).toBe(true);
+  });
+
+  it('does nothing before the game is playing', () => {
+    const pauseGame = vi.fn();
+    const { result } = renderHook(() => useBroadcastUiState(params({ pauseGame })));
+
+    act(() => result.current.openPauseMenu('esc'));
+
+    expect(pauseGame).not.toHaveBeenCalled();
+    expect(result.current.pendingPauseModal).toBe(false);
   });
 });

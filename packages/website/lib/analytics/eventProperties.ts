@@ -1,5 +1,9 @@
 import type { CareerLimitScope } from '@endzone/league/services/career/types';
 import type { ScenarioKey } from '@endzone/league/services/fastForward/scenario/scenarioKey';
+import type {
+  AggressivenessLevel,
+  CoachChoice,
+} from '@endzone/league/services/teamAggressiveness/types';
 import type { DraftState } from '@endzone/shared/types/draft';
 import type { IdeaStatus } from '@endzone/shared/types/ideas';
 import type { DismissalReason, JobGoal, JobStatus } from '@endzone/shared/types/job';
@@ -74,6 +78,15 @@ export interface BrowserEventProperties extends TutorialEventProperties {
   live_play_replayed: { speed: 'normal' | 'slow'; play_type: string };
   live_paused: NoProperties;
   live_coach_decides_toggled: { enabled: boolean };
+  live_aggressiveness_changed: {
+    from: CoachChoice;
+    to: CoachChoice;
+    mode: 'manual' | 'automatic';
+    level: AggressivenessLevel;
+    quarter: number;
+    score_diff: number;
+  };
+  live_pause_menu_opened: { trigger: 'esc' | 'fourth_down' | 'button' };
   fourth_down_decision: { decision: 'punt' | 'field_goal' | 'go_for_it' | 'auto' };
   feature_used: { feature: FeatureName };
   news_viewed: { source: NewsViewSource; count: number };
@@ -130,7 +143,13 @@ export interface ServerEventProperties {
   franchise_chosen: { team_id: string; team: string };
   career_limit_reached: { scope: CareerLimitScope };
   game_started: { game_id: string; week: number };
-  play_called: { game_id: string; week: number; play_type: string; first_of_game: boolean };
+  play_called: {
+    game_id: string;
+    week: number;
+    play_type: string;
+    first_of_game: boolean;
+    aggressiveness?: AggressivenessLevel;
+  };
   game_finished: {
     game_id: string;
     week: number;

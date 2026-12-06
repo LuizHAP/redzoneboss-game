@@ -29,6 +29,7 @@ export function BroadcastControls({
   onResume,
   onSpeedChange,
   onSimulateInstantly,
+  onOpenMenu,
 }: BroadcastControlsProps) {
   const running = isPlaying && !isPaused && !isGameOver;
   const play = !isPlaying ? onStart : isPaused ? onResume : onPause;
@@ -53,6 +54,17 @@ export function BroadcastControls({
           onResume={onResume}
           onConfirm={onSimulateInstantly}
         />
+      )}
+      {onOpenMenu && !isGameOver && !inCeremony && (
+        <button
+          type="button"
+          data-testid="open-menu-button"
+          disabled={!isPlaying}
+          onClick={onOpenMenu}
+          className={`${QUIET} px-3 font-semibold max-sm:h-11`}
+        >
+          MENU
+        </button>
       )}
       <button
         type="button"

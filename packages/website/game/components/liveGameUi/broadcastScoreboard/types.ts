@@ -1,3 +1,9 @@
+import type {
+  GameLevelsView,
+  TeamLevelView,
+} from '@endzone/league/services/teamAggressiveness/types';
+
+import type { LevelNotice } from '@game/hooks/useLevelNotice/useLevelNotice';
 import type { TeamInfo } from '@game/lib/gamePlay/types';
 
 export type Side = 'home' | 'away';
@@ -15,6 +21,9 @@ export interface BroadcastScoreboardProps {
   possession: Side | null;
   down: { down: number; distance: number; firstDownMarker: number } | null;
   isFinal: boolean;
+  /** Each team's level; none until the server has said */
+  aggressiveness?: GameLevelsView | null;
+  notice?: LevelNotice | null;
 }
 
 export interface ScoreboardTeamProps {
@@ -24,6 +33,7 @@ export interface ScoreboardTeamProps {
   hasBall: boolean;
   /** The away team sits on the left, the home team on the right */
   side: 'left' | 'right';
+  level?: TeamLevelView | undefined;
 }
 
 export interface ScoreboardClockProps {

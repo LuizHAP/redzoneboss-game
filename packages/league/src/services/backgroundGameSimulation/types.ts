@@ -7,6 +7,7 @@ import type { PlaySketch } from '@endzone/shared/types/playSketch';
 import type { PlayHighlight } from '@endzone/shared/utils/playHighlight';
 
 import type { SnapSink } from './snapSink/types';
+import type { AggressivenessLevel, GameLevelsView } from '../teamAggressiveness/types';
 
 export interface PlayResult {
   yards: number;
@@ -113,6 +114,10 @@ export interface BackgroundGameWorker {
   sink?: SnapSink;
   /** Chosen by an admin's scenario run; absent means the game's own seed */
   seedVariation?: number;
+  /** The levels a coach fixed, by side; a side without one follows the score */
+  coachLevels?: { home?: AggressivenessLevel | undefined; away?: AggressivenessLevel | undefined };
+  /** Plays every call without a level, as before levels existed */
+  aggressivenessOff?: boolean;
   /** A career game draws injuries; a base-season game never does */
   drawInjuries?: boolean;
   injuries?: GameInjury[];
@@ -200,6 +205,8 @@ export interface LivePlayView {
   distance: number;
   yardLine: number;
   offense: 'home' | 'away';
+  /** The offense's level at the snap; a replayed play keeps none */
+  aggressiveness?: AggressivenessLevel;
   playType: string;
   result: string;
   yardsGained: number;
@@ -252,6 +259,7 @@ export interface LiveGameStateView {
   awayTimeouts: number;
   homeByQuarter: number[];
   awayByQuarter: number[];
+  aggressiveness: GameLevelsView;
 }
 
 /** A live game as a reopened page reads it: where it stands, its plays and the week around it. */

@@ -2242,6 +2242,114 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   },
   {
     "events": [
+      "live_pause_menu_opened",
+    ],
+    "key": "live_pause_menu_opened_by_trigger",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "trigger",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_pause_menu_opened",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "live_pause_menu_opened",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "live_aggressiveness_changed",
+    ],
+    "key": "coach_aggressiveness_choices",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "to",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "live_aggressiveness_changed",
+            "kind": "EventsNode",
+            "math": "dau",
+            "name": "live_aggressiveness_changed",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsBarValue",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "play_called",
+    ],
+    "key": "plays_by_aggressiveness",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "breakdownFilter": {
+          "breakdowns": [
+            {
+              "property": "aggressiveness",
+              "type": "event",
+            },
+          ],
+        },
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "event": "play_called",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "play_called",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsPie",
+        },
+      },
+    },
+  },
+  {
+    "events": [
       "player_page_viewed",
     ],
     "key": "player_pages_by_source",

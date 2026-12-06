@@ -2,6 +2,7 @@
  * Execute a play via the backend API using the NFL-realistic simulation engine.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type {
   SimulationGameState,
   SimulationEvent,
@@ -29,6 +30,7 @@ export type BackendPlayResult =
       highlights: FieldHighlight[];
       week: LiveStatusGame[];
       nextSnap: number | null;
+      aggressiveness: GameLevelsView | null;
     }
   | { kind: 'game_over' }
   | { kind: 'stale'; currentSnap: number }
@@ -102,6 +104,7 @@ export async function executeBackendPlay(
       }),
       week,
       nextSnap,
+      aggressiveness: gameState.aggressiveness ?? null,
     };
   } catch (error) {
     console.error('[GamePlay] Failed to execute play via backend:', error);

@@ -6,6 +6,7 @@
  * orchestrator composes one overlay slot.
  */
 
+import type { GameLevelsView } from '@endzone/league/services/teamAggressiveness/types';
 import type {
   SimulationEvent,
   PlayerGameStats,
@@ -14,9 +15,12 @@ import type {
 } from '@endzone/shared/types/simulation';
 
 import { GameFinalModal } from '../gameFinalModal/gameFinalModal';
+import { AggressivenessControl } from '../pauseModal/components/aggressivenessControl/aggressivenessControl';
+import { AggressivenessNote } from '../pauseModal/components/aggressivenessNote/aggressivenessNote';
 import { PauseModal } from '../pauseModal/pauseModal';
 import { TacticalDecisionToasts } from '../tacticalDecisionToasts/tacticalDecisionToasts';
 
+import type { useAggressivenessChoice } from '@game/hooks/useAggressivenessChoice/useAggressivenessChoice';
 import type { TeamInfo, TacticalPrompt } from '@game/lib/gamePlay/types';
 
 export interface BroadcastOverlaysProps {
@@ -39,6 +43,9 @@ export interface BroadcastOverlaysProps {
   onDecision: (optionId: string) => void;
   aiDecisionMaker: boolean;
   toggleAiDecisionMaker: () => void;
+  aggressiveness: GameLevelsView | null;
+  userSide: 'home' | 'away' | null;
+  aggressivenessChoice: ReturnType<typeof useAggressivenessChoice>;
 
   // Post-game
   showGameStatus: boolean;
@@ -66,6 +73,9 @@ export function BroadcastOverlays({
   onDecision,
   aiDecisionMaker,
   toggleAiDecisionMaker,
+  aggressiveness,
+  userSide,
+  aggressivenessChoice,
   showGameStatus,
   isAdvancing,
   advanceMessage,
@@ -92,6 +102,21 @@ export function BroadcastOverlays({
         stadium={stadium ?? null}
         aiDecisionMaker={aiDecisionMaker}
         toggleAiDecisionMaker={toggleAiDecisionMaker}
+        aggressivenessSlot={
+          userSide === null ? undefined : (
+            <>
+              <AggressivenessControl
+                aggressiveness={aggressiveness}
+                userSide={userSide}
+                onChange={(choice) => void aggressivenessChoice.choose(choice)}
+                pendingChoice={aggressivenessChoice.pending}
+                error={aggressivenessChoice.error}
+                canChange={aggressiveness !== null}
+              />
+              <AggressivenessNote startsNextPlay={aggressivenessChoice.startsNextPlay} />
+            </>
+          )
+        }
       />
 
       <TacticalDecisionToasts

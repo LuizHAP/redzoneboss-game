@@ -1,3 +1,5 @@
+import type { PauseMenuTrigger } from '../useLiveGameBroadcast/useBroadcastUiState';
+
 import type { TacticalPrompt } from '@game/lib/gamePlay/types';
 
 export interface UseGameKeyboardShortcutsParams {
@@ -11,6 +13,7 @@ export interface UseGameKeyboardShortcutsParams {
   pendingPauseModal: boolean;
   setShowPauseModal: (open: boolean) => void;
   setPendingPauseModal: (pending: boolean) => void;
+  openPauseMenu: (trigger: PauseMenuTrigger) => void;
   startGame: () => void;
   pauseGame: () => void;
   resumeGame: () => void;
