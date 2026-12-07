@@ -45,113 +45,21 @@ export function isMadeFieldGoalResult(result: string): boolean {
   return result === 'field_goal_good' || result === 'field_goal';
 }
 
+function bestActive(teamPlayers: Player[], position: string): string | null {
+  const best = teamPlayers
+    .filter((p) => p.position === position && p.status === 'active')
+    .sort((a, b) => b.overallRating - a.overallRating)[0];
+  return best?.id ?? null;
+}
+
 /** The team's best active kicker and punter: the ones its roster starts */
 export function startingSpecialists(teamPlayers: Player[]): string[] {
-  return ['K', 'P'].flatMap((position) => {
-    const best = teamPlayers
-      .filter((p) => p.position === position && p.status === 'active')
-      .sort((a, b) => b.overallRating - a.overallRating)[0];
-    return best ? [best.id] : [];
-  });
+  return ['K', 'P'].flatMap((position) => bestActive(teamPlayers, position) ?? []);
 }
 
-/**
- * Get a player by position from a team
- */
-export function getPlayerByPosition(
-  teamId: string,
-  position: string,
-  homeTeamId: string,
-  homePlayers: Player[],
-  awayPlayers: Player[]
-): string | null {
-  const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
-  const player = teamPlayers.find((p) => p.position === position);
-  return player?.id ?? null;
-}
-
-/**
- * Get ALL players at a position, sorted by OVR
- */
-export function getPlayersByPosition(
-  teamId: string,
-  position: string,
-  homeTeamId: string,
-  homePlayers: Player[],
-  awayPlayers: Player[]
-): Array<{ id: string; ovr: number }> {
-  const teamPlayers = teamId === homeTeamId ? homePlayers : awayPlayers;
-  return teamPlayers
-    .filter((p) => p.position === position)
-    .map((p) => ({ id: p.id, ovr: p.overallRating || 70 }))
-    .sort((a, b) => b.ovr - a.ovr);
-}
-
-/**
- * Select a WR based on weighted random selection (higher OVR = higher chance)
- */
-export function selectReceiverByWeight(teamWRs: Array<{ id: string; ovr: number }>): string | null {
-  if (teamWRs.length === 0) {
-    return null;
-  }
-
-  const totalOVR = teamWRs.reduce((sum, wr) => sum + wr.ovr, 0);
-  let random = Math.random() * totalOVR;
-
-  for (const wr of teamWRs) {
-    random -= wr.ovr;
-    if (random <= 0) {
-      return wr.id;
-    }
-  }
-
-  return teamWRs[0]?.id ?? null;
-}
-
-/**
- * Auto-assign player ID for a play based on play type and team
- */
-export interface PlayerAssignments {
-  homeQB: string | null;
-  homeRB1: string | null;
-  homeWRs: Array<{ id: string; ovr: number }>;
-  homeK: string | null;
-  awayQB: string | null;
-  awayRB1: string | null;
-  awayWRs: Array<{ id: string; ovr: number }>;
-  awayK: string | null;
-}
-
-export function autoAssignPlayer(
-  play: Play,
-  homeTeamId: string,
-  _awayTeamId: string,
-  assignments: PlayerAssignments
-): { primaryPlayer: string | null; secondaryPlayer: string | null } {
-  let playerId = play.playerId as string | null;
-  let secondaryPlayerId = play.secondaryPlayerId as string | null;
-
-  if (playerId == null && play.teamId) {
-    const isHome = play.teamId === homeTeamId;
-    const teamWRs = isHome ? assignments.homeWRs : assignments.awayWRs;
-
-    if (play.playType === 'field_goal' || play.playType === 'extra_point') {
-      playerId = isHome ? assignments.homeK : assignments.awayK;
-    } else if (isPassPlayType(play.playType)) {
-      playerId = isHome ? assignments.homeQB : assignments.awayQB;
-
-      // Auto-assign receiver if missing
-      if (secondaryPlayerId == null) {
-        secondaryPlayerId = selectReceiverByWeight(teamWRs);
-      }
-    } else if (play.playType === 'qb_sneak') {
-      playerId = isHome ? assignments.homeQB : assignments.awayQB;
-    } else if (isRunPlayType(play.playType)) {
-      playerId = isHome ? assignments.homeRB1 : assignments.awayRB1;
-    }
-  }
-
-  return { primaryPlayer: playerId, secondaryPlayer: secondaryPlayerId };
+/** The kicker a kick row with no player id belongs to */
+export function startingKicker(teamPlayers: Player[]): string | null {
+  return bestActive(teamPlayers, 'K');
 }
 
 /**

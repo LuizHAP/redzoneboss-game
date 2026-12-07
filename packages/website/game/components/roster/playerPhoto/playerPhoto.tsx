@@ -10,7 +10,12 @@ const SIZES: Record<PlayerPhotoSize, { box: string; px: number; number: string }
   lg: { box: 'h-24 w-24', px: 96, number: 'text-4xl' },
 };
 
-export function PlayerPhoto({ player, size = 'sm', className }: PlayerPhotoProps) {
+export function PlayerPhoto({
+  player,
+  size = 'sm',
+  fallback = 'number',
+  className,
+}: PlayerPhotoProps) {
   const [brokenLink, setBrokenLink] = useState<string | null>(null);
   const { box, px, number } = SIZES[size];
   const link = player.photoUrl ?? null;
@@ -43,7 +48,9 @@ export function PlayerPhoto({ player, size = 'sm', className }: PlayerPhotoProps
         className
       )}
     >
-      {player.number}
+      {fallback === 'initials'
+        ? `${player.firstName.charAt(0)}${player.lastName.charAt(0)}`.toUpperCase()
+        : player.number}
     </span>
   );
 }

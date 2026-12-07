@@ -61,7 +61,7 @@ async function everyScreenOf(player: TeamPlayer, gameId: string, rivalId: string
     teamStats: await getTeamStats(seasonId, player.teamId),
     gameRecords: await getGames({ seasonId, status: null, week: 1, limit: 50, offset: 0 }),
     teamGames: await getTeamGames(seasonId, player.teamId),
-    leaders: await getLeaders(player),
+    leaders: await getLeaders(player, 'passingYards'),
     gamePage: await getGamePage(player, gameId),
     plays: await getPlays(seasonId, gameId),
   };
@@ -152,7 +152,7 @@ describe('two careers in the same database', () => {
       expect(firstScreens.gameRecords.every((game) => game.status === 'completed')).toBe(true);
       expect(firstScreens.teamGames.find((game) => game.week === 1)?.status).toBe('completed');
       expect(firstScreens.teamStats?.aggregateStats.gamesPlayed).toBe(1);
-      expect(firstScreens.leaders?.passingYards[0]?.passingYards).toBeGreaterThan(0);
+      expect(firstScreens.leaders?.rows[0]?.value).toBeGreaterThan(0);
       expect(firstScreens.gamePage?.initialization.finishedGame).not.toBeNull();
       expect(firstScreens.plays.length).toBeGreaterThan(0);
       expect(firstScreens.roster.roster.inactive.map((player) => player.id)).toContain(benched!.id);

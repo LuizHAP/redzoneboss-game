@@ -1,0 +1,210 @@
+import fs from 'node:fs';
+
+import { games, playerStats, players, plays, seasons, teamGameStats } from '@endzone/database/schema/schema';
+import type { BackgroundGameSimulationFacade } from '@endzone/league/services/backgroundGameSimulation/backgroundGameSimulationFacade';
+import { simulateGameQuick } from '@endzone/league/services/instantGame/simulateInstantGame';
+import { isRunPlayType, isPassPlayType, isStripSackPlay } from '@endzone/league/services/stats/statsCalculators';
+import { backgroundGameSimulation } from '@endzone/league/testing/backgroundGameSimulation';
+import { initTestDatabase } from '@endzone/league/testing/testDatabase';
+import { oneGamePerWeek } from '@endzone/league/testing/weekGameTestHelpers';
+import { and, eq, inArray, lte } from 'drizzle-orm';
+import { describe, it } from 'vitest';
+
+const WEEKS = Number(process.env.RED148_WEEKS ?? 2);
+const OUT = process.env.RED148_OUT ?? '/tmp/red148.json';
+
+type Row = {
+  team: string;
+  plays: number;
+  scrimmage: number;
+  passAtt: number;
+  passYds: number;
+  rushAtt: number;
+  rushYds: number;
+  points: number;
+  topSeconds: number;
+  possessions: number;
+  isLiveKickoffGame?: boolean;
+};
+
+const seconds = (clock: string | null) => {
+  const [m, s] = (clock ?? '0:00').split(':').map(Number);
+  return m! * 60 + s!;
+};
+
+function mean(rows: Row[], key: keyof Row) {
+  const v = rows.map((r) => Number(r[key]));
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
+  return { mean: +m.toFixed(2), sd: +sd.toFixed(2), se: +(sd / Math.sqrt(v.length)).toFixed(2) };
+}
+
+function summary(rows: Row[]) {
+  const out: Record<string, unknown> = { teamGames: rows.length };
+  for (const k of ['scrimmage', 'passAtt', 'passYds', 'rushAtt', 'rushYds', 'points', 'topSeconds', 'possessions'] as const) {
+    out[k] = mean(rows, k);
+  }
+  const sec = rows.reduce((a, r) => a + r.topSeconds, 0);
+  const sc = rows.reduce((a, r) => a + r.scrimmage, 0);
+  out.topSecondsPerScrimmagePlay = +(sec / sc).toFixed(2);
+  return out;
+}
+
+describe('RED-148 live vs instant', () => {
+  it(
+    'measures',
+    async () => {
+      const dbA = await initTestDatabase();
+      const seasonId = (await dbA.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1))[0]!.id;
+      const firsts = await oneGamePerWeek(seasonId, WEEKS);
+      const t0 = Date.now();
+      for (const g of firsts) await backgroundGameSimulation.finishLiveGame(g.id);
+      const liveMs = Date.now() - t0;
+
+      const liveGames = await dbA
+        .select()
+        .from(games)
+        .where(and(eq(games.seasonId, seasonId), lte(games.week, WEEKS), eq(games.status, 'completed')));
+      const liveIds = liveGames.map((g) => g.id);
+      const livePlays = await dbA.select().from(plays).where(inArray(plays.gameId, liveIds));
+      const liveBox = await dbA.select().from(teamGameStats).where(inArray(teamGameStats.gameId, liveIds));
+
+      const liveRows: Row[] = [];
+      const nullIds = { pass: 0, run: 0, total: 0 };
+      for (const g of liveGames) {
+        for (const team of [g.homeTeamId, g.awayTeamId]) {
+          const rows = livePlays.filter((p) => p.gameId === g.id && p.teamId === team && p.result !== 'penalty');
+          const pass = rows.filter((p) => isPassPlayType(p.playType));
+          const run = rows.filter((p) => isRunPlayType(p.playType));
+          const att = pass.filter((p) => p.result !== 'sack' && !isStripSackPlay(p));
+          const done = att.filter((p) => ['complete', 'first_down', 'touchdown'].includes(p.result) || (p.result === 'fumble' && p.secondaryPlayerId != null));
+          const box = liveBox.find((b) => b.gameId === g.id && b.teamId === team);
+          for (const p of [...pass, ...run]) {
+            nullIds.total++;
+            if (p.playerId == null) isPassPlayType(p.playType) ? nullIds.pass++ : nullIds.run++;
+          }
+          liveRows.push({
+            team,
+            plays: rows.length,
+            scrimmage: pass.length + run.length,
+            passAtt: att.length,
+            passYds: done.reduce((a, p) => a + p.yardsGained, 0),
+            rushAtt: run.length,
+            rushYds: run.reduce((a, p) => a + p.yardsGained, 0),
+            points: team === g.homeTeamId ? g.homeScore : g.awayScore,
+            topSeconds: seconds(box?.timeOfPossession ?? null),
+            possessions: box?.possessions ?? 0,
+            isLiveKickoffGame: firsts.some((f) => f.id === g.id),
+          });
+        }
+      }
+
+      const roster = await dbA.select().from(players);
+      const season = await dbA.select().from(playerStats).where(eq(playerStats.seasonId, seasonId));
+      const byTeam = (pos: string) => {
+        const map = new Map<string, typeof roster>();
+        for (const p of roster.filter((r) => r.position === pos && r.teamId !== null && r.status === 'active')) {
+          map.set(p.teamId!, [...(map.get(p.teamId!) ?? []), p]);
+        }
+        return map;
+      };
+      const landing: Record<string, unknown> = {};
+      const seasonById = new Map(season.map((s) => [s.playerId, s]));
+      for (const [pos, field] of [['QB', 'passingYards'], ['RB', 'rushingYards'], ['WR', 'receivingYards']] as const) {
+        let top = 0;
+        let first = 0;
+        let total = 0;
+        let teams = 0;
+        for (const [, list] of byTeam(pos)) {
+          const tot = list.reduce((a, p) => a + (seasonById.get(p.id)?.[field] ?? 0), 0);
+          if (tot <= 0) continue;
+          const best = [...list].sort((a, b) => b.overallRating - a.overallRating)[0]!;
+          top += seasonById.get(best.id)?.[field] ?? 0;
+          first += seasonById.get(list[0]!.id)?.[field] ?? 0;
+          total += tot;
+          teams++;
+        }
+        landing[pos] = { teams, shareToHighestOvr: +(top / total).toFixed(3), shareToFirstInDbOrder: +(first / total).toFixed(3) };
+      }
+
+      const explicit = new Map<string, { passingYards: number; rushingYards: number }>();
+      for (const p of livePlays) {
+        if (p.playerId == null || p.result === 'penalty') continue;
+        const e = explicit.get(p.playerId) ?? { passingYards: 0, rushingYards: 0 };
+        if (isPassPlayType(p.playType) && p.result !== 'sack' && !isStripSackPlay(p) && (['complete', 'first_down', 'touchdown'].includes(p.result) || p.result === 'fumble')) e.passingYards += p.yardsGained;
+        if (isRunPlayType(p.playType)) e.rushingYards += p.yardsGained;
+        explicit.set(p.playerId, e);
+      }
+      let mismatched = 0;
+      let checked = 0;
+      let mismatchYards = 0;
+      for (const s of season) {
+        const e = explicit.get(s.playerId);
+        if (!e && !s.passingYards && !s.rushingYards) continue;
+        checked++;
+        const dp = Math.abs((s.passingYards ?? 0) - (e?.passingYards ?? 0));
+        const dr = Math.abs((s.rushingYards ?? 0) - (e?.rushingYards ?? 0));
+        if (dp + dr > 0) {
+          mismatched++;
+          mismatchYards += dp + dr;
+        }
+      }
+
+      const dbB = await initTestDatabase();
+      const seasonB = (await dbB.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1))[0]!.id;
+      const sameIds = (await dbB.select().from(games).where(and(eq(games.seasonId, seasonB), lte(games.week, WEEKS)))).filter((g) => liveIds.includes(g.id)).length;
+      const t1 = Date.now();
+      const instantRows: Row[] = [];
+      const instShare: Record<string, { top: number; total: number }> = {};
+      const rosterB = await dbB.select().from(players);
+      for (const g of liveGames) {
+        const r = await simulateGameQuick(dbB, g.id);
+        for (const [stats, score] of [[r.homeTeamStats, r.finalScore.home], [r.awayTeamStats, r.finalScore.away]] as const) {
+          instantRows.push({
+            team: stats.teamId,
+            plays: stats.totalPlays,
+            scrimmage: stats.rushingAttempts + stats.passingAttempts + stats.sacksAllowed,
+            passAtt: stats.passingAttempts,
+            passYds: stats.passingYards,
+            rushAtt: stats.rushingAttempts,
+            rushYds: stats.rushingYards,
+            points: score,
+            topSeconds: stats.timeOfPossessionSeconds,
+            possessions: stats.possessions,
+          });
+        }
+        for (const teamId of [r.homeTeamId, r.awayTeamId]) {
+          for (const [pos, field] of [['QB', 'passingYards'], ['RB', 'rushingYards'], ['WR', 'receivingYards']] as const) {
+            const list = rosterB.filter((p) => p.teamId === teamId && p.position === pos && p.status === 'active');
+            const best = [...list].sort((a, b) => b.overallRating - a.overallRating)[0];
+            const lines = r.playerStats.filter((l) => list.some((q) => q.id === l.playerId));
+            const acc = (instShare[pos] ??= { top: 0, total: 0 });
+            acc.total += lines.reduce((a, l) => a + l[field], 0);
+            acc.top += lines.filter((l) => l.playerId === best?.id).reduce((a, l) => a + l[field], 0);
+          }
+        }
+      }
+      const instantMs = Date.now() - t1;
+
+      const result = {
+        weeks: WEEKS,
+        liveGames: liveGames.length,
+        instantGames: instantRows.length / 2,
+        sameGameIdsInInstantDb: sameIds,
+        liveMs,
+        instantMs,
+        live: summary(liveRows),
+        liveKickoffGamesOnly: summary(liveRows.filter((r) => r.isLiveKickoffGame)),
+        liveWeekGamesOnly: summary(liveRows.filter((r) => !r.isLiveKickoffGame)),
+        instant: summary(instantRows),
+        nullPlayerIdRows: nullIds,
+        landingLive: landing,
+        instantShareToHighestOvr: Object.fromEntries(Object.entries(instShare).map(([k, v]) => [k, +(v.top / v.total).toFixed(3)])),
+        seasonVsExplicit: { playersChecked: checked, mismatched, mismatchYards },
+      };
+      fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+      console.log(JSON.stringify(result, null, 2));
+    },
+    3_300_000
+  );
+});

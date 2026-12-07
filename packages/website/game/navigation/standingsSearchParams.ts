@@ -1,3 +1,4 @@
+import { LEADER_CATEGORIES } from '@endzone/shared/types/playerPage';
 import {
   createLoader,
   parseAsInteger,
@@ -39,6 +40,7 @@ export const standingsSearchParams = {
   offset: parseAsInteger.withDefault(0),
   team1: parseAsString.withDefault(''),
   team2: parseAsString.withDefault(''),
+  subTab: parseAsStringLiteral(LEADER_CATEGORIES).withDefault('passingYards'),
 };
 
 export type StandingsSearch = inferParserType<typeof standingsSearchParams>;

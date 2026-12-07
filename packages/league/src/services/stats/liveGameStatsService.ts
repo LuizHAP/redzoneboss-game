@@ -2,11 +2,9 @@ import type { NewPlayerStats } from '@endzone/database/schema/playerStats';
 import type { Play, Player } from '@endzone/database/schema/schema';
 
 import {
-  autoAssignPlayer,
-  getPlayerByPosition,
-  getPlayersByPosition,
   initializePlayerStats,
   isPassPlayType,
+  startingKicker,
   startingSpecialists,
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
@@ -35,8 +33,7 @@ export class LiveGameStatsService {
    * @param allPlays - All plays from the game
    * @param homePlayers - Players on home team
    * @param awayPlayers - Players on away team
-   * @param homeTeamId - Home team ID
-   * @param awayTeamId - Away team ID
+   * @param homeTeamId - Home team ID, to tell which team a kick row belongs to
    * @param seasonId - Season ID
    */
   async calculatePlayerStatsFromPlays(
@@ -45,42 +42,27 @@ export class LiveGameStatsService {
     homePlayers: Player[],
     awayPlayers: Player[],
     homeTeamId: string,
-    awayTeamId: string,
+    _awayTeamId: string,
     seasonId: string
   ): Promise<void> {
-    // Build player assignments for auto-assignment
-    const assignments = {
-      homeQB: getPlayerByPosition(homeTeamId, 'QB', homeTeamId, homePlayers, awayPlayers),
-      homeRB1: getPlayerByPosition(homeTeamId, 'RB', homeTeamId, homePlayers, awayPlayers),
-      homeWRs: getPlayersByPosition(homeTeamId, 'WR', homeTeamId, homePlayers, awayPlayers),
-      homeK: getPlayerByPosition(homeTeamId, 'K', homeTeamId, homePlayers, awayPlayers),
-      awayQB: getPlayerByPosition(awayTeamId, 'QB', homeTeamId, homePlayers, awayPlayers),
-      awayRB1: getPlayerByPosition(awayTeamId, 'RB', homeTeamId, homePlayers, awayPlayers),
-      awayWRs: getPlayersByPosition(awayTeamId, 'WR', homeTeamId, homePlayers, awayPlayers),
-      awayK: getPlayerByPosition(awayTeamId, 'K', homeTeamId, homePlayers, awayPlayers),
-    };
-
     const playerStatsMap = new Map<string, Omit<NewPlayerStats, 'seasonId'>>();
 
     for (const play of allPlays) {
       // An accepted penalty replaces the play; nobody gains a stat from it.
       if (play.result === 'penalty') continue;
 
-      const { primaryPlayer, secondaryPlayer } = autoAssignPlayer(
-        play,
-        homeTeamId,
-        awayTeamId,
-        assignments
-      );
-
-      if (primaryPlayer != null) {
-        updatePlayerStatsFromPlay(playerStatsMap, primaryPlayer, play);
+      // Kick rows can be written without the kicker's id; the team's starting kicker took them.
+      const kicker =
+        play.playType === 'extra_point' || play.playType === 'field_goal'
+          ? startingKicker(play.teamId === homeTeamId ? homePlayers : awayPlayers)
+          : null;
+      const primaryId = play.playerId ?? kicker;
+      if (primaryId != null) {
+        updatePlayerStatsFromPlay(playerStatsMap, primaryId, play);
       }
 
-      if (isPassPlayType(play.playType) && secondaryPlayer != null) {
-        updateReceiverStatsFromPlay(playerStatsMap, secondaryPlayer, play);
-      } else if (isPassPlayType(play.playType) && play.secondaryPlayerId != null) {
-        updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId as string, play);
+      if (isPassPlayType(play.playType) && play.secondaryPlayerId != null) {
+        updateReceiverStatsFromPlay(playerStatsMap, play.secondaryPlayerId, play);
       }
 
       if (play.defensivePlayerId != null) {

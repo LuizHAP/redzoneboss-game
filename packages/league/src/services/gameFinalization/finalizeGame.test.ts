@@ -274,9 +274,40 @@ describe('finalizeGame', () => {
     expect(wr.receptions).toBe(2);
     expect(wr.receivingYards).toBe(32);
 
-    // Kicker auto-assigned; worker result 'field_goal' counts as MADE
+    // Kicker credited from the roster; worker result 'field_goal' counts as MADE
     expect(kicker.fieldGoalsAttempted).toBe(1);
     expect(kicker.fieldGoalsMade).toBe(1);
+  });
+
+  it('credits the kicker for an extra point row written with no player id', async () => {
+    await seedGame('game-1', 24, 17);
+    const db = getDatabase()!;
+    await db.insert(plays).values({
+      id: 'game-1-xp',
+      gameId: 'game-1',
+      quarter: 2,
+      time: '04:00',
+      down: 1,
+      distance: 0,
+      yardLine: 98,
+      playType: 'extra_point',
+      result: 'extra_point_good',
+      yardsGained: 0,
+      playerId: null,
+      description: 'Extra point is good',
+      teamId: AWAY,
+      isScoring: true,
+    });
+    await finalizeGame('game-1', undefined, requireDatabase());
+
+    const kicker = (
+      await db
+        .select()
+        .from(playerStats)
+        .where(and(eq(playerStats.playerId, 'away-k'), eq(playerStats.seasonId, SEASON)))
+    )[0]!;
+    expect(kicker.extraPointsAttempted).toBe(1);
+    expect(kicker.extraPointsMade).toBe(1);
   });
 
   it('aggregates a team box score from the same plays as the player stats', async () => {
