@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+
+import { games, playerStats, players, seasons, teams } from '@endzone/database/schema/schema';
+import { playerStatsTrackerService } from '@endzone/league/services/playerStatsTracker/playerStatsTracker';
+import { findTeamPlayerLeaders } from '@endzone/league/services/playerStatsTracker/findTeamPlayerLeaders';
+import { backgroundGameSimulation } from '@endzone/league/testing/backgroundGameSimulation';
+import { initTestDatabase } from '@endzone/league/testing/testDatabase';
+import { oneGamePerWeek } from '@endzone/league/testing/weekGameTestHelpers';
+import { eq } from 'drizzle-orm';
+import { describe, it } from 'vitest';
+
+const CATS: Array<[string, keyof typeof playerStats.$inferSelect, string[] | null, string[]]> = [
+  ['passingYards', 'passingYards', null, ['QB']],
+  ['passingTouchdowns', 'passingTouchdowns', null, ['QB']],
+  ['rushingYards', 'rushingYards', null, ['RB', 'FB']],
+  ['rushingTouchdowns', 'rushingTouchdowns', null, ['RB', 'FB']],
+  ['receivingYards', 'receivingYards', null, ['WR', 'TE']],
+  ['receivingTouchdowns', 'receivingTouchdowns', null, ['WR', 'TE']],
+  ['tackles', 'tackles', null, ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS']],
+  ['sacks', 'sacks', null, ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS']],
+  ['defensiveInterceptions', 'defensiveInterceptions', null, ['DE', 'DT', 'NT', 'OLB', 'ILB', 'MLB', 'CB', 'FS', 'SS']],
+  ['fieldGoalsMade', 'fieldGoalsMade', ['K'], ['K']],
+  ['extraPointsMade', 'extraPointsMade', ['K'], ['K']],
+  ['puntYards', 'puntYards', ['P'], ['P']],
+];
+
+describe('RED-148 payload', () => {
+  it('measures', async () => {
+    const db = await initTestDatabase();
+    const seasonId = (await db.select().from(seasons).where(eq(seasons.status, 'regular')).limit(1))[0]!.id;
+    const weeks = Number(process.env.RED148_WEEKS ?? 18);
+    for (const g of await oneGamePerWeek(seasonId, weeks)) await backgroundGameSimulation.finishLiveGame(g.id);
+    const rows = await db.select().from(playerStats).where(eq(playerStats.seasonId, seasonId));
+    const roster = new Map((await db.select().from(players)).map((p) => [p.id, p]));
+    const out: Record<string, unknown> = { statRows: rows.length, gamesCompleted: (await db.select().from(games).where(eq(games.status, 'completed'))).length };
+    const perCat: Record<string, unknown> = {};
+    for (const [key, col, only, own] of CATS) {
+      const all = rows.filter((r) => (r.gamesPlayed ?? 0) >= 1 && (only === null || only.includes(roster.get(r.playerId)?.position ?? '')));
+      const valued = all.filter((r) => Number(r[col] ?? 0) > 0);
+      const ruled = all.filter((r) => Number(r[col] ?? 0) > 0 || own.includes(roster.get(r.playerId)?.position ?? ''));
+      const lean = (r: (typeof rows)[number]) => {
+        const p = roster.get(r.playerId)!;
+        return { playerId: p.id, playerName: `${p.firstName} ${p.lastName}`, position: p.position, teamId: p.teamId, photoUrl: p.photoUrl, gamesPlayed: r.gamesPlayed, value: Number(r[col] ?? 0), rank: 123 };
+      };
+      perCat[key] = { gamesPlayedGte1: all.length, valueGt0: valued.length, ownPositionOrValueGt0: ruled.length, kbRule: +(JSON.stringify(ruled.map(lean)).length / 1024).toFixed(1) };
+    }
+    out.perCategory = perCat;
+    out.fullPayloadKbAllTwelve = +Object.values(perCat).reduce((a: number, v) => a + (v as { kbRule: number }).kbRule, 0).toFixed(1);
+    const teamsRows = await db.select().from(teams);
+    out.teamLookupKb = +(JSON.stringify(Object.fromEntries(teamsRows.map((t) => [t.id, { a: t.abbreviation, c: t.city, n: t.name, p: t.primaryColor, s: t.secondaryColor, l: t.logoUrl }]))).length / 1024).toFixed(1);
+    const sample = teamsRows[0]!;
+    const t = (fn: () => Promise<unknown>) => async () => { const s = performance.now(); await fn(); return performance.now() - s; };
+    const timeIt = async (fn: () => Promise<unknown>) => { const xs: number[] = []; for (let i = 0; i < 5; i++) xs.push(await t(fn)()); return +(xs.sort((a, b) => a - b)[2]!).toFixed(0); };
+    out.currentReadMs = {
+      topTen12Queries: await timeIt(() => playerStatsTrackerService.getTopStatLeaders(db, seasonId, 10)),
+      topThousand12Queries: await timeIt(() => playerStatsTrackerService.getTopStatLeaders(db, seasonId, 1500)),
+      findTeamPlayerLeaders: await timeIt(() => findTeamPlayerLeaders(db, seasonId, sample.id, {})),
+    };
+    fs.writeFileSync(process.env.RED148_OUT ?? '/tmp/red148p.json', JSON.stringify(out, null, 2));
+    console.log(JSON.stringify(out, null, 2));
+  }, 3_300_000);
+});
