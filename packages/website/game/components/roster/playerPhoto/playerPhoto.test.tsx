@@ -31,4 +31,26 @@ describe('PlayerPhoto', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
   });
+
+  describe('with the initials as the fallback', () => {
+    it.each([
+      ['no photo', null],
+      ['an empty photo link', ''],
+    ])('shows JL for %s, with no image', (_label, photoUrl) => {
+      render(<PlayerPhoto player={{ ...player, photoUrl }} fallback="initials" />);
+
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.getByText('JL')).toBeInTheDocument();
+      expect(screen.queryByText('10')).not.toBeInTheDocument();
+    });
+
+    it('shows JL after the image fails to load', () => {
+      render(<PlayerPhoto player={{ ...player, photoUrl: link }} fallback="initials" />);
+
+      fireEvent.error(screen.getByRole('img', { name: 'Jordan Love' }));
+
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.getByText('JL')).toBeInTheDocument();
+    });
+  });
 });

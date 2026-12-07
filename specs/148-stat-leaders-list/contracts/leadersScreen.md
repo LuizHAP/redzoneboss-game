@@ -89,7 +89,7 @@ name in the same circle. The default keeps the roster as it is.
 function useRowOutOfView(
   scroller: HTMLElement | null,
   row: HTMLElement | null,
-  bottomInsetPx: number // the bar height, 62 on a phone and 58 above
+  bottomInsetPx: number // the bar height, 58
 ): boolean | null;
 ```
 
