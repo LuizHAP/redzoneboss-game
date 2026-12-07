@@ -202,6 +202,19 @@ category is about 50 ms. The budget: the new read of the default category is not
 the payload of the largest category is not larger than today's 79.6 KB first load; both are
 measured again after the build (T037).
 
+**Measured after the build** (T037, `getStatLeaders` on the 18-week test season, median of 5, whole read
+JSON with the team lookup and `firstName` and `lastName` as two fields):
+
+| Category          | Rows | Size (KB, uncompressed) | Median read (ms) | Today           |
+| ----------------- | ---- | ----------------------- | ---------------- | --------------- |
+| Passing Yards     | 32   | 12.2                    | 2                | 79.6 KB, 192 ms |
+| Tackles (largest) | 352  | 86.3                    | 4                | 79.6 KB, 192 ms |
+
+The time budget holds by a wide margin. The size budget holds for the first load (12.2 KB) and is exceeded
+by 6.7 KB (8%) for the largest category, which the tab fetches only when the coach picks Tackles, Sacks or
+Interceptions; the 77.5 KB estimate above did not count the split name and the team lookup. Gzip on the
+wire is far smaller; no change was made. Open for the owner: accept it, or trim the row.
+
 ## R4. The pinned row
 
 **Decision**: the scroll box is a relative wrapper around a scrolling region. The pinned copy is an absolute
@@ -304,3 +317,52 @@ team in the top 10, which reads as a team marker.
   and this issue only stops the Standings page from calling `getTopStatLeaders` and
   `findTeamPlayerLeaders`. Removing the now-unused `getTopStatLeaders` is a follow-up.
 - The engine, the migrations and the database schema do not change.
+
+## R8. Revert check, per test
+
+Each new test was run with its production change put back to `origin/main` (or, for code that does not exist
+on `origin/main`, with one targeted mutation of the new code), then with the change restored. "Fails" is
+the first failing line; every restored run is green. Run in its own process group; no vitest was left
+behind.
+
+| Task | Reverted or mutated                         | Fails with                                                                                                               | Restored       |
+| ---- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| T003 | leaderCategories.ts from origin/main        | → (0 , positionsOfLeaderCategory) is not a function                                                                      | 5 passed (5)   |
+| T004 | standingsSearchParams.ts from origin/main   | → expected undefined to be 'passingYards' // Object.is equality                                                          | 15 passed (15) |
+| T008 | stats service from origin/main              | → expected [ 'home-qb', 'home-wr2' ] to deeply equal []                                                                  | 14 passed (14) |
+| T009 | service drops the run rows playerId         | → expected { playerId: '00-0033077', …(11) } to deeply equal { playerId: '00-0033077', …(11) }                           | 3 passed (3)   |
+| T012 | no games_played filter                      | → expected [ '00-0038597', '00-0033526' ] to not include '00-0033526'                                                    | 7 passed (7)   |
+| T012 | no value>0 branch                           | → expected [] to deeply equal [ ObjectContaining{…} ]                                                                    | 7 passed (7)   |
+| T012 | no field goal tie-break                     | → expected [ '00-0036162', '00-0033303' ] to deeply equal [ '00-0033303', '00-0036162' ]                                 | 7 passed (7)   |
+| T012 | last name order reversed                    | → expected [ '00-0034577', '00-0036679', …(1) ] to deeply equal [ '00-0034577', '00-0034857', …(1) ]                     | 7 passed (7)   |
+| T012 | rank = index                                | → expected [ { playerId: '00-0036442', …(8) } ] to deeply equal [ ObjectContaining{…} ]                                  | 7 passed (7)   |
+| T012 | no photo link                               | → expected { playerId: '00-0036442', …(8) } to match object { Object (photoUrl) }                                        | 7 passed (7)   |
+| T012 | base roster instead of the season roster    | → expected { playerId: '00-0036442', …(8) } to match object { Object (playerId, teamId) }                                | 7 passed (7)   |
+| T012 | team always cin                             | → expected { playerId: '00-0036442', …(8) } to match object { Object (playerId, teamId) }                                | 7 passed (7)   |
+| T013 | own = last row of the team                  | → expected '00-0026158' to be '00-0036442' // Object.is equality                                                         | 33 passed (33) |
+| T013 | no added own row                            | → expected null not to be null                                                                                           | 33 passed (33) |
+| T013 | no teams                                    | → expected [] to deeply equal [ 'team-buf', 'team-cin' ]                                                                 | 33 passed (33) |
+| T013 | fallback ordered by lowest rating           | → expected '00-0026158' to be '00-0036442' // Object.is equality                                                         | 33 passed (33) |
+| T013 | fallback ignores the category positions     | → expected '00-0036442' to be null                                                                                       | 33 passed (33) |
+| T013 | rank = index + 2                            | → expected 4 to be 3 // Object.is equality                                                                               | 33 passed (33) |
+| T013 | ownPlayerId always null                     | → expected null to be '00-0036442' // Object.is equality                                                                 | 33 passed (33) |
+| T014 | getLeaders.ts and types.ts from origin/main | FAIL \|server\| game/server/data/stats/getLeaders.test.ts [ game/server/data/stats/getLeaders.test.ts ]                  | 2 passed (2)   |
+| T021 | playerPhoto from origin/main                | → Unable to find an element with the text: JL. This could be because the text is broken up by multiple elements. In this | 6 passed (6)   |
+| T022 | leaderRow from origin/main                  | → Cannot read properties of undefined (reading 'undefined')                                                              | 11 passed (11) |
+| T025 | observer result inverted                    | → expected false to be true // Object.is equality                                                                        | 6 passed (6)   |
+| T025 | no root margin                              | → expected { element: <li></li>, …(4) } to match object { element: <li></li>, …(2) }                                     | 6 passed (6)   |
+| T025 | no row still reports                        | → expected null to be false // Object.is equality                                                                        | 6 passed (6)   |
+| T025 | no disconnect                               | → expected false to be true // Object.is equality                                                                        | 6 passed (6)   |
+| T026 | bar before the first report                 | → expected [ <span …(1)></span>, …(1) ] to have a length of 1 but got 2                                                  | 9 passed (9)   |
+| T026 | region not focusable                        | → expect(element).toHaveAttribute("tabindex", "0") // element.getAttribute("tabindex") === "0"                           | 9 passed (9)   |
+| T026 | region not keyed by category                | → expected <div role="region" …(4)>…(2)</div> not to be <div role="region" …(4)>…(2)</div> // Object.is equality         | 9 passed (9)   |
+| T026 | bar link in the tab order                   | → expect(element).toHaveAttribute("tabindex", "-1") // element.getAttribute("tabindex") === "-1"                         | 9 passed (9)   |
+| T026 | bar visible to a screen reader              | → expect(received).toHaveTextContent()                                                                                   | 9 passed (9)   |
+| T026 | list holds only ten rows                    | → expected [ <li><a …(2)>…(4)</a></li>, …(9) ] to have a length of 30 but got 10                                         | 9 passed (9)   |
+| T027 | playerPerformance from origin/main          | → Unable to find an element with the text: All players this season. This could be because the text is broken up by multi | 11 passed (11) |
+| T027 | shallow client swap                         | → expected true to be false // Object.is equality                                                                        | 11 passed (11) |
+| T027 | top ten text                                | → Unable to find an element with the text: All players this season. This could be because the text is broken up by multi | 11 passed (11) |
+| T014 | getLeaders ignores the category             | expected null to be '00-0036162' (the coach's kicker)                                                                    | 2 passed (2)   |
+
+T009 guards a path with no gap today: the mutation makes the service drop the `playerId` of a run row, and
+the season stats no longer equal the sum of the plays (carries and rushing yards short).
