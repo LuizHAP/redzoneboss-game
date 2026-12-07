@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { leaderCategoriesOf } from './leaderCategories';
+import { leaderCategoriesOf, leaderColumnOf, positionsOfLeaderCategory } from './leaderCategories';
 
 const categories = (position: string) =>
   leaderCategoriesOf(position).map((column) => column.category);
@@ -31,5 +31,40 @@ describe('leaderCategoriesOf', () => {
   it('ranks linemen and long snappers in nothing', () => {
     expect(categories('LT')).toEqual([]);
     expect(categories('LS')).toEqual([]);
+  });
+});
+
+describe('positionsOfLeaderCategory', () => {
+  it('lists the positions that play each category', () => {
+    expect(positionsOfLeaderCategory('passingYards')).toEqual(['QB']);
+    expect(positionsOfLeaderCategory('rushingYards')).toEqual(['RB', 'FB']);
+    expect(positionsOfLeaderCategory('receivingTouchdowns')).toEqual(['RB', 'FB', 'WR', 'TE']);
+    for (const category of ['tackles', 'sacks', 'interceptions'] as const) {
+      expect(positionsOfLeaderCategory(category)).toEqual([
+        'DE',
+        'DT',
+        'NT',
+        'OLB',
+        'ILB',
+        'MLB',
+        'CB',
+        'FS',
+        'SS',
+      ]);
+    }
+    expect(positionsOfLeaderCategory('fieldGoalsMade')).toEqual(['K']);
+    expect(positionsOfLeaderCategory('extraPointsMade')).toEqual(['K']);
+    expect(positionsOfLeaderCategory('puntYards')).toEqual(['P']);
+  });
+});
+
+describe('leaderColumnOf', () => {
+  it('gives the column of a category, with the field goal tie-break', () => {
+    expect(leaderColumnOf('fieldGoalsMade')).toMatchObject({
+      column: 'field_goals_made',
+      tiebreak: 'field_goals_attempted',
+    });
+    expect(leaderColumnOf('interceptions').column).toBe('defensive_interceptions');
+    expect(leaderColumnOf('passingYards').tiebreak).toBeUndefined();
   });
 });

@@ -51,7 +51,7 @@ interface LeaderRowProps {
 }
 ```
 
-A 56 px row: rank (a dash when `rank` is null), `PlayerPhoto` (`sm`, `fallback="initials"`), `TeamMark`
+A row (60 px on a phone, 56 px from 640 px up, see research.md R5): rank (a dash when `rank` is null), `PlayerPhoto` (`sm`, `fallback="initials"`), `TeamMark`
 (`logoUrl`, falls back to the badge), the name (truncated before it pushes the value), the "Your player"
 chip when `isOwn`, a sub line `position · abbreviation · N games`, the value and `x.x/game` in every
 category. The whole row is one `next/link` to `href`, with the `isOwn` highlight (`bg-primary/10`).
@@ -61,7 +61,7 @@ category. The whole row is one `next/link` to `href`, with the `isOwn` highlight
 
 `.../components/pinnedLeader/pinnedLeader.tsx`
 
-Same props as `LeaderRow`. A `<div>` at the wrapper's bottom, `absolute`, 56 px tall, with a top border and
+Same props as `LeaderRow`. A `<div>` at the wrapper's bottom, `absolute`, one row plus its 2 px border tall, with a top border and
 the highlight. `aria-hidden="true"` on the div and `tabIndex={-1}` on its link: a screen reader and the
 keyboard see the one real row; a click or tap still opens the player's page.
 
@@ -89,7 +89,7 @@ name in the same circle. The default keeps the roster as it is.
 function useRowOutOfView(
   scroller: HTMLElement | null,
   row: HTMLElement | null,
-  bottomInsetPx: number // one row, 56
+  bottomInsetPx: number // the bar height, 62 on a phone and 58 above
 ): boolean | null;
 ```
 

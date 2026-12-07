@@ -259,6 +259,32 @@ one line in `PlayerPhoto`'s `SIZES`.
 **Alternatives considered**: a sibling `leaderPhoto` component (duplicates the resize and the error swap);
 showing the jersey number as the spec's roster does (the issue asks for initials).
 
+**Sizes read from the artboards** (`PlayersScrollRed148`, `...Inline`, `...Phone`): the artboards draw two
+sizes, phone (up to 639 px, drawn at 390) and desktop (drawn at 1100 inside a 1280/1440 page). The build
+uses the phone values below 640 px (360 and 390) and the desktop values from 640 px up.
+
+| Part               | Phone (360, 390)                                                             | Desktop (1280, 1440)      |
+| ------------------ | ---------------------------------------------------------------------------- | ------------------------- |
+| Row height         | 60 px                                                                        | 56 px                     |
+| Photo diameter     | 40 px                                                                        | 36 px                     |
+| Scroll box height  | 420 px (7 rows)                                                              | 504 px (9 rows)           |
+| Pinned bar height  | 62 px (row + 2 px border)                                                    | 58 px (row + 2 px border) |
+| Row padding, gap   | 0 16 px, 12 px                                                               | 0 16 px, 12 px            |
+| Rank cell          | 24 px, Oswald 700, muted                                                     | same                      |
+| Name               | 600, one line, ellipsis                                                      | same                      |
+| "Your player" chip | 11 px 700 uppercase, `#dc2626` background, white text, radius 4, padding 1 6 | same                      |
+| Sub line           | 12 px muted, 16 px logo, 6 px gap, `POS · ABBR · N games`                    | same                      |
+| Value, per game    | Oswald 18 px 700 tabular; 12 px muted `x.x/game`                             | same                      |
+| Row separator      | 1 px top border in the line color                                            | same                      |
+| Highlight          | `rgba(220,38,38,0.1)` (`bg-primary/10`)                                      | same                      |
+| Bar top border     | 2 px `#dc2626`                                                               | same                      |
+| Bar background     | `#1c0b0b` dark, `#fdeeee` light                                              | same                      |
+| Bar shadow         | upward, 8 px blur, 0.6 dark / 0.18 light                                     | same                      |
+| Chips (unchanged)  | 36 px high, 13 px 600, 12 px padding                                         | same                      |
+
+Deviations from the plan's defaults: the row is 60 px on a phone and the photo 36 px on desktop (plan: 56
+and 40); the artboards win. The contract's "56 px" reads "row height per the table above".
+
 ## R6. Highlight, per game, copy, language
 
 **Decision**: only the row whose id equals the read's `ownPlayerId` is highlighted and carries the "Your

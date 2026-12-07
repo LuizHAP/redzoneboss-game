@@ -53,3 +53,14 @@ export function leaderCategoriesOf(position: string): LeaderColumn[] {
   const categories = BY_POSITION.find(([positions]) => positions.includes(position))?.[1] ?? [];
   return categories.map((category) => COLUMNS[category]);
 }
+
+export function leaderColumnOf(category: LeaderCategory): LeaderColumn {
+  return COLUMNS[category];
+}
+
+/** The positions that play a category, in the order of the position groups */
+export function positionsOfLeaderCategory(category: LeaderCategory): string[] {
+  return BY_POSITION.filter(([, categories]) => categories.includes(category)).flatMap(
+    ([positions]) => [...positions]
+  );
+}
