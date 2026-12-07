@@ -4,16 +4,16 @@ import type { LeadersListProps } from './types';
 import { LeaderRow } from '../leaderRow/leaderRow';
 import { PinnedLeader } from '../pinnedLeader/pinnedLeader';
 
+import { useLeaderBarHeight } from '@game/hooks/useLeaderBarHeight/useLeaderBarHeight';
 import { useRowOutOfView } from '@game/hooks/useRowOutOfView/useRowOutOfView';
 import { cn } from '@game/lib/utils';
 import { gamePaths } from '@game/navigation/gamePaths';
 
-const BAR_HEIGHT_PX = 58;
-
 export function LeadersList({ leaders, category, isBusy = false }: LeadersListProps) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [ownRow, setOwnRow] = useState<HTMLElement | null>(null);
-  const outOfView = useRowOutOfView(scroller, ownRow, BAR_HEIGHT_PX);
+  const barHeight = useLeaderBarHeight();
+  const outOfView = useRowOutOfView(scroller, ownRow, barHeight);
   const own = leaders.rows.find((row) => row.playerId === leaders.ownPlayerId) ?? null;
   const teamOf = (teamId: string | null) =>
     teamId === null ? null : (leaders.teams[teamId] ?? null);

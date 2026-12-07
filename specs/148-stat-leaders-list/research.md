@@ -366,3 +366,17 @@ behind.
 
 T009 guards a path with no gap today: the mutation makes the service drop the `playerId` of a run row, and
 the season stats no longer equal the sum of the plays (carries and rushing yards short).
+
+### Review round 1
+
+| Fix                                                     | Mutated                                      | Fails with                                                                                                  | Restored  |
+| ------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------- |
+| A kick row with no id credits the starting kicker       | `play.playerId ?? kicker` becomes `playerId` | credits the starting kicker for an extra point: expected a `home-k` entry to match `{ extraPointsMade: 1 }` | 24 passed |
+| The bar inset follows the breakpoint (62 below sm, 58)  | the hook always returns 58                   | expected `0px 0px -58px 0px` to equal `0px 0px -62px 0px`                                                   | 11 passed |
+| A coach player with a stat row and no game stays ranked | `getStatLeaders` stops passing the team id   | expected the row to match `{ value: 0, gamesPlayed: 0, rank: 2 }`                                           | 34 passed |
+
+R1 addendum: the count of kick rows without a player id in the measurement data was not rerun. The
+measurement scripts predate the fix and rerunning the 192-game comparison was not cheap enough for this round.
+
+R3 addendum: every field of a row is rendered (name, initials, photo, position, team lookup key, games,
+value, rank), so no field was trimmed. Tackles stays at 86.3 KB uncompressed against today's 79.6 KB; the owner decides.

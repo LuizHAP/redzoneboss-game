@@ -288,10 +288,35 @@ describe('LiveGameStatsService', () => {
       it.each([
         ['a pass', row({ playType: 'pass' })],
         ['a run', row({ playType: 'run', result: 'complete', yardsGained: 5 })],
-        ['a field goal', row({ playType: 'field_goal', result: 'field_goal_good' })],
-        ['an extra point', row({ playType: 'extra_point', result: 'extra_point_good' })],
       ])('credits nobody for %s', async (_label, play) => {
         expect(await creditedIds([play])).toEqual([]);
+      });
+
+      it.each([
+        ['a field goal', 'field_goal', 'field_goal_good', 'fieldGoalsMade'],
+        ['an extra point', 'extra_point', 'extra_point_good', 'extraPointsMade'],
+      ] as const)('credits the starting kicker for %s', async (_label, playType, result, made) => {
+        vi.mocked(mockPlayerStatsRepository.incrementMany).mockClear();
+        const service = new LiveGameStatsService(
+          mockPlayerStatsRepository,
+          mockTeamStatsRepository
+        );
+        const home = mockHomePlayers.map((p) => ({ ...p, status: 'active' })) as Player[];
+        await service.calculatePlayerStatsFromPlays(
+          'game1',
+          [row({ playType, result })],
+          home,
+          mockAwayPlayers,
+          'home-team',
+          'away-team',
+          'season1'
+        );
+
+        const credited = vi
+          .mocked(mockPlayerStatsRepository.incrementMany)
+          .mock.calls.flatMap(([stats]) => stats)
+          .find((entry) => entry.playerId === 'home-k');
+        expect(credited).toMatchObject({ [made]: 1 });
       });
 
       it('credits the passer and no receiver when only the passer is named', async () => {

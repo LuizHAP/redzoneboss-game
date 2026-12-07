@@ -154,4 +154,22 @@ describe('LeadersList', () => {
     expect(second).not.toBe(first);
     expect(second.scrollTop).toBe(0);
   });
+
+  it.each([
+    [false, '0px 0px -62px 0px'],
+    [true, '0px 0px -58px 0px'],
+  ])('cuts the bar height off the observed box (wide screen: %s)', (wide, margin) => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: wide,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    render(<LeadersList leaders={leaders()} category={category} />);
+    window.matchMedia = original;
+
+    expect(rowObservers().map((observer) => observer.rootMargin)).toEqual([margin]);
+  });
 });

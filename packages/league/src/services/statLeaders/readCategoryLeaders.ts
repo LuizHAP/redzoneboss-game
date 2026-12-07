@@ -14,7 +14,8 @@ import { rosterScopeOfSeason } from '../../repositories/roster/rosterScopeOfSeas
 export async function readCategoryLeaders(
   db: Database,
   seasonId: string,
-  category: LeaderCategory
+  category: LeaderCategory,
+  ownTeamId?: string
 ): Promise<LeaderEntry[]> {
   const leader = leaderColumnOf(category);
   const roster = rosterOf(db, await rosterScopeOfSeason(db, seasonId));
@@ -42,7 +43,9 @@ export async function readCategoryLeaders(
     .where(
       and(
         eq(playerStats.seasonId, seasonId),
-        gte(playerStats.gamesPlayed, 1),
+        ownTeamId === undefined
+          ? gte(playerStats.gamesPlayed, 1)
+          : or(gte(playerStats.gamesPlayed, 1), eq(roster.teamId, ownTeamId)),
         leader.position ? eq(roster.position, leader.position) : undefined,
         or(
           sql`${value} > 0`,
@@ -58,5 +61,13 @@ export async function readCategoryLeaders(
       roster.id
     );
 
-  return rows.map((row, index) => ({ ...row, rank: index + 1 }));
+  // A coach's player with a stat row but no game stays in the list, but only the first of them
+  const kept = rows.filter((row, index) => {
+    if (row.gamesPlayed >= 1) return true;
+    return (
+      rows.findIndex((other) => other.gamesPlayed < 1 && other.teamId === row.teamId) === index &&
+      !rows.some((other) => other.gamesPlayed >= 1 && other.teamId === row.teamId)
+    );
+  });
+  return kept.map((row, index) => ({ ...row, rank: index + 1 }));
 }

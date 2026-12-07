@@ -31,7 +31,7 @@ export async function getStatLeaders(
   input: { seasonId: string; teamId: string; category: LeaderCategory }
 ): Promise<StatLeaders> {
   const { seasonId, teamId, category } = input;
-  const rows = await readCategoryLeaders(db, seasonId, category);
+  const rows = await readCategoryLeaders(db, seasonId, category, teamId);
   const own = ownLeader(rows, teamId);
   const added =
     own === null && rows.length > 0 ? await readOwnFallback(db, seasonId, teamId, category) : null;

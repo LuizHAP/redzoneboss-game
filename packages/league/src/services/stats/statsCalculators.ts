@@ -45,14 +45,21 @@ export function isMadeFieldGoalResult(result: string): boolean {
   return result === 'field_goal_good' || result === 'field_goal';
 }
 
+function bestActive(teamPlayers: Player[], position: string): string | null {
+  const best = teamPlayers
+    .filter((p) => p.position === position && p.status === 'active')
+    .sort((a, b) => b.overallRating - a.overallRating)[0];
+  return best?.id ?? null;
+}
+
 /** The team's best active kicker and punter: the ones its roster starts */
 export function startingSpecialists(teamPlayers: Player[]): string[] {
-  return ['K', 'P'].flatMap((position) => {
-    const best = teamPlayers
-      .filter((p) => p.position === position && p.status === 'active')
-      .sort((a, b) => b.overallRating - a.overallRating)[0];
-    return best ? [best.id] : [];
-  });
+  return ['K', 'P'].flatMap((position) => bestActive(teamPlayers, position) ?? []);
+}
+
+/** The kicker a kick row with no player id belongs to */
+export function startingKicker(teamPlayers: Player[]): string | null {
+  return bestActive(teamPlayers, 'K');
 }
 
 /**

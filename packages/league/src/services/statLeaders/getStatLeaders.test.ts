@@ -125,6 +125,22 @@ describe("the coach's player", () => {
     });
   });
 
+  it('keeps a coach player with a stat row and no game in the list, at his rank with value 0', async () => {
+    const [own] = await playersOf(db, 'team-cin', 'QB');
+    const [rival] = await playersOf(db, 'team-buf', 'QB');
+    await giveStat(db, one.seasonId, rival!.id, { passingYards: 2500 });
+    await giveStat(db, one.seasonId, own!.id, { passingYards: 0, gamesPlayed: 0 });
+
+    const leaders = await read(one, 'passingYards');
+
+    expect(leaders.ownPlayerId).toBe(own!.id);
+    expect(leaders.rows.find((row) => row.playerId === own!.id)).toMatchObject({
+      value: 0,
+      gamesPlayed: 0,
+      rank: 2,
+    });
+  });
+
   it('is null, with no rows and no teams, when nobody has the stat yet', async () => {
     expect(await read(one, 'sacks')).toEqual({
       category: 'sacks',

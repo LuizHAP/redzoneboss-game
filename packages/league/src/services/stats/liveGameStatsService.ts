@@ -4,6 +4,7 @@ import type { Play, Player } from '@endzone/database/schema/schema';
 import {
   initializePlayerStats,
   isPassPlayType,
+  startingKicker,
   startingSpecialists,
   updatePlayerStatsFromPlay,
   updateReceiverStatsFromPlay,
@@ -32,6 +33,7 @@ export class LiveGameStatsService {
    * @param allPlays - All plays from the game
    * @param homePlayers - Players on home team
    * @param awayPlayers - Players on away team
+   * @param homeTeamId - Home team ID, to tell which team a kick row belongs to
    * @param seasonId - Season ID
    */
   async calculatePlayerStatsFromPlays(
@@ -39,7 +41,7 @@ export class LiveGameStatsService {
     allPlays: Play[],
     homePlayers: Player[],
     awayPlayers: Player[],
-    _homeTeamId: string,
+    homeTeamId: string,
     _awayTeamId: string,
     seasonId: string
   ): Promise<void> {
@@ -49,8 +51,14 @@ export class LiveGameStatsService {
       // An accepted penalty replaces the play; nobody gains a stat from it.
       if (play.result === 'penalty') continue;
 
-      if (play.playerId != null) {
-        updatePlayerStatsFromPlay(playerStatsMap, play.playerId, play);
+      // Kick rows can be written without the kicker's id; the team's starting kicker took them.
+      const kicker =
+        play.playType === 'extra_point' || play.playType === 'field_goal'
+          ? startingKicker(play.teamId === homeTeamId ? homePlayers : awayPlayers)
+          : null;
+      const primaryId = play.playerId ?? kicker;
+      if (primaryId != null) {
+        updatePlayerStatsFromPlay(playerStatsMap, primaryId, play);
       }
 
       if (isPassPlayType(play.playType) && play.secondaryPlayerId != null) {
