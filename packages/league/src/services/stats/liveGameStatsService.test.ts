@@ -241,9 +241,9 @@ describe('LiveGameStatsService', () => {
       expect(mockPlayerStatsRepository.incrementMany).not.toHaveBeenCalled();
     });
 
-    it('should auto-assign players when playerId is missing', async () => {
-      const playsWithoutPlayerId: Play[] = [
-        {
+    describe('a play row that names no player', () => {
+      const row = (overrides: Partial<Play>): Play =>
+        ({
           id: 'play1',
           sequence: 1,
           gameId: 'game1',
@@ -259,25 +259,53 @@ describe('LiveGameStatsService', () => {
           secondaryPlayerId: null,
           defensivePlayerId: null,
           teamId: 'home-team',
-          description: 'Pass complete',
+          description: 'Play',
           isScoring: false,
           createdAt: '2024-01-01',
-        },
-      ];
+          ...overrides,
+        }) as Play;
 
-      const service = new LiveGameStatsService(mockPlayerStatsRepository, mockTeamStatsRepository);
+      const creditedIds = async (plays: Play[]) => {
+        vi.mocked(mockPlayerStatsRepository.incrementMany).mockClear();
+        const service = new LiveGameStatsService(
+          mockPlayerStatsRepository,
+          mockTeamStatsRepository
+        );
+        await service.calculatePlayerStatsFromPlays(
+          'game1',
+          plays,
+          mockHomePlayers,
+          mockAwayPlayers,
+          'home-team',
+          'away-team',
+          'season1'
+        );
+        return vi
+          .mocked(mockPlayerStatsRepository.incrementMany)
+          .mock.calls.flatMap(([stats]) => stats.map((entry) => entry.playerId));
+      };
 
-      await service.calculatePlayerStatsFromPlays(
-        'game1',
-        playsWithoutPlayerId,
-        mockHomePlayers,
-        mockAwayPlayers,
-        'home-team',
-        'away-team',
-        'season1'
-      );
+      it.each([
+        ['a pass', row({ playType: 'pass' })],
+        ['a run', row({ playType: 'run', result: 'complete', yardsGained: 5 })],
+        ['a field goal', row({ playType: 'field_goal', result: 'field_goal_good' })],
+        ['an extra point', row({ playType: 'extra_point', result: 'extra_point_good' })],
+      ])('credits nobody for %s', async (_label, play) => {
+        expect(await creditedIds([play])).toEqual([]);
+      });
 
-      expect(mockPlayerStatsRepository.incrementMany).toHaveBeenCalled();
+      it('credits the passer and no receiver when only the passer is named', async () => {
+        const ids = await creditedIds([row({ playerId: 'home-qb', secondaryPlayerId: null })]);
+        expect(ids).toEqual(['home-qb']);
+      });
+
+      it('still credits the ids a row names', async () => {
+        const ids = await creditedIds([
+          row({ playerId: 'home-qb', secondaryPlayerId: 'home-wr2' }),
+          row({ id: 'play2', playType: 'run', playerId: 'home-rb' }),
+        ]);
+        expect(ids.sort()).toEqual(['home-qb', 'home-rb', 'home-wr2']);
+      });
     });
 
     it('should handle touchdowns correctly', async () => {

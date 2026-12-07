@@ -122,7 +122,7 @@ async function seedGame(gameId: string, homeScore: number, awayScore: number): P
       // worker engines label a made FG 'field_goal' (not 'field_goal_good')
       result: 'field_goal',
       yardsGained: 0,
-      playerId: null,
+      playerId: 'away-k',
       description: 'FG good',
       teamId: AWAY,
       isScoring: true,
@@ -274,7 +274,7 @@ describe('finalizeGame', () => {
     expect(wr.receptions).toBe(2);
     expect(wr.receivingYards).toBe(32);
 
-    // Kicker auto-assigned; worker result 'field_goal' counts as MADE
+    // Worker result 'field_goal' counts as MADE
     expect(kicker.fieldGoalsAttempted).toBe(1);
     expect(kicker.fieldGoalsMade).toBe(1);
   });
