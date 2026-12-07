@@ -51,7 +51,7 @@ export async function readStandingsTab(
     case 'rankings':
       return { rankings: await getRankings(seasonId) };
     case 'players':
-      return { leaders: await getLeaders(player) };
+      return { leaders: await getLeaders(player, search.subTab) };
     case 'games': {
       const { week, totalWeeks } = await gameRecordsWeek(seasonId, search.week);
       const status = search.status === 'all' ? null : search.status;

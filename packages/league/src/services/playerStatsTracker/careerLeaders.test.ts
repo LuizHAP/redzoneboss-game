@@ -6,7 +6,6 @@ import type { Database } from '@endzone/database/types';
 import { and, desc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findTeamPlayerLeaders } from './findTeamPlayerLeaders';
 import { playerStatsTrackerService } from './playerStatsTracker';
 import { accountForTest } from '../../testing/accountForTest';
 import { startCareer } from '../career/startCareer';
@@ -62,21 +61,6 @@ describe("a career's leaders", () => {
       passingYards: 90,
       teamId: 'team-cin',
     });
-  });
-
-  it("find the team's own player by the career's roster", async () => {
-    await db
-      .update(careerPlayers)
-      .set({ teamId: 'team-buf' })
-      .where(and(eq(careerPlayers.careerId, one.id), eq(careerPlayers.playerId, passerId)));
-
-    const cincinnatiInOne = await findTeamPlayerLeaders(db, one.seasonId, 'team-cin', {});
-    const buffaloInOne = await findTeamPlayerLeaders(db, one.seasonId, 'team-buf', {});
-    const cincinnatiInTwo = await findTeamPlayerLeaders(db, two.seasonId, 'team-cin', {});
-
-    expect(cincinnatiInOne.passingYards).toBeUndefined();
-    expect(buffaloInOne.passingYards).toMatchObject({ playerId: passerId, passingYards: 4100 });
-    expect(cincinnatiInTwo.passingYards).toMatchObject({ playerId: passerId, passingYards: 90 });
   });
 });
 

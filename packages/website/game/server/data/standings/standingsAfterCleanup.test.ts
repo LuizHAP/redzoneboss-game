@@ -46,7 +46,7 @@ async function standingsScreens(player: TeamPlayer, home: string, away: string) 
     rankings: await getRankings(seasonId),
     comparison: await compareTeams(seasonId, home, away),
     teamStats: await getTeamStats(seasonId, home),
-    leaders: await getLeaders(player),
+    leaders: await getLeaders(player, 'passingYards'),
     gameRecords: await getGames({ seasonId, status: null, week: 1, limit: 50, offset: 0 }),
     history: history.map(({ playCount: _count, ...game }) => game),
   });
