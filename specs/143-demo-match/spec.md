@@ -132,7 +132,7 @@ alternative not taken.
   specs 057 and 133 keep real marks out of the site. → The demo shows the same players the game
   shows to anyone who signs up (open sign-up since RED-131), with city-only team names, a made-up
   stadium and no logos, as the plan has it. Alternative not taken: generated names, as
-  `yarn db:demo-league` does for the site's print. The owner confirms this one in particular.
+  `yarn db:demo-league` does for the site's print. The owner confirmed the real names on 2026-12-10.
 
 ## Design source
 
