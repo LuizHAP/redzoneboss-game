@@ -14,6 +14,20 @@ export const ACQUISITION_DASHBOARD: DashboardDefinition = {
       },
       { series: [{ event: 'account_created' }], breakdown: 'method', display: 'ActionsBar' }
     ),
+    trendsChart(
+      {
+        key: 'mvd_conversions_sent',
+        name: 'Cadastros avisados ao mamãe virei dev',
+        description:
+          'Cadastros que o navegador avisou ao mamãe virei dev, por dia, ao lado das contas criadas. A diferença é um bloqueador ou um cadastro em outro aparelho.',
+      },
+      {
+        series: [
+          { event: 'account_created', label: 'Contas criadas' },
+          { event: 'mvd_conversion_sent', label: 'Avisados ao mamãe virei dev' },
+        ],
+      }
+    ),
     funnelChart(
       {
         key: 'first_week_funnel',

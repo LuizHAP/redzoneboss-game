@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PlayerGameShell } from './playerGameShell';
 
+import { MvdConversion } from '@game/components/mvdConversion/mvdConversion';
+
 const verifyPlayer = vi.fn();
 const getMyTeam = vi.fn();
 vi.mock('@game/server/session/verifyPlayer', () => ({ verifyPlayer: () => verifyPlayer() }));
@@ -10,11 +12,16 @@ vi.mock('@game/components/gameShell/gameShell', () => ({ GameShell: () => null }
 vi.mock('@/components/accountOriginCapture/accountOriginCapture', () => ({
   AccountOriginCapture: () => null,
 }));
+const isMvdConversionDue = vi.fn();
+vi.mock('@game/server/mvd/isMvdConversionDue', () => ({
+  isMvdConversionDue: (p: unknown) => isMvdConversionDue(p),
+}));
+vi.mock('@game/components/mvdConversion/mvdConversion', () => ({ MvdConversion: () => null }));
 
 async function rendered() {
   const element = await PlayerGameShell({ children: 'screen' });
-  const [capture, shell] = element.props.children;
-  return { capture, shell };
+  const [capture, shell, conversion] = element.props.children;
+  return { capture, shell, conversion };
 }
 
 const TEAM = { id: 'GB', name: 'Packers', city: 'Green Bay' };
@@ -74,5 +81,32 @@ describe('the game shell the server reads for the player', () => {
     verifyPlayer.mockResolvedValue(null);
 
     expect((await rendered()).capture.props).toEqual({ forget: false });
+  });
+
+  it('mounts the mamãe virei dev conversion for a player whose conversion is due', async () => {
+    const player = { authUserId: 'user-1', userId: 'user-1', signupCountedAt: new Date() };
+    verifyPlayer.mockResolvedValue(player);
+    getMyTeam.mockResolvedValue(TEAM);
+    isMvdConversionDue.mockResolvedValue(true);
+
+    const { conversion } = await rendered();
+
+    expect(isMvdConversionDue).toHaveBeenCalledWith(player);
+    expect(conversion.type).toBe(MvdConversion);
+  });
+
+  it('mounts no conversion when it is not due', async () => {
+    verifyPlayer.mockResolvedValue({ authUserId: 'user-1', userId: 'user-1' });
+    getMyTeam.mockResolvedValue(TEAM);
+    isMvdConversionDue.mockResolvedValue(false);
+
+    expect((await rendered()).conversion).toBeFalsy();
+  });
+
+  it('mounts no conversion, and asks nothing, without a session', async () => {
+    verifyPlayer.mockResolvedValue(null);
+
+    expect((await rendered()).conversion).toBeFalsy();
+    expect(isMvdConversionDue).not.toHaveBeenCalled();
   });
 });

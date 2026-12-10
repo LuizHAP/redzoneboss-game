@@ -77,6 +77,7 @@ export interface BrowserEventProperties extends TutorialEventProperties {
   live_speed_changed: { speed: 'instant' | 'fast' | 'normal' | 'detailed' };
   live_play_replayed: { speed: 'normal' | 'slow'; play_type: string };
   live_paused: NoProperties;
+  mvd_conversion_sent: NoProperties;
   live_coach_decides_toggled: { enabled: boolean };
   live_aggressiveness_changed: {
     from: CoachChoice;

@@ -2,7 +2,7 @@ import type { PolicySection } from './types';
 
 import { SITE_CONFIG } from '@/lib/constants';
 
-export const PRIVACY_UPDATED_AT = '30 de novembro de 2026';
+export const PRIVACY_UPDATED_AT = '8 de dezembro de 2026';
 
 export const privacySections: PolicySection[] = [
   {
@@ -21,6 +21,7 @@ export const privacySections: PolicySection[] = [
       'Ligas com amigos: o clube que você assume, se marcou "pronto" na semana aberta, o horário-limite da liga e o fuso do dono, e como cada semana fechou (por todos prontos, pelo prazo ou pelo dono) e quais clubes a IA jogou. Os jogos da liga ficam no campeonato compartilhado da liga.',
       'Entrada com Google, Apple ou Discord: o serviço que você escolher nos passa o seu email, o seu nome e a foto do perfil, que a Supabase guarda junto da conta, além do identificador da sua conta nesse serviço. O jogo usa o email para conferir o convite e manter a conta; a senha desse serviço nunca chega até nós. A Apple pode passar um email de retransmissão no lugar do seu, se você escolher ocultá-lo.',
       'Mural de ideias: o título e a descrição que você escrever, se você escolheu mostrar o nome de usuário ou ser anônimo, a data, a sua conta, o motivo de uma recusa e os votos que você der. O seu email nunca aparece no mural.',
+      'Quem chega pelo mamãe virei dev: o número do clique em "Visitar" na nossa ficha de lá, guardado no seu navegador por 30 dias. Esse número não vai para o nosso banco de dados.',
     ],
   },
   {
@@ -43,6 +44,7 @@ export const privacySections: PolicySection[] = [
       'Mostrar o seu nome de usuário, o seu time e os seus pontos aos membros dos grupos em que você entrar. O seu email nunca aparece.',
       'Mostrar o seu nome de usuário, o seu clube, se você está pronto e os resultados da liga aos membros das ligas em que você entrar. O seu email nunca aparece.',
       'Limitar as tentativas de código para entrar em grupos.',
+      'Avisar o mamãe virei dev, só para quem chegou pela nossa ficha de lá, quando você termina de criar uma conta do jogo, para que ele conte o cadastro.',
     ],
   },
   {
@@ -54,7 +56,7 @@ export const privacySections: PolicySection[] = [
   {
     title: 'Com quem compartilhamos',
     paragraphs: [
-      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados e contas), Google, Apple e Discord (entrada na conta, para quem escolher um deles), Resend (envio dos emails da conta), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém.',
+      'Só com os serviços que fazem o site funcionar: Vercel (hospedagem), Supabase (banco de dados e contas), Google, Apple e Discord (entrada na conta, para quem escolher um deles), Resend (envio dos emails da conta), mamãe virei dev (aviso de cadastro), PostHog e Google (análise). Esses serviços podem guardar os dados fora do Brasil. Não vendemos nem cedemos dados a ninguém. Quem chega pelo mamãe virei dev tem o número do clique e o evento "cadastro" enviados a ele quando cria uma conta do jogo, e o site dele recebe o endereço IP e a descrição do navegador ao carregar o script; a quem não chegou por lá, nada é enviado. Se o seu navegador envia o sinal Global Privacy Control, não carregamos nada dele e apagamos o número guardado.',
     ],
   },
   {
@@ -66,6 +68,7 @@ export const privacySections: PolicySection[] = [
       'Grupos de amigos: até você sair do grupo ou ser removido dele; o grupo acaba quando o último membro sai.',
       'Ligas com amigos: até você sair da liga ou ser removido dela; o campeonato da liga é apagado quando o último técnico sai.',
       'Dados das ferramentas de análise: pelos prazos de cada ferramenta.',
+      'Número do clique do mamãe virei dev: 30 dias no seu navegador, ou até o aviso de cadastro ser enviado.',
       'Mural de ideias: as ideias e os votos ficam até você pedir a remoção da conta ou da ideia; uma ideia recusada fica guardada com o motivo, visível só para você e para a administração.',
     ],
   },

@@ -13,6 +13,8 @@ export interface VerifiedPlayer {
   /** False for an account a sign-in provider made until its owner picks a username */
   usernameChosen: boolean;
   username: string;
+  /** When the account was first counted as new; the request that counts it reads it as now */
+  signupCountedAt: Date;
 }
 
 export type TeamPlayer = VerifiedPlayer & { teamId: string; career: ActiveCareer };

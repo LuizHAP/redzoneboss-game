@@ -41,6 +41,43 @@ exports[`the dashboards declared before the retention funnel > keeps the queries
   {
     "events": [
       "account_created",
+      "mvd_conversion_sent",
+    ],
+    "key": "mvd_conversions_sent",
+    "query": {
+      "kind": "InsightVizNode",
+      "source": {
+        "dateRange": {
+          "date_from": "-30d",
+        },
+        "filterTestAccounts": true,
+        "interval": "day",
+        "kind": "TrendsQuery",
+        "series": [
+          {
+            "custom_name": "Contas criadas",
+            "event": "account_created",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "account_created",
+          },
+          {
+            "custom_name": "Avisados ao mamãe virei dev",
+            "event": "mvd_conversion_sent",
+            "kind": "EventsNode",
+            "math": "total",
+            "name": "mvd_conversion_sent",
+          },
+        ],
+        "trendsFilter": {
+          "display": "ActionsLineGraph",
+        },
+      },
+    },
+  },
+  {
+    "events": [
+      "account_created",
       "franchise_chosen",
       "game_started",
       "game_finished",
