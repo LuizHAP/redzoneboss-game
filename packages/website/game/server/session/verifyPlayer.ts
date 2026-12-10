@@ -97,6 +97,7 @@ export const verifyPlayer = cache(async (): Promise<VerifiedPlayer | null> => {
     admin: row.admin !== null,
     usernameChosen: row.usernameChosen,
     username: row.username,
+    signupCountedAt: row.signupCountedAt === null ? new Date() : new Date(row.signupCountedAt),
   };
   // Every way into the game, email or a provider, passes here once the account exists.
   if (row.signupCountedAt === null) {

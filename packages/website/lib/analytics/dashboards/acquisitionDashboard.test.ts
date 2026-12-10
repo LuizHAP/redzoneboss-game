@@ -45,3 +45,18 @@ describe('the season card charts on the acquisition dashboard', () => {
     );
   });
 });
+
+describe('the mamãe virei dev chart on the acquisition dashboard', () => {
+  it('sits right after the accounts created by method', () => {
+    const keys = ACQUISITION_DASHBOARD.charts.map((chart) => chart.key);
+
+    expect(keys[keys.indexOf('accounts_created_by_method') + 1]).toBe('mvd_conversions_sent');
+  });
+
+  it('counts the accounts created beside the conversions sent', () => {
+    expect(sourceOf('mvd_conversions_sent')?.series).toEqual([
+      expect.objectContaining({ event: 'account_created', math: 'total' }),
+      expect.objectContaining({ event: 'mvd_conversion_sent', math: 'total' }),
+    ]);
+  });
+});

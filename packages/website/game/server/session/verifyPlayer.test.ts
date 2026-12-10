@@ -78,6 +78,7 @@ describe('the verified player', () => {
       admin: false,
       username: expect.any(String),
       usernameChosen: true,
+      signupCountedAt: expect.any(Date),
     };
     expect(career).toMatchObject({ teamId });
     expect(await verifyPlayer()).toEqual(expected);
@@ -107,6 +108,7 @@ describe('the verified player', () => {
       admin: false,
       username: expect.any(String),
       usernameChosen: true,
+      signupCountedAt: expect.any(Date),
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -161,6 +163,27 @@ describe('the verified player', () => {
     expect(serverEventsForTest('account_created')).toEqual([]);
   });
 
+  it('reads the request that first counts a new account as the moment it was counted', async () => {
+    await signUpForTest(db, PLAYER);
+    signInForTest(PLAYER);
+
+    const player = await verifyPlayer();
+
+    expect(player!.signupCountedAt).toBeInstanceOf(Date);
+    expect(Math.abs(Date.now() - player!.signupCountedAt.getTime())).toBeLessThan(60_000);
+  });
+
+  it('answers the stored date for an account counted earlier, not the moment of the request', async () => {
+    await signUpForTest(db, PLAYER);
+    await db
+      .update(users)
+      .set({ signupCountedAt: '2026-12-01T10:00:00Z' })
+      .where(eq(users.id, PLAYER));
+    signInForTest(PLAYER);
+
+    expect((await verifyPlayer())!.signupCountedAt).toEqual(new Date('2026-12-01T10:00:00Z'));
+  });
+
   it('sends a player without a team to choose one where the screen needs it', async () => {
     await signUpForTest(db, PLAYER);
     signInForTest(PLAYER);
@@ -174,6 +197,7 @@ describe('the verified player', () => {
       admin: false,
       username: expect.any(String),
       usernameChosen: true,
+      signupCountedAt: expect.any(Date),
     });
     await expect(requireTeamPlayer('/play/roster')).rejects.toEqual(redirectTo('/play/franchise'));
   });
@@ -306,6 +330,7 @@ describe('the verified player', () => {
       admin: false,
       username: expect.any(String),
       usernameChosen: true,
+      signupCountedAt: expect.any(Date),
     });
   });
 

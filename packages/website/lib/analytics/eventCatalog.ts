@@ -112,6 +112,11 @@ export const EVENT_CATALOG: EventCatalog = {
     source: 'browser',
     description: 'The player skipped a tutorial, with the step they left it on',
   },
+  mvd_conversion_sent: {
+    source: 'browser',
+    description:
+      'The browser sent a sign-up conversion to mamãe virei dev for a new account that came from its listing',
+  },
   account_created: {
     source: 'server',
     description: "A game account was created, with the first visit's origin when one was kept",

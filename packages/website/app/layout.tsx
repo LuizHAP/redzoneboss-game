@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 
+import { MvdIdCapture } from '@/components/mvdIdCapture/mvdIdCapture';
 import { SITE_CONFIG } from '@/lib/constants';
 import './globals.css';
 
@@ -25,6 +26,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${geistSans.className} antialiased`}>
+        <MvdIdCapture />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
