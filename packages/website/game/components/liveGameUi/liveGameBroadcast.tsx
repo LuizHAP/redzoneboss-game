@@ -101,7 +101,7 @@ function LiveGameBroadcastInner(props: LiveGameBroadcastProps) {
         aiDecisionMaker={game.aiDecisionMaker}
         toggleAiDecisionMaker={game.toggleAiDecisionMaker}
         aggressiveness={game.aggressiveness}
-        userSide={userSide}
+        userSide={demo ? null : userSide}
         aggressivenessChoice={aggressivenessChoice}
         showGameStatus={ui.showGameStatus}
         isAdvancing={isAdvancing}

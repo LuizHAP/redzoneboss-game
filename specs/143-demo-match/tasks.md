@@ -430,3 +430,20 @@ lint, arch and prettier ran before it; the page test and the build after it):
 **Left for T078 and T079**: the pull request text (title, `/sync-dashboards` note, the flag and link
 notes) and `yarn ci:local` after the push, and the manual part of `quickstart.md` (sections 3 and
 4), which need the running site and the local Supabase.
+
+### Review fixes
+
+- The pause menu's aggressiveness control is hidden in the demo (`LiveGameBroadcast` passes the
+  overlays no user side when `demo` is set). Reverted: `liveGameBroadcast.test.tsx > a demo > has no
+aggressiveness control in the pause menu, which the live game keeps` fails with `AssertionError:
+expected <div …(2)>…(3)</div> to be null`.
+- Snaps are reserved before the engine runs (`reserveSnaps` in `guardDemoStep`) and the unused ones
+  refunded after, or all of them when the engine throws. Reverted (the guard only checks
+  `snapsLeft`): `demoActionsLimits.test.ts > never plays more than the budget in total across
+parallel finishes` fails with `expected 155 to be less than or equal to 30`.
+- `takeSnaps` prunes expired addresses. Reverted: `demoLimits.test.ts > drops the addresses whose
+hour is over when snaps are charged` fails with `expected 3 to be 1`.
+- `demoClientAddress` is unchanged: the shared `unknown` bucket is one budget for every request with
+  no address header, so it is stricter, not looser.
+- The per-address snaps budget now bounds `demo-<uuid>` steps from crafted calls too: each step
+  reserves from it before the engine runs, whatever the game id.

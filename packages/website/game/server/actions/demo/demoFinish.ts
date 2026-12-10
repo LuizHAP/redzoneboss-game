@@ -11,17 +11,24 @@ import { liveChange } from '../games/liveChange';
 import type { ActionResult } from '../types';
 
 import { demoFacade } from '@game/server/demo/demoFacade';
-import { snapsLeft, takeSnaps } from '@game/server/demo/demoLimits';
+import { refundSnaps } from '@game/server/demo/demoLimits';
 
 const run = demoAction(
   demoFinishInput,
   async (input, { address }) => {
-    guardDemoStep(address, input.situation, input.snap);
-    const maxPlays = Math.min(DEMO_MAX_SNAPS - input.situation.playCount, snapsLeft(address));
+    const toCap = DEMO_MAX_SNAPS - input.situation.playCount;
+    const reserved = guardDemoStep(address, input.situation, input.snap, toCap);
     const from = input.snap ?? input.situation.playCount;
-    const finished = await liveChange(() => demoFacade().finishQuarter({ ...input, maxPlays }));
-    takeSnaps(address, finished.nextSnap - from);
-    return finished;
+    try {
+      const finished = await liveChange(() =>
+        demoFacade().finishQuarter({ ...input, maxPlays: reserved })
+      );
+      refundSnaps(address, reserved - (finished.nextSnap - from));
+      return finished;
+    } catch (error) {
+      refundSnaps(address, reserved);
+      throw error;
+    }
   },
   { name: 'demoFinish' }
 );

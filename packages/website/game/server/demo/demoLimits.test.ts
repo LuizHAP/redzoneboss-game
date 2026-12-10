@@ -4,6 +4,8 @@ import {
   DEMO_SNAPS_PER_ADDRESS,
   DEMO_STARTS_PER_ADDRESS,
   forgetDemoLimits,
+  refundSnaps,
+  reserveSnaps,
   snapsLeft,
   takeSnaps,
   takeStart,
@@ -74,6 +76,25 @@ describe('the demo limits', () => {
     takeStart('c');
 
     expect(trackedAddresses()).toBe(1);
+  });
+
+  it('drops the addresses whose hour is over when snaps are charged', () => {
+    takeSnaps('a', 1);
+    takeStart('b');
+    vi.advanceTimersByTime(HOUR);
+    takeSnaps('c', 1);
+
+    expect(trackedAddresses()).toBe(1);
+  });
+
+  it('reserves snaps at once, so reservations never pass the budget, and refunds the unused', () => {
+    const granted = [400, 400, 400].map((wanted) => reserveSnaps('a', wanted));
+
+    expect(granted).toEqual([400, 100, 0]);
+    expect(snapsLeft('a')).toBe(0);
+
+    refundSnaps('a', 150);
+    expect(snapsLeft('a')).toBe(150);
   });
 
   it('allows ten times as many in development', () => {

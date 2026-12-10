@@ -40,8 +40,23 @@ export function takeStart(address: string): boolean {
 }
 
 export function takeSnaps(address: string, played: number): void {
+  dropExpired();
   const entry = live(snaps, address) ?? { count: 0, resetTime: Date.now() + WINDOW_MS };
   snaps.set(address, { ...entry, count: entry.count + played });
+}
+
+/** Charges up to `wanted` snaps at once and answers how many it charged, so parallel calls cannot overspend. */
+export function reserveSnaps(address: string, wanted: number): number {
+  const granted = Math.min(wanted, snapsLeft(address));
+  if (granted > 0) takeSnaps(address, granted);
+  return granted;
+}
+
+export function refundSnaps(address: string, unused: number): void {
+  const entry = live(snaps, address);
+  if (entry !== undefined && unused > 0) {
+    snaps.set(address, { ...entry, count: Math.max(0, entry.count - unused) });
+  }
 }
 
 export function snapsLeft(address: string): number {

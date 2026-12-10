@@ -157,6 +157,22 @@ describe("the demo's limits and gate", () => {
     expect(snapsLeft('198.51.100.40')).toBe(0);
   });
 
+  it('never plays more than the budget in total across parallel finishes from one address', async () => {
+    const { gameId, situation, snap } = await kickedOff();
+    const engine = vi.spyOn(DemoGameFacade.prototype, 'finishQuarter');
+    takeSnaps('198.51.100.40', DEMO_SNAPS_PER_ADDRESS - 1 - 30);
+
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => demoFinish({ gameId, situation, snap }))
+    );
+
+    const planned = engine.mock.calls.reduce((sum, [call]) => sum + (call.maxPlays ?? 0), 0);
+    expect(planned).toBeLessThanOrEqual(30);
+    const played = answers.reduce((sum, a) => sum + (a.ok ? a.data.nextSnap - snap : 0), 0);
+    expect(played).toBeLessThanOrEqual(30);
+    expect(snapsLeft('198.51.100.40')).toBe(30 - played);
+  });
+
   it('answers game_closed for every step and runs nothing while the flag is off', async () => {
     const { gameId, situation, snap } = await kickedOff();
     const engine = [

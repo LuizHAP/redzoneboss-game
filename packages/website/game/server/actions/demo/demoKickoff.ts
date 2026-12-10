@@ -10,15 +10,18 @@ import { liveChange } from '../games/liveChange';
 import type { ActionResult } from '../types';
 
 import { demoFacade } from '@game/server/demo/demoFacade';
-import { takeSnaps } from '@game/server/demo/demoLimits';
+import { refundSnaps } from '@game/server/demo/demoLimits';
 
 const run = demoAction(
   demoKickoffInput,
   async (input, { address }) => {
-    guardDemoStep(address, input.situation, input.snap);
-    const kicked = await liveChange(() => demoFacade().playOpeningKickoff(input));
-    takeSnaps(address, 1);
-    return kicked;
+    guardDemoStep(address, input.situation, input.snap, 1);
+    try {
+      return await liveChange(() => demoFacade().playOpeningKickoff(input));
+    } catch (error) {
+      refundSnaps(address, 1);
+      throw error;
+    }
   },
   { name: 'demoKickoff' }
 );

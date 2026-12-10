@@ -326,6 +326,25 @@ describe('LiveGameBroadcast, a demo', () => {
 
     expect(screen.getByRole('button', { name: 'FAST SIM' })).toBeInTheDocument();
   });
+
+  it('has no aggressiveness control in the pause menu, which the live game keeps', () => {
+    liveSlice = {
+      ...liveSlice,
+      aggressiveness: {
+        home: { level: 'balanced', fixed: false },
+        away: { level: 'balanced', fixed: false },
+      },
+    };
+    uiSlice = { ...uiSlice, isPaused: true };
+    const demo = render(<LiveGameBroadcast {...props} demo={{ finalActions }} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('aggressiveness-control')).toBeNull();
+    demo.unmount();
+
+    render(<LiveGameBroadcast {...props} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('aggressiveness-control')).toBeInTheDocument();
+  });
 });
 
 // The live game was its own layout: a header over a scoreboard, the field, a row of controls, a
