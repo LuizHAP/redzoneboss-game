@@ -552,8 +552,10 @@ properties of stories 1 and 2; the catalog and chart tests pass with the three e
 - **SC-004**: At 360 pixels wide, the live game, the 4th-down choices and the final with the
   invite are fully on screen with no sideways scroll (checked in the running app at
   `localhost:3000/demo` and against the phone artboard).
-- **SC-005**: A demo quarter takes about 5 minutes at the live game's default speed (checked in
-  the running app).
+- **SC-005**: A demo quarter takes about 1 to 2 minutes at the live game's default speed, and the
+  player can slow it down with the live game's speed control (checked in the running app). The
+  issue's "about 5 minutes" was measured at 1 to 2 minutes; the owner chose on 2026-12-10 to keep
+  the default speed and correct this target.
 - **SC-006**: `catalogCoverage.test.ts` passes, and after `/sync-dashboards` the two new charts
   answer in Redzone's PostHog.
 - **SC-007**: Within four weeks of the flag being switched on, the owner can read in PostHog how

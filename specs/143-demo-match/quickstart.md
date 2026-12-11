@@ -159,7 +159,7 @@ light and dark, and put them beside the artboards (tasks T073).
    screen, no sideways scroll); pick each of go for it, punt and field goal over a few demos.
 6. **Sim to End**: from the middle of a quarter, tap Sim to End: the rest of the quarter plays in one
    request and the final shows.
-7. **A whole quarter**: let one quarter play to the end at the default speed and time it: about 5
+7. **A whole quarter**: let one quarter play to the end at the default speed and time it: about 1 to 2
    minutes (SC-005). The clock stops at 0:00 in Q1; there is no second quarter; a touchdown on the
    last play shows its try and no kickoff.
 8. **The end**: the final shows the score, the stats, the invite "Criar conta para continuar" and

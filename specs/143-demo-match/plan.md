@@ -66,7 +66,8 @@ dark; the site on Vercel
 `packages/tools`, `packages/shared`)
 
 **Performance Goals**: a demo snap answers as the live game's does (the engine step is the same, no
-database round trip); a quarter plays in about 5 minutes at the default speed; the "rest of the
+database round trip); a quarter plays in about 1 to 2 minutes at the default speed (owner's
+decision of 2026-12-10, SC-005); the "rest of the
 quarter" step runs at most the cap in one request
 
 **Constraints**: nothing is written to the database and no game data is read; the engine never
