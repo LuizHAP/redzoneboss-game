@@ -318,7 +318,11 @@ export async function executePlayAsync(
 
   // Check for quarter change
   const updatedNewState = { ...newState };
-  if (updatedNewState.clock.timeRemaining <= 0 && updatedNewState.clock.quarter < 4) {
+  if (
+    updatedNewState.clock.timeRemaining <= 0 &&
+    updatedNewState.clock.quarter < 4 &&
+    updatedNewState.phase !== 'game_over'
+  ) {
     updatedNewState.clock.quarter = (updatedNewState.clock.quarter + 1) as 1 | 2 | 3 | 4;
     updatedNewState.clock.timeRemaining = 900;
   }

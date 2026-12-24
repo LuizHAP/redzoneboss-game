@@ -10,6 +10,7 @@ import type { AdminActionResult } from './types';
 
 import { getDatabase } from '@game/server/db/database';
 
+import { forgetDemoAvailability } from '@/lib/demoAvailability';
 import { forgetGameAvailability } from '@/lib/gameAvailability';
 
 const setFeatureFlagInput = z.object({ key: z.string(), enabled: z.boolean() });
@@ -25,6 +26,7 @@ const run = adminAction(setFeatureFlagInput, async (_admin, { key, enabled }) =>
   }
   // Other servers keep their answer until their own 15 s cache runs out.
   forgetGameAvailability();
+  forgetDemoAvailability();
   return { key, enabled };
 });
 

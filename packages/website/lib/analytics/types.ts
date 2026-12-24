@@ -26,5 +26,5 @@ export interface TrackOptions {
 }
 
 export type TrackArguments<P> = keyof P extends never
-  ? []
+  ? [] | [properties: undefined, options: TrackOptions]
   : [properties: P, options?: TrackOptions];

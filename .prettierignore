@@ -77,3 +77,6 @@ coverage
 
 # Written by tests, compared byte for byte
 **/__snapshots__/*.json
+
+# Written by yarn db:demo-match, compared byte for byte
+packages/website/game/server/demo/data/*.json

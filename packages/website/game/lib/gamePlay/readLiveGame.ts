@@ -4,6 +4,8 @@ import type { ServerGameState, ServerNextDown } from './serverGameState';
 import type { LiveInjury } from './types';
 import { isWatched } from './watchedGames';
 
+import { isDemoGame } from '@game/lib/demoGame/demoGames';
+import { readDemoGame } from '@game/lib/demoGame/readDemoGame';
 import { readLiveState } from '@game/server/actions/games/readLiveState';
 import { readWatchState } from '@game/server/actions/watch/readWatchState';
 
@@ -34,6 +36,7 @@ export interface SavedLiveGame {
 
 /** Reads the live game where the server has it, or null when it can't be read. */
 export async function readLiveGame(gameId: string): Promise<SavedLiveGame | null> {
+  if (isDemoGame(gameId)) return readDemoGame(gameId);
   try {
     const result = await callGameAction(() =>
       isWatched(gameId) ? readWatchState({ gameId }) : readLiveState({ gameId })

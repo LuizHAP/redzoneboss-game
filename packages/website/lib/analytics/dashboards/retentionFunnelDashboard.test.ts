@@ -144,6 +144,42 @@ describe('the retention funnel dashboard', () => {
   it('leaves the test accounts out of every chart', () => {
     expect(
       RETENTION_FUNNEL_DASHBOARD.charts.map((chart) => chart.query.source.filterTestAccounts)
-    ).toEqual(Array.from({ length: 8 }, () => true));
+    ).toEqual(Array.from({ length: 10 }, () => true));
+  });
+
+  it('follows a demo visitor to an account within 7 days, by the first page source', () => {
+    const chart = RETENTION_FUNNEL_DASHBOARD.charts.find(({ key }) => key === 'demo_to_account');
+    const source = chart?.query.source;
+
+    expect(chart?.name).toBe('Da demo à conta criada');
+    expect(source?.series).toEqual([
+      expect.objectContaining({
+        event: '$pageview',
+        properties: [{ key: '$pathname', value: '/demo', operator: 'exact', type: 'event' }],
+      }),
+      expect.objectContaining({ event: 'demo_started' }),
+      expect.objectContaining({ event: 'demo_finished' }),
+      expect.objectContaining({ event: 'demo_signup_clicked' }),
+      expect.objectContaining({ event: 'account_created' }),
+    ]);
+    expect(source?.funnelsFilter).toEqual(
+      expect.objectContaining({ funnelWindowInterval: 7, funnelWindowIntervalUnit: 'day' })
+    );
+    expect(source?.breakdownFilter).toEqual({
+      breakdown: '$session_entry_utm_source',
+      breakdown_type: 'event',
+    });
+  });
+
+  it('shows how the demos end, by how they were played to the end', () => {
+    const chart = RETENTION_FUNNEL_DASHBOARD.charts.find(({ key }) => key === 'demo_how_it_ends');
+
+    expect(chart?.name).toBe('Como a demo termina');
+    expect(chart?.query.source).toEqual(
+      expect.objectContaining({
+        series: [expect.objectContaining({ event: 'demo_finished' })],
+        breakdownFilter: { breakdowns: [{ property: 'how', type: 'event' }] },
+      })
+    );
   });
 });

@@ -5,6 +5,8 @@ import {
   noteGameFinished,
   notePlayActivity,
 } from '@game/lib/analytics/playSession/playSessionStore';
+import { askDemoSnap } from '@game/lib/demoGame/askDemoSnap';
+import { isDemoGame } from '@game/lib/demoGame/demoGames';
 import { playSnap } from '@game/server/actions/games/playSnap';
 import { watchSnap } from '@game/server/actions/watch/watchSnap';
 
@@ -14,7 +16,8 @@ const PLAY_TIMEOUT_MS = 15_000;
 
 export type SnapAnswer =
   | Awaited<ReturnType<typeof playSnap>>
-  | Awaited<ReturnType<typeof watchSnap>>;
+  | Awaited<ReturnType<typeof watchSnap>>
+  | Awaited<ReturnType<typeof askDemoSnap>>;
 
 export interface SnapRequest {
   gameId: string;
@@ -43,21 +46,24 @@ export async function requestSnap({
     timer = setTimeout(() => resolve('too_slow'), PLAY_TIMEOUT_MS);
   });
   const watched = isWatched(gameId);
+  const demo = isDemoGame(gameId);
   try {
     const answer = await Promise.race([
       callGameAction<SnapAnswer>(() =>
-        watched
-          ? watchSnap({ gameId, snap: snap ?? 0 })
-          : playSnap({
-              gameId,
-              playType,
-              ...(tacticalDecision === undefined ? {} : { tacticalDecision }),
-              ...(snap === null ? {} : { snap }),
-            })
+        demo
+          ? askDemoSnap({ gameId, playType, tacticalDecision, snap })
+          : watched
+            ? watchSnap({ gameId, snap: snap ?? 0 })
+            : playSnap({
+                gameId,
+                playType,
+                ...(tacticalDecision === undefined ? {} : { tacticalDecision }),
+                ...(snap === null ? {} : { snap }),
+              })
       ),
       tooSlow,
     ]);
-    if (answer !== 'too_slow') noteSnapAnswer(gameId, answer, watched);
+    if (answer !== 'too_slow' && !demo) noteSnapAnswer(gameId, answer, watched);
     return answer;
   } finally {
     clearTimeout(timer);

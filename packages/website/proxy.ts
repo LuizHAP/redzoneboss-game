@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { gamePaths } from '@game/navigation/gamePaths';
 import { seasonCardExists } from '@game/server/data/seasonCard/seasonCardExists';
 
+import { isDemoOpen } from '@/lib/demoAvailability';
 import { isGameOpen } from '@/lib/gameAvailability';
 import { hasSessionCookie } from '@/lib/hasSessionCookie';
 import { opensWhileClosed } from '@/lib/opensWhileClosed';
@@ -12,11 +13,19 @@ function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
-// /admin never depends on the game's flag. Without a session it answers a true 404 here, since a
-// page's own not-found streams after the status; the page then checks the admin list.
+function isDemoPath(pathname: string): boolean {
+  return pathname === '/demo' || pathname.startsWith('/demo/');
+}
+
+// /admin and /demo never depend on the game's flag. Closed, they answer a true 404 here, since a
+// page's own not-found streams after the status. With a session the page checks the admin list.
+// A demo step answers a closed demo itself, with the message the screen shows.
 async function passes(request: NextRequest): Promise<boolean> {
   if (isAdminPath(request.nextUrl.pathname)) {
     return hasSessionCookie(request);
+  }
+  if (isDemoPath(request.nextUrl.pathname)) {
+    return request.headers.has('next-action') || hasSessionCookie(request) || (await isDemoOpen());
   }
   return opensWhileClosed(request) || (await isGameOpen());
 }
@@ -50,12 +59,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     });
   }
   // A rewrite answers with the page's own 200 unless the status is set here.
-  if (isAdminPath(request.nextUrl.pathname)) {
+  if (isAdminPath(request.nextUrl.pathname) || isDemoPath(request.nextUrl.pathname)) {
     return NextResponse.rewrite(new URL('/404', request.url), { status: 404 });
   }
   return NextResponse.rewrite(new URL(gamePaths.maintenance, request.url), { status: 503 });
 }
 
 export const config = {
-  matcher: ['/play', '/play/:path*', '/admin', '/admin/:path*', '/card/:cardId'],
+  matcher: ['/play', '/play/:path*', '/admin', '/admin/:path*', '/card/:cardId', '/demo'],
 };

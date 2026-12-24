@@ -11,6 +11,8 @@ import { openingReplayOf } from './openingReplay';
 import { scoreFromServer, type ServerScore } from './scoreFromServer';
 
 import { noteGameStarted } from '@game/lib/analytics/playSession/playSessionStore';
+import { askDemoKickoff } from '@game/lib/demoGame/askDemoKickoff';
+import { isDemoGame } from '@game/lib/demoGame/demoGames';
 import { kickoff } from '@game/server/actions/games/kickoff';
 
 type Side = 'home' | 'away';
@@ -50,11 +52,14 @@ export async function executeBackendKickoff(
   snap: number | null
 ): Promise<ServedKickoff | null> {
   try {
+    const demo = isDemoGame(gameId);
     const result = await callGameAction(() =>
-      kickoff({ gameId, receivingTeam, ...(snap === null ? {} : { snap }) })
+      demo
+        ? askDemoKickoff(gameId, receivingTeam, snap)
+        : kickoff({ gameId, receivingTeam, ...(snap === null ? {} : { snap }) })
     );
     if (!result.ok) return null;
-    noteGameStarted(gameId);
+    if (!demo) noteGameStarted(gameId);
     return result.data;
   } catch (error) {
     console.error('[GamePlay] Opening kickoff failed:', error);

@@ -51,6 +51,7 @@
     "db:calibration": "yarn workspace @endzone/tools run db:calibration",
     "db:reference-data": "yarn workspace @endzone/tools run db:reference-data",
     "db:demo-league": "yarn workspace @endzone/tools run db:demo-league",
+    "db:demo-match": "yarn workspace @endzone/tools run db:demo-match",
     "db:real-rosters": "yarn workspace @endzone/tools run db:real-rosters",
     "db:player-photos": "yarn workspace @endzone/tools run db:player-photos",
     "db:career-footprint": "yarn workspace @endzone/tools run db:career-footprint",

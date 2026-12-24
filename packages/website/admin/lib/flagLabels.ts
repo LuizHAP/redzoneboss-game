@@ -18,6 +18,16 @@ const FLAG_LABELS: Readonly<Record<string, FlagLabel>> = {
       action: 'Desligar o jogo',
     },
   },
+  demo: {
+    title: 'Demo aberta',
+    description:
+      'Ligada, qualquer pessoa joga um quarto da demo em /demo, sem conta. Desligada, só admins abrem a página; os outros veem a página não encontrada. Não depende da flag do jogo.',
+    confirmOff: {
+      question:
+        'Desligar a demo? Quem estiver jogando vê a mensagem de demo fechada na próxima jogada.',
+      action: 'Desligar a demo',
+    },
+  },
   auth_google: providerFlag('Google'),
   auth_apple: providerFlag('Apple'),
   auth_discord: providerFlag('Discord'),

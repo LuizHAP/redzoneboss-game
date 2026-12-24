@@ -19,6 +19,7 @@ describe('the feature flags list', () => {
       { key: 'auth_discord', enabled: false },
       { key: 'auth_google', enabled: false },
       { key: 'beta', enabled: true },
+      { key: 'demo', enabled: false },
       { key: 'game', enabled: false },
     ]);
     expect(flags[3]!.updatedAt).toBe('2026-10-24T17:02:11Z');

@@ -1057,3 +1057,46 @@ describe('the next snap during the replay', () => {
     });
   });
 });
+
+describe('executePlayAsync at the end of the first quarter', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const endOfQuarterOne = (phase: SimulationGameState['phase']) => ({
+    ...makeBackendResult(),
+    newState: makeGameState({
+      phase,
+      clock: { quarter: 1, timeRemaining: 0, playClockRemaining: 40, isRunning: false },
+    }),
+  });
+
+  // A demo ends at the first quarter's clock, with the server's answer already complete.
+  it('leaves the clock at quarter 1, 0:00 on a game the server completed', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue(endOfQuarterOne('game_over')),
+    });
+
+    expect(stateRef.current.gameState?.clock).toMatchObject({ quarter: 1, timeRemaining: 0 });
+    expect(stateRef.current.gameState?.phase).toBe('game_over');
+  });
+
+  it('still opens the second quarter at 15:00 for a game that goes on', async () => {
+    const { ctx, stateRef } = makeHarness(makeEngineState());
+
+    await executePlayAsync({
+      ...ctx,
+      executeBackendPlay: vi.fn().mockResolvedValue(endOfQuarterOne('normal_play')),
+    });
+
+    expect(stateRef.current.gameState?.clock).toMatchObject({ quarter: 2, timeRemaining: 900 });
+  });
+});

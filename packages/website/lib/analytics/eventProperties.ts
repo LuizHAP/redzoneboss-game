@@ -90,6 +90,9 @@ export interface BrowserEventProperties extends TutorialEventProperties {
   live_pause_menu_opened: { trigger: 'esc' | 'fourth_down' | 'button' };
   fourth_down_decision: { decision: 'punt' | 'field_goal' | 'go_for_it' | 'auto' };
   feature_used: { feature: FeatureName };
+  demo_started: NoProperties;
+  demo_finished: { home_score: number; away_score: number; how: 'played' | 'simulated' };
+  demo_signup_clicked: NoProperties;
   news_viewed: { source: NewsViewSource; count: number };
   news_filtered: { type: NewsType | 'all' };
   player_page_viewed: { source: 'news' | 'standings' | 'direct'; position: string };

@@ -7,6 +7,7 @@
 
 import type { SimulationGameState, TeamSimulationStats } from '@endzone/shared/types/simulation';
 import { BarChart3 } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { TeamLabel } from '@game/components/team/teamLabel/teamLabel';
 import { Button } from '@game/components/ui/button/button';
@@ -23,6 +24,8 @@ export interface GameFinalModalProps {
   advanceMessage: string;
   onContinue: () => void;
   continueLabel?: string | undefined;
+  /** Shown where the continue button is, and the button is left out */
+  actions?: ReactNode;
 }
 
 export function GameFinalModal({
@@ -35,6 +38,7 @@ export function GameFinalModal({
   advanceMessage,
   onContinue,
   continueLabel = 'Continue to Next Week',
+  actions,
 }: GameFinalModalProps) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -100,36 +104,37 @@ export function GameFinalModal({
             </div>
           )}
 
-          {/* Continue Button */}
-          <Button onClick={onContinue} className="w-full" size="lg" disabled={isAdvancing}>
-            {isAdvancing ? (
-              <span className="flex items-center gap-2">
-                <svg
-                  className="animate-spin h-4 w-4"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                {advanceMessage}
-              </span>
-            ) : (
-              continueLabel
-            )}
-          </Button>
+          {actions ?? (
+            <Button onClick={onContinue} className="w-full" size="lg" disabled={isAdvancing}>
+              {isAdvancing ? (
+                <span className="flex items-center gap-2">
+                  <svg
+                    className="animate-spin h-4 w-4"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
+                  </svg>
+                  {advanceMessage}
+                </span>
+              ) : (
+                continueLabel
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </div>

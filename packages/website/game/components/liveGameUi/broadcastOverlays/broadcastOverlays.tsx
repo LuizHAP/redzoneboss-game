@@ -13,6 +13,7 @@ import type {
   TeamSimulationStats,
   SimulationGameState,
 } from '@endzone/shared/types/simulation';
+import type { ReactNode } from 'react';
 
 import { GameFinalModal } from '../gameFinalModal/gameFinalModal';
 import { AggressivenessControl } from '../pauseModal/components/aggressivenessControl/aggressivenessControl';
@@ -53,6 +54,7 @@ export interface BroadcastOverlaysProps {
   advanceMessage: string;
   onContinueToNextWeek: () => void;
   continueLabel?: string | undefined;
+  finalActions?: ((score: { home: number; away: number }) => ReactNode) | undefined;
 }
 
 export function BroadcastOverlays({
@@ -81,6 +83,7 @@ export function BroadcastOverlays({
   advanceMessage,
   onContinueToNextWeek,
   continueLabel,
+  finalActions,
 }: BroadcastOverlaysProps) {
   return (
     <>
@@ -137,6 +140,7 @@ export function BroadcastOverlays({
           advanceMessage={advanceMessage}
           onContinue={onContinueToNextWeek}
           continueLabel={continueLabel}
+          actions={finalActions?.({ home: gameState.score.home, away: gameState.score.away })}
         />
       )}
     </>

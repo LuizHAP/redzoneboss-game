@@ -1,12 +1,19 @@
 import { OVERTIME, TIMEOUTS } from '@endzone/shared/constants/nfl.constants';
 
+import { regulationQuartersOf } from './regulationQuarters';
 import type { BackgroundGameWorker } from './types';
 import { creditQuarterPoints } from './workerQuarterScores';
 import { resetTimeouts } from './workerTimeouts';
 
 type OvertimeClock = Pick<
   BackgroundGameWorker,
-  'homeScore' | 'awayScore' | 'isOvertime' | 'isPostseason' | 'overtimeNumber' | 'overtimeState'
+  | 'homeScore'
+  | 'awayScore'
+  | 'isOvertime'
+  | 'isPostseason'
+  | 'overtimeNumber'
+  | 'overtimeState'
+  | 'regulationQuarters'
 >;
 
 type OvertimePossession = Pick<
@@ -31,13 +38,18 @@ export function endsGameOrPeriod(
   worker: OvertimeClock & Pick<BackgroundGameWorker, 'isCompleted' | 'quarter' | 'timeRemaining'>
 ): boolean {
   if (worker.isCompleted) return false;
-  return overtimeDecided(worker) || (worker.quarter >= 4 && worker.timeRemaining <= 0);
+  return (
+    overtimeDecided(worker) ||
+    (worker.quarter >= regulationQuartersOf(worker) && worker.timeRemaining <= 0)
+  );
 }
 
 // A tied game goes to overtime; a regular-season game still tied after it is a tie, a playoff
 // game plays another period while it is tied or a team is still owed its possession.
 export function playsAnotherOvertime(worker: OvertimeClock): boolean {
-  if (!worker.isOvertime) return worker.homeScore === worker.awayScore;
+  if (!worker.isOvertime) {
+    return worker.homeScore === worker.awayScore && regulationQuartersOf(worker) === 4;
+  }
   if (!worker.isPostseason || worker.overtimeNumber >= OVERTIME.POSTSEASON_MAX_PERIODS) {
     return false;
   }
