@@ -447,3 +447,14 @@ hour is over when snaps are charged` fails with `expected 3 to be 1`.
   no address header, so it is stricter, not looser.
 - The per-address snaps budget now bounds `demo-<uuid>` steps from crafted calls too: each step
   reserves from it before the engine runs, whatever the game id.
+
+**A closed `/demo` is a true 404 (2026-12-24)**
+
+- `proxy.ts` matches `/demo`: a visitor without a session gets status 404 while the `demo` flag is off
+  (the page's own not-found streams after a 200). This replaces T059's "outside the matcher".
+- Revert check, `proxy.ts` back to its previous version: `answers a true 404 for a visitor without a
+session while the demo is closed` (503 instead of 404), `passes when the demo is open, whatever the
+game flag says`, `stays closed while the game is open if the demo is closed` and `covers the game
+entry and every game address` fail.
+- Revert check, the `next-action` condition removed: `lets a demo step through while the demo is
+closed, so it answers the closed message` fails.

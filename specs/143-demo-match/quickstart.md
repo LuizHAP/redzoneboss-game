@@ -110,17 +110,17 @@ process group; after the batch, kill any `node (vitest` whose PPID is 1.
 
 **Limits and the flag**
 
-| Behaviour                          | Break it by                                                | Fails                                                             |
-| ---------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| 10 starts an hour                  | `takeStart` without the check                              | `demoLimits.test.ts`, `demoActionsLimits.test.ts` (the 11th runs) |
-| The snap budget                    | `takeSnaps` charging 0                                     | `demoLimits.test.ts`, `demoActionsLimits.test.ts`                 |
-| The cap per demo                   | removing the `playCount` check in `demoSnap.ts`            | `demoActionsLimits.test.ts`                                       |
-| Sim to End stops at the cap        | `demoFinish` without `maxPlays`                            | `demoActionsLimits.test.ts`                                       |
-| Admin passes while closed          | `demoGate` ignoring `verifyAdmin`                          | `demoGate.test.ts`, `demoActionsLimits.test.ts`                   |
-| Flag off is not-found              | removing the gate in `app/demo/page.tsx`                   | `page.test.tsx`                                                   |
-| Switching `demo` forgets its cache | removing `forgetDemoAvailability()` in `setFeatureFlag.ts` | `setFeatureFlag.test.ts`                                          |
-| The flag has its label             | removing the `demo` entry                                  | `flagLabels.test.ts`                                              |
-| `/demo` is outside the game flag   | adding `/demo` to the matcher                              | `proxy.test.ts`                                                   |
+| Behaviour                                                     | Break it by                                                | Fails                                                             |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| 10 starts an hour                                             | `takeStart` without the check                              | `demoLimits.test.ts`, `demoActionsLimits.test.ts` (the 11th runs) |
+| The snap budget                                               | `takeSnaps` charging 0                                     | `demoLimits.test.ts`, `demoActionsLimits.test.ts`                 |
+| The cap per demo                                              | removing the `playCount` check in `demoSnap.ts`            | `demoActionsLimits.test.ts`                                       |
+| Sim to End stops at the cap                                   | `demoFinish` without `maxPlays`                            | `demoActionsLimits.test.ts`                                       |
+| Admin passes while closed                                     | `demoGate` ignoring `verifyAdmin`                          | `demoGate.test.ts`, `demoActionsLimits.test.ts`                   |
+| Flag off is not-found                                         | removing the gate in `app/demo/page.tsx`                   | `page.test.tsx`                                                   |
+| Switching `demo` forgets its cache                            | removing `forgetDemoAvailability()` in `setFeatureFlag.ts` | `setFeatureFlag.test.ts`                                          |
+| The flag has its label                                        | removing the `demo` entry                                  | `flagLabels.test.ts`                                              |
+| `/demo` ignores the game flag, and a closed one is a true 404 | removing the `isDemoPath` branches in `proxy.ts`           | `proxy.test.ts`                                                   |
 
 **Events and charts**
 

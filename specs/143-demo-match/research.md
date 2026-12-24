@@ -175,12 +175,18 @@ message. `setFeatureFlag` forgets both answers; `flagLabels.ts` gains `demo`.
 **Rationale**: the demo must be open while the game is closed and the other way round, so it cannot
 reuse `gameAvailability`'s key; parametrising that file would touch the proxy's hot path for a
 second reader. The spec's "admins see the demo while it is off" needs the session only in the
-closed case, so an open demo never reads one (FR-001). The `proxy.ts` matcher covers `/play`,
-`/admin` and `/card` only, so `/demo` is outside the game flag with no change; a test pins it.
+closed case, so an open demo never reads one (FR-001).
+
+**Amended**: `proxy.ts` matches `/demo` too, and answers a closed demo with a true 404 to a visitor
+without a session, as it does for `/admin`: the page's own `notFound()` streams after a 200. It reads
+the `demo` flag only, never `game`. A demo step (`next-action`) always passes, because the step itself
+answers `game_closed` with the message the screen shows (spec Edge Cases), and an unknown-action
+answer would reload the page into the 404 instead. A visitor with a session also passes, and the page
+checks the admin list.
 
 **Alternatives considered**: one generic flag reader (a refactor of `gameAvailability.ts`); a
-build-time switch (cannot close the page fast); checking the flag in the proxy (it would run on
-every `/demo` request and every action; the page and the actions already do it once).
+build-time switch (cannot close the page fast); checking the flag in the proxy for the steps too (they
+already check it, and the closed message would be lost).
 
 ## R9. The two teams and their rosters
 

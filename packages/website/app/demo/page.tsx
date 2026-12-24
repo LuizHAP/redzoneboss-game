@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/demo' },
   openGraph: {
     title: 'Jogue a demo do Redzone Boss',
-    description: 'Um quarto, cinco minutos, sem cadastro. Você chama as quartas descidas.',
+    description: 'Um quarto, poucos minutos, sem cadastro. Você chama as quartas descidas.',
   },
 };
 

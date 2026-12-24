@@ -11,7 +11,7 @@ it (spec Design source); a change then is a change to this file and to the build
 | `metadata.title`        | Demo · Redzone Boss                                                                     |
 | `metadata.description`  | Jogue um quarto de futebol americano contra a IA, direto no navegador, sem criar conta. |
 | `openGraph.title`       | Jogue a demo do Redzone Boss                                                            |
-| `openGraph.description` | Um quarto, cinco minutos, sem cadastro. Você chama as quartas descidas.                 |
+| `openGraph.description` | Um quarto, poucos minutos, sem cadastro. Você chama as quartas descidas.                |
 | Header                  | the wordmark only                                                                       |
 | `DemoBanner` label      | Demo · 1 quarto contra a IA                                                             |
 | `DemoBanner` note       | Nada é salvo. Ao recarregar a página, começa uma nova demo.                             |

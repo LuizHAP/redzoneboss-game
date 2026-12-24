@@ -244,7 +244,7 @@ G/hooks/useDemoStart/useDemoStart.ts, .test.ts                  # new: startDemo
 
 W/app/demo/layout.tsx, layout.test.tsx                          # new: public layout (FR-002)
 W/app/demo/page.tsx, page.test.tsx                              # new: gate, metadata, DemoScreen (FR-001, FR-003, FR-004)
-W/proxy.test.ts                                                 # /demo is outside the matcher
+W/proxy.ts, proxy.test.ts                                       # a closed /demo is a true 404
 
 W/lib/analytics/demoMode.ts, demoMode.test.ts, trackEvent.ts, trackEvent.test.ts   # demo mode (FR-023)
 W/lib/analytics/eventProperties.ts, eventCatalog.ts             # three events (FR-024)
@@ -261,7 +261,7 @@ in `W/app/demo/`.
 ### Untouched on purpose
 
 The engine package; `playSnap`, `kickoff`, `finishGame`, `readLiveState` and `playerAction`; the
-game flag and `gameAvailability.ts`; `proxy.ts`; `useGameEngine.ts`, `useLiveGameBroadcast.ts` and
+game flag and `gameAvailability.ts`; `useGameEngine.ts`, `useLiveGameBroadcast.ts` and
 the guided game's code; `app/play/`; `lib/rateLimit.ts`; `existingDashboards.test.ts` and its
 snapshot; the live screen's text (English) and every other screen; the site's home, header and
 sitemap (FR-004).

@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { config, proxy } from './proxy';
 
 let open = false;
+let demoOpen = false;
+
+vi.mock('@/lib/demoAvailability', () => ({
+  isDemoOpen: () => Promise.resolve(demoOpen),
+}));
 
 vi.mock('@/lib/gameAvailability', () => ({
   isGameOpen: () => Promise.resolve(open),
@@ -26,6 +31,7 @@ function requestTo(path: string, cookie?: string) {
 describe('proxy', () => {
   beforeEach(() => {
     open = false;
+    demoOpen = false;
     seasonCardExists.mockClear();
     seasonCardExists.mockImplementation(async (cardId: string) => cardId === LIVE_CARD);
   });
@@ -37,6 +43,7 @@ describe('proxy', () => {
       '/admin',
       '/admin/:path*',
       '/card/:cardId',
+      '/demo',
     ]);
   });
 
@@ -44,8 +51,47 @@ describe('proxy', () => {
     expect(config.matcher.some((entry) => entry.startsWith('/ranking'))).toBe(false);
   });
 
-  it('leaves the demo page outside, so it opens while the game is closed', () => {
-    expect(config.matcher.some((entry) => entry.startsWith('/demo'))).toBe(false);
+  describe('the demo page', () => {
+    it('answers a true 404 for a visitor without a session while the demo is closed', async () => {
+      const response = await proxy(requestTo('/demo'));
+
+      expect(response.status).toBe(404);
+      expect(response.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/404');
+    });
+
+    it('lets a demo step through while the demo is closed, so it answers the closed message', async () => {
+      const response = await proxy(
+        new NextRequest(new URL('/demo', 'http://localhost:3000'), {
+          method: 'POST',
+          headers: { 'next-action': '7f3a' },
+        })
+      );
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expect(response.headers.get('x-nextjs-action-not-found')).toBeNull();
+    });
+
+    it('passes when the demo is open, whatever the game flag says', async () => {
+      demoOpen = true;
+      open = false;
+
+      const response = await proxy(requestTo('/demo'));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('passes a visitor with a session while the demo is closed, for the page to decide', async () => {
+      const response = await proxy(requestTo('/demo', 'sb-abc-auth-token=x'));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    });
+
+    it('stays closed while the game is open if the demo is closed', async () => {
+      open = true;
+
+      expect((await proxy(requestTo('/demo'))).status).toBe(404);
+    });
   });
 
   it.each(['/play', '/play/roster', '/play/game/abc', '/play/about'])(
